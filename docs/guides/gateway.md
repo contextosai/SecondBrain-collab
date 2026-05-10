@@ -98,6 +98,6 @@ references for proactive Teams sends when `TEAMS_BOT_APP_ID` and
 
 ## Related Docs
 
-- [../components/architecture.md](../components/architecture.md)
+- [../explanation/architecture.md](../explanation/architecture.md)
 - [chat.md](chat.md)
 - [integrations.md](integrations.md)

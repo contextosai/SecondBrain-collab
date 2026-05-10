@@ -33,12 +33,9 @@ offline-safe until the user intentionally enables provider-backed synthesis.
 
 ## Architecture
 
-- [architecture/runtime-map.md](architecture/runtime-map.md)
-- [architecture/runtime-overview.md](architecture/runtime-overview.md)
+- [explanation/architecture.md](explanation/architecture.md) — canonical architecture reference
 - [architecture/adapters-and-tools.md](architecture/adapters-and-tools.md)
 - [architecture/observability.md](architecture/observability.md)
-- [components/architecture.md](components/architecture.md)
-- [visual/secondbrain-architecture.md](visual/secondbrain-architecture.md)
 
 ## Integrations
 

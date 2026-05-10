@@ -205,5 +205,5 @@ Cancellation is now wired in both directions:
 ## Related Docs
 
 - [../../guides/integrations.md](../../guides/integrations.md)
-- [../architecture.md](../architecture.md)
+- [../../explanation/architecture.md](../../explanation/architecture.md)
 - `brain/mcp/README.md`

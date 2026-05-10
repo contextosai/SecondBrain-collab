@@ -78,5 +78,5 @@ These live in the same package so pattern consumers do not need to reinvent the 
 
 ## Related Docs
 
-- [../architecture.md](../architecture.md)
+- [../../explanation/architecture.md](../../explanation/architecture.md)
 - [../../reference/providers.md](../../reference/providers.md)

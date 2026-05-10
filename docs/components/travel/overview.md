@@ -61,5 +61,5 @@ Important package areas:
 
 ## Related Docs
 
-- [../architecture.md](../architecture.md)
+- [../../explanation/architecture.md](../../explanation/architecture.md)
 - [../antahkarana/overview.md](../antahkarana/overview.md)

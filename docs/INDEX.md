@@ -2,7 +2,7 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-10T13:48:20.115392+00:00 from `docs` (102 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-10T13:53:54.467933+00:00 from `docs` (99 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 
@@ -23,8 +23,6 @@ Use this as a routing table — read the linked file directly when you need the 
 
 - [`architecture/adapters-and-tools.md`](architecture/adapters-and-tools.md) — **Adapters And Tools** — Current as of 2026-04-25.
 - [`architecture/observability.md`](architecture/observability.md) — **Observability** — Current as of 2026-04-25.
-- [`architecture/runtime-map.md`](architecture/runtime-map.md) — **Runtime Map** — Current as of 2026-04-25. This page maps runtime concepts to the current implementation. Use it when deciding where a change belongs before…
-- [`architecture/runtime-overview.md`](architecture/runtime-overview.md) — **Runtime Overview** — Current as of 2026-04-25. This page explains how a request moves through the live runtime. For the implementation map, see [runtime-map.md]…
 
 ## `builders/`
 
@@ -37,7 +35,6 @@ Use this as a routing table — read the linked file directly when you need the 
 - [`components/a2a.md`](components/a2a.md) — **A2A** — SecondBrain’s `brain/a2a` package now treats the local queue as a delivery layer for A2A-shaped contracts rather than as a standalone bespo…
 - [`components/antahkarana/api.md`](components/antahkarana/api.md) — **Antahkarana API** — The Antahkarana package exposes the cognitive-loop primitives used by the CLI and chat runtime. Builder integrations should prefer the publ…
 - [`components/antahkarana/overview.md`](components/antahkarana/overview.md) — **Antahkarana** — Antahkarana is the cognitive loop that sits above the core runtime in SecondBrain.
-- [`components/architecture.md`](components/architecture.md) — **SecondBrain Technical Architecture** — Current as of 2026-04-25. This is the active implementation-aligned architecture reference for `/opt/SecondBrain`.
 - [`components/data-agent/api.md`](components/data-agent/api.md) — **Data Agent API** — `DataAgent` is the advanced grounded answer surface for analytical and structured questions.
 - [`components/kernel/overview.md`](components/kernel/overview.md) — **brain/kernel — SecondBrain Kernel Reference** — _Last updated: 2026-03-02 (as-built, corrected against source)_
 - [`components/marketing/overview.md`](components/marketing/overview.md) — **Marketer** — `sb marketer` is the campaign-planning agent surface in SecondBrain.
@@ -58,6 +55,10 @@ Use this as a routing table — read the linked file directly when you need the 
 
 - [`demos/developer-workflow.md`](demos/developer-workflow.md) — **Developer Workflow Demo** — This demo is for users who want to evaluate SecondBrain as a builder surface after the personal-knowledge demo works. It stays offline-frie…
 - [`demos/personal-knowledge.md`](demos/personal-knowledge.md) — **Personal Knowledge Demo** — This is the main new-user demo. It proves that SecondBrain can ingest a small local corpus, build local context, and answer from citations…
+
+## `explanation/`
+
+- [`explanation/architecture.md`](explanation/architecture.md) — **Architecture** — This is the canonical architecture reference for `/opt/SecondBrain`. It explains how a request enters, what runtime loop handles it, where…
 
 ## `explanations/`
 
@@ -157,4 +158,3 @@ Use this as a routing table — read the linked file directly when you need the 
 
 - [`visual/README.md`](visual/README.md) — **Visual Docs Index** — This folder contains Mermaid diagrams synced to the current runtime in `/opt/SecondBrain`.
 - [`visual/example-flow.md`](visual/example-flow.md) — **Example End-to-End Flow (Refreshed 2026-04-25)** — User runs an interactive planning/research session, adjusts runtime behavior live, asks a grounded question, and then inspects the local st…
-- [`visual/secondbrain-architecture.md`](visual/secondbrain-architecture.md) — **SecondBrain Visual Architecture (Refreshed 2026-04-25)** — This page visualizes the current implementation in `/opt/SecondBrain` as a local-first runtime with multiple operator surfaces, governed to…

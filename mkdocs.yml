@@ -86,8 +86,7 @@ nav:
       - Personal Knowledge: demos/personal-knowledge.md
       - Developer Workflow: demos/developer-workflow.md
   - Architecture:
-      - Runtime Map: architecture/runtime-map.md
-      - Runtime Overview: architecture/runtime-overview.md
+      - Overview: explanation/architecture.md
       - Adapters And Tools: architecture/adapters-and-tools.md
       - Observability: architecture/observability.md
       - Agent Harness Claude Code Learnings: agent-harness-claude-code-learnings.md
@@ -113,7 +112,6 @@ nav:
       - Knowledge Assimilation: user-guides/knowledge-assimilation.md
       - Cognitive Briefs: user-guides/cognitive-briefs.md
   - Components:
-      - Architecture: components/architecture.md
       - A2A: components/a2a.md
       - Agent Harness:
           - Overview: harness/index.md
@@ -149,7 +147,6 @@ nav:
   - Visual:
       - Overview: visual/README.md
       - Example Flow: visual/example-flow.md
-      - Architecture Diagram: visual/secondbrain-architecture.md
   - Reference:
       - CLI: reference/cli.md
       - Skills: reference/skills.md

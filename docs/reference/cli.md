@@ -946,4 +946,4 @@ sb <group> <subcommand> --help
 - [../guides/quality-control-plane.md](../guides/quality-control-plane.md)
 - [../guides/workflows.md](../guides/workflows.md)
 - [../guides/integrations.md](../guides/integrations.md)
-- [../components/architecture.md](../components/architecture.md)
+- [../explanation/architecture.md](../explanation/architecture.md)

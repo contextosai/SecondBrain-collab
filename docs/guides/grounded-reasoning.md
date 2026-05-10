@@ -66,5 +66,5 @@ sb grounded report
 
 ## Related Docs
 
-- [../components/architecture.md](../components/architecture.md)
+- [../explanation/architecture.md](../explanation/architecture.md)
 - [../components/data-agent/api.md](../components/data-agent/api.md)

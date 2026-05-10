@@ -143,4 +143,4 @@ Use these when answers look sparse or when a newly ingested source is not showin
 
 - [../reference/cli.md](../reference/cli.md)
 - [../components/data-agent/api.md](../components/data-agent/api.md)
-- [../components/architecture.md](../components/architecture.md)
+- [../explanation/architecture.md](../explanation/architecture.md)

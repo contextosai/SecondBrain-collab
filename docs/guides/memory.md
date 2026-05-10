@@ -199,5 +199,5 @@ Key code paths:
 ## Related Docs
 
 - [../components/data-agent/api.md](../components/data-agent/api.md)
-- [../components/architecture.md](../components/architecture.md)
+- [../explanation/architecture.md](../explanation/architecture.md)
 - [../reference/cli.md](../reference/cli.md)

@@ -51,5 +51,5 @@ sb marketer demo
 
 ## Related Docs
 
-- [../architecture.md](../architecture.md)
+- [../../explanation/architecture.md](../../explanation/architecture.md)
 - [../../reference/cli.md](../../reference/cli.md)

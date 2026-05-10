@@ -126,4 +126,4 @@ Key code paths:
 
 - [automations-routines.md](./automations-routines.md) — recurring session/workflow automations, API invoke tokens, GitHub webhooks
 - [../reference/cli.md](../reference/cli.md)
-- [../components/architecture.md](../components/architecture.md)
+- [../explanation/architecture.md](../explanation/architecture.md)

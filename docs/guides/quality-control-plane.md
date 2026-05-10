@@ -335,4 +335,4 @@ Phase 2 is the active-learning layer on top of the same control plane:
 
 - [../reference/cli.md](../reference/cli.md)
 - [../guides/grounded-reasoning.md](../guides/grounded-reasoning.md)
-- [../components/architecture.md](../components/architecture.md)
+- [../explanation/architecture.md](../explanation/architecture.md)

@@ -15,22 +15,9 @@ Last refresh: **2026-04-25**.
     SecondBrain story: problem, trust loop, Memory API adoption wedge, trusted
     runtime, quality control plane, proof, and adoption path.
 
-- `/opt/SecondBrain/docs/visual/secondbrain-architecture.md`
-  - Diagram 1 - End-to-end component topology covering CLI, serve, React UI,
-    Mac shell, SDK, gateway channels, chat harness, agentic runtime, background
-    sessions, daemon workers, context/memory, governance, adapters, split state,
-    and quality loops
-  - Diagram 2 - CLI and serve chat turn flow through `AgentHarness`, context
-    assembly, policy gates, typed tool outcomes, persistence, SSE, and UI drift
-    checking
-  - Diagram 3 - Durable background session lifecycle for native chat, native
-    agentic, and Claude/Codex bridge engines
-  - Diagram 4 - Operator UI and local daemon API assembly
-  - Diagram 5 - Split SQLite persistence topology, including current legacy and
-    split-domain migration ranges
-  - Diagram 6 - Capability and extension planes for tools, skills, MCP,
-    integrations, providers, workflows, patterns, and bridges
-  - Diagram 7 - Optional `sb daemon` worker loop
+- `/opt/SecondBrain/docs/explanation/architecture.md`
+  - Canonical architecture reference. Mental-model topology diagram +
+    end-to-end chat turn and durable background session flow diagrams.
 
 - `/opt/SecondBrain/docs/visual/example-flow.md`
   - Practical command walkthrough with current `sb chat` controls

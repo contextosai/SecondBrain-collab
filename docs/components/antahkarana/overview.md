@@ -97,4 +97,4 @@ That means interactive turns can go through the cognitive loop before the main m
 
 - [api.md](api.md)
 - [../../guides/chat.md](../../guides/chat.md)
-- [../architecture.md](../architecture.md)
+- [../../explanation/architecture.md](../../explanation/architecture.md)

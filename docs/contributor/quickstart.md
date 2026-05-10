@@ -154,4 +154,4 @@ sb workflow --help
 - `CONTRIBUTING.md` in the repo root
 - [agent-operability.md](agent-operability.md)
 - [../reference/cli.md](../reference/cli.md)
-- [../components/architecture.md](../components/architecture.md)
+- [../explanation/architecture.md](../explanation/architecture.md)
