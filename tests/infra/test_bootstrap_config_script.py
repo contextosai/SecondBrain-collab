@@ -46,9 +46,8 @@ def test_bootstrap_config_creates_split_starter_layout(tmp_path) -> None:
     assert paths_payload["paths"]["state_dir"] == str(
         (Path.home() / ".secondbrain" / "state").resolve()
     )
-    assert paths_payload["paths"]["state_dir"] != str(
-        Path("/opt/SecondBrain/brain/state").resolve()
-    )
+    repo_state = (Path(__file__).resolve().parents[2] / "brain" / "state").resolve()
+    assert paths_payload["paths"]["state_dir"] != str(repo_state)
 
 
 def test_bootstrap_config_splits_seed_config(tmp_path) -> None:

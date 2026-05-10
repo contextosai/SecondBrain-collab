@@ -31,11 +31,11 @@ think -> retrieve -> observe -> think -> answer
 
 Core package areas:
 
-- `/opt/SecondBrain/brain/grounded/harness/`
-- `/opt/SecondBrain/brain/grounded/retrieval/`
-- `/opt/SecondBrain/brain/grounded/plugins/`
-- `/opt/SecondBrain/brain/grounded/evals/`
-- `/opt/SecondBrain/brain/grounded/store/`
+- `brain/grounded/harness/`
+- `brain/grounded/retrieval/`
+- `brain/grounded/plugins/`
+- `brain/grounded/evals/`
+- `brain/grounded/store/`
 
 ## Typical Workflow
 

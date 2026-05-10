@@ -2,14 +2,14 @@
 name: sb-open-loops
 description: Review all open loops (TODO / OPENLOOP markers) in the vault and help resolve them.
 disable-model-invocation: true
-allowed-tools: Bash(/opt/SecondBrain/.venv/bin/sb open-loops *) Bash(/opt/SecondBrain/.venv/bin/sb open-loops-fix *)
+allowed-tools: Bash(.venv/bin/sb open-loops *) Bash(.venv/bin/sb open-loops-fix *)
 ---
 
 # Open Loops Review
 
 ## Current open loops
 ```!
-/opt/SecondBrain/.venv/bin/sb open-loops 2>/dev/null | head -100
+.venv/bin/sb open-loops 2>/dev/null | head -100
 ```
 
 ## Your task
@@ -24,13 +24,13 @@ allowed-tools: Bash(/opt/SecondBrain/.venv/bin/sb open-loops *) Bash(/opt/Second
 4. **Ask the user** which loops to resolve, then run:
 
 ```bash
-/opt/SecondBrain/.venv/bin/sb open-loops-fix --pick <N,N,...>
+.venv/bin/sb open-loops-fix --pick <N,N,...>
 ```
 
 Or to resolve all at once:
 
 ```bash
-/opt/SecondBrain/.venv/bin/sb open-loops-fix --all
+.venv/bin/sb open-loops-fix --all
 ```
 
 Use `--dry-run` first if uncertain about the resolution approach.

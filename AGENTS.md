@@ -1,6 +1,7 @@
 # SecondBrain — Agent Instructions
 
-You are operating inside `/opt/SecondBrain`.
+You are operating inside the SecondBrain repo (clone it anywhere; commands assume the
+repo root as cwd).
 
 ## Start here
 

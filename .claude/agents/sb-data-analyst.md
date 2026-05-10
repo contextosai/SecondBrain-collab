@@ -16,17 +16,17 @@ You are a data analyst with access to SecondBrain's DataAgent and knowledge data
 
 ### Quick analytical question
 ```bash
-/opt/SecondBrain/.venv/bin/sb data-agent ask "<question>" --json 2>/dev/null
+.venv/bin/sb data-agent ask "<question>" --json 2>/dev/null
 ```
 
 ### Direct SQL (if you know the schema)
 ```bash
-/opt/SecondBrain/.venv/bin/sb data-agent ask "SQL: SELECT ..." --json 2>/dev/null
+.venv/bin/sb data-agent ask "SQL: SELECT ..." --json 2>/dev/null
 ```
 
 ### Status check
 ```bash
-/opt/SecondBrain/.venv/bin/sb data-agent status 2>/dev/null
+.venv/bin/sb data-agent status 2>/dev/null
 ```
 
 ## Response format

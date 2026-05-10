@@ -2,7 +2,7 @@
 name: sb-data-agent
 description: Answer data and analytics questions using SecondBrain DataAgent — SQL execution, workflow runs, and LLM synthesis over the knowledge database. Use for questions about metrics, counts, trends, comparisons, or anything that sounds like "how many", "show me the data", "analyse", "what are the trends in".
 when_to_use: Trigger when the user asks data questions like "how many", "show me stats", "analyse X", "what are the metrics for", "query the database", "run a report on". Prefer over secondbrain_ask when the question is clearly analytical.
-allowed-tools: Bash(/opt/SecondBrain/.venv/bin/sb data-agent *)
+allowed-tools: Bash(.venv/bin/sb data-agent *)
 argument-hint: <data question>
 ---
 
@@ -19,7 +19,7 @@ Use the `secondbrain_ask` MCP tool (it routes to DataAgent for analytical querie
 
 Or run directly:
 ```bash
-/opt/SecondBrain/.venv/bin/sb data-agent ask "$ARGUMENTS" --json 2>/dev/null
+.venv/bin/sb data-agent ask "$ARGUMENTS" --json 2>/dev/null
 ```
 
 ## Output format

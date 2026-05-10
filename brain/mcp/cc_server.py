@@ -682,7 +682,7 @@ def secondbrain_autodata_propose_validate(
             validate_with_lane,
         )
 
-        repo_root = Path("/opt/SecondBrain")
+        repo_root = Path(__file__).resolve().parents[2]
         fixture_path = repo_root / "brain" / "autotune" / "fixtures" / f"autodata.{pack}.yaml"
         if not fixture_path.exists():
             return f"[secondbrain_autodata_propose_validate error] no fixture: {fixture_path}"

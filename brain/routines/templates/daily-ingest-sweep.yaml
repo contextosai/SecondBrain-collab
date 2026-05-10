@@ -13,7 +13,7 @@ prompt: |
   Run a full incremental ingest sweep of the SecondBrain vault.
 
   Steps:
-  1. Run: sb ingest /opt/SecondBrain/vault/
+  1. Run: sb ingest vault/
   2. Report the summary: files processed, chunks added, files skipped, errors.
   3. If any ingest errors occurred, list them with the file path and error message.
   4. Check for open loops that reference recently ingested files:

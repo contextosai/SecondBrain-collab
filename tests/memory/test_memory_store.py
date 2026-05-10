@@ -170,8 +170,8 @@ def test_memory_store_links_and_stats(test_env):
             memory_id="",
             status="active",
             category="fact",
-            content="Repo root is /opt/SecondBrain",
-            content_hash=content_hash("Repo root is /opt/SecondBrain"),
+            content="Repo root is /path/to/repo",
+            content_hash=content_hash("Repo root is /path/to/repo"),
         )
     )
     b = store.ltm_add(

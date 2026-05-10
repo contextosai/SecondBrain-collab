@@ -27,7 +27,7 @@ Commands:
   doctor    Run gateway doctor on current config
 
 Options:
-  --config <path>   Override config path (default: /opt/SecondBrain/.secondbrain/gateway.yaml)
+  --config <path>   Override config path (default: <repo>/.secondbrain/gateway.yaml)
   --all             With stop: also kill stray matching gateway processes
   --follow          With logs: tail -f
   --lines <n>       With logs: number of lines to tail (default: 80)

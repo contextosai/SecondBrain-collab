@@ -98,4 +98,5 @@ def test_adk_search_fallback_state_dir_is_not_repo_local(monkeypatch):
     monkeypatch.setattr(config, "get_state_dir", _raise)
     client = ADKSearchClient()
     assert client.state_dir == (Path.home() / ".secondbrain" / "state").resolve()
-    assert client.state_dir != Path("/opt/SecondBrain/brain/state").resolve()
+    repo_state = (Path(__file__).resolve().parents[2] / "brain" / "state").resolve()
+    assert client.state_dir != repo_state

@@ -47,10 +47,10 @@ The current `sb travel` command group spans several related layers:
 
 Important package areas:
 
-- `/opt/SecondBrain/brain/travel/`
-- `/opt/SecondBrain/brain/travel/ota/`
-- `/opt/SecondBrain/brain/travel/concierge/`
-- `/opt/SecondBrain/brain/cli/travel.py`
+- `brain/travel/`
+- `brain/travel/ota/`
+- `brain/travel/concierge/`
+- `brain/cli/travel.py`
 
 ## Operational Notes
 

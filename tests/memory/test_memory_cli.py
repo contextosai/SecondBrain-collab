@@ -447,7 +447,7 @@ def test_memory_cli_export_import_round_trip_json(test_env):
         [
             "memory",
             "add",
-            "Repo root is /opt/SecondBrain.",
+            "Repo root is /path/to/repo.",
             "--category",
             "fact",
             "--status",

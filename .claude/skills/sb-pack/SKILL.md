@@ -4,7 +4,7 @@ description: Generate a SecondBrain ContextPack for the given intent — a struc
 when_to_use: Use when starting a complex task involving multiple domains, when the user says "give me context on X", or when preparing for a planning session.
 context: fork
 agent: Explore
-allowed-tools: Bash(/opt/SecondBrain/.venv/bin/sb pack *) Bash(/opt/SecondBrain/.venv/bin/sb ask *)
+allowed-tools: Bash(.venv/bin/sb pack *) Bash(.venv/bin/sb ask *)
 argument-hint: <intent>
 ---
 
@@ -18,7 +18,7 @@ $ARGUMENTS
 
 ## Live context pack
 ```!
-/opt/SecondBrain/.venv/bin/sb pack "$ARGUMENTS" --json 2>/dev/null | head -200
+.venv/bin/sb pack "$ARGUMENTS" --json 2>/dev/null | head -200
 ```
 
 ## Your task

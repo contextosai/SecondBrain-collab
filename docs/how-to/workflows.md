@@ -117,10 +117,10 @@ due queue.
 
 Key code paths:
 
-- `/opt/SecondBrain/brain/workflows/spec.py`
-- `/opt/SecondBrain/brain/workflows/registry.py`
-- `/opt/SecondBrain/brain/workflows/runner.py`
-- `/opt/SecondBrain/brain/cli/workflow.py`
+- `brain/workflows/spec.py`
+- `brain/workflows/registry.py`
+- `brain/workflows/runner.py`
+- `brain/cli/workflow.py`
 
 ## Related Docs
 

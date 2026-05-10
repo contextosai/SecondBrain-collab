@@ -29,10 +29,12 @@ _SCHEMAS = [
     "contracts/runtime/evidence_bundle.schema.json",
 ]
 
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
 
 def test_context_refinery_contract_files_exist_and_parse() -> None:
     for rel_path in _SCHEMAS:
-        path = Path("/opt/SecondBrain") / rel_path
+        path = _REPO_ROOT / rel_path
         assert path.exists(), rel_path
         payload = json.loads(path.read_text(encoding="utf-8"))
         assert payload["type"] == "object"
@@ -47,7 +49,7 @@ def test_context_refinery_validator_rejects_invalid_payload() -> None:
                 "fact_id": "fact_bad",
                 "subject": "repo",
                 "predicate": "path",
-                "canonical_text": "/opt/SecondBrain",
+                "canonical_text": "/path/to/repo",
                 "confidence": 0.9,
                 "source_priority": 0.8,
                 "metadata_json": {},
@@ -60,7 +62,7 @@ def test_ingest_reprocess_reuses_existing_artifacts_and_repromotes(test_env, tmp
     doc_path = tmp_path / "reprocess-notes.md"
     doc_path.write_text(
         "# Reprocess Notes\n\n"
-        "The repo path is /opt/SecondBrain.\n\n"
+        "The repo path is /path/to/repo.\n\n"
         "```bash\n"
         "uv run alembic upgrade head\n"
         "```\n",

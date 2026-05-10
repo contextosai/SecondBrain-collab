@@ -31,7 +31,7 @@ pip install claude-agent-sdk>=0.1.68
 
 ## How to Activate
 
-The `.claude/settings.json` in the repo root is read automatically when you run `claude` from `/opt/SecondBrain`. Nothing to configure manually — open a session and it's live.
+The `.claude/settings.json` in the repo root is read automatically when you run `claude` from the SecondBrain repo. Nothing to configure manually — open a session and it's live.
 
 To verify everything is connected:
 

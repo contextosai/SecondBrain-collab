@@ -19,7 +19,7 @@ def test_pack_command_does_not_parse_markup_from_json_payload():
     )
     state = SimpleNamespace(
         last_context_pack={
-            "anchor": "[/opt/SecondBrain/vault/05_playbooks/example.md]",
+            "anchor": "[/path/to/repo/vault/05_playbooks/example.md]",
             "text": "safe output",
         }
     )
@@ -27,4 +27,4 @@ def test_pack_command_does_not_parse_markup_from_json_payload():
     command = PackCommand(ctx)
     assert command.handle(["/pack"], state, ctx) is False
     rendered = output.getvalue()
-    assert "[/opt/SecondBrain/vault/05_playbooks/example.md]" in rendered
+    assert "[/path/to/repo/vault/05_playbooks/example.md]" in rendered

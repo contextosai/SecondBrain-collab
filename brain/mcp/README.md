@@ -128,7 +128,7 @@ Claude Code can attach directly to SecondBrain with:
 {
   "mcpServers": {
     "secondbrain": {
-      "command": "/opt/SecondBrain/.venv/bin/python",
+      "command": ".venv/bin/python",
       "args": ["-m", "brain.mcp.server"]
     }
   }
@@ -150,7 +150,7 @@ Smoke test:
 
 ```bash
 printf '{"jsonrpc":"2.0","id":"tools-1","method":"tools/list","params":{}}\n' \
-  | /opt/SecondBrain/.venv/bin/python -m brain.mcp.server
+  | .venv/bin/python -m brain.mcp.server
 ```
 
 Those aliases are intentionally conservative:

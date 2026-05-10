@@ -111,6 +111,7 @@
         "diff",
         "dify",
         "discord",
+        "docs",
         "doctor",
         "drafts",
         "embeddings",
@@ -5702,7 +5703,7 @@
           "flags": [
             "--root"
           ],
-          "help": "Root for glob resolution (defaults to /opt/SecondBrain).",
+          "help": "Root for glob resolution (defaults to the SecondBrain repo root).",
           "name": "root",
           "required": false,
           "type": "path"
@@ -17355,7 +17356,7 @@
       "effect": "read_only",
       "flags": [
         {
-          "default": "/opt/SecondBrain",
+          "default": ".",
           "flags": [
             "--path"
           ],
@@ -17711,6 +17712,154 @@
         "test"
       ],
       "path_str": "sb discord test",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Auto-generated reference docs for CLI, providers, and decisions.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "docs"
+      ],
+      "path_str": "sb docs",
+      "subcommands": [
+        "all",
+        "check",
+        "cli-reference",
+        "decisions",
+        "providers"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "Run every reference-doc generator (cli + providers + decisions)\nplus refresh skills and pages-index in one go.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": true,
+          "flags": [
+            "--write",
+            "--no-write"
+          ],
+          "help": "Write generated docs to disk (default: yes).",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "write",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "docs",
+        "all"
+      ],
+      "path_str": "sb docs all",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Diff each generator's output against the committed file. Exits 1 on drift.\n\nThis is the CI hook \u2014 a PR that adds a CLI command, registers a provider, or\nintroduces a decision key without regenerating the reference pages will fail\nthis check.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "docs",
+        "check"
+      ],
+      "path_str": "sb docs check",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Render the full `sb` CLI reference from the live cli_schema.json.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--write"
+          ],
+          "help": "Write to docs/reference/cli.md (else stdout).",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "write",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "docs",
+        "cli-reference"
+      ],
+      "path_str": "sb docs cli-reference",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Render the decision-namespace registry as a Markdown reference.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--write"
+          ],
+          "help": "Write to docs/reference/decisions.md (else stdout).",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "write",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "docs",
+        "decisions"
+      ],
+      "path_str": "sb docs decisions",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Render the provider registry as a Markdown reference.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--write"
+          ],
+          "help": "Write to docs/reference/providers.md (else stdout).",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "write",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "docs",
+        "providers"
+      ],
+      "path_str": "sb docs providers",
       "subcommands": []
     },
     {
@@ -35604,7 +35753,7 @@
       "effect": "side_effecting",
       "flags": [
         {
-          "default": "/opt/SecondBrain",
+          "default": ".",
           "flags": [
             "--root"
           ],
@@ -35660,7 +35809,7 @@
       "effect": "side_effecting",
       "flags": [
         {
-          "default": "/opt/SecondBrain",
+          "default": ".",
           "flags": [
             "--root"
           ],
@@ -35770,7 +35919,7 @@
       "effect": "side_effecting",
       "flags": [
         {
-          "default": "/opt/SecondBrain",
+          "default": ".",
           "flags": [
             "--root"
           ],
@@ -35832,7 +35981,7 @@
       "effect": "read_only",
       "flags": [
         {
-          "default": "/opt/SecondBrain",
+          "default": ".",
           "flags": [
             "--root"
           ],
@@ -35870,7 +36019,7 @@
       "effect": "side_effecting",
       "flags": [
         {
-          "default": "/opt/SecondBrain",
+          "default": ".",
           "flags": [
             "--root"
           ],
@@ -36889,7 +37038,7 @@
       "effect": "side_effecting",
       "flags": [
         {
-          "default": "/opt/SecondBrain",
+          "default": ".",
           "flags": [
             "--root"
           ],
@@ -49737,7 +49886,7 @@
           "flags": [
             "--write-default"
           ],
-          "help": "Write schema to canonical path (/opt/SecondBrain/brain/ui_schema/cli_schema.json).",
+          "help": "Write schema to canonical path (brain/ui_schema/cli_schema.json).",
           "is_bool_flag": true,
           "is_flag": true,
           "name": "write_default",
@@ -52757,8 +52906,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 918,
-    "groups": 159,
-    "total": 1077
+    "commands": 923,
+    "groups": 160,
+    "total": 1083
   }
 }

@@ -74,8 +74,8 @@ depends on the ingest method:
 The path you pass on the command line is treated as the source artifact path.
 
 ```
-sb ingest /opt/SecondBrain/vault/notes.md
-# source_path → /opt/SecondBrain/vault/notes.md
+sb ingest vault/notes.md
+# source_path → vault/notes.md
 ```
 
 The file is wrapped in a capture envelope, normalized into vault-backed notes,
@@ -131,9 +131,9 @@ through the same capture/promotion pipeline as `sb ingest`. Search and audit
 records still point back to the original repo location.
 
 ```
-sb ingest-repo /opt/SecondBrain
+sb ingest-repo .
 # A file at clone_tmp/repo/brain/foo.py gets stored as:
-#   source_path → /opt/SecondBrain/brain/foo.py
+#   source_path → brain/foo.py
 ```
 
 This means promoted knowledge and runtime evidence still trace back to the real,
@@ -203,7 +203,7 @@ By default, files are hashed and skipped if unchanged since the last ingest.
 Use `--force` to re-ingest everything:
 
 ```
-sb ingest /opt/SecondBrain/vault --force
+sb ingest vault --force
 sb ingest-repo https://github.com/user/repo --force
 ```
 
@@ -214,7 +214,7 @@ sb ingest-repo https://github.com/user/repo --force
 sb ingest vault/README.md
 
 # Ingest a local repo
-sb ingest-repo /opt/SecondBrain
+sb ingest-repo .
 
 # Ingest a remote repo
 sb ingest-repo https://github.com/anthropics/anthropic-cookbook

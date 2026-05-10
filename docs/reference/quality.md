@@ -213,11 +213,11 @@ closed-loop signal directly.
 
 ```bash
 # Hermetic, no effect on real state:
-/opt/SecondBrain/.venv/bin/python scripts/dogfood_karma_autotune.py
+.venv/bin/python scripts/dogfood_karma_autotune.py
 
 # Real ledger, dry-run (default) or commit:
-/opt/SecondBrain/.venv/bin/python scripts/dogfood_karma_real.py
-/opt/SecondBrain/.venv/bin/python scripts/dogfood_karma_real.py --commit
+.venv/bin/python scripts/dogfood_karma_real.py
+.venv/bin/python scripts/dogfood_karma_real.py --commit
 
 # Heuristic enrichment of every pending karma candidate:
 sb autotune benchmark karma-enrich --lane repl_prompt

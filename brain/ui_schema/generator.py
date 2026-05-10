@@ -66,11 +66,30 @@ _READ_ONLY_PATH_OVERRIDES = {
 _SIDE_EFFECT_PATH_OVERRIDES: set[tuple[str, ...]] = set()
 
 
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _normalize_path_default(value: Path) -> str:
+    """Render a Path default without baking the schema-gen machine's cwd.
+
+    Paths inside the repo become relative ("." for the repo root, "docs" for
+    "<repo>/docs", etc.) so the generated schema is portable.
+    """
+
+    resolved = value.resolve() if value.is_absolute() else (Path.cwd() / value).resolve()
+    try:
+        rel = resolved.relative_to(_REPO_ROOT)
+    except ValueError:
+        return str(value)
+    rel_str = rel.as_posix()
+    return "." if rel_str in ("", ".") else rel_str
+
+
 def _json_safe(value: Any) -> Any:
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
     if isinstance(value, Path):
-        return str(value)
+        return _normalize_path_default(value)
     if isinstance(value, (list, tuple, set)):
         return [_json_safe(item) for item in value]
     if isinstance(value, dict):

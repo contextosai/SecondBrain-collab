@@ -21,7 +21,7 @@ prompt: |
   2. Search the vault for relevant context:
      - Use secondbrain_recall to find notes about the affected service
      - Use secondbrain_ask to check if similar alerts have occurred before
-     - Look for runbooks: find /opt/SecondBrain/vault -name "*.md" | xargs grep -l "runbook\|oncall\|incident" 2>/dev/null | head -5
+     - Look for runbooks: find vault -name "*.md" | xargs grep -l "runbook\|oncall\|incident" 2>/dev/null | head -5
 
   3. Correlate with recent decisions:
      sb decisions records --namespace platform --json 2>/dev/null | head -20

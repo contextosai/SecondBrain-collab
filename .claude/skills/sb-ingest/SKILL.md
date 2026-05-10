@@ -2,7 +2,7 @@
 name: sb-ingest
 description: Ingest a file or directory into SecondBrain vault — parse, chunk, embed, and index it for future retrieval. Use when the user wants to add content to their knowledge base.
 disable-model-invocation: true
-allowed-tools: Bash(/opt/SecondBrain/.venv/bin/sb ingest *) Bash(/opt/SecondBrain/.venv/bin/sb ask *)
+allowed-tools: Bash(.venv/bin/sb ingest *) Bash(.venv/bin/sb ask *)
 argument-hint: <path>
 ---
 
@@ -14,7 +14,7 @@ Ingest the given path into the vault and confirm what was indexed.
 
 1. Run ingest:
 ```bash
-/opt/SecondBrain/.venv/bin/sb ingest $ARGUMENTS
+.venv/bin/sb ingest $ARGUMENTS
 ```
 
 2. Report the summary: files processed, chunks added, files skipped.

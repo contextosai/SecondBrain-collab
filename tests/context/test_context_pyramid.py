@@ -201,8 +201,8 @@ def test_context_compiler_includes_promoted_knowledge_layers(tmp_path: Path) -> 
             namespace="SecondBrain",
             subject="SecondBrain repo path",
             predicate="is",
-            object_text="/opt/SecondBrain",
-            canonical_text="The SecondBrain repo path is /opt/SecondBrain.",
+            object_text="/path/to/repo",
+            canonical_text="The SecondBrain repo path is /path/to/repo.",
             confidence=0.95,
             source_priority=0.9,
         )
@@ -244,7 +244,7 @@ def test_context_compiler_includes_promoted_knowledge_layers(tmp_path: Path) -> 
 
     assert "promoted_fact:fact_repo_path" in items
     assert items["promoted_fact:fact_repo_path"]["layer"] == "MEMORY"
-    assert "/opt/SecondBrain" in items["promoted_fact:fact_repo_path"]["body"]
+    assert "/path/to/repo" in items["promoted_fact:fact_repo_path"]["body"]
 
     assert "workflow:wf_migrate" in items
     assert items["workflow:wf_migrate"]["layer"] == "MEMORY"

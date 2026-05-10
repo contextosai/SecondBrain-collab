@@ -7,7 +7,7 @@ owner_package: brain
 
 # Architecture
 
-This is the canonical architecture reference for `/opt/SecondBrain`. It explains
+This is the canonical architecture reference for the SecondBrain repo. It explains
 how a request enters, what runtime loop handles it, where context comes from,
 how governance gates execution, and where state lands. Every layer points at
 the package that owns it so a maintainer can follow the trail in code.

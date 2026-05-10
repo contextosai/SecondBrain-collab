@@ -27,7 +27,7 @@ def _sample_doc() -> str:
 
 We decided to use PostgreSQL for runtime event storage because it is durable.
 
-The SecondBrain repo path is /opt/SecondBrain and the runtime uses SQLite for the event log.
+The SecondBrain repo path is /path/to/repo and the runtime uses SQLite for the event log.
 
 ## Migration Workflow
 
@@ -157,7 +157,7 @@ def test_segment_scorer_llm_rerank_upgrades_borderline_segment() -> None:
     artifact = RawArtifact(
         artifact_id="artifact_llm",
         source_type="file",
-        source_uri="/opt/SecondBrain/docs/release.md",
+        source_uri="/path/to/repo/docs/release.md",
         title="Release Notes",
         body_text="Canonical release workflow.",
     )
@@ -204,7 +204,7 @@ def test_segment_scorer_llm_rerank_ignores_low_confidence_or_invalid_payload() -
     artifact = RawArtifact(
         artifact_id="artifact_llm_noop",
         source_type="file",
-        source_uri="/opt/SecondBrain/docs/ops.md",
+        source_uri="/path/to/repo/docs/ops.md",
         title="Ops",
         body_text="Operator guidance.",
     )

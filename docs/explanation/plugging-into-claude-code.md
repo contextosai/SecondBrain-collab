@@ -58,7 +58,7 @@ project root (or globally from `~/.claude/settings.json`). Add:
 {
   "mcpServers": {
     "secondbrain": {
-      "command": "/opt/SecondBrain/.venv/bin/python",
+      "command": ".venv/bin/python",
       "args": ["-m", "brain.mcp.cc_server"]
     }
   }

@@ -67,10 +67,10 @@ sb brain chief list --status active --json
 
 ## Key Files
 
-- `/opt/SecondBrain/brain/intelligence/dreamer.py`
-- `/opt/SecondBrain/brain/intelligence/insight_store.py`
-- `/opt/SecondBrain/brain/intelligence/feedback_store.py`
-- `/opt/SecondBrain/brain/intelligence/meta.py`
-- `/opt/SecondBrain/brain/intelligence/autonomous.py`
-- `/opt/SecondBrain/brain/intelligence/chief.py`
-- `/opt/SecondBrain/brain/agent_runtime/runner.py`
+- `brain/intelligence/dreamer.py`
+- `brain/intelligence/insight_store.py`
+- `brain/intelligence/feedback_store.py`
+- `brain/intelligence/meta.py`
+- `brain/intelligence/autonomous.py`
+- `brain/intelligence/chief.py`
+- `brain/agent_runtime/runner.py`

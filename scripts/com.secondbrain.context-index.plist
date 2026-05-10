@@ -24,7 +24,7 @@
     <key>ProgramArguments</key>
     <array>
         <!-- Update this path to your actual installation -->
-        <string>/opt/SecondBrain/.venv/bin/python</string>
+        <string>/path/to/SecondBrain/.venv/bin/python</string>
         <string>-m</string>
         <string>brain.cli</string>
         <string>context</string>
@@ -41,13 +41,13 @@
     </dict>
 
     <key>WorkingDirectory</key>
-    <string>/opt/SecondBrain</string>
+    <string>/path/to/SecondBrain</string>
 
     <key>StandardOutPath</key>
-    <string>/opt/SecondBrain/logs/context_index.log</string>
+    <string>/path/to/SecondBrain/logs/context_index.log</string>
 
     <key>StandardErrorPath</key>
-    <string>/opt/SecondBrain/logs/context_index.err.log</string>
+    <string>/path/to/SecondBrain/logs/context_index.err.log</string>
 
     <!-- Run immediately on load if missed (e.g., machine was off) -->
     <key>RunAtLoad</key>
@@ -56,7 +56,7 @@
     <key>EnvironmentVariables</key>
     <dict>
         <key>PATH</key>
-        <string>/opt/SecondBrain/.venv/bin:/usr/local/bin:/usr/bin:/bin</string>
+        <string>/path/to/SecondBrain/.venv/bin:/usr/local/bin:/usr/bin:/bin</string>
     </dict>
 </dict>
 </plist>

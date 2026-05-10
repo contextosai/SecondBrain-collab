@@ -24,7 +24,7 @@ def register(app: typer.Typer) -> None:
         write_default: bool = typer.Option(
             False,
             "--write-default",
-            help=f"Write schema to canonical path ({CLI_SCHEMA_PATH}).",
+            help="Write schema to canonical path (brain/ui_schema/cli_schema.json).",
         ),
         check: bool = typer.Option(
             False,

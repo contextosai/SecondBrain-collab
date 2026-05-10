@@ -4,7 +4,7 @@ description: Run a comprehensive weekly review — open loops, recent decisions,
 disable-model-invocation: true
 context: fork
 agent: Explore
-allowed-tools: Bash(/opt/SecondBrain/.venv/bin/sb *) Read
+allowed-tools: Bash(.venv/bin/sb *) Read
 ---
 
 # Weekly Review — SecondBrain
@@ -13,17 +13,17 @@ Run a full weekly review and produce a structured brief.
 
 ## 1 — Open loops
 ```!
-/opt/SecondBrain/.venv/bin/sb open-loops 2>/dev/null | head -60
+.venv/bin/sb open-loops 2>/dev/null | head -60
 ```
 
 ## 2 — Recent decisions (last 7 days)
 ```!
-/opt/SecondBrain/.venv/bin/sb decisions records --json 2>/dev/null | head -80
+.venv/bin/sb decisions records --json 2>/dev/null | head -80
 ```
 
 ## 3 — Vault activity (recently modified files)
 ```!
-find /opt/SecondBrain/vault -name "*.md" -newer /opt/SecondBrain/vault -mtime -7 2>/dev/null | head -20
+find vault -name "*.md" -newer vault -mtime -7 2>/dev/null | head -20
 ```
 
 ## Your task

@@ -43,8 +43,8 @@ The MCP layer in SecondBrain is responsible for:
 
 Key implementation area:
 
-- `/opt/SecondBrain/brain/mcp/`
-- `/opt/SecondBrain/brain/serve/routers/mcp.py` for the local MCP server endpoint
+- `brain/mcp/`
+- `brain/serve/routers/mcp.py` for the local MCP server endpoint
 
 ## How It Fits Into The System
 
@@ -92,7 +92,7 @@ SecondBrain also exposes a local stdio MCP server for Claude Code and other
 project-scoped MCP clients:
 
 ```bash
-/opt/SecondBrain/.venv/bin/python -m brain.mcp.server
+.venv/bin/python -m brain.mcp.server
 ```
 
 The repository-level Claude Code config at `.claude/settings.json` registers it
@@ -151,7 +151,7 @@ Example:
 control_plane:
   mcp_stdio_allowed_commands:
     - uvx
-    - /opt/SecondBrain/.venv/bin/python
+    - .venv/bin/python
   mcp_servers:
     - name: example
       transport: stdio

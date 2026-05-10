@@ -39,7 +39,7 @@ class ToolPayloadSizeProvider:
                     ToolCall(
                         id="ld1",
                         name="list_directory",
-                        arguments={"path": "/opt/SecondBrain", "glob": "**/*"},
+                        arguments={"path": "/path/to/repo", "glob": "**/*"},
                     )
                 ]
             )

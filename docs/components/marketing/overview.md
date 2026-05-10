@@ -23,11 +23,11 @@ Use `sb marketer --help` and subcommand help for exact options.
 
 The marketer subsystem is organized around:
 
-- CLI entrypoints in `/opt/SecondBrain/brain/cli/`
-- orchestration in `/opt/SecondBrain/brain/marketing/orchestrator.py`
-- wrapper/runtime entrypoints in `/opt/SecondBrain/brain/marketing/agent.py`
-- typed contracts in `/opt/SecondBrain/brain/marketing/models.py`
-- stage-specific agents under `/opt/SecondBrain/brain/marketing/agents/`
+- CLI entrypoints in `brain/cli/`
+- orchestration in `brain/marketing/orchestrator.py`
+- wrapper/runtime entrypoints in `brain/marketing/agent.py`
+- typed contracts in `brain/marketing/models.py`
+- stage-specific agents under `brain/marketing/agents/`
 
 ## Typical Workflow
 

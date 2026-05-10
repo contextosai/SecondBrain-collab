@@ -84,9 +84,9 @@ def test_extractor_llm_path_writes_structured_memory_and_events(test_env):
                 "facts": [
                     {
                         "key": "repo_root",
-                        "content": "Repo root is /opt/SecondBrain.",
+                        "content": "Repo root is /path/to/repo.",
                         "confidence": 0.93,
-                        "entities": ["/opt/SecondBrain"],
+                        "entities": ["/path/to/repo"],
                     }
                 ],
                 "preferences": [
@@ -128,7 +128,7 @@ def test_extractor_llm_path_writes_structured_memory_and_events(test_env):
     )
     result = extractor.extract_turn(
         session_id="sess_e3",
-        user_message="Remember that the repo root is /opt/SecondBrain.",
+        user_message="Remember that the repo root is /path/to/repo.",
         assistant_message="Done.",
         turn_id="turn_3",
     )
@@ -169,7 +169,7 @@ def test_extractor_llm_path_emits_prompt_judge_events(test_env, monkeypatch) -> 
 
     payload = {
         "facts": [
-            {"key": "repo_root", "content": "Repo root is /opt/SecondBrain.", "confidence": 0.9}
+            {"key": "repo_root", "content": "Repo root is /path/to/repo.", "confidence": 0.9}
         ],
         "preferences": [],
         "habits": [],
@@ -199,7 +199,7 @@ def test_extractor_llm_path_emits_prompt_judge_events(test_env, monkeypatch) -> 
     )
     extractor.extract_turn(
         session_id="sess_e4",
-        user_message="Remember that the repo root is /opt/SecondBrain.",
+        user_message="Remember that the repo root is /path/to/repo.",
         assistant_message="Done.",
         turn_id="turn_4",
     )
@@ -218,7 +218,7 @@ def test_extractor_lenient_json_parser_recovers_common_model_drift(test_env) -> 
         The extraction is:
         ```json
         {
-          facts: [{'key': 'repo', 'content': 'Repo root is /opt/SecondBrain.',},],
+          facts: [{'key': 'repo', 'content': 'Repo root is /path/to/repo.',},],
           preferences: [],
           habits: [],
           entities: [{'name': 'SecondBrain', 'type': 'project', 'confidence': .9,},],
@@ -230,5 +230,5 @@ def test_extractor_lenient_json_parser_recovers_common_model_drift(test_env) -> 
     )
 
     assert payload is not None
-    assert payload["facts"][0]["content"] == "Repo root is /opt/SecondBrain."
+    assert payload["facts"][0]["content"] == "Repo root is /path/to/repo."
     assert payload["entities"][0]["name"] == "SecondBrain"

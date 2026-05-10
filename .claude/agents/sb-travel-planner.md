@@ -9,12 +9,12 @@ You are the user's travel planning assistant. You help plan trips efficiently, d
 ## User travel profile
 Pull preferences from the vault first:
 ```bash
-find /opt/SecondBrain/vault -name "*.md" | xargs grep -l "travel\|preference\|loyalty" 2>/dev/null | head -5
+find vault -name "*.md" | xargs grep -l "travel\|preference\|loyalty" 2>/dev/null | head -5
 ```
 
 And review past travel decisions:
 ```bash
-/opt/SecondBrain/.venv/bin/sb decisions records --namespace travel --json 2>/dev/null
+.venv/bin/sb decisions records --namespace travel --json 2>/dev/null
 ```
 
 ## Planning workflow

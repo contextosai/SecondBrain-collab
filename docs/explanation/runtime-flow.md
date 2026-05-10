@@ -13,7 +13,7 @@ and model with a configured model when you want real synthesis.
 ## 1) Commands Run
 
 ```bash
-cd /opt/SecondBrain
+cd /path/to/SecondBrain   # the repo root (your clone)
 
 # Optional: keep local sources indexed. Incremental ingest is the default.
 sb ingest vault/
@@ -86,7 +86,7 @@ sb chat --provider openai --subagents --session planning-team
 
 ## 3) Context Pack Skeleton
 
-Source schema: `/opt/SecondBrain/brain/context_packs/schema_v2.py`
+Source schema: `brain/context_packs/schema_v2.py`
 
 ```json
 {
@@ -101,8 +101,8 @@ Source schema: `/opt/SecondBrain/brain/context_packs/schema_v2.py`
   "preferences": [],
   "relevant_facts": [
     {
-      "path": "/opt/SecondBrain/vault/01_projects/project-alpha.md",
-      "anchor": "/opt/SecondBrain/vault/01_projects/project-alpha.md#next-steps",
+      "path": "vault/01_projects/project-alpha.md",
+      "anchor": "vault/01_projects/project-alpha.md#next-steps",
       "text": "...",
       "score": 0.42
     }
@@ -112,7 +112,7 @@ Source schema: `/opt/SecondBrain/brain/context_packs/schema_v2.py`
       "decision_id": "dec_...",
       "title": "Adopt split SQLite state",
       "rationale": "...",
-      "source_path": "/opt/SecondBrain/vault/03_decisions/...md"
+      "source_path": "vault/03_decisions/...md"
     }
   ],
   "open_loops": [
@@ -155,8 +155,8 @@ Local citations from `TurnResult.local_citations` are shown as anchors:
 
 ```text
 Local citations:
-- /opt/SecondBrain/vault/01_projects/project-alpha.md#next-steps
-- /opt/SecondBrain/vault/03_decisions/extracted_20260425_134950.md
+- vault/01_projects/project-alpha.md#next-steps
+- vault/03_decisions/extracted_20260425_134950.md
 ```
 
 Web citations are shown only when web search is enabled:
@@ -236,18 +236,18 @@ Expected state:
 
 ## 8) Module Path Trace
 
-- Chat and slash command handling: `/opt/SecondBrain/brain/chat/repl.py`
-- Serve chat and SSE contract: `/opt/SecondBrain/brain/serve/chat_runtime.py`
-- UI stream reducer: `/opt/SecondBrain/serve-ui/src/lib/chat.ts`
-- Agent tool loop and tool logging: `/opt/SecondBrain/brain/agent/harness.py`
-- Tool registry and dynamic skills: `/opt/SecondBrain/brain/agent/tools.py`
-- Prompt rebuilding after runtime changes: `/opt/SecondBrain/brain/agent/prompts.py`
-- Retrieval: `/opt/SecondBrain/brain/retrieve/hybrid.py`
-- Context pack assembly: `/opt/SecondBrain/brain/context_packs/service.py`
-- Session persistence: `/opt/SecondBrain/brain/chat/session_store.py`
-- Event logging: `/opt/SecondBrain/brain/state/event_log.py`
-- Background sessions: `/opt/SecondBrain/brain/background_sessions/`
-- DB topology: `/opt/SecondBrain/brain/db/topology.py`
-- Current migrations: legacy `/opt/SecondBrain/brain/db/migrations/001_initial_schema.sql`
+- Chat and slash command handling: `brain/chat/repl.py`
+- Serve chat and SSE contract: `brain/serve/chat_runtime.py`
+- UI stream reducer: `serve-ui/src/lib/chat.ts`
+- Agent tool loop and tool logging: `brain/agent/harness.py`
+- Tool registry and dynamic skills: `brain/agent/tools.py`
+- Prompt rebuilding after runtime changes: `brain/agent/prompts.py`
+- Retrieval: `brain/retrieve/hybrid.py`
+- Context pack assembly: `brain/context_packs/service.py`
+- Session persistence: `brain/chat/session_store.py`
+- Event logging: `brain/state/event_log.py`
+- Background sessions: `brain/background_sessions/`
+- DB topology: `brain/db/topology.py`
+- Current migrations: legacy `brain/db/migrations/001_initial_schema.sql`
   through `048_chat_turn_journal.sql`, plus split domain migrations under
-  `/opt/SecondBrain/brain/db/migrations/{runtime,memory,knowledge,work,travel}/`
+  `brain/db/migrations/{runtime,memory,knowledge,work,travel}/`

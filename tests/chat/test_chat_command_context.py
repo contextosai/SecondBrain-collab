@@ -19,7 +19,7 @@ def test_command_context_print_json_disables_markup_parsing():
         auto_compact=False,
     )
 
-    payload = {"anchor": "[/opt/SecondBrain/vault/path.md]", "text": "ok"}
+    payload = {"anchor": "[/path/to/repo/vault/path.md]", "text": "ok"}
     ctx.print_json(payload)
     rendered = output.getvalue()
-    assert "[/opt/SecondBrain/vault/path.md]" in rendered
+    assert "[/path/to/repo/vault/path.md]" in rendered

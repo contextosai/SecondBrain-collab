@@ -93,8 +93,8 @@ references for proactive Teams sends when `TEAMS_BOT_APP_ID` and
 
 ## Implementation Pointers
 
-- `/opt/SecondBrain/brain/gateway/`
-- `/opt/SecondBrain/brain/cli/gateway.py`
+- `brain/gateway/`
+- `brain/cli/gateway.py`
 
 ## Related Docs
 

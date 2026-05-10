@@ -44,9 +44,9 @@ The current implementation is centered on:
 
 Important code paths:
 
-- `/opt/SecondBrain/brain/data_agent/agent.py`
-- `/opt/SecondBrain/brain/data_agent/intent.py`
-- `/opt/SecondBrain/brain/data_agent/semantic.py`
+- `brain/data_agent/agent.py`
+- `brain/data_agent/intent.py`
+- `brain/data_agent/semantic.py`
 
 ## Related Docs
 

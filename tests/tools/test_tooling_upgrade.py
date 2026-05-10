@@ -500,7 +500,7 @@ def test_agent_get_context_pack_uses_service_compiler_shape(test_env, tmp_path):
     doc_path = tmp_path / "tool-pack.md"
     doc_path.write_text(
         "# Runtime Notes\n\n"
-        "The repo path is /opt/SecondBrain.\n\n"
+        "The repo path is /path/to/repo.\n\n"
         "```bash\n"
         "uv run alembic upgrade head\n"
         "```\n",

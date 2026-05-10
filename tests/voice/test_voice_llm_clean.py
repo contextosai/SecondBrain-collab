@@ -43,7 +43,7 @@ class TestRewriteForSpeech:
 
     def test_uses_provider_argument(self):
         prov = _mock_provider("The answer is forty-two.")
-        text = "The answer is **42**. See [docs](https://example.com) for more details and check `/opt/SecondBrain/vault/notes.md`."
+        text = "The answer is **42**. See [docs](https://example.com) for more details and check `/path/to/repo/vault/notes.md`."
         result = rewrite_for_speech(text, provider=prov)
         assert result == "The answer is forty-two."
         prov.generate.assert_called_once()

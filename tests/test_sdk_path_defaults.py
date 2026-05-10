@@ -22,4 +22,5 @@ def test_sdk_resolve_state_dir_fallback_is_home_not_repo(monkeypatch):
     monkeypatch.setattr(config, "get_state_dir", _raise)
     resolved = resolve_state_dir()
     assert resolved == (Path.home() / ".secondbrain" / "state").resolve()
-    assert resolved != Path("/opt/SecondBrain/brain/state").resolve()
+    repo_state = (Path(__file__).resolve().parents[1] / "brain" / "state").resolve()
+    assert resolved != repo_state

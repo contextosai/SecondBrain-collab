@@ -206,16 +206,16 @@ python -m brain.mcp.cc_server
 Use the absolute Python path from the SecondBrain virtual environment:
 
 ```bash
-/opt/SecondBrain/.venv/bin/python -m brain.mcp.cc_server
+.venv/bin/python -m brain.mcp.cc_server
 ```
 
 For project-specific state, pass the same environment variables you use for
 normal SecondBrain runs:
 
 ```bash
-export SB_CONFIG=/opt/SecondBrain/.secondbrain/config/config.yaml
-export SB_STATE_DIR=/opt/SecondBrain/.secondbrain/state
-export SB_VAULT_DIR=/opt/SecondBrain/vault
+export SB_CONFIG=.secondbrain/config/config.yaml
+export SB_STATE_DIR=.secondbrain/state
+export SB_VAULT_DIR=vault
 ```
 
 The MCP server currently exposes local tools such as:
@@ -253,12 +253,12 @@ Create `.mcp.json` at your project root:
 {
   "mcpServers": {
     "secondbrain": {
-      "command": "/opt/SecondBrain/.venv/bin/python",
+      "command": ".venv/bin/python",
       "args": ["-m", "brain.mcp.cc_server"],
       "env": {
-        "SB_CONFIG": "/opt/SecondBrain/.secondbrain/config/config.yaml",
-        "SB_STATE_DIR": "/opt/SecondBrain/.secondbrain/state",
-        "SB_VAULT_DIR": "/opt/SecondBrain/vault"
+        "SB_CONFIG": ".secondbrain/config/config.yaml",
+        "SB_STATE_DIR": ".secondbrain/state",
+        "SB_VAULT_DIR": "vault"
       }
     }
   }
@@ -303,12 +303,12 @@ Create `.cursor/mcp.json`:
 {
   "mcpServers": {
     "secondbrain": {
-      "command": "/opt/SecondBrain/.venv/bin/python",
+      "command": ".venv/bin/python",
       "args": ["-m", "brain.mcp.cc_server"],
       "env": {
-        "SB_CONFIG": "/opt/SecondBrain/.secondbrain/config/config.yaml",
-        "SB_STATE_DIR": "/opt/SecondBrain/.secondbrain/state",
-        "SB_VAULT_DIR": "/opt/SecondBrain/vault"
+        "SB_CONFIG": ".secondbrain/config/config.yaml",
+        "SB_STATE_DIR": ".secondbrain/state",
+        "SB_VAULT_DIR": "vault"
       }
     }
   }
@@ -345,17 +345,17 @@ as an MCP stdio server:
 
 ```toml
 [mcp_servers.secondbrain]
-command = "/opt/SecondBrain/.venv/bin/python"
+command = ".venv/bin/python"
 args = ["-m", "brain.mcp.cc_server"]
-cwd = "/opt/SecondBrain"
+cwd = "/path/to/SecondBrain"   # absolute path to your repo clone
 enabled = true
 startup_timeout_sec = 20
 tool_timeout_sec = 60
 
 [mcp_servers.secondbrain.env]
-SB_CONFIG = "/opt/SecondBrain/.secondbrain/config/config.yaml"
-SB_STATE_DIR = "/opt/SecondBrain/.secondbrain/state"
-SB_VAULT_DIR = "/opt/SecondBrain/vault"
+SB_CONFIG = ".secondbrain/config/config.yaml"
+SB_STATE_DIR = ".secondbrain/state"
+SB_VAULT_DIR = "vault"
 ```
 
 Recommended project instruction in `AGENTS.md`:

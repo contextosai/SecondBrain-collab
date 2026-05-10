@@ -13,7 +13,7 @@ interpreter).
 
 Run::
 
-    /opt/SecondBrain/.venv/bin/python scripts/dogfood_karma_autotune.py
+    .venv/bin/python scripts/dogfood_karma_autotune.py
 
 What it does:
   1. Enables ``karma_autotune_bridge_enabled`` on a fresh AntahkaranaConfig.

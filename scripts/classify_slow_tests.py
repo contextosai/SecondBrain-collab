@@ -22,7 +22,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-REPO = Path("/opt/SecondBrain")
+REPO = Path(__file__).resolve().parents[1]
 TESTS = REPO / "tests"
 
 # Each (label, marker, regex) — first match wins for the marker bucket.

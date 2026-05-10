@@ -46,7 +46,7 @@ The package is plural because it manages many workflow definitions and runs, not
 - workflow execution state
 - shared workflow-adjacent scheduling/execution helpers
 
-The main CLI surface is [brain/cli/workflow.py](/opt/SecondBrain/brain/cli/workflow.py).
+The main CLI surface is [brain/cli/workflow.py](brain/cli/workflow.py).
 
 ## Discovery And Configuration
 
@@ -55,7 +55,7 @@ The main CLI surface is [brain/cli/workflow.py](/opt/SecondBrain/brain/cli/workf
 - committed workflow paths: `settings.workflow_paths`
 - overlay workflow paths: `settings.workflow_overlay_paths`
 
-Default values are defined in [brain/config.py](/opt/SecondBrain/brain/config.py):
+Default values are defined in [brain/config.py](brain/config.py):
 
 - committed: `ops/workflows`
 - overlay: `~/.secondbrain/workflows`
@@ -71,7 +71,7 @@ The registry supports:
 
 ## Workflow Spec Model
 
-Workflow specs are parsed into `WorkflowSpec` from [spec.py](/opt/SecondBrain/brain/workflows/spec.py).
+Workflow specs are parsed into `WorkflowSpec` from [spec.py](brain/workflows/spec.py).
 
 Core top-level fields:
 
@@ -215,7 +215,7 @@ The runner also creates a kernel `RunContext` budget so workflow execution stays
 
 ## Persistence Model
 
-Workflow-related persistence is created by [brain/db/migrations/027_workflows_context_evals.sql](/opt/SecondBrain/brain/db/migrations/027_workflows_context_evals.sql).
+Workflow-related persistence is created by [brain/db/migrations/027_workflows_context_evals.sql](brain/db/migrations/027_workflows_context_evals.sql).
 
 Main tables:
 
@@ -247,17 +247,17 @@ The registry keeps `workflows` synchronized with the parsed source payload and s
 
 Workflow specs typically live in:
 
-- committed specs: `/opt/SecondBrain/ops/workflows/`
+- committed specs: `ops/workflows/`
 - overlay specs: `~/.secondbrain/workflows/`
 
 Workflow artifacts are written under:
 
-- `/opt/SecondBrain/out/workflows/<run_id>/`
+- `out/workflows/<run_id>/`
 
 Examples currently committed in this repo:
 
-- [ops/workflows/weekly_report.yaml](/opt/SecondBrain/ops/workflows/weekly_report.yaml)
-- [ops/workflows/data_debug.yaml](/opt/SecondBrain/ops/workflows/data_debug.yaml)
+- [ops/workflows/weekly_report.yaml](ops/workflows/weekly_report.yaml)
+- [ops/workflows/data_debug.yaml](ops/workflows/data_debug.yaml)
 
 ## CLI Surface
 
@@ -328,11 +328,11 @@ tool_policy:
   max_tool_calls: 8
 ```
 
-See the full file at [ops/workflows/weekly_report.yaml](/opt/SecondBrain/ops/workflows/weekly_report.yaml).
+See the full file at [ops/workflows/weekly_report.yaml](ops/workflows/weekly_report.yaml).
 
 ## Compatibility And Migration Notes
 
-Compatibility helpers live in [migrations.py](/opt/SecondBrain/brain/workflows/migrations.py).
+Compatibility helpers live in [migrations.py](brain/workflows/migrations.py).
 
 Currently supported compatibility aliases include:
 
@@ -344,12 +344,12 @@ This compatibility is for workflow payload shape only. The old singular Python p
 
 ## Related Paths
 
-- package guide: [brain/workflows/README.md](/opt/SecondBrain/brain/workflows/README.md)
-- package index: [docs/README.md](/opt/SecondBrain/docs/README.md)
-- repo overview: [brain/README.md](/opt/SecondBrain/brain/README.md)
-- workflow CLI: [brain/cli/workflow.py](/opt/SecondBrain/brain/cli/workflow.py)
-- workflow schema code: [brain/workflows/spec.py](/opt/SecondBrain/brain/workflows/spec.py)
-- workflow registry: [brain/workflows/registry.py](/opt/SecondBrain/brain/workflows/registry.py)
-- workflow runner: [brain/workflows/runner.py](/opt/SecondBrain/brain/workflows/runner.py)
-- task scheduler helper: [brain/workflows/scheduler.py](/opt/SecondBrain/brain/workflows/scheduler.py)
-- bounded executor helper: [brain/workflows/executor.py](/opt/SecondBrain/brain/workflows/executor.py)
+- package guide: [brain/workflows/README.md](brain/workflows/README.md)
+- package index: [docs/README.md](docs/README.md)
+- repo overview: [brain/README.md](brain/README.md)
+- workflow CLI: [brain/cli/workflow.py](brain/cli/workflow.py)
+- workflow schema code: [brain/workflows/spec.py](brain/workflows/spec.py)
+- workflow registry: [brain/workflows/registry.py](brain/workflows/registry.py)
+- workflow runner: [brain/workflows/runner.py](brain/workflows/runner.py)
+- task scheduler helper: [brain/workflows/scheduler.py](brain/workflows/scheduler.py)
+- bounded executor helper: [brain/workflows/executor.py](brain/workflows/executor.py)

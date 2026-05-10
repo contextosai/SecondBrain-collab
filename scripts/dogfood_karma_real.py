@@ -11,7 +11,7 @@ Two modes:
 
 Usage::
 
-    /opt/SecondBrain/.venv/bin/python scripts/dogfood_karma_real.py [--commit]
+    .venv/bin/python scripts/dogfood_karma_real.py [--commit]
 
 Output is a per-action_type / per-lane table of how many regrets the
 bridge proposed (or would propose). Exit 0 on success.

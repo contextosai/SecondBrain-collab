@@ -88,10 +88,10 @@ That means interactive turns can go through the cognitive loop before the main m
 
 ## Implementation Pointers
 
-- `/opt/SecondBrain/brain/antahkarana/README.md`
-- `/opt/SecondBrain/brain/antahkarana/loop.py`
-- `/opt/SecondBrain/brain/antahkarana/stack.py`
-- `/opt/SecondBrain/brain/cli/antahkarana_cmd.py`
+- `brain/antahkarana/README.md`
+- `brain/antahkarana/loop.py`
+- `brain/antahkarana/stack.py`
+- `brain/cli/antahkarana_cmd.py`
 
 ## Related Docs
 

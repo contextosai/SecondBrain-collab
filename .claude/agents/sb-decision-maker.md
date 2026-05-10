@@ -26,18 +26,18 @@ You are a decision management specialist for SecondBrain. Your job is to find, s
    - Confirm with the user before recording
 4. Record confirmed decisions:
    ```bash
-   /opt/SecondBrain/.venv/bin/sb decisions emit "<key>" "<title>"
+   .venv/bin/sb decisions emit "<key>" "<title>"
    ```
 5. Verify:
    ```bash
-   /opt/SecondBrain/.venv/bin/sb decisions records --json
+   .venv/bin/sb decisions records --json
    ```
 
 ## Workflow for review
 
 To see existing decisions in a namespace:
 ```bash
-/opt/SecondBrain/.venv/bin/sb decisions records --namespace <prefix> --json
+.venv/bin/sb decisions records --namespace <prefix> --json
 ```
 
 ## Rules

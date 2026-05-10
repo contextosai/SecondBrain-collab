@@ -259,9 +259,9 @@ SB_OLLAMA_MODEL=qwen3.5:9b
 SecondBrain is functional without provider keys for setup, doctor, local command
 discovery, many tests, the offline demo, and `LocalEchoProvider` fallback flows.
 
-If an older personal config still pins `paths.state_dir` to
-`/opt/SecondBrain/brain/state`, migrate it to `~/.secondbrain/state` or an
-explicit external state directory. Runtime state under `brain/state/` is
+If an older personal config still pins `paths.state_dir` to a clone-local
+`brain/state/` path, migrate it to `~/.secondbrain/state` or an explicit
+external state directory. Runtime state under `brain/state/` is
 legacy-only for normal development.
 
 ---

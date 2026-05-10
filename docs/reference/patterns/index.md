@@ -1,6 +1,6 @@
 # Pattern API Reference
 
-This section groups the API-facing documentation for the public agent-pattern surfaces in `/opt/SecondBrain/brain/patterns/`.
+This section groups the API-facing documentation for the public agent-pattern surfaces in `brain/patterns/`.
 
 ## Purpose
 

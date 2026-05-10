@@ -31,8 +31,8 @@ def test_knowledge_inspect_reads_split_knowledge_db(test_env) -> None:
             namespace="tests",
             subject="SecondBrain",
             predicate="repo_path",
-            object_text="/opt/SecondBrain",
-            canonical_text="SecondBrain repo path is /opt/SecondBrain",
+            object_text="/path/to/repo",
+            canonical_text="SecondBrain repo path is /path/to/repo",
             confidence=0.9,
         )
     )
@@ -43,7 +43,7 @@ def test_knowledge_inspect_reads_split_knowledge_db(test_env) -> None:
             target_id="fact_repo_path",
             artifact_id="artifact_repo_path",
             segment_id="seg_repo_path",
-            quote_text="SecondBrain repo path is /opt/SecondBrain",
+            quote_text="SecondBrain repo path is /path/to/repo",
         )
     )
 

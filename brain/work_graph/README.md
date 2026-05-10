@@ -12,7 +12,7 @@ This package is the first vertical slice of a broader idea:
 
 ## Current Surface
 
-- [service.py](/opt/SecondBrain/brain/work_graph/service.py): `WorkGraphService`
+- [service.py](brain/work_graph/service.py): `WorkGraphService`
 
 ## Current Behavior
 

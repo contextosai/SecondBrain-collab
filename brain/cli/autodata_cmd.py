@@ -299,7 +299,7 @@ def register(app: typer.Typer) -> None:
             validate_with_lane,
         )
 
-        repo_root = Path("/opt/SecondBrain")
+        repo_root = Path(__file__).resolve().parents[2]
         fixture_path = repo_root / "brain" / "autotune" / "fixtures" / f"autodata.{pack}.yaml"
         if not fixture_path.exists():
             typer.echo(f"fixture not found: {fixture_path}", err=True)
@@ -534,7 +534,7 @@ def register(app: typer.Typer) -> None:
         root: Optional[Path] = typer.Option(
             None,
             "--root",
-            help="Root for glob resolution (defaults to /opt/SecondBrain).",
+            help="Root for glob resolution (defaults to the SecondBrain repo root).",
         ),
         json_out: bool = typer.Option(False, "--json"),
     ) -> None:
@@ -550,7 +550,7 @@ def register(app: typer.Typer) -> None:
 
         from brain.autodata.fixture_init import scaffold_fixture_from_vault
 
-        root_path = root or Path("/opt/SecondBrain")
+        root_path = root or Path(__file__).resolve().parents[2]
         try:
             written, sources = scaffold_fixture_from_vault(
                 globs=list(globs),

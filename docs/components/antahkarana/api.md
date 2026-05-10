@@ -104,7 +104,7 @@ sb antahkarana trace <trace_id>
 - `builder.py` for constructing the stack
 - `loop.py` for the cognitive-loop orchestration
 - `stack.py` for the core stack object
-- layer packages under `/opt/SecondBrain/brain/antahkarana/`
+- layer packages under `brain/antahkarana/`
 - `brain.sdk.CognitiveClient` for public local/HTTP integrations
 
 ## Related Docs

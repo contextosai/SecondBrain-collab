@@ -379,7 +379,7 @@ same files, so:
 Setup (one-off):
 
 ```bash
-echo $SB_VAULT_DIR                  # → /opt/SecondBrain/vault by default
+echo $SB_VAULT_DIR                  # → vault by default
 
 # In Obsidian:
 #   File → Open vault → Open folder as vault → choose the path printed above
@@ -634,7 +634,7 @@ from brain.brief import (
     render_week,
 )
 
-vault = Path("/opt/SecondBrain/vault")
+vault = Path("vault")
 
 # Each function works deterministically without an LLM provider.
 connections = surface_connections(wiki_dir=vault / "wiki", window_days=7, k=3)

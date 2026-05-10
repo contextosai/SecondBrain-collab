@@ -29,10 +29,10 @@ brain/connectors/notion/
 
 1. Go to <https://www.notion.so/profile/integrations> and create a new integration.
 2. Choose **Internal** type. Select the capabilities you need (read content is enough for pull-only).
-3. Copy the integration secret and add it to `/opt/SecondBrain/.env`:
+3. Copy the integration secret and add it to `.env`:
 
 ```bash
-# /opt/SecondBrain/.env
+# .env
 NOTION_TOKEN=ntn_xxxxxxxxxxxx
 ```
 

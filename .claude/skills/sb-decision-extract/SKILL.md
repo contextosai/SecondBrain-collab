@@ -3,7 +3,7 @@ name: sb-decision-extract
 description: Extract decisions from a markdown file and help record them in the SecondBrain decision catalog with proper namespace keys.
 context: fork
 agent: Explore
-allowed-tools: Read Bash(/opt/SecondBrain/.venv/bin/sb decision-extract *) Bash(/opt/SecondBrain/.venv/bin/sb decisions *)
+allowed-tools: Read Bash(.venv/bin/sb decision-extract *) Bash(.venv/bin/sb decisions *)
 argument-hint: <file-or-text>
 ---
 
@@ -21,7 +21,7 @@ $ARGUMENTS
 
 2. **Run extraction**:
 ```bash
-/opt/SecondBrain/.venv/bin/sb decision-extract "$ARGUMENTS" 2>/dev/null
+.venv/bin/sb decision-extract "$ARGUMENTS" 2>/dev/null
 ```
 
 3. **For each extracted decision**:
@@ -32,7 +32,7 @@ $ARGUMENTS
 
 4. **If confirmed**, emit to catalog:
 ```bash
-/opt/SecondBrain/.venv/bin/sb decisions emit "<key>" "<title>"
+.venv/bin/sb decisions emit "<key>" "<title>"
 ```
 
 5. **Report** how many decisions were found and how many were recorded.

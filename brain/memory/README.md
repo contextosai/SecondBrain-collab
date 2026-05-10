@@ -14,23 +14,23 @@ The memory ledger of record is SQLite. Semantic retrieval is an index layer that
 
 ## Module Map
 
-- `/opt/SecondBrain/brain/memory/models.py`
+- `brain/memory/models.py`
   - Frozen dataclasses for all memory records and retrieval context payloads.
-- `/opt/SecondBrain/brain/memory/store.py`
+- `brain/memory/store.py`
   - Canonical CRUD + search + audit side effects over SQLite.
-- `/opt/SecondBrain/brain/memory/retriever.py`
+- `brain/memory/retriever.py`
   - Hybrid retrieval and prompt-context formatting with token budget enforcement.
-- `/opt/SecondBrain/brain/memory/embeddings.py`
+- `brain/memory/embeddings.py`
   - Shared model embedding backend with deterministic hash fallback.
-- `/opt/SecondBrain/brain/memory/extractor.py`
+- `brain/memory/extractor.py`
   - Rule-based low-latency extraction from each chat turn into WM + episodic events.
-- `/opt/SecondBrain/brain/memory/consolidator.py`
+- `brain/memory/consolidator.py`
   - Lifecycle jobs: session consolidation, synthesis, merge, dedup, decay/prune.
-- `/opt/SecondBrain/brain/memory/policy.py`
+- `brain/memory/policy.py`
   - Governance decisions (pending vs active, inclusion of pending in context).
-- `/opt/SecondBrain/brain/memory/prompts.py`
+- `brain/memory/prompts.py`
   - Optional LLM extraction prompt/schema template.
-- `/opt/SecondBrain/brain/db/migrations/017_memory_system.sql`
+- `brain/db/migrations/017_memory_system.sql`
   - DDL for memory tables, indexes, and FTS triggers.
 
 ## Data Model
@@ -84,7 +84,7 @@ Important columns:
 
 ## Dataclasses
 
-Implemented in `/opt/SecondBrain/brain/memory/models.py`:
+Implemented in `brain/memory/models.py`:
 
 - `WorkingMemoryItem`
 - `Episode`
@@ -340,7 +340,7 @@ Effective-score uses importance + pinned boost + recent boost.
 
 ### Chat/Agent Harness
 
-In `/opt/SecondBrain/brain/agent/harness.py`:
+In `brain/agent/harness.py`:
 
 - Before each turn:
   - `memory_retriever.retrieve_for_context(user_message, session_id)`
@@ -350,7 +350,7 @@ In `/opt/SecondBrain/brain/agent/harness.py`:
 
 ### Tooling
 
-In `/opt/SecondBrain/brain/agent/tools.py`:
+In `brain/agent/tools.py`:
 
 - `memory_recall` (read-only hybrid search)
 - `memory_store` (governed LTM creation)
@@ -358,8 +358,8 @@ In `/opt/SecondBrain/brain/agent/tools.py`:
 
 ### CLI and REPL
 
-- CLI: `/opt/SecondBrain/brain/cli/memory.py` (`sb memory ...`)
-- Chat slash command: `/opt/SecondBrain/brain/chat/commands/memory.py` (`/memory ...`)
+- CLI: `brain/cli/memory.py` (`sb memory ...`)
+- Chat slash command: `brain/chat/commands/memory.py` (`/memory ...`)
 
 Both expose:
 
@@ -384,17 +384,17 @@ Common command entry points:
 
 Memory is the substrate for cross-session intelligence:
 
-- `/opt/SecondBrain/brain/intelligence/dreamer.py`
+- `brain/intelligence/dreamer.py`
   - Reads episodes/events via `MemoryStore`.
   - Produces `Insight` records from recurring patterns/gaps/themes.
-- `/opt/SecondBrain/brain/intelligence/insight_store.py`
+- `brain/intelligence/insight_store.py`
   - `promote_to_ltm()` writes insight-derived LTM records (`category="insight"`).
 
 This means memory both feeds intelligence synthesis and receives curated outputs from intelligence promotion flows.
 
 ## Configuration
 
-Defined in `/opt/SecondBrain/brain/config.py` (`MemorySettings`):
+Defined in `brain/config.py` (`MemorySettings`):
 
 - `memory.enabled` (default `true`)
 - `memory.llm_extraction` (default `false`)
@@ -411,13 +411,13 @@ Defined in `/opt/SecondBrain/brain/config.py` (`MemorySettings`):
 
 Primary coverage:
 
-- `/opt/SecondBrain/tests/test_memory_store.py`
-- `/opt/SecondBrain/tests/test_memory_retriever.py`
-- `/opt/SecondBrain/tests/test_memory_extractor.py`
-- `/opt/SecondBrain/tests/test_memory_consolidator.py`
-- `/opt/SecondBrain/tests/test_memory_cli.py`
-- `/opt/SecondBrain/tests/test_memory_chat_integration.py`
-- `/opt/SecondBrain/tests/test_memory_pack_integration.py`
+- `tests/test_memory_store.py`
+- `tests/test_memory_retriever.py`
+- `tests/test_memory_extractor.py`
+- `tests/test_memory_consolidator.py`
+- `tests/test_memory_cli.py`
+- `tests/test_memory_chat_integration.py`
+- `tests/test_memory_pack_integration.py`
 
 Covered behaviors include:
 

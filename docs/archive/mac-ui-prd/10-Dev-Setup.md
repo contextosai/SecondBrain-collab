@@ -75,7 +75,7 @@ If your environment blocks `com.apple.testmanagerd` (sandboxed shells/CI hardeni
 export SB_UI_MODE=live
 export SB_DAEMON_URL=http://127.0.0.1:8765
 export SB_DAEMON_TOKEN=<token-from-serve_auth.json>
-export SB_DAEMON_PYTHON_PATH=/opt/SecondBrain/.venv/bin/python
+export SB_DAEMON_PYTHON_PATH=.venv/bin/python
 ```
 - If the LIVE mode daemon is unreachable, the UI shows a warning banner and keeps native recovery controls visible; it does not replace the shared workspace with mock operator data.
 - When LIVE mode is reachable, the app loads the browser workspace from the daemon inside the mac shell and injects the daemon token into the embedded web session automatically.
@@ -142,7 +142,7 @@ xcodebuild -project mac/SecondBrainMac/SecondBrainMac.xcodeproj -scheme SecondBr
 Use this to quickly verify daemon auth + endpoints independent of the UI:
 
 ```bash
-token="$(python3 -c "import json, pathlib; print(json.loads(pathlib.Path('/opt/SecondBrain/brain/state/serve_auth.json').read_text()).get('token',''))")"
+token="$(python3 -c "import json, pathlib; print(json.loads(pathlib.Path('brain/state/serve_auth.json').read_text()).get('token',''))")"
 curl -s http://127.0.0.1:8765/health
 curl -s -H "Authorization: Bearer $token" http://127.0.0.1:8765/version
 curl -s -H "Authorization: Bearer $token" "http://127.0.0.1:8765/chat/sessions?limit=1"

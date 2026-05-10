@@ -31,7 +31,7 @@ for item in output.action_items:
 sb meeting extract --text "Alice: I'll fix the login bug by Friday." --title "Sprint Sync"
 
 # LLM-directed — uses ANTHROPIC_API_KEY from environment (or .env)
-source /opt/SecondBrain/.env
+source .env
 sb meeting extract --text "Alice: I'll fix the login bug by Friday." --provider anthropic
 
 # Specific model override

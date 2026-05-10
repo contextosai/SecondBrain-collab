@@ -1,6 +1,6 @@
 # Agent Patterns
 
-SecondBrain ships a canonical agent-pattern library in `/opt/SecondBrain/brain/patterns/`.
+SecondBrain ships a canonical agent-pattern library in `brain/patterns/`.
 
 ## Purpose
 
@@ -68,13 +68,13 @@ These live in the same package so pattern consumers do not need to reinvent the 
 
 ## Implementation Pointers
 
-- `/opt/SecondBrain/brain/patterns/__init__.py`
-- `/opt/SecondBrain/brain/patterns/react.py`
-- `/opt/SecondBrain/brain/patterns/plan_execute.py`
-- `/opt/SecondBrain/brain/patterns/reflexion.py`
-- `/opt/SecondBrain/brain/patterns/rag.py`
-- `/opt/SecondBrain/brain/patterns/multi_agent.py`
-- `/opt/SecondBrain/brain/patterns/testing.py`
+- `brain/patterns/__init__.py`
+- `brain/patterns/react.py`
+- `brain/patterns/plan_execute.py`
+- `brain/patterns/reflexion.py`
+- `brain/patterns/rag.py`
+- `brain/patterns/multi_agent.py`
+- `brain/patterns/testing.py`
 
 ## Related Docs
 

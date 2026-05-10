@@ -2,7 +2,7 @@
 name: sb-ask
 description: Search and synthesize knowledge from SecondBrain vault. Use when the user asks about their projects, past decisions, meetings, people, goals, or anything that might be in their personal knowledge base. Triggers on questions like "what do I know about X", "find notes on Y", "what did we decide about Z", "remind me about", "what's the status of".
 when_to_use: Invoke before answering any factual question about the user's work, projects, meetings, or decisions. Prefer secondbrain_recall for quick lookups (top 5 results), or secondbrain_ask for multi-source synthesis.
-allowed-tools: Bash(/opt/SecondBrain/.venv/bin/sb ask *)
+allowed-tools: Bash(.venv/bin/sb ask *)
 ---
 
 # SecondBrain Knowledge Lookup

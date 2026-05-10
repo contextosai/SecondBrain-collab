@@ -15,7 +15,7 @@ prompt: |
   1. Wiki graph stats: sb wiki graph --json
   2. Wiki linting: sb wiki graph lint 2>/dev/null || echo "lint not available"
   3. Orphaned pages (no incoming links): sb wiki graph orphans 2>/dev/null || echo "n/a"
-  4. Vault overview: find /opt/SecondBrain/vault -name "*.md" | wc -l
+  4. Vault overview: find vault -name "*.md" | wc -l
 
   Produce a health report:
   ### Knowledge Base Health Report

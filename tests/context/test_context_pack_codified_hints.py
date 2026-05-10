@@ -160,7 +160,7 @@ def test_context_pack_uses_refined_compiler_outputs_when_available(test_env, tmp
     doc_path.write_text(
         "# Runtime Notes\n\n"
         "We decided to keep PostgreSQL for event storage.\n\n"
-        "The repo path is /opt/SecondBrain.\n\n"
+        "The repo path is /path/to/repo.\n\n"
         "```bash\n"
         "uv run alembic upgrade head\n"
         "```\n\n"

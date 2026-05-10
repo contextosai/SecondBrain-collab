@@ -3,8 +3,8 @@
 # Outputs a compact status string showing vault health at a glance.
 # Configured via settings.json: { "statusLine": { "command": "..." } }
 
-VAULT_DIR="/opt/SecondBrain/vault"
-REPO_DIR="/opt/SecondBrain"
+REPO_DIR="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
+VAULT_DIR="${REPO_DIR}/vault"
 
 # Count vault markdown files
 if [ -d "$VAULT_DIR" ]; then

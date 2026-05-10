@@ -19,7 +19,7 @@ import re
 import sys
 from pathlib import Path
 
-REPO = Path("/opt/SecondBrain")
+REPO = Path(__file__).resolve().parents[1]
 PLAN_PATH = REPO / "tests" / "SLOW_TAIL_PLAN.json"
 
 

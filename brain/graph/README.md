@@ -14,13 +14,13 @@ more than a fully typed social or organizational graph.
 
 ## What Lives Here
 
-- [models.py](/opt/SecondBrain/brain/graph/models.py): lightweight
+- [models.py](brain/graph/models.py): lightweight
   `GraphNode` and `GraphEdge` dataclasses
-- [store.py](/opt/SecondBrain/brain/graph/store.py): SQLite-backed
+- [store.py](brain/graph/store.py): SQLite-backed
   `ContextGraphStore` for `graph_nodes` and `graph_edges`
-- [builder.py](/opt/SecondBrain/brain/graph/builder.py): deterministic
+- [builder.py](brain/graph/builder.py): deterministic
   markdown/frontmatter graph builder used by `sb graph build`
-- [people.py](/opt/SecondBrain/brain/graph/people.py): `PeopleGraphService`
+- [people.py](brain/graph/people.py): `PeopleGraphService`
   for canonical people, owner resolution, and artifact linkage
 
 The generic graph tables live in the knowledge database and are created by the
@@ -89,9 +89,9 @@ Current relationship projection uses shared graph edges such as:
 
 Current operational surfaces:
 
-- CLI in [brain/cli/identity.py](/opt/SecondBrain/brain/cli/identity.py)
+- CLI in [brain/cli/identity.py](brain/cli/identity.py)
 - agent tools in
-  [brain/agent/toolsets/people.py](/opt/SecondBrain/brain/agent/toolsets/people.py)
+  [brain/agent/toolsets/people.py](brain/agent/toolsets/people.py)
 
 Current CLI commands:
 
@@ -296,7 +296,7 @@ projection even if deeper org tooling comes later.
 ### Phase 3: Source Adapters and Reconciliation
 
 Upgrade existing sync paths in
-[people.py](/opt/SecondBrain/brain/graph/people.py) so they emit typed
+[people.py](brain/graph/people.py) so they emit typed
 observations first and derive canonical state from deterministic
 reconciliation.
 
@@ -358,10 +358,10 @@ Add over time:
 
 Today the people graph is reachable through:
 
-- generic graph CLI in [brain/cli/graph.py](/opt/SecondBrain/brain/cli/graph.py)
-- identity CLI in [brain/cli/identity.py](/opt/SecondBrain/brain/cli/identity.py)
+- generic graph CLI in [brain/cli/graph.py](brain/cli/graph.py)
+- identity CLI in [brain/cli/identity.py](brain/cli/identity.py)
 - people agent tools in
-  [brain/agent/toolsets/people.py](/opt/SecondBrain/brain/agent/toolsets/people.py)
+  [brain/agent/toolsets/people.py](brain/agent/toolsets/people.py)
 
 Future additions are expected in this area, but this README should be read as a
 design and maintenance guide, not as a commitment that review workflows,
@@ -385,8 +385,8 @@ When the typed people graph rollout starts, test coverage should expand around:
 
 Existing tests already cover the current operational baseline under:
 
-- [tests/infra/test_people_graph.py](/opt/SecondBrain/tests/infra/test_people_graph.py)
-- [tests/music/test_music_people_graph.py](/opt/SecondBrain/tests/music/test_music_people_graph.py)
+- [tests/infra/test_people_graph.py](tests/infra/test_people_graph.py)
+- [tests/music/test_music_people_graph.py](tests/music/test_music_people_graph.py)
 
 ## Privacy and Governance
 

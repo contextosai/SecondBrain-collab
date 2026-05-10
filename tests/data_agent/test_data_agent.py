@@ -2000,7 +2000,7 @@ class TestDataAgentAnswer:
                 DurableFactV2(
                     memory_id="mem_repo_path",
                     category="fact",
-                    text="The SecondBrain repo path is /opt/SecondBrain.",
+                    text="The SecondBrain repo path is /path/to/repo.",
                     score=0.94,
                 )
             ],

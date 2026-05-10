@@ -191,10 +191,10 @@ sb memory decay
 
 Key code paths:
 
-- `/opt/SecondBrain/brain/memory/store.py`
-- `/opt/SecondBrain/brain/memory/retriever.py`
-- `/opt/SecondBrain/brain/memory/consolidator.py`
-- `/opt/SecondBrain/brain/cli/memory.py`
+- `brain/memory/store.py`
+- `brain/memory/retriever.py`
+- `brain/memory/consolidator.py`
+- `brain/cli/memory.py`
 
 ## Related Docs
 

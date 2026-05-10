@@ -33,7 +33,7 @@ def _seed_refined_doc(tmp_path) -> None:
     doc_path.write_text(
         "# Runtime Notes\n\n"
         "We decided to keep PostgreSQL for event storage.\n\n"
-        "The SecondBrain repo path is /opt/SecondBrain.\n\n"
+        "The SecondBrain repo path is /path/to/repo.\n\n"
         "```bash\n"
         "uv run alembic upgrade head\n"
         "```\n\n"

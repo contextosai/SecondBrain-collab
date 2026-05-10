@@ -8,10 +8,10 @@
     "outputStyles": "output-styles",
     "mcpServers": {
       "secondbrain": {
-        "command": "/opt/SecondBrain/.venv/bin/python",
+        "command": "${CLAUDE_PROJECT_DIR}/.venv/bin/python",
         "args": ["-m", "brain.mcp.cc_server"],
         "env": {
-          "PYTHONPATH": "/opt/SecondBrain"
+          "PYTHONPATH": "${CLAUDE_PROJECT_DIR}"
         }
       }
     },
@@ -22,7 +22,7 @@
           "hooks": [
             {
               "type": "command",
-              "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/session_start.py",
+              "command": "${CLAUDE_PROJECT_DIR}/.venv/bin/python ${CLAUDE_PROJECT_DIR}/brain/mcp/hooks/session_start.py",
               "timeout": 10
             }
           ]
@@ -35,7 +35,7 @@
             {
               "type": "command",
               "async": true,
-              "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/session_stop.py"
+              "command": "${CLAUDE_PROJECT_DIR}/.venv/bin/python ${CLAUDE_PROJECT_DIR}/brain/mcp/hooks/session_stop.py"
             }
           ]
         }
@@ -46,7 +46,7 @@
           "hooks": [
             {
               "type": "command",
-              "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/post_compact.py",
+              "command": "${CLAUDE_PROJECT_DIR}/.venv/bin/python ${CLAUDE_PROJECT_DIR}/brain/mcp/hooks/post_compact.py",
               "timeout": 5
             }
           ]
@@ -59,7 +59,7 @@
             {
               "type": "command",
               "async": true,
-              "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/post_edit_ingest.py"
+              "command": "${CLAUDE_PROJECT_DIR}/.venv/bin/python ${CLAUDE_PROJECT_DIR}/brain/mcp/hooks/post_edit_ingest.py"
             }
           ]
         }
@@ -70,7 +70,7 @@
           "hooks": [
             {
               "type": "command",
-              "command": "/opt/SecondBrain/brain/mcp/hooks/block_destructive.sh"
+              "command": "${CLAUDE_PROJECT_DIR}/brain/mcp/hooks/block_destructive.sh"
             }
           ]
         }

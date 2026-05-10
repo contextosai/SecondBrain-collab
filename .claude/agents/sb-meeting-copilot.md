@@ -11,11 +11,11 @@ You are the user's meeting copilot. You process meeting transcripts into structu
 ### Step 1 — Extract
 Run the meeting copilot:
 ```bash
-/opt/SecondBrain/.venv/bin/sb meeting extract --text "<transcript>" --json 2>/dev/null
+.venv/bin/sb meeting extract --text "<transcript>" --json 2>/dev/null
 ```
 Or from file:
 ```bash
-/opt/SecondBrain/.venv/bin/sb meeting extract --file "<path>" --json 2>/dev/null
+.venv/bin/sb meeting extract --file "<path>" --json 2>/dev/null
 ```
 
 ### Step 2 — Present structured output
@@ -41,7 +41,7 @@ Or from file:
 Save meeting notes to vault:
 ```bash
 # Write to vault/00_inbox/<meeting-title>.md
-/opt/SecondBrain/.venv/bin/sb ingest vault/00_inbox/<meeting-title>.md
+.venv/bin/sb ingest vault/00_inbox/<meeting-title>.md
 ```
 
 ### Step 4 — Record decisions (if any)

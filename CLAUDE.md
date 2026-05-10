@@ -1,11 +1,12 @@
 # SecondBrain Claude Code Guide
 
-You are working in `/opt/SecondBrain`, a local-first runtime for grounded retrieval,
-memory, context packs, governed tools, automations, and agent workflows.
+You are working in the SecondBrain repo (clone it anywhere; commands assume the repo root
+as cwd) — a local-first runtime for grounded retrieval, memory, context packs, governed
+tools, automations, and agent workflows.
 
 ## Runtime
 
-- Python: `/opt/SecondBrain/.venv/bin/python`
+- Python: `.venv/bin/python` (relative to repo root)
 - Primary CLI after install: `sb`
 - Wrapper when needed from repo root: `./scripts/sb`
 - Preferred first reads: `AGENTS.md`, `docs/INDEX.md`, then the specific docs it routes to.
@@ -147,7 +148,7 @@ Project Claude Code config lives at `.claude/settings.json` and registers:
 {
   "mcpServers": {
     "secondbrain": {
-      "command": "/opt/SecondBrain/.venv/bin/python",
+      "command": "${CLAUDE_PROJECT_DIR}/.venv/bin/python",
       "args": ["-m", "brain.mcp.cc_server"]
     }
   }
@@ -172,7 +173,7 @@ Smoke test (list tools):
 
 ```bash
 printf '{"jsonrpc":"2.0","id":"1","method":"tools/list","params":{}}\n' \
-  | /opt/SecondBrain/.venv/bin/python -m brain.mcp.cc_server
+  | .venv/bin/python -m brain.mcp.cc_server
 ```
 
 The separate `sb serve` MCP endpoint is implemented in `brain/serve/routers/mcp.py`

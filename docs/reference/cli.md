@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1074.
+Total commands documented: 1080.
 
 ## Command families
 
@@ -57,6 +57,7 @@ Total commands documented: 1074.
 - [`sb diff`](#sb-diff)
 - [`sb dify`](#sb-dify)
 - [`sb discord`](#sb-discord)
+- [`sb docs`](#sb-docs)
 - [`sb doctor`](#sb-doctor)
 - [`sb drafts`](#sb-drafts)
 - [`sb embeddings`](#sb-embeddings)
@@ -1349,7 +1350,7 @@ Bootstrap an autotune fixture from real markdown files.
 - `--name` — Fixture name (defaults to autodata.<output-stem>).
 - `--weak-score` — Default judge score for weak-solver responses on each source.
 - `--strong-score` — Default judge score for strong-solver responses on each source.
-- `--root` — Root for glob resolution (defaults to /opt/SecondBrain).
+- `--root` — Root for glob resolution (defaults to the SecondBrain repo root).
 - `--json`
 
 ### `sb autodata generate`
@@ -3772,6 +3773,47 @@ Send a message to Discord via webhook or bot.
 ### `sb discord test`
 
 Test the Discord webhook connection.
+
+
+## `sb docs`
+
+Auto-generated reference docs for CLI, providers, and decisions.
+
+### `sb docs all`
+
+Run every reference-doc generator (cli + providers + decisions)
+
+**Flags:**
+
+- `--write, --no-write` — Write generated docs to disk (default: yes).
+
+### `sb docs check`
+
+Diff each generator's output against the committed file. Exits 1 on drift.
+
+### `sb docs cli-reference`
+
+Render the full `sb` CLI reference from the live cli_schema.json.
+
+**Flags:**
+
+- `--write` — Write to docs/reference/cli.md (else stdout).
+
+### `sb docs decisions`
+
+Render the decision-namespace registry as a Markdown reference.
+
+**Flags:**
+
+- `--write` — Write to docs/reference/decisions.md (else stdout).
+
+### `sb docs providers`
+
+Render the provider registry as a Markdown reference.
+
+**Flags:**
+
+- `--write` — Write to docs/reference/providers.md (else stdout).
 
 
 ## `sb doctor`
