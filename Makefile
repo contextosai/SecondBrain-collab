@@ -1,16 +1,16 @@
 # SecondBrain — Developer Makefile
 # Usage: make <target>
 
-# PYTHON_BIN: pick the first python on PATH that satisfies MIN_PYTHON.
-# Versioned interpreters come BEFORE plain `python3` so we prefer 3.12
-# even when `python3` symlinks to a newer release (e.g. Homebrew makes
-# python3 -> python3.14, but protobuf and friends still lack 3.14 wheels
-# under opentelemetry's pinned ranges). 3.14 is the last-resort entry.
+# PYTHON_BIN: pick the first python on PATH that matches our supported
+# range (>=3.12,<3.14). Versioned interpreters come BEFORE plain `python3`
+# so we prefer 3.12 even when `python3` symlinks to a newer release
+# (e.g. Homebrew makes python3 -> python3.14, but protobuf and friends
+# lack 3.14 wheels under opentelemetry's pinned ranges).
 # Override with `make <target> PYTHON_BIN=/path/to/python3.12` if needed.
 PYTHON_BIN ?= $(shell \
-  for p in python3.12 python3.13 python3.11 python3 python3.14; do \
+  for p in python3.12 python3.13 python3; do \
     if command -v $$p >/dev/null 2>&1 && \
-       $$p -c 'import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)' 2>/dev/null; then \
+       $$p -c 'import sys; sys.exit(0 if (3,12) <= sys.version_info < (3,14) else 1)' 2>/dev/null; then \
       echo $$p; exit 0; \
     fi; \
   done; \
@@ -18,7 +18,8 @@ PYTHON_BIN ?= $(shell \
 PYTHON := .venv/bin/python
 PIP := .venv/bin/pip
 SB := .venv/bin/sb
-MIN_PYTHON := 3.11
+MIN_PYTHON := 3.12
+MAX_PYTHON_EXCLUSIVE := 3.14
 CONFIG_ROOT := $(CURDIR)/.secondbrain/config
 LOCAL_CONFIG := $(CONFIG_ROOT)/config.yaml
 LOCAL_STATE_DIR := $(CURDIR)/.secondbrain/state
@@ -42,10 +43,10 @@ help:  ## Show this help
 # ── Development setup ─────────────────────────────────────────────────────────
 
 check-python:
-	@$(PYTHON_BIN) -c 'import sys; minv=tuple(map(int, "$(MIN_PYTHON)".split("."))); version=".".join(map(str, sys.version_info[:3])); raise SystemExit(0 if sys.version_info >= minv else f"SecondBrain requires Python $(MIN_PYTHON)+; {sys.executable} is {version}. The Makefile auto-detects python3.11/3.12/3.13/3.14 on PATH — install one (e.g. `brew install python@3.12`) or pass an explicit interpreter via `make setup PYTHON_BIN=/path/to/python3.12`.")'
+	@$(PYTHON_BIN) -c 'import sys; minv=tuple(map(int, "$(MIN_PYTHON)".split("."))); maxv=tuple(map(int, "$(MAX_PYTHON_EXCLUSIVE)".split("."))); version=".".join(map(str, sys.version_info[:3])); raise SystemExit(0 if minv <= sys.version_info[:2] < maxv else f"SecondBrain supports Python >=$(MIN_PYTHON),<$(MAX_PYTHON_EXCLUSIVE); {sys.executable} is {version}. Install python3.12 or python3.13 (e.g. `brew install python@3.12`) or pass an explicit interpreter via `make setup PYTHON_BIN=/path/to/python3.12`.")'
 
 check-venv-python:
-	@$(PYTHON) -c 'import sys; minv=tuple(map(int, "$(MIN_PYTHON)".split("."))); version=".".join(map(str, sys.version_info[:3])); raise SystemExit(0 if sys.version_info >= minv else f"SecondBrain requires Python $(MIN_PYTHON)+; the current .venv uses {version}. Recreate it with `make setup PYTHON_BIN=/path/to/python3.12`.")'
+	@$(PYTHON) -c 'import sys; minv=tuple(map(int, "$(MIN_PYTHON)".split("."))); maxv=tuple(map(int, "$(MAX_PYTHON_EXCLUSIVE)".split("."))); version=".".join(map(str, sys.version_info[:3])); raise SystemExit(0 if minv <= sys.version_info[:2] < maxv else f"SecondBrain supports Python >=$(MIN_PYTHON),<$(MAX_PYTHON_EXCLUSIVE); the current .venv uses {version}. Recreate it with `make setup PYTHON_BIN=/path/to/python3.12`.")'
 
 setup: check-python seed-demo-vault  ## Create .venv, install editable package, and write a repo-local starter config
 	$(PYTHON_BIN) -m venv .venv --prompt SecondBrain

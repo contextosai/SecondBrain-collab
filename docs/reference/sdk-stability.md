@@ -62,8 +62,8 @@ pytest -q tests -k "sdk"
 make docs
 ```
 
-CI runs a narrow `SDK catalog/package source smoke` guardrail on Python 3.11
-and 3.12 in parallel with the full quality job. The tag publish workflow runs
+CI runs a narrow `SDK catalog/package source smoke` guardrail on Python 3.12
+and 3.13 in parallel with the full quality job. The tag publish workflow runs
 the same slice as `Release SDK catalog/package source smoke` on both supported
 Python minors before building and publishing artifacts:
 
@@ -83,7 +83,7 @@ and this stability reference without making the main CI path materially slower.
 The CI guardrail and publish workflow also build the source distribution and
 wheel, then run `SDK catalog/package artifact smoke` /
 `Release SDK catalog/package artifact smoke` with `SB_PACKAGE_ARTIFACTS_DIR=dist`
-on Python 3.11 and 3.12. That opt-in mode proves the shipped artifacts include
+on Python 3.12 and 3.13. That opt-in mode proves the shipped artifacts include
 the 30 catalog prompts, migrations, static UI assets, CLI schema, snapshot
 schemas, registry contracts, and zip-importable runtime resources while still
 skipping artifact inspection during ordinary local unit-test runs.

@@ -244,8 +244,10 @@ See [brain/autotune/README.md](brain/autotune/README.md) and [docs/guides/qualit
 
 The fastest first run is the repo-local quickstart. It keeps config, state, and a mutable demo-vault copy inside this checkout. The copy is seeded from synthetic `demo_vault/` fixtures and does not require an LLM provider key for the first successful answer.
 
-You need Python 3.11 or newer. If your default `python3` is older, point the
-Makefile at a newer interpreter:
+You need Python 3.12 or 3.13. SecondBrain pins this range because some
+ML/observability deps (protobuf, opentelemetry-proto) don't yet ship 3.14
+wheels under their constraint ranges. If your default `python3` is outside
+the supported range, point the Makefile at a newer interpreter:
 
 ```bash
 make quickstart PYTHON_BIN=/path/to/python3.12

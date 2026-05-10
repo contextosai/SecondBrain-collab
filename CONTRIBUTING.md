@@ -36,7 +36,7 @@ Start with:
 
 | Requirement | Version | Notes |
 |---|---:|---|
-| Python | 3.11+ | CI uses Python 3.12. |
+| Python | 3.12 / 3.13 | Pinned `>=3.12,<3.14` in `pyproject.toml` (3.14 wheel coverage gaps). CI uses 3.12. |
 | pip | Recent | Used for editable installs. |
 | git | Any maintained version | Required for normal contribution flow. |
 | SQLite | 3.35+ | Bundled with current Python builds on most platforms. |
@@ -89,9 +89,11 @@ python -m pip install --upgrade pip setuptools wheel
 pip install -e ".[dev]"
 ```
 
-If `python3 --version` is older than 3.11, create the virtualenv with a newer
-binary, for example `python3.12 -m venv .venv`, or run
-`make setup PYTHON_BIN=/path/to/python3.12`.
+If `python3 --version` is outside `3.12 / 3.13`, create the virtualenv with a
+supported binary, for example `python3.12 -m venv .venv`, or run
+`make setup PYTHON_BIN=/path/to/python3.12`. The Makefile auto-detects
+python3.12 or python3.13 on PATH and prefers them over plain `python3`
+(which on Homebrew often resolves to 3.14).
 
 Use `sb` as the primary CLI after installation:
 

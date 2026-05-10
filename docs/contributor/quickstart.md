@@ -18,7 +18,7 @@ runs the project quality gate.
 
 ## Prerequisites
 
-- Python 3.11 or newer
+- Python 3.12 or 3.13 (pinned `>=3.12,<3.14` in `pyproject.toml`)
 - A local checkout of the repo
 - Virtualenv support
 - Optional: provider keys for live LLM-backed flows
@@ -43,9 +43,11 @@ another workspace under your home directory. Avoid cloning into `/opt` for
 normal development: on macOS and many Linux systems `/opt` is root-owned, which
 can force `sudo` into ordinary edit, install, and test commands.
 
-If your default `python3` is older than 3.11, create the virtualenv with a newer
-binary, for example `python3.12 -m venv .venv`, or use the repo setup target
-with `make setup PYTHON_BIN=/path/to/python3.12`.
+If your default `python3` is outside `3.12 / 3.13`, create the virtualenv with a
+supported binary, for example `python3.12 -m venv .venv`, or use the repo setup
+target with `make setup PYTHON_BIN=/path/to/python3.12`. `make setup`
+auto-detects `python3.12`/`python3.13` on PATH ahead of plain `python3`,
+which on Homebrew often resolves to 3.14.
 
 After activation, run Python commands through the virtualenv. If your shell does
 not expose a bare `python`, use `.venv/bin/python` directly, for example

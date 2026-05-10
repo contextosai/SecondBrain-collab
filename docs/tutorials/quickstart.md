@@ -13,13 +13,17 @@ add provider-backed synthesis, or set up a contributor checkout.
 
 ## Prerequisites
 
-- Python 3.11 or newer (`python3 --version`)
+- Python 3.12 or 3.13 (`python3 --version`)
 - `git`
 - A shell that can create a virtualenv
 
-!!! note "Older Python on the system path?"
-    If your default `python3` is older than 3.11, pass an explicit interpreter:
+!!! note "Wrong Python on the system path?"
+    SecondBrain pins `>=3.12,<3.14` because some ML/observability deps
+    don't yet ship 3.14 wheels. If your default `python3` is outside that
+    range, pass an explicit interpreter:
     `make quickstart PYTHON_BIN=/path/to/python3.12`.
+    The Makefile also auto-detects `python3.12`/`python3.13` on PATH and
+    prefers them over plain `python3`.
 
 Provider keys are **not** required for the quickstart. They're only needed
 later if you want LLM-synthesized answers — see

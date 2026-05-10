@@ -207,7 +207,7 @@ build-backend = "setuptools.build_meta"
 name = "secondbrain-skill-research-brief"
 version = "0.1.0"
 description = "Research brief skill for SecondBrain"
-requires-python = ">=3.11"
+requires-python = ">=3.12,<3.14"
 dependencies = []
 
 [project.entry-points."brain.skills"]
