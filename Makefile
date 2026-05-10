@@ -1,7 +1,16 @@
 # SecondBrain — Developer Makefile
 # Usage: make <target>
 
-PYTHON_BIN ?= python3
+# PYTHON_BIN: pick the first python on PATH that satisfies MIN_PYTHON.
+# Override with `make <target> PYTHON_BIN=/path/to/python3.12` if needed.
+PYTHON_BIN ?= $(shell \
+  for p in python3 python3.14 python3.13 python3.12 python3.11; do \
+    if command -v $$p >/dev/null 2>&1 && \
+       $$p -c 'import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)' 2>/dev/null; then \
+      echo $$p; exit 0; \
+    fi; \
+  done; \
+  echo python3)
 PYTHON := .venv/bin/python
 PIP := .venv/bin/pip
 SB := .venv/bin/sb
@@ -29,7 +38,7 @@ help:  ## Show this help
 # ── Development setup ─────────────────────────────────────────────────────────
 
 check-python:
-	@$(PYTHON_BIN) -c 'import sys; minv=tuple(map(int, "$(MIN_PYTHON)".split("."))); version=".".join(map(str, sys.version_info[:3])); raise SystemExit(0 if sys.version_info >= minv else f"SecondBrain requires Python $(MIN_PYTHON)+; {sys.executable} is {version}. Re-run with `make setup PYTHON_BIN=/path/to/python3.12` or `make quickstart PYTHON_BIN=/path/to/python3.12`.")'
+	@$(PYTHON_BIN) -c 'import sys; minv=tuple(map(int, "$(MIN_PYTHON)".split("."))); version=".".join(map(str, sys.version_info[:3])); raise SystemExit(0 if sys.version_info >= minv else f"SecondBrain requires Python $(MIN_PYTHON)+; {sys.executable} is {version}. The Makefile auto-detects python3.11/3.12/3.13/3.14 on PATH — install one (e.g. `brew install python@3.12`) or pass an explicit interpreter via `make setup PYTHON_BIN=/path/to/python3.12`.")'
 
 check-venv-python:
 	@$(PYTHON) -c 'import sys; minv=tuple(map(int, "$(MIN_PYTHON)".split("."))); version=".".join(map(str, sys.version_info[:3])); raise SystemExit(0 if sys.version_info >= minv else f"SecondBrain requires Python $(MIN_PYTHON)+; the current .venv uses {version}. Recreate it with `make setup PYTHON_BIN=/path/to/python3.12`.")'
