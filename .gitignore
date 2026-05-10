@@ -103,3 +103,4 @@ chrome-profile/
 # SQLite transient files
 *.db-wal
 *.db-shm
+.vscode

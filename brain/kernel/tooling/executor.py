@@ -321,7 +321,7 @@ class ToolExecutor:
         # ToolResult outcome into the three buckets the dashboard cares
         # about (success / rejected by policy / failed for any other reason).
         try:
-            from brain.serve.metrics import record_tool_call
+            from brain.obs.metrics import record_tool_call
 
             if result.success:
                 status_label = "success"

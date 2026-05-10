@@ -31,3 +31,14 @@ class MetricsRegistry:
 
 
 GLOBAL_METRICS = MetricsRegistry()
+
+
+def record_tool_call(tool_id: str, status: str) -> None:
+    """Forward to Prometheus counter in brain.serve.metrics when available."""
+    GLOBAL_METRICS.incr(f"tool_calls.{status}")
+    try:
+        from brain.serve.metrics import record_tool_call as _prom  # type: ignore[import]
+
+        _prom(tool_id, status)
+    except Exception:
+        pass
