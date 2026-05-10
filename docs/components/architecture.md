@@ -59,7 +59,7 @@ flowchart LR
 
   subgraph STATE["Local state"]
     DBS[("Split SQLite state\nruntime.db, memory.db,\nknowledge.db, work.db,\ntravel.db, antahkarana.db")]
-    VEC["Vector stores\nstate/chroma"]
+    VEC["Vector stores\nstate/retrieval (LanceDB default)"]
     VAULT["Vault + local files\nvault/"]
     ART["Artifacts, reports, traces\nstate_dir / out / logs"]
   end

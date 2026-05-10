@@ -76,7 +76,7 @@ flowchart LR
 
   subgraph STATE["Local State"]
     DB[("Split SQLite\nruntime, memory, knowledge,\nwork, travel, antahkarana")]
-    VEC["Vector stores\nstate/chroma"]
+    VEC["Vector stores\nstate/retrieval (LanceDB default)"]
     FS["Vault, artifacts,\nlogs, backups, static UI"]
   end
 
@@ -306,7 +306,7 @@ flowchart TB
 
   TOP --> LEGACY["Legacy migration chain\n001_initial_schema.sql\nthrough 048_chat_turn_journal.sql"]
   TOP --> SPLIT["Split domain migrations\nruntime 001-010\nmemory 001-004\nknowledge 001-003\nwork 001-007\ntravel 001"]
-  TOP --> SIDE["Filesystem state\nvault, chroma, artifacts,\nlogs, backups, built UI"]
+  TOP --> SIDE["Filesystem state\nvault, retrieval (LanceDB), artifacts,\nlogs, backups, built UI"]
 ```
 
 ---

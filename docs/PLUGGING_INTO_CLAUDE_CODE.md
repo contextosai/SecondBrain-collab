@@ -328,7 +328,7 @@ SB_MULTI_TENANT=1 sb workspace token issue --workspace team-platform --actor ali
 Each workspace gets its own state dir and vault under
 `state/<workspace>/` and `vault/<workspace>/`. The token determines the
 workspace; callers can't cross workspaces by header. Architecture detail:
-[`docs/multi_tenancy_design.md`](multi_tenancy_design.md).
+[`docs/archive/planning/multi_tenancy_design.md`](archive/planning/multi_tenancy_design.md).
 
 ---
 
@@ -360,6 +360,6 @@ response — that's enough for us to replay your call from our side.
 
 - [`docs/MEMORY_API.md`](MEMORY_API.md) — full Memory API v1 reference
 - [`docs/QUALITY.md`](QUALITY.md) — published quality scorecard + methodology
-- [`docs/multi_tenancy_design.md`](multi_tenancy_design.md) — Phase 3 architecture
+- [`docs/archive/planning/multi_tenancy_design.md`](archive/planning/multi_tenancy_design.md) — Phase 3 architecture (planning draft, not yet implemented)
 - [`contracts/memory_api_v1.yaml`](../contracts/memory_api_v1.yaml) — OpenAPI 3.1 spec
 - [`tests/test_memory_api_v1_e2e.py`](../tests/test_memory_api_v1_e2e.py) — single round-trip integration test exercising the core Memory API routes

@@ -93,7 +93,6 @@ nav:
       - Agent Harness Claude Code Learnings: agent-harness-claude-code-learnings.md
       - Chat Reliability: chat_reliability.md
       - Integrations Architecture: integrations_architecture.md
-      - Shared Primitives Implementation Plan: shared-primitives-implementation-plan.md
       - Context Pack Spec: specs/context-pack.md
       - Agent Harness Frontend Contract: specs/agent-harness-frontend-contract.md
       - Policy And Approvals: specs/policy-and-approvals.md
@@ -147,17 +146,6 @@ nav:
       - Patterns: components/patterns/overview.md
       - Travel: components/travel/overview.md
       - Marketing: components/marketing/overview.md
-  - UI Design:
-      - PRD: ui/00-SecondBrainMac-PRD.md
-      - Information Architecture: ui/01-Information-Architecture.md
-      - CLI Parity Matrix: ui/02-CLI-Parity-Matrix.md
-      - Design System: ui/03-Design-System.md
-      - Screen Specs: ui/04-Screen-Specs.md
-      - Microcopy: ui/06-Microcopy-and-Empty-States.md
-      - Keyboard Shortcuts: ui/07-Keyboard-Shortcuts.md
-      - Accessibility: ui/08-Accessibility-and-Resilience.md
-      - Usability Test Plan: ui/09-Usability-Test-Plan.md
-      - Dev Setup: ui/10-Dev-Setup.md
   - Visual:
       - Overview: visual/README.md
       - Example Flow: visual/example-flow.md
@@ -206,10 +194,6 @@ nav:
       - CLI Change Checklist: contributor/cli-change-checklist.md
       - Component Test Entrypoints: contributor/component-test-entrypoints.md
       - Testing Strategy: testing_strategy.md
-      - Current State: contributor/current_state.md
-      - Integration 60 Min: contributor/integration_60min.md
-      - Versioning: contributor/versioning.md
-      - Release Notes: contributor/release_notes.md
 markdown_extensions:
   - admonition
   - attr_list
