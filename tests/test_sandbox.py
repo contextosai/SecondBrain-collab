@@ -1,8 +1,8 @@
-import pytest
-
 """Tests for sandboxed code execution."""
 
 from unittest.mock import patch
+
+import pytest
 
 from brain.sandbox.models import SandboxResult
 from brain.sandbox.router import LocalSandbox, get_sandbox

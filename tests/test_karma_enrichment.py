@@ -14,8 +14,6 @@ etc.) and proves the bulk-enrichment path skips non-karma candidates.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from pathlib import Path
 
 import pytest
 

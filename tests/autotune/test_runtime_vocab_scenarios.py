@@ -13,7 +13,6 @@ the gap autotune is climbing.
 
 from __future__ import annotations
 
-import pytest
 
 from brain.autotune.evaluators.prompts import _property_passes
 from brain.autotune.repl_runtime import (

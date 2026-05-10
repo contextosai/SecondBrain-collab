@@ -169,7 +169,7 @@ def make_fixture_router(fixture: AutoDataFixture):
         usr = _user(messages)
         # Prefer SOURCE ID line; fall back to first matching source id.
         for sid, src in sources.items():
-            if f"SOURCE ID:" in usr and sid in usr:
+            if "SOURCE ID:" in usr and sid in usr:
                 state["active"] = src
                 return src
         for sid, src in sources.items():

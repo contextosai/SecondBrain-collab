@@ -1,9 +1,8 @@
-import pytest
-
 """Golden test for ingest + ask workflow."""
 
 from dataclasses import dataclass
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
