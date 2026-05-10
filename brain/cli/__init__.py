@@ -92,6 +92,7 @@ from brain.cli import sessions as _sessions
 from brain.cli import serve as _serve
 from brain.cli import serve_token as _serve_token
 from brain.cli import skills as _skills
+from brain.cli import docs_cmd as _docs_cmd
 from brain.cli import plugins as _plugins
 from brain.cli import tasks as _tasks
 from brain.cli import tools as _tools
@@ -255,6 +256,7 @@ workforce_app = typer.Typer(help="AI workforce orchestration operations.")
 gateway_app = typer.Typer(help="Gateway runtime operations.")
 doctor_app = typer.Typer(help="Environment health and repair operations.")
 skills_app = typer.Typer(help="Local skill-pack discovery operations.")
+docs_app = typer.Typer(help="Auto-generated reference docs for CLI, providers, and decisions.")
 plugins_app = typer.Typer(help="Plugin manifest and capability operations.")
 sessions_app = typer.Typer(
     help="Chat, durable background session, and recurring scout automation operations."
@@ -367,6 +369,7 @@ app.add_typer(routines_app, name="routines")
 app.add_typer(gateway_app, name="gateway")
 app.add_typer(doctor_app, name="doctor")
 app.add_typer(skills_app, name="skills")
+app.add_typer(docs_app, name="docs")
 app.add_typer(plugins_app, name="plugins")
 app.add_typer(sessions_app, name="sessions")
 app.add_typer(context_app, name="context")
@@ -429,6 +432,7 @@ _actions_cmd.register(app)
 _indriya_cmd.register(indriya_app)
 _agents.register(agents_app)
 _skills.register(skills_app)
+_docs_cmd.register(docs_app)
 _plugins.register(plugins_app)
 _sessions.register(sessions_app)
 _context.register(context_app)

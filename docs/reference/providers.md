@@ -1,127 +1,42 @@
-# Providers API
+# Providers
 
-SecondBrain uses a shared provider interface so runtime surfaces can swap between local and cloud-backed models.
+**Auto-generated from `brain.providers.provider_registry` via `sb docs providers --write`. Do not hand-edit.**
 
-## Purpose
+Regenerate with `sb docs providers --write` (or `make docs-reference`).
 
-- keep the provider contract consistent across runtime surfaces
-- support local fallback and optional failover
-- centralize model/provider selection logic
+Each provider here is a registered backend the runtime can route to. See [How-to → Provider keys](../how-to/provider-keys.md) for setup.
 
-## Basic Usage
+| Name | Family | Default model | API key env | Model env | Discovery | Self-model |
+| --- | --- | --- | --- | --- | --- | --- |
+| `anthropic` | `anthropic` | `claude-opus-4-7` | `ANTHROPIC_API_KEY` | `SB_ANTHROPIC_MODEL` | yes | no |
+| `azure` | `azure_openai` | — | `AZURE_API_KEY` | `SB_AZURE_MODEL` | yes | yes |
+| `bedrock` | `bedrock` | `anthropic.claude-opus-4-7` | — | `SB_BEDROCK_MODEL` | no | yes |
+| `cerebras` | `openai_compatible` | `gpt-oss-120b` | `CEREBRAS_API_KEY` | `SB_CEREBRAS_MODEL` | yes | yes |
+| `cohere` | `cohere` | `command-a-03-2025` | `COHERE_API_KEY` | `SB_COHERE_MODEL` | yes | yes |
+| `fireworks` | `openai_compatible` | `accounts/fireworks/models/gpt-oss-120b` | `FIREWORKS_API_KEY` | `SB_FIREWORKS_MODEL` | yes | yes |
+| `gemini` | `gemini` | `gemini-3.1-pro-preview` | `GOOGLE_API_KEY` | `SB_GEMINI_MODEL` | yes | no |
+| `groq` | `openai_compatible` | `openai/gpt-oss-120b` | `GROQ_API_KEY` | `SB_GROQ_MODEL` | yes | yes |
+| `hf` | `huggingface` | — | — | `SB_HF_MODEL` | no | yes |
+| `huggingface` | `huggingface` | — | — | `SB_HF_MODEL` | no | yes |
+| `local` | `local` | `local-echo` | — | `SB_LOCAL_MODEL` | no | yes |
+| `mistral` | `openai_compatible` | `mistral-medium-3-5` | `MISTRAL_API_KEY` | `SB_MISTRAL_MODEL` | yes | yes |
+| `nebius` | `openai_compatible` | `openai/gpt-oss-120b` | `NEBIUS_API_KEY` | `SB_NEBIUS_MODEL` | yes | yes |
+| `ollama` | `ollama` | `qwen3.5:9b` | — | `SB_OLLAMA_MODEL` | yes | yes |
+| `openai` | `openai` | `gpt-5.5` | `OPENAI_API_KEY` | `SB_OPENAI_MODEL` | yes | no |
+| `openrouter` | `openai_compatible` | `openai/gpt-5.5` | `OPENROUTER_API_KEY` | `SB_OPENROUTER_MODEL` | yes | yes |
+| `parasail` | `openai_compatible` | `parasail-deepseek-r1` | `PARASAIL_API_KEY` | `SB_PARASAIL_MODEL` | yes | yes |
+| `perplexity` | `openai_compatible` | `sonar-pro` | `PERPLEXITY_API_KEY` | `SB_PERPLEXITY_MODEL` | no | yes |
+| `replicate` | `replicate` | `openai/gpt-oss-120b` | `REPLICATE_API_TOKEN` | `SB_REPLICATE_MODEL` | no | yes |
+| `sgl` | `openai_compatible` | — | `SGL_API_KEY` *(optional)* | `SB_SGL_MODEL` | yes | yes |
+| `vertex` | `vertex_openai` | `gemini-3.1-pro-preview` | — | `SB_VERTEX_MODEL` | no | yes |
+| `vllm` | `openai_compatible` | — | `VLLM_API_KEY` *(optional)* | `SB_VLLM_MODEL` | yes | yes |
+| `xai` | `openai_compatible` | `grok-4.3` | `XAI_API_KEY` | `SB_XAI_MODEL` | yes | yes |
 
-```python
-from brain.providers import get_provider, LocalEchoProvider
+## Field meanings
 
-provider = LocalEchoProvider()
-provider = get_provider("openai")
-provider = get_provider("anthropic")
-provider = get_provider("gemini")
-provider = get_provider("ollama")
-provider = get_provider("groq")
-provider = get_provider("openrouter")
-provider = get_provider("azure")
-provider = get_provider("cohere")
-provider = get_provider("bedrock")
-provider = get_provider("replicate")
-```
-
-## Failover
-
-```python
-from brain.providers import make_provider_chain
-
-provider = make_provider_chain(["openai", "anthropic", "local"])
-```
-
-## Environment Inputs
-
-| Provider | Input |
-| --- | --- |
-| OpenAI | `OPENAI_API_KEY`, optional `SB_OPENAI_MODEL`, `SB_OPENAI_API_REGION`, `SB_OPENAI_API_BASE`, `OPENAI_ORG_ID`, `OPENAI_PROJECT_ID`, `SB_OPENAI_MAX_RETRIES` |
-| Anthropic | `ANTHROPIC_API_KEY`, optional `SB_ANTHROPIC_MODEL`, `SB_ANTHROPIC_API_BASE` |
-| Gemini | `GOOGLE_API_KEY`, optional `SB_GEMINI_MODEL`, `SB_GEMINI_API_BASE` |
-| Azure OpenAI | `AZURE_API_KEY`, `SB_AZURE_API_BASE`, `SB_AZURE_MODEL` |
-| Bedrock | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, optional `AWS_SESSION_TOKEN`, `SB_BEDROCK_MODEL` |
-| Cohere | `COHERE_API_KEY`, optional `SB_COHERE_MODEL`, `SB_COHERE_API_BASE` |
-| Groq / OpenRouter / Mistral / xAI / Cerebras / Fireworks / Nebius / Parasail / Perplexity | `<PROVIDER>_API_KEY` plus optional `SB_<PROVIDER>_MODEL` and `SB_<PROVIDER>_API_BASE` |
-| Replicate | `REPLICATE_API_TOKEN`, optional `SB_REPLICATE_MODEL`, `SB_REPLICATE_API_BASE` |
-| Vertex AI | ADC plus `SB_VERTEX_MODEL` or `SB_VERTEX_PROJECT` / `GOOGLE_CLOUD_PROJECT` |
-| vLLM / SGLang | `SB_VLLM_API_BASE` / `SB_SGL_API_BASE` and model env vars |
-| Ollama | local host/model settings |
-| Local | no cloud key |
-
-OpenAI defaults to the global API base `https://api.openai.com/v1`. Set
-`SB_OPENAI_API_REGION=us` to target the US regional API base
-`https://us.api.openai.com/v1`, or set `SB_OPENAI_API_BASE` for an explicit
-override. If only a bare OpenAI origin is configured, SecondBrain appends `/v1`
-before constructing the OpenAI SDK client. `OPENAI_BASE_URL` is accepted as a
-fallback when `SB_OPENAI_API_BASE` is unset. `OPENAI_ORG_ID` and
-`OPENAI_PROJECT_ID` are passed into the OpenAI SDK client when set, and
-`SB_OPENAI_MAX_RETRIES` controls the SDK retry count. When `SB_OPENAI_MODEL` is
-set, OpenAI model discovery includes that explicit model even if the models API
-does not return it, which supports gated-access models.
-
-## Built-in Chat Provider Names
-
-SecondBrain now registers the following runtime provider names:
-
-- `openai`, `anthropic`, `gemini`
-- `azure`, `bedrock`, `cohere`, `groq`, `openrouter`, `mistral`, `xai`
-- `cerebras`, `fireworks`, `nebius`, `parasail`, `perplexity`
-- `replicate`, `vertex`, `vllm`, `sgl`
-- `ollama`, `huggingface`, `local`
-
-Use `sb models --provider <name>` to discover models where the provider exposes a models API.
-
-## Built-in Default Models
-
-When no explicit `--model` or `SB_<PROVIDER>_MODEL` override is set, chat
-surfaces use the provider registry default. Current high-capability defaults
-include:
-
-| Provider | Default model |
-| --- | --- |
-| OpenAI | `gpt-5.5` |
-| Anthropic | `claude-opus-4-7` |
-| Gemini | `gemini-3.1-pro-preview` |
-| Bedrock | `anthropic.claude-opus-4-7` |
-| Cerebras | `gpt-oss-120b` |
-| Cohere | `command-a-03-2025` |
-| Fireworks | `accounts/fireworks/models/gpt-oss-120b` |
-| Groq | `openai/gpt-oss-120b` |
-| Mistral | `mistral-medium-3-5` |
-| Nebius | `openai/gpt-oss-120b` |
-| OpenRouter | `openai/gpt-5.5` |
-| Parasail | `parasail-deepseek-r1` |
-| Perplexity | `sonar-pro` |
-| Replicate | `openai/gpt-oss-120b` |
-| Vertex AI | `gemini-3.1-pro-preview` |
-| xAI | `grok-4.3` |
-
-Deployment-backed providers such as Azure OpenAI, vLLM, SGLang, Hugging Face,
-and custom local endpoints still use deployment-specific model environment
-variables because there is no single portable model ID for those endpoints.
-
-## Quota And Usage Accounting
-
-Provider results carry token usage, cache-read/cache-creation tokens when the
-upstream API exposes them, estimated cost, and a `usage_available` flag. The
-quota runtime uses the same payload across chat, serve, background sessions, and
-agent runtime events.
-
-Cost estimates come from the local provider pricing table and normalize common
-router/cloud model IDs, including OpenRouter-style `openai/gpt-5.5`,
-Gemini/Vertex-style `google/gemini-2.5-flash`, and Bedrock-style
-`anthropic.claude-...` IDs. Unknown model prices stay at `0.0` while token
-usage still counts toward token quotas.
-
-## Modality Notes
-
-- `elevenlabs` is supported under the voice runtime, not the generic chat provider registry.
-- `runway` is not registered as a chat provider because SecondBrain does not yet expose a video-provider abstraction alongside `LLMProvider`.
-
-## Related Docs
-
-- [../getting-started/provider-keys.md](../how-to/provider-keys.md)
-- [../guides/chat.md](../how-to/chat.md)
+- **Family** — provider family (e.g. `openai`, `anthropic`, `local`).
+- **Default model** — what the provider uses if no `--model` is passed.
+- **API key env** — the environment variable that holds credentials. *(optional)* providers run without one (typically self-hosted).
+- **Model env** — overrides the default model per-process.
+- **Discovery** — `yes` if the provider can list available models programmatically.
+- **Self-model** — `yes` if the provider manages its own model selection (env vars / local defaults), so passing a tier model name is wrong.

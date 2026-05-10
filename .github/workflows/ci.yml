@@ -71,3 +71,8 @@ jobs:
 
       - name: Docs Build
         run: NO_MKDOCS_2_WARNING=true python -m mkdocs build
+
+      - name: Docs Check (auto-gen sync + strict build)
+        run: |
+          python -m brain.cli docs check
+          NO_MKDOCS_2_WARNING=true python -m mkdocs build --strict

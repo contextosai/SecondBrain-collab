@@ -87,7 +87,7 @@ The very first recall after a fresh build can take 10–60 seconds while
 milliseconds. This warm-up is expected, not a bug.
 
 The full route surface, request/response shapes, and error contract live in
-[`contracts/memory_api_v1.yaml`](../../contracts/memory_api_v1.yaml). Treat that
+`contracts/memory_api_v1.yaml` (in the repo root). Treat that
 file as the source of truth — anything documented there is callable against
 the running container with the same bearer token used above.
 

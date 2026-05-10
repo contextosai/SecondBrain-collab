@@ -2,7 +2,7 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-10T14:11:57.846699+00:00 from `docs` (98 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-10T14:23:29.331500+00:00 from `docs` (99 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 
@@ -101,7 +101,8 @@ Use this as a routing table — read the linked file directly when you need the 
 
 - [`reference/agent-harness-frontend-contract.md`](reference/agent-harness-frontend-contract.md) — **Agent Harness Frontend Contract** — Added 2026-04-21. This document is the implementation-aligned source of truth for how agent runtime state reaches frontend clients.
 - [`reference/builder-apis.md`](reference/builder-apis.md) — **Builder API Inventory** — This page records the supported builder-facing imports and commands for SecondBrain. Import from these package facades rather than from int…
-- [`reference/cli.md`](reference/cli.md) — **SecondBrain CLI Guide** — This guide covers the main command families that are current in the live `sb` CLI.
+- [`reference/cli.md`](reference/cli.md) — **CLI Reference** — **Auto-generated from `brain/ui_schema/cli_schema.json` via `sb docs cli-reference --write`. Do not hand-edit.**
+- [`reference/decisions.md`](reference/decisions.md) — **Decision Namespaces** — **Auto-generated from `brain.decisions.namespace.DECISION_NAMESPACES` via `sb docs decisions --write`. Do not hand-edit.**
 - [`reference/memory-api.md`](reference/memory-api.md) — **SecondBrain Memory API v1** — > **AI you can audit. Memory that improves itself.** A memory + > grounded-retrieval API that other agents (Claude Code, Cursor, ChatGPT, >…
 - [`reference/patterns/async.md`](reference/patterns/async.md) — **Async Patterns** — All sync patterns have async equivalents that never block the event loop. The key concurrency primitive is **`run_concurrent()`** — runs N…
 - [`reference/patterns/compose.md`](reference/patterns/compose.md) — **Pattern Composition** — Two primitives for building multi-step agentic pipelines out of simpler patterns.
@@ -118,7 +119,7 @@ Use this as a routing table — read the linked file directly when you need the 
 - [`reference/patterns/testing.md`](reference/patterns/testing.md) — **Testing Agent Patterns** — `brain.patterns.testing` provides first-class utilities for writing deterministic, fast, zero-API-key tests against any pattern.
 - [`reference/patterns/tools.md`](reference/patterns/tools.md) — **Tool Specs** — `ToolSpec` and the `@tool` decorator wrap plain Python functions with typed metadata — name, description, and a JSON-schema parameter defin…
 - [`reference/patterns/tracing.md`](reference/patterns/tracing.md) — **Pattern Tracing** — `TracedPattern` wraps any `BasePattern` with OpenTelemetry spans so every run appears in your observability backend (Arize Phoenix, Jaeger,…
-- [`reference/providers.md`](reference/providers.md) — **Providers API** — SecondBrain uses a shared provider interface so runtime surfaces can swap between local and cloud-backed models.
+- [`reference/providers.md`](reference/providers.md) — **Providers** — **Auto-generated from `brain.providers.provider_registry` via `sb docs providers --write`. Do not hand-edit.**
 - [`reference/quality.md`](reference/quality.md) — **Memory API v1 — Published Quality Scorecard** — The Memory API's brand promise is **AI you can audit**: every memory-bearing response carries a [`Citation`](../../contracts/memory_api_v1.…
 - [`reference/sdk-stability.md`](reference/sdk-stability.md) — **SDK Stability** — Current as of 2026-05-04.
 - [`reference/skills.md`](reference/skills.md) — **Skills Reference** — _Auto-generated; do not hand-edit. Regenerate with `sb skills docs-write`._

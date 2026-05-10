@@ -19,7 +19,7 @@ There are two ways to plug in:
 | **HTTP** (`/v1/*`) | Anything else: scripts, services, custom apps, agents in other runtimes | One TCP round-trip per call |
 
 Both surfaces speak the same `/v1/` Memory API contract; pick the one that fits your
-runtime. Detailed contract: [`contracts/memory_api_v1.yaml`](../../contracts/memory_api_v1.yaml)
+runtime. Detailed contract: `contracts/memory_api_v1.yaml` (in the repo root).
 Quality numbers: [`docs/QUALITY.md`](../reference/quality.md).
 
 ---
@@ -361,5 +361,5 @@ response — that's enough for us to replay your call from our side.
 - [`docs/MEMORY_API.md`](../reference/memory-api.md) — full Memory API v1 reference
 - [`docs/QUALITY.md`](../reference/quality.md) — published quality scorecard + methodology
 - [`docs/archive/planning/multi_tenancy_design.md`](../archive/planning/multi_tenancy_design.md) — Phase 3 architecture (planning draft, not yet implemented)
-- [`contracts/memory_api_v1.yaml`](../../contracts/memory_api_v1.yaml) — OpenAPI 3.1 spec
-- [`tests/test_memory_api_v1_e2e.py`](../../tests/test_memory_api_v1_e2e.py) — single round-trip integration test exercising the core Memory API routes
+- `contracts/memory_api_v1.yaml` — OpenAPI 3.1 spec (in the repo root)
+- `tests/test_memory_api_v1_e2e.py` — single round-trip integration test exercising the core Memory API routes

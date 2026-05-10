@@ -72,6 +72,9 @@ plugins:
             signature_crossrefs: true
             merge_init_into_class: true
 
+not_in_nav: |
+  /archive/
+
 nav:
   - Home: index.md
   - Tutorials:
@@ -105,6 +108,7 @@ nav:
       - CLI: reference/cli.md
       - Skills: reference/skills.md
       - Providers: reference/providers.md
+      - Decision Namespaces: reference/decisions.md
       - Builder APIs: reference/builder-apis.md
       - SDK Stability: reference/sdk-stability.md
       - Memory API: reference/memory-api.md

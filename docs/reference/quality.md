@@ -1,7 +1,7 @@
 # Memory API v1 — Published Quality Scorecard
 
 The Memory API's brand promise is **AI you can audit**: every memory-bearing
-response carries a [`Citation`](../../contracts/memory_api_v1.yaml) envelope,
+response carries a `Citation` envelope (defined in `contracts/memory_api_v1.yaml`),
 and every claim traces back to a chunk you can read. That promise is only
 credible if we publish quality numbers. This page captures the current
 scorecard and the methodology that produced it.

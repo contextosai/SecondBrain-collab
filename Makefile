@@ -21,7 +21,7 @@ LOCAL_ENV := SB_CONFIG=$(LOCAL_CONFIG) SB_STATE_DIR=$(LOCAL_STATE_DIR) SB_VAULT_
        test-apple test-a2a test-traces test-memory test-runtime test-providers test-skills \
        test-tasks test-capture test-intelligence test-workflow test-infra \
        check-python check-venv-python quickstart test-patterns setup doctor-local quickstart-local quickstart-finish seed-demo-vault demo-knowledge \
-       quickstart-docker
+       quickstart-docker docs-reference docs-check docs-serve
 
 help:  ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -192,8 +192,15 @@ bench-patterns:  ## Benchmark all agent patterns (offline, no API key required)
 docs:  ## Build documentation with mkdocs
 	NO_MKDOCS_2_WARNING=true $(PYTHON) -m mkdocs build
 
-docs-serve:  ## Serve documentation locally
+docs-serve:  ## Serve documentation locally with live reload
 	NO_MKDOCS_2_WARNING=true $(PYTHON) -m mkdocs serve
+
+docs-reference:  ## Regenerate auto-gen reference docs (cli, providers, decisions, pages-index)
+	$(SB) docs all --write
+
+docs-check:  ## Verify auto-gen docs are in sync + mkdocs builds cleanly (CI hook)
+	$(SB) docs check
+	NO_MKDOCS_2_WARNING=true $(PYTHON) -m mkdocs build --strict
 
 # ── Linting / formatting ──────────────────────────────────────────────────────
 
