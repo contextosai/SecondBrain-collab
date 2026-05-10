@@ -205,9 +205,7 @@ class MetaOptimizer:
         """Run ``iterations`` mutate-evaluate-accept rounds. Returns best variant."""
 
         for it in range(1, iterations + 1):
-            parent = boltzmann_select(
-                self.population, temperature=self.temperature, rng=self._rng
-            )
+            parent = boltzmann_select(self.population, temperature=self.temperature, rng=self._rng)
             mutant = self._mutate(parent, iteration=it)
             mutant_score = self.evaluator(mutant)
             mutant = replace(mutant, score=mutant_score)
@@ -272,9 +270,7 @@ def make_validation_evaluator(
         loop = loop_factory(variant)
         accepted = 0
         for source_id, title, text in sources:
-            r = loop.generate_for_source(
-                source_text=text, source_id=source_id, title=title
-            )
+            r = loop.generate_for_source(source_text=text, source_id=source_id, title=title)
             if r.accepted:
                 accepted += 1
         return accepted / len(sources)

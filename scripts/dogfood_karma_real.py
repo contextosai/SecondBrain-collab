@@ -61,8 +61,7 @@ def _load_active_regrets(karma_db: Path) -> list:
     with sqlite3.connect(str(karma_db)) as c:
         c.row_factory = sqlite3.Row
         rows = c.execute(
-            "SELECT * FROM karma_ledger WHERE regret=1 AND purified=0 "
-            "ORDER BY created_at ASC"
+            "SELECT * FROM karma_ledger WHERE regret=1 AND purified=0 ORDER BY created_at ASC"
         ).fetchall()
     return [_row_to_entry(r) for r in rows]
 
@@ -187,9 +186,7 @@ def main() -> int:
             elif KARMA_ACTION_TO_LANE.get(entry.action_type) is not None:
                 skipped_dup_candidates += 1
         else:
-            proposed_candidates.append(
-                (entry.action_id, entry.action_type, candidate.lane)
-            )
+            proposed_candidates.append((entry.action_id, entry.action_type, candidate.lane))
 
     # ── Report ──────────────────────────────────────────────────────────
     print()
@@ -217,7 +214,9 @@ def main() -> int:
         print("Next steps:")
         print("  1. Triage candidates:   sb autotune benchmark triage <candidate_id>")
         print("  2. Enrich expectations: sb autotune benchmark enrich  <candidate_id>")
-        print("  3. Promote to pack:     sb autotune benchmark promote <candidate_id> --pack recent_failures")
+        print(
+            "  3. Promote to pack:     sb autotune benchmark promote <candidate_id> --pack recent_failures"
+        )
         print("  4. Run autotune:        sb autotune run <lane> --pack recent_failures")
     else:
         print(f"Dry-run complete. Tmp dir at {tmp} — safe to delete.")

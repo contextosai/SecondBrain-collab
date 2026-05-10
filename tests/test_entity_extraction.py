@@ -71,9 +71,7 @@ class TestRelationExtraction:
         rels = extract_relations("Acme uses Antahkarana for memory.")
         triples = [r.to_tuple() for r in rels]
         # The predicate should include "uses" since Acme uses Antahkarana
-        assert any(
-            "acme" in s and "antahkarana" in o and "uses" in p for (s, p, o) in triples
-        )
+        assert any("acme" in s and "antahkarana" in o and "uses" in p for (s, p, o) in triples)
 
     def test_pairs_dedup_per_direction(self):
         rels = extract_relations("Alpha and Beta. Alpha and Beta again. Alpha and Beta finally.")

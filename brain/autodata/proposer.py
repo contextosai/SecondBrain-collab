@@ -85,9 +85,7 @@ def propose_with_meta_optimizer(
             base_config=AutoDataConfig(max_rounds=max_rounds),
         )
 
-    evaluator = make_validation_evaluator(
-        loop_factory=_loop_factory, validation_sources=sources
-    )
+    evaluator = make_validation_evaluator(loop_factory=_loop_factory, validation_sources=sources)
     opt = MetaOptimizer(
         base_config=AutoDataConfig(max_rounds=max_rounds),
         evaluator=evaluator,
@@ -95,9 +93,7 @@ def propose_with_meta_optimizer(
         seed=seed,
     )
     best = opt.run(iterations=iterations)
-    accepted = sum(
-        1 for h in opt.history if h.get("action") == "evaluate" and h.get("accepted")
-    )
+    accepted = sum(1 for h in opt.history if h.get("action") == "evaluate" and h.get("accepted"))
     rejected = sum(
         1 for h in opt.history if h.get("action") == "evaluate" and not h.get("accepted")
     )
@@ -154,9 +150,7 @@ def validate_with_lane(
     with TemporaryDirectory(prefix="sb-autodata-validate-") as tmp:
         ws = Path(tmp)
         _mirror_minimum(repo_root=repo_root, target=ws, spec=spec, pack=pack)
-        write_autodata_tuning(
-            variant.tuning, path=ws / spec.mutable_paths[0]
-        )
+        write_autodata_tuning(variant.tuning, path=ws / spec.mutable_paths[0])
         candidate_result = evaluator.evaluate(
             spec=spec, workspace_root=ws, run_id="proposer-candidate", pack=pack
         )
@@ -164,9 +158,7 @@ def validate_with_lane(
         # Diff between baseline and candidate tuning files (lines added).
         baseline_text = (repo_root / spec.mutable_paths[0]).read_text(encoding="utf-8")
         candidate_text = (ws / spec.mutable_paths[0]).read_text(encoding="utf-8")
-        lines_added = max(
-            len(candidate_text.splitlines()) - len(baseline_text.splitlines()), 0
-        )
+        lines_added = max(len(candidate_text.splitlines()) - len(baseline_text.splitlines()), 0)
 
     # 3. Hand to the same ensemble the lane uses.
     ensemble, _metrics = evaluate_ensemble(
@@ -180,9 +172,11 @@ def validate_with_lane(
 
     # The metric judge's full decision is in its details payload.
     metric_judge = next((j for j in ensemble.judges if j.judge == "metric"), None)
-    decision = AcceptanceDecision.model_validate(
-        metric_judge.details if metric_judge else {}
-    ) if metric_judge else AcceptanceDecision(accepted=False, reasons=["no metric judge"])
+    decision = (
+        AcceptanceDecision.model_validate(metric_judge.details if metric_judge else {})
+        if metric_judge
+        else AcceptanceDecision(accepted=False, reasons=["no metric judge"])
+    )
 
     return ValidationVerdict(
         accepted=ensemble.accepted,

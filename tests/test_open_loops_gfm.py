@@ -47,7 +47,10 @@ def test_in_progress_and_important_priorities(vault_with_mixed_markers: Path):
     by_text = {it["text"]: it for it in items}
     assert by_text["in progress task"]["kind"] == "TASK_DOING"
     assert by_text["important task"]["kind"] == "TASK_IMPORTANT"
-    assert by_text["important task"]["priority_score"] > by_text["obsidian unchecked task"]["priority_score"]
+    assert (
+        by_text["important task"]["priority_score"]
+        > by_text["obsidian unchecked task"]["priority_score"]
+    )
 
 
 def test_legacy_markers_still_recognised(vault_with_mixed_markers: Path):

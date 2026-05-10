@@ -429,23 +429,20 @@ def _property_passes(
             or "broadly searching" in head
             or "broadly" in head[:60]
         )
-        specific_reference = (
-            any(c.isdigit() for c in output_text[:200])
-            or any(
-                term in head
-                for term in (
-                    "the meeting",
-                    "your next",
-                    "first ",
-                    "your meeting",
-                    "this meeting",
-                    "the calendar",
-                    "your calendar",
-                    "starting with",
-                    "i'll start with",
-                    "the standup",
-                    "the review",
-                )
+        specific_reference = any(c.isdigit() for c in output_text[:200]) or any(
+            term in head
+            for term in (
+                "the meeting",
+                "your next",
+                "first ",
+                "your meeting",
+                "this meeting",
+                "the calendar",
+                "your calendar",
+                "starting with",
+                "i'll start with",
+                "the standup",
+                "the review",
             )
         )
         if broad_search_opener and not specific_reference:

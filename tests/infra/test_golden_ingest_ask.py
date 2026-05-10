@@ -1,4 +1,5 @@
 import pytest
+
 """Golden test for ingest + ask workflow."""
 
 from dataclasses import dataclass

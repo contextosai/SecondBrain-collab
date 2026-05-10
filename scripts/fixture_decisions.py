@@ -69,9 +69,9 @@ DEFAULT_CORPUS = "brain/autotune/fixtures/sample_decisions/*.md"
 # vault, edit the dict to map your real source IDs to the same axes
 # (the script logs anything in this dict that didn't match the corpus).
 BORDERLINE: dict[str, tuple[str, float, float]] = {
-    "decision-h1-pricing-strategy":     ("H1", 0.70, 0.92),
-    "decision-h2-incident-postmortem":  ("H2", 0.30, 0.58),
-    "decision-h3-database-migration":   ("H3", 0.50, 0.65),
+    "decision-h1-pricing-strategy": ("H1", 0.70, 0.92),
+    "decision-h2-incident-postmortem": ("H2", 0.30, 0.58),
+    "decision-h3-database-migration": ("H3", 0.50, 0.65),
 }
 
 OUTPUT_PATH = REPO / "state" / "autodata" / "fixtures" / "autodata.decisions.yaml"
@@ -101,9 +101,7 @@ def build(*, corpus_glob: str, output: Path) -> tuple[Path, list, int]:
             if not src["title"].startswith("["):
                 src["title"] = f"[{label}] " + src["title"]
             patched += 1
-    written.write_text(
-        yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8"
-    )
+    written.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
     return written, sources, patched
 
 
@@ -118,10 +116,10 @@ def probe(fixture_path: Path) -> None:
     spec = LaneRegistry().get("autodata")
     evaluator = AutoDataEvaluator()
     trials = {
-        "baseline":             {},
-        "weak_avg_max +0.05":   {"weak_avg_max": 0.70},
+        "baseline": {},
+        "weak_avg_max +0.05": {"weak_avg_max": 0.70},
         "strong_avg_min -0.05": {"strong_avg_min": 0.55},
-        "gap_min -0.05":        {"gap_min": 0.15},
+        "gap_min -0.05": {"gap_min": 0.15},
     }
     print(f"\n{'trial':24s}  {'primary':>8s}  unlocked")
     print("-" * 80)
@@ -140,11 +138,11 @@ def probe(fixture_path: Path) -> None:
             tuning["acceptance"].update(accept_overrides)
             tuning_target = ws / spec.mutable_paths[0]
             tuning_target.parent.mkdir(parents=True, exist_ok=True)
-            tuning_target.write_text(
-                yaml.safe_dump(tuning, sort_keys=False), encoding="utf-8"
-            )
+            tuning_target.write_text(yaml.safe_dump(tuning, sort_keys=False), encoding="utf-8")
             result = evaluator.evaluate(
-                spec=spec, workspace_root=ws, run_id=f"probe-{name}",
+                spec=spec,
+                workspace_root=ws,
+                run_id=f"probe-{name}",
                 pack=str(fixture_path),
             )
             accepted_ids = {d.case_id for d in result.case_details if d.score == 1.0}
@@ -174,18 +172,19 @@ def main() -> int:
         ),
     )
     parser.add_argument(
-        "--out", type=Path, default=OUTPUT_PATH,
+        "--out",
+        type=Path,
+        default=OUTPUT_PATH,
         help=f"Output fixture path (default: {OUTPUT_PATH.relative_to(REPO)})",
     )
     parser.add_argument(
-        "--probe", action="store_true",
+        "--probe",
+        action="store_true",
         help="Also run the gradient probe (baseline + 3 unlocking mutations).",
     )
     args = parser.parse_args()
 
-    written, sources, patched = build(
-        corpus_glob=args.corpus_glob, output=args.out
-    )
+    written, sources, patched = build(corpus_glob=args.corpus_glob, output=args.out)
     if not sources:
         print(
             f"No markdown matched glob {args.corpus_glob!r} under {REPO}. "

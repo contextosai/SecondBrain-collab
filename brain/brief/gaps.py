@@ -15,9 +15,33 @@ log = logging.getLogger(__name__)
 _WIKILINK_RE = re.compile(r"\[\[[^\]]+\]\]")
 _WORD_RE = re.compile(r"[A-Za-z][A-Za-z\-_/]{3,}")
 _STOP = {
-    "this", "that", "with", "from", "have", "been", "were", "they", "their",
-    "about", "would", "could", "should", "into", "than", "what", "when", "your",
-    "which", "there", "these", "those", "then", "also", "more", "some", "such",
+    "this",
+    "that",
+    "with",
+    "from",
+    "have",
+    "been",
+    "were",
+    "they",
+    "their",
+    "about",
+    "would",
+    "could",
+    "should",
+    "into",
+    "than",
+    "what",
+    "when",
+    "your",
+    "which",
+    "there",
+    "these",
+    "those",
+    "then",
+    "also",
+    "more",
+    "some",
+    "such",
 }
 
 
@@ -48,8 +72,7 @@ def surface_knowledge_gaps(
         loops = []
 
     ungrounded = [
-        row for row in loops
-        if row.get("text") and not _WIKILINK_RE.search(str(row["text"]))
+        row for row in loops if row.get("text") and not _WIKILINK_RE.search(str(row["text"]))
     ]
     ungrounded.sort(key=lambda r: int(r.get("priority_score") or 0), reverse=True)
     for row in ungrounded[: max(1, limit // 2 + 1)]:
@@ -67,7 +90,7 @@ def surface_knowledge_gaps(
         from brain.cli._factory import get_decision_catalog
 
         catalog = get_decision_catalog()
-        for row in (catalog.list(limit=200) or []):
+        for row in catalog.list(limit=200) or []:
             title = str(row.get("title") or "").lower()
             for w in _WORD_RE.findall(title):
                 lw = w.lower()
@@ -79,7 +102,7 @@ def surface_knowledge_gaps(
     recent_text_parts: list[str] = []
     if event_log is not None:
         try:
-            for row in (event_log.get_recent_events(limit=300, event_type="ingest") or []):
+            for row in event_log.get_recent_events(limit=300, event_type="ingest") or []:
                 payload = row.get("payload") or row.get("inputs") or {}
                 if isinstance(payload, dict):
                     for v in payload.values():

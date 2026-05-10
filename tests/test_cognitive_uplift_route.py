@@ -122,10 +122,10 @@ def test_cognitive_uplift_sanskrit_and_role_labels_match_quality_doc(test_env):
     layers = body["layers"]
 
     expected_metadata = {
-        "chitta_synthesis":  ("Chitta",   "memory crystallization"),
-        "manas_preload":     ("Manas",    "predictive context"),
-        "viveka_block":      ("Viveka",   "quality gate"),
-        "karma_outcome":     ("Karma",    "consequence ledger"),
+        "chitta_synthesis": ("Chitta", "memory crystallization"),
+        "manas_preload": ("Manas", "predictive context"),
+        "viveka_block": ("Viveka", "quality gate"),
+        "karma_outcome": ("Karma", "consequence ledger"),
         "autotune_mutation": ("Autotune", "prompt evolution"),
     }
     for key, (sanskrit, role) in expected_metadata.items():
@@ -161,9 +161,7 @@ def test_uplift_since_reads_from_durable_store(test_env, tmp_path, monkeypatch):
     mod.reset_uplift_store_for_tests(store)
     try:
         client = _client(test_env)
-        body = client.get(
-            "/v1/cognitive/uplift?since=2026-04-01", headers=_AUTH
-        ).json()
+        body = client.get("/v1/cognitive/uplift?since=2026-04-01", headers=_AUTH).json()
         assert body["window"] == "2026-04-01"
         assert body["source"] == "uplift_store"
         # Only the May 1 event (4) should fall into the window.

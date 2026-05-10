@@ -133,9 +133,7 @@ def _parse_sse(body: str) -> list[tuple[str, dict]]:
 
 def test_stream_unauthenticated_rejected(test_env):
     client = _client(test_env)
-    r = client.post(
-        "/v1/grounded/answer/stream", json={"question": "q", "top_k": 3}
-    )
+    r = client.post("/v1/grounded/answer/stream", json={"question": "q", "top_k": 3})
     assert r.status_code == 401
 
 

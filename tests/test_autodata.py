@@ -82,10 +82,15 @@ class _StubProvider(LLMProvider):
         return ProviderResult(text=self._route(messages))
 
     def generate_stream(
-        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]],
-        tool_choice: str = "auto", timeout_s: int = 60,
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        tool_choice: str = "auto",
+        timeout_s: int = 60,
     ) -> Iterator[StreamEvent]:
-        result = self.generate(messages=messages, tools=tools, tool_choice=tool_choice, timeout_s=timeout_s)
+        result = self.generate(
+            messages=messages, tools=tools, tool_choice=tool_choice, timeout_s=timeout_s
+        )
         if result.text:
             yield StreamEvent(type="text_delta", text=result.text)
         yield StreamEvent(type="done")
@@ -200,7 +205,7 @@ def _scores(values: list[float]) -> SolverScores:
 
 
 def test_evaluate_gates_paper_default_accept():
-    weak = _scores([0.4, 0.5, 0.4])      # avg 0.43
+    weak = _scores([0.4, 0.5, 0.4])  # avg 0.43
     strong = _scores([0.8, 0.85, 0.75])  # avg 0.80, gap 0.37
     accepted, reasons = evaluate_gates(
         weak=weak, strong=strong, qv_passed=True, criteria=AcceptanceCriteria()
@@ -356,7 +361,11 @@ def _make_routed_loop(*, accept: bool, seed: int = 0) -> AutoDataLoop:
                         "criteria": [
                             {"name": "correctness", "description": "states log bound", "weight": 5},
                             {"name": "reasoning", "description": "explains halving", "weight": 3},
-                            {"name": "evidence", "description": "cites the recurrence", "weight": 2},
+                            {
+                                "name": "evidence",
+                                "description": "cites the recurrence",
+                                "weight": 2,
+                            },
                         ]
                     },
                 }
@@ -383,9 +392,7 @@ def _make_routed_loop(*, accept: bool, seed: int = 0) -> AutoDataLoop:
 
 def test_inner_loop_accepts_when_gap_ok():
     loop = _make_routed_loop(accept=True)
-    res = loop.generate_for_source(
-        source_text="paper text", source_id="paper-1", title="Paper 1"
-    )
+    res = loop.generate_for_source(source_text="paper text", source_id="paper-1", title="Paper 1")
     assert res.accepted, [r.reject_reasons for r in res.rounds]
     assert res.final_accepted_round == 1
     assert res.total_rounds == 1
@@ -394,13 +401,13 @@ def test_inner_loop_accepts_when_gap_ok():
 
 def test_inner_loop_exhausts_when_gap_fails():
     loop = _make_routed_loop(accept=False)
-    res = loop.generate_for_source(
-        source_text="paper text", source_id="paper-2"
-    )
+    res = loop.generate_for_source(source_text="paper text", source_id="paper-2")
     assert not res.accepted
     assert res.total_rounds == 3
-    assert all("gap" in " ".join(r.reject_reasons) or "weak" in " ".join(r.reject_reasons)
-               for r in res.rounds)
+    assert all(
+        "gap" in " ".join(r.reject_reasons) or "weak" in " ".join(r.reject_reasons)
+        for r in res.rounds
+    )
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -492,7 +499,9 @@ def test_meta_optimizer_accepts_only_strict_improvements():
     opt.run(iterations=4)
     # baseline 0.10; m1=0.05 reject; m2=0.20 accept; m3=0.15 reject; m4=0.30 accept
     accepted = [h for h in opt.history if h.get("action") == "evaluate" and h.get("accepted")]
-    rejected = [h for h in opt.history if h.get("action") == "evaluate" and h.get("accepted") is False]
+    rejected = [
+        h for h in opt.history if h.get("action") == "evaluate" and h.get("accepted") is False
+    ]
     assert len(accepted) == 2
     assert len(rejected) == 2
     assert opt.best_variant().score == pytest.approx(0.30)

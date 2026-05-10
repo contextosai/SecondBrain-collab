@@ -61,7 +61,7 @@ def test_apply_tuning_overrides_acceptance():
 def test_coerce_clamps_out_of_bounds():
     payload = {
         "acceptance": {
-            "gap_min": 5.0,        # absurdly high → clamped to 0.80
+            "gap_min": 5.0,  # absurdly high → clamped to 0.80
             "weak_avg_max": -1.0,  # below floor → clamped to 0.05
         },
         "prompt_patches": {"paper_specific_insight": "yes"},
@@ -162,8 +162,8 @@ def test_evaluator_punishes_unsatisfiable_thresholds(tmp_path: Path):
         yaml.safe_dump(
             {
                 "acceptance": {
-                    "gap_min": 0.80,         # require enormous gap
-                    "weak_avg_max": 0.05,    # weak must be near zero
+                    "gap_min": 0.80,  # require enormous gap
+                    "weak_avg_max": 0.05,  # weak must be near zero
                     "strong_avg_min": 0.95,
                     "strong_avg_max": 0.99,
                     "weak_max_cap": 0.10,

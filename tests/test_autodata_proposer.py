@@ -61,9 +61,7 @@ def _mirror_repo(repo: Path, target: Path, *, tuning: dict) -> None:
 
 
 def test_propose_finds_perfect_score_on_core_pack():
-    proposal = propose_with_meta_optimizer(
-        fixture_path=CORE_FIXTURE, iterations=30, seed=0
-    )
+    proposal = propose_with_meta_optimizer(fixture_path=CORE_FIXTURE, iterations=30, seed=0)
     assert proposal.best.score == pytest.approx(1.0)
     assert proposal.iterations == 30
     accept = proposal.best.tuning.get("acceptance") or {}
@@ -74,9 +72,7 @@ def test_propose_finds_perfect_score_on_core_pack():
 
 
 def test_propose_history_records_action_breakdown():
-    proposal = propose_with_meta_optimizer(
-        fixture_path=CORE_FIXTURE, iterations=10, seed=1
-    )
+    proposal = propose_with_meta_optimizer(fixture_path=CORE_FIXTURE, iterations=10, seed=1)
     evals = [h for h in proposal.history if h.get("action") == "evaluate"]
     init = [h for h in proposal.history if h.get("action") == "init"]
     assert len(init) == 1

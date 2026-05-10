@@ -104,8 +104,7 @@ def _llm_question(
 
     user_text = (
         "From the signals below, compose ONE pointed question to ask the operator "
-        "this morning. Reply with just the question — no preamble, no list.\n\n"
-        + "\n".join(parts)
+        "this morning. Reply with just the question — no preamble, no list.\n\n" + "\n".join(parts)
     )
 
     response = provider.generate(

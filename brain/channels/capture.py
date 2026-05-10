@@ -45,7 +45,7 @@ def extract_capture_payload(
     lower = cleaned.lower()
     idx = lower.find(_CAPTURE_TAG)
     if idx != -1:
-        cleaned = (cleaned[:idx] + cleaned[idx + len(_CAPTURE_TAG):]).strip()
+        cleaned = (cleaned[:idx] + cleaned[idx + len(_CAPTURE_TAG) :]).strip()
     if not cleaned:
         cleaned = "(empty capture)"
     filename = f"{source}-{chat_id}-{message_id}.md"

@@ -29,15 +29,45 @@ TESTS = REPO / "tests"
 # integration = exercises a process / HTTP / external surface.
 # slow        = heavy pure-Python (real DB, model load, parametrise blow-up).
 HEAVY_FINGERPRINTS = [
-    ("subprocess",  "integration", re.compile(r"\bsubprocess\b|CliRunner\(|os\.system|\.run_module")),
-    ("testclient",  "integration", re.compile(r"\bTestClient\(|fastapi.*TestClient|create_serve_app\(")),
-    ("anthropic",   "integration", re.compile(r"AnthropicMessages|claude_agent_sdk|claude\.messages\.create|httpx_mock")),
+    (
+        "subprocess",
+        "integration",
+        re.compile(r"\bsubprocess\b|CliRunner\(|os\.system|\.run_module"),
+    ),
+    (
+        "testclient",
+        "integration",
+        re.compile(r"\bTestClient\(|fastapi.*TestClient|create_serve_app\("),
+    ),
+    (
+        "anthropic",
+        "integration",
+        re.compile(r"AnthropicMessages|claude_agent_sdk|claude\.messages\.create|httpx_mock"),
+    ),
     ("openai_real", "integration", re.compile(r"openai\.OpenAI\(|openai_mock|OpenAIClient")),
-    ("agent_run",   "integration", re.compile(r"\bSecondBrainRunner\(|run_meeting_copilot\(|DataAgent\(.*\)\.answer|GroundedAgent\(")),
-    ("real_db",     "slow",        re.compile(r"\bVectorStore\(|chroma|lancedb|sqlite_vec|IngestService\(|EmbeddingProvider")),
-    ("model_load",  "slow",        re.compile(r"SentenceTransformer\(|encode\([^)]*texts|whisper|mlx_whisper")),
-    ("network",     "slow",        re.compile(r"\brequests\.(get|post|put|delete)\(|httpx\.(get|post)|urllib\.request")),
-    ("sleep",       "slow",        re.compile(r"\btime\.sleep\([1-9]|asyncio\.sleep\([1-9]")),
+    (
+        "agent_run",
+        "integration",
+        re.compile(
+            r"\bSecondBrainRunner\(|run_meeting_copilot\(|DataAgent\(.*\)\.answer|GroundedAgent\("
+        ),
+    ),
+    (
+        "real_db",
+        "slow",
+        re.compile(r"\bVectorStore\(|chroma|lancedb|sqlite_vec|IngestService\(|EmbeddingProvider"),
+    ),
+    (
+        "model_load",
+        "slow",
+        re.compile(r"SentenceTransformer\(|encode\([^)]*texts|whisper|mlx_whisper"),
+    ),
+    (
+        "network",
+        "slow",
+        re.compile(r"\brequests\.(get|post|put|delete)\(|httpx\.(get|post)|urllib\.request"),
+    ),
+    ("sleep", "slow", re.compile(r"\btime\.sleep\([1-9]|asyncio\.sleep\([1-9]")),
 ]
 
 # Hard size threshold — any test file >2000 LOC is presumed slow regardless
@@ -87,9 +117,7 @@ def main() -> int:
         if marker is None:
             continue
         classified += 1
-        plan["whole_file_slow"].append(
-            {"path": rel, "causes": matched, "marker": marker}
-        )
+        plan["whole_file_slow"].append({"path": rel, "causes": matched, "marker": marker})
         by_marker[marker].append((rel, matched))
         for c in matched:
             cause_counts[c] += 1
@@ -108,10 +136,7 @@ def main() -> int:
         "was emitted, so this is a content-based fingerprint instead._"
     )
     out.append("")
-    out.append(
-        f"Scanned {total_files} test files; classified {classified} as slow "
-        f"or integration."
-    )
+    out.append(f"Scanned {total_files} test files; classified {classified} as slow or integration.")
     out.append("")
 
     out.append("## Bucket counts")

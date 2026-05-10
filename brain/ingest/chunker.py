@@ -181,9 +181,7 @@ def _safe_scalar_metadata(metadata: dict) -> dict:
         key = str(k)
         if isinstance(v, (str, int, float, bool)) or v is None:
             out[key] = v
-        elif isinstance(v, list) and all(
-            isinstance(item, (str, int, float, bool)) for item in v
-        ):
+        elif isinstance(v, list) and all(isinstance(item, (str, int, float, bool)) for item in v):
             out[key] = list(v)
     return out
 

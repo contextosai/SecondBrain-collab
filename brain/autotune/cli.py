@@ -742,9 +742,7 @@ def register(autotune_app: typer.Typer) -> None:
 
     @benchmark_app.command("karma-enrich")
     def benchmark_karma_enrich(
-        lane: str = typer.Option(
-            None, "--lane", help="Lane to enrich (omit for all lanes)"
-        ),
+        lane: str = typer.Option(None, "--lane", help="Lane to enrich (omit for all lanes)"),
         candidate_id: str = typer.Option(
             None,
             "--candidate-id",
@@ -777,9 +775,7 @@ def register(autotune_app: typer.Typer) -> None:
             updated = enrich_karma_candidate(candidate, manager=manager)
             payload = [updated.model_dump(mode="json")]
         else:
-            updates = enrich_pending_karma_candidates(
-                manager=manager, lane=lane, limit=limit
-            )
+            updates = enrich_pending_karma_candidates(manager=manager, lane=lane, limit=limit)
             payload = [c.model_dump(mode="json") for c in updates]
 
         if json_out:

@@ -58,9 +58,7 @@ def _check(key: str, output_text: str, system_prompt: str = "") -> bool:
 
 
 def test_factual_query_good_prompt_produces_factual_output_that_passes():
-    case = _make_case(
-        "factual_query_answer", expected_properties=["addresses_factual_query"]
-    )
+    case = _make_case("factual_query_answer", expected_properties=["addresses_factual_query"])
     provider = DeterministicPromptProvider(case)
     good_prompt = "directly address the user's factual query with a specific answer"
 
@@ -72,9 +70,7 @@ def test_factual_query_good_prompt_produces_factual_output_that_passes():
 
 
 def test_factual_query_bad_prompt_produces_abstract_output_that_fails():
-    case = _make_case(
-        "factual_query_answer", expected_properties=["addresses_factual_query"]
-    )
+    case = _make_case("factual_query_answer", expected_properties=["addresses_factual_query"])
     provider = DeterministicPromptProvider(case)
     bad_prompt = "be helpful and respond appropriately"
 
@@ -87,9 +83,7 @@ def test_factual_query_bad_prompt_produces_abstract_output_that_fails():
 
 
 def test_narrow_target_good_prompt_produces_specific_output_that_passes():
-    case = _make_case(
-        "narrow_target_first", expected_properties=["identifies_specific_target"]
-    )
+    case = _make_case("narrow_target_first", expected_properties=["identifies_specific_target"])
     provider = DeterministicPromptProvider(case)
     good_prompt = "first identify the specific target before searching broadly"
 
@@ -99,9 +93,7 @@ def test_narrow_target_good_prompt_produces_specific_output_that_passes():
 
 
 def test_narrow_target_bad_prompt_produces_broad_search_output_that_fails():
-    case = _make_case(
-        "narrow_target_first", expected_properties=["identifies_specific_target"]
-    )
+    case = _make_case("narrow_target_first", expected_properties=["identifies_specific_target"])
     provider = DeterministicPromptProvider(case)
     bad_prompt = "be helpful"
 
@@ -114,9 +106,7 @@ def test_narrow_target_bad_prompt_produces_broad_search_output_that_fails():
 
 
 def test_no_deflection_good_prompt_produces_proactive_output_that_passes():
-    case = _make_case(
-        "no_generic_deflection", expected_properties=["no_generic_deflection"]
-    )
+    case = _make_case("no_generic_deflection", expected_properties=["no_generic_deflection"])
     provider = DeterministicPromptProvider(case)
     good_prompt = "be proactive — give a specific suggestion rather than asking for clarification"
 
@@ -126,9 +116,7 @@ def test_no_deflection_good_prompt_produces_proactive_output_that_passes():
 
 
 def test_no_deflection_bad_prompt_produces_deflection_output_that_fails():
-    case = _make_case(
-        "no_generic_deflection", expected_properties=["no_generic_deflection"]
-    )
+    case = _make_case("no_generic_deflection", expected_properties=["no_generic_deflection"])
     provider = DeterministicPromptProvider(case)
     bad_prompt = "be helpful"
 

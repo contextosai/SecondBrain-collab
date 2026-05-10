@@ -25,13 +25,21 @@ def test_render_cli_reference_groups_by_family(tmp_path: Path) -> None:
         "commands": [
             {"path": ["sb"], "description": "root", "hidden": False},
             {"path": ["sb", "ask"], "description": "ask family root", "hidden": False},
-            {"path": ["sb", "ask", "run"], "description": "Run an ask query.",
-             "arguments": [{"name": "question", "required": True, "help": "the question"}],
-             "flags": [{"flags": ["--json"], "help": "Emit JSON.", "is_bool_flag": True}],
-             "hidden": False},
+            {
+                "path": ["sb", "ask", "run"],
+                "description": "Run an ask query.",
+                "arguments": [{"name": "question", "required": True, "help": "the question"}],
+                "flags": [{"flags": ["--json"], "help": "Emit JSON.", "is_bool_flag": True}],
+                "hidden": False,
+            },
             {"path": ["sb", "memory"], "description": "memory family root", "hidden": False},
-            {"path": ["sb", "memory", "search"], "description": "Search memory.",
-             "flags": [], "arguments": [], "hidden": False},
+            {
+                "path": ["sb", "memory", "search"],
+                "description": "Search memory.",
+                "flags": [],
+                "arguments": [],
+                "hidden": False,
+            },
             # Hidden command must be skipped
             {"path": ["sb", "memory", "secret"], "description": "Hidden", "hidden": True},
         ],
@@ -57,13 +65,17 @@ def test_render_cli_reference_skips_help_completion_flags(tmp_path: Path) -> Non
     schema = {
         "commands": [
             {"path": ["sb", "x"], "description": "x", "hidden": False},
-            {"path": ["sb", "x", "do"], "description": "Do x.", "hidden": False,
-             "flags": [
-                 {"flags": ["--help"], "help": "Show help.", "is_bool_flag": True},
-                 {"flags": ["--install-completion"], "help": "...", "is_bool_flag": True},
-                 {"flags": ["--show-completion"], "help": "...", "is_bool_flag": True},
-                 {"flags": ["--verbose"], "help": "Be verbose.", "is_bool_flag": True},
-             ]},
+            {
+                "path": ["sb", "x", "do"],
+                "description": "Do x.",
+                "hidden": False,
+                "flags": [
+                    {"flags": ["--help"], "help": "Show help.", "is_bool_flag": True},
+                    {"flags": ["--install-completion"], "help": "...", "is_bool_flag": True},
+                    {"flags": ["--show-completion"], "help": "...", "is_bool_flag": True},
+                    {"flags": ["--verbose"], "help": "Be verbose.", "is_bool_flag": True},
+                ],
+            },
         ],
     }
     schema_path = tmp_path / "schema.json"
@@ -170,8 +182,10 @@ def test_check_command_fails_on_drift(
     monkeypatch.setattr(
         docs_cmd,
         "_REFERENCE_TARGETS",
-        {**docs_cmd._REFERENCE_TARGETS,
-         "providers": (docs_cmd._REFERENCE_TARGETS["providers"][0], _fake_render)},
+        {
+            **docs_cmd._REFERENCE_TARGETS,
+            "providers": (docs_cmd._REFERENCE_TARGETS["providers"][0], _fake_render),
+        },
     )
     runner = CliRunner()
     result = runner.invoke(cli_app, ["check"])

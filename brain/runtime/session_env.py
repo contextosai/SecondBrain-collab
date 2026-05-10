@@ -390,9 +390,7 @@ class InMemorySessionEnv:
         if node is None:
             return
         if node.is_dir and node.children and not recursive:
-            raise SessionEnvPathError(
-                f"directory not empty; pass recursive=True: {path!r}"
-            )
+            raise SessionEnvPathError(f"directory not empty; pass recursive=True: {path!r}")
         del parent.children[rel.parts[-1]]
 
     def exec(
@@ -431,7 +429,9 @@ def make_local_env(root: str | os.PathLike[str]) -> LocalSessionEnv:
     return LocalSessionEnv(root, create_root=True)
 
 
-def make_in_memory_env(*, seed_files: Iterable[tuple[str, str]] | None = None) -> InMemorySessionEnv:
+def make_in_memory_env(
+    *, seed_files: Iterable[tuple[str, str]] | None = None
+) -> InMemorySessionEnv:
     """Build an ``InMemorySessionEnv`` optionally pre-seeded with files."""
     env = InMemorySessionEnv()
     for path, content in seed_files or ():

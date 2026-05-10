@@ -61,9 +61,7 @@ def evaluate_gates(
 
     weak_avg = weak.average
     if weak_avg > criteria.weak_avg_max:
-        reasons.append(
-            f"weak_avg={weak_avg:.2f} > {criteria.weak_avg_max:.2f} (question too easy)"
-        )
+        reasons.append(f"weak_avg={weak_avg:.2f} > {criteria.weak_avg_max:.2f} (question too easy)")
     if weak.maximum > criteria.weak_max_cap:
         reasons.append(
             f"weak_max={weak.maximum:.2f} > {criteria.weak_max_cap:.2f} "
@@ -90,9 +88,7 @@ def evaluate_gates(
 
     gap = strong_avg - weak_avg
     if gap < criteria.gap_min:
-        reasons.append(
-            f"gap={gap:.2f} < {criteria.gap_min:.2f} (insufficient discrimination)"
-        )
+        reasons.append(f"gap={gap:.2f} < {criteria.gap_min:.2f} (insufficient discrimination)")
 
     return (not reasons, reasons)
 
@@ -257,9 +253,14 @@ class AutoDataLoop:
                     feedback_block=feedback_block,
                 )
             except ChallengerError as exc:
-                self._emit("autodata.challenger_error", {
-                    "source_id": source_id, "round": round_idx, "error": str(exc),
-                })
+                self._emit(
+                    "autodata.challenger_error",
+                    {
+                        "source_id": source_id,
+                        "round": round_idx,
+                        "error": str(exc),
+                    },
+                )
                 logger.warning("challenger error on round %d: %s", round_idx, exc)
                 continue
 
@@ -281,10 +282,14 @@ class AutoDataLoop:
                 failed_qv.append(
                     f"Q={item.question[:120]} → " + ("; ".join(qv_report.issues) or "QV failed")
                 )
-                self._emit("autodata.qv_failed", {
-                    "source_id": source_id, "round": round_idx,
-                    "issues": qv_report.issues,
-                })
+                self._emit(
+                    "autodata.qv_failed",
+                    {
+                        "source_id": source_id,
+                        "round": round_idx,
+                        "issues": qv_report.issues,
+                    },
+                )
                 continue
 
             # 3. Solvers — N invocations each
@@ -329,9 +334,13 @@ class AutoDataLoop:
 
             if accepted:
                 result.final_accepted_round = round_idx
-                self._emit("autodata.accepted", {
-                    "source_id": source_id, "round": round_idx,
-                })
+                self._emit(
+                    "autodata.accepted",
+                    {
+                        "source_id": source_id,
+                        "round": round_idx,
+                    },
+                )
                 break
 
             # 5. Categorize feedback for next round
@@ -355,9 +364,7 @@ class AutoDataLoop:
         results: list[AutoDataResult] = []
         for source_id, title, text in sources:
             results.append(
-                self.generate_for_source(
-                    source_text=text, source_id=source_id, title=title
-                )
+                self.generate_for_source(source_text=text, source_id=source_id, title=title)
             )
         return results
 
@@ -380,14 +387,10 @@ class AutoDataLoop:
                     response=response,
                     rubric=item.rubric,
                 )
-                invocations.append(
-                    SolverInvocation(response=response, score=judged.score)
-                )
+                invocations.append(SolverInvocation(response=response, score=judged.score))
             except Exception as exc:  # noqa: BLE001 — solver/judge errors must not crash sweep
                 logger.warning("solver/judge error: %s", exc)
-                invocations.append(
-                    SolverInvocation(response="", score=0.0, error=str(exc))
-                )
+                invocations.append(SolverInvocation(response="", score=0.0, error=str(exc)))
         return SolverScores(invocations=invocations)
 
     def _emit(self, event_type: str, payload: dict[str, Any]) -> None:
@@ -407,9 +410,7 @@ class AutoDataLoop:
             logger.debug("karma_feed raised; suppressing", exc_info=True)
 
 
-def _format_eval_report(
-    weak: SolverScores, strong: SolverScores, reasons: list[str]
-) -> str:
+def _format_eval_report(weak: SolverScores, strong: SolverScores, reasons: list[str]) -> str:
     parts = [
         f"weak_avg={weak.average:.2f} (n={weak.n}, max={weak.maximum:.2f})",
         f"strong_avg={strong.average:.2f} (n={strong.n}, min={strong.minimum:.2f})",

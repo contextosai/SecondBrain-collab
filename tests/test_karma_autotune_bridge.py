@@ -22,7 +22,9 @@ import pytest
 # ── helpers ────────────────────────────────────────────────────────────────
 
 
-def _make_entry(*, action_type: str, regret: bool, action_id: str = "act_1", lesson: str | None = "fix this") -> "object":
+def _make_entry(
+    *, action_type: str, regret: bool, action_id: str = "act_1", lesson: str | None = "fix this"
+) -> "object":
     from brain.antahkarana.karma.models import KarmaEntry
 
     return KarmaEntry(
@@ -103,7 +105,9 @@ def test_propose_writes_idea_for_regret_with_known_action_type(tmp_path):
     from brain.autotune.karma_bridge import propose_idea_from_karma
 
     store = _store(tmp_path)
-    entry = _make_entry(action_type="memory_promotion", regret=True, lesson="overpromoted noisy memory")
+    entry = _make_entry(
+        action_type="memory_promotion", regret=True, lesson="overpromoted noisy memory"
+    )
 
     idea = propose_idea_from_karma(entry, store=store)
 
@@ -173,14 +177,18 @@ def test_propose_bumps_karma_to_autotune_counter(tmp_path):
     from brain.autotune.karma_bridge import propose_idea_from_karma
     from brain.serve.metrics import KARMA_TO_AUTOTUNE_TOTAL
 
-    before = _counter_value(KARMA_TO_AUTOTUNE_TOTAL, action_type="vault_query", lane="vault_retrieval")
+    before = _counter_value(
+        KARMA_TO_AUTOTUNE_TOTAL, action_type="vault_query", lane="vault_retrieval"
+    )
 
     store = _store(tmp_path)
     entry = _make_entry(action_type="vault_query", regret=True, action_id="act_counter_test")
     idea = propose_idea_from_karma(entry, store=store)
     assert idea is not None
 
-    after = _counter_value(KARMA_TO_AUTOTUNE_TOTAL, action_type="vault_query", lane="vault_retrieval")
+    after = _counter_value(
+        KARMA_TO_AUTOTUNE_TOTAL, action_type="vault_query", lane="vault_retrieval"
+    )
     assert after - before == 1
 
 
@@ -224,7 +232,9 @@ def test_ledger_record_invokes_bridge_when_flag_enabled(tmp_path):
         return None  # short-circuit; we only care that it was invoked
 
     with patch("brain.autotune.karma_bridge.propose_idea_from_karma", fake_propose):
-        ledger.record(_make_entry(action_type="memory_promotion", regret=True, action_id="act_gated_on"))
+        ledger.record(
+            _make_entry(action_type="memory_promotion", regret=True, action_id="act_gated_on")
+        )
 
     assert "called_with" in captured
     assert captured["called_with"].action_id == "act_gated_on"
@@ -250,7 +260,9 @@ def test_ledger_record_skips_bridge_when_flag_disabled(tmp_path):
         return None
 
     with patch("brain.autotune.karma_bridge.propose_idea_from_karma", fake_propose):
-        ledger.record(_make_entry(action_type="memory_promotion", regret=True, action_id="act_gated_off"))
+        ledger.record(
+            _make_entry(action_type="memory_promotion", regret=True, action_id="act_gated_off")
+        )
 
     assert calls == []
     # Sanity: the regret still landed.
@@ -299,7 +311,9 @@ def test_ledger_record_swallows_bridge_exceptions(tmp_path):
 
     with patch("brain.autotune.karma_bridge.propose_idea_from_karma", angry_propose):
         # Should not raise.
-        ledger.record(_make_entry(action_type="memory_promotion", regret=True, action_id="act_safe"))
+        ledger.record(
+            _make_entry(action_type="memory_promotion", regret=True, action_id="act_safe")
+        )
 
     # Regret still landed.
     rows = ledger.get_recent(limit=5)
@@ -440,10 +454,12 @@ def test_ledger_record_writes_both_idea_and_candidate_when_enabled(tmp_path):
     ideas = autotune_store.list_ideas(lane="repl_prompt", limit=10)
     candidates = autotune_store.list_benchmark_candidates(lane="repl_prompt", limit=10)
 
-    assert any(f"karma:{entry.action_id}" in (i.tags or []) for i in ideas), \
+    assert any(f"karma:{entry.action_id}" in (i.tags or []) for i in ideas), (
         "IdeaRecord not written"
-    assert any(f"karma:{entry.action_id}" in (c.tags or []) for c in candidates), \
+    )
+    assert any(f"karma:{entry.action_id}" in (c.tags or []) for c in candidates), (
         "BenchmarkCandidate not written"
+    )
 
 
 # ── prom-counter helper ────────────────────────────────────────────────────

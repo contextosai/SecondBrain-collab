@@ -91,7 +91,9 @@ def render_refinement_feedback(
     if not (too_easy or failed_strong or failed_qv or rejected_questions):
         return "This is the first round — no prior attempts."
 
-    sections: list[str] = ["PRIOR ATTEMPTS REJECTED. Generate an ENTIRELY NEW question from a DIFFERENT angle requiring deeper reasoning."]
+    sections: list[str] = [
+        "PRIOR ATTEMPTS REJECTED. Generate an ENTIRELY NEW question from a DIFFERENT angle requiring deeper reasoning."
+    ]
     if rejected_questions:
         sections.append("Already tried (do NOT repeat or paraphrase):")
         for q in rejected_questions[-5:]:

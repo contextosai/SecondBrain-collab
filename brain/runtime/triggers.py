@@ -45,12 +45,12 @@ __all__ = [
 class TriggerKind(str, Enum):
     """How an agent/routine is invoked."""
 
-    SCHEDULE = "schedule"       # cron-style time-based
-    WEBHOOK = "webhook"         # HTTP POST endpoint
-    CLI = "cli"                 # local CLI invocation
+    SCHEDULE = "schedule"  # cron-style time-based
+    WEBHOOK = "webhook"  # HTTP POST endpoint
+    CLI = "cli"  # local CLI invocation
     GITHUB_EVENT = "github_event"  # PR opened, issue, push, etc.
-    INBOUND = "inbound"         # ingest channel (e.g. /inbound/ingest)
-    MANUAL = "manual"           # explicit user action only
+    INBOUND = "inbound"  # ingest channel (e.g. /inbound/ingest)
+    MANUAL = "manual"  # explicit user action only
 
 
 # ---------------------------------------------------------------------------
@@ -178,28 +178,36 @@ class BuildTarget(str, Enum):
 
 # Which trigger kinds each target can handle.
 _SUPPORTED: dict[BuildTarget, frozenset[TriggerKind]] = {
-    BuildTarget.LOCAL: frozenset({
-        TriggerKind.SCHEDULE,
-        TriggerKind.CLI,
-        TriggerKind.MANUAL,
-        TriggerKind.INBOUND,
-    }),
-    BuildTarget.DOCKER: frozenset({
-        TriggerKind.SCHEDULE,
-        TriggerKind.WEBHOOK,
-        TriggerKind.CLI,
-        TriggerKind.MANUAL,
-        TriggerKind.INBOUND,
-    }),
-    BuildTarget.SERVERLESS: frozenset({
-        TriggerKind.WEBHOOK,
-        TriggerKind.SCHEDULE,
-    }),
-    BuildTarget.GITHUB_ACTION: frozenset({
-        TriggerKind.SCHEDULE,
-        TriggerKind.GITHUB_EVENT,
-        TriggerKind.MANUAL,
-    }),
+    BuildTarget.LOCAL: frozenset(
+        {
+            TriggerKind.SCHEDULE,
+            TriggerKind.CLI,
+            TriggerKind.MANUAL,
+            TriggerKind.INBOUND,
+        }
+    ),
+    BuildTarget.DOCKER: frozenset(
+        {
+            TriggerKind.SCHEDULE,
+            TriggerKind.WEBHOOK,
+            TriggerKind.CLI,
+            TriggerKind.MANUAL,
+            TriggerKind.INBOUND,
+        }
+    ),
+    BuildTarget.SERVERLESS: frozenset(
+        {
+            TriggerKind.WEBHOOK,
+            TriggerKind.SCHEDULE,
+        }
+    ),
+    BuildTarget.GITHUB_ACTION: frozenset(
+        {
+            TriggerKind.SCHEDULE,
+            TriggerKind.GITHUB_EVENT,
+            TriggerKind.MANUAL,
+        }
+    ),
 }
 
 
@@ -233,8 +241,7 @@ class BuildPlan:
         return {
             "target": self.target.value,
             "artifacts": [
-                {"kind": a.kind, "name": a.name, "payload": dict(a.payload)}
-                for a in self.artifacts
+                {"kind": a.kind, "name": a.name, "payload": dict(a.payload)} for a in self.artifacts
             ],
             "skipped": [{"trigger": name, "reason": reason} for name, reason in self.skipped],
             "runtime_hints": dict(self.runtime_hints),
@@ -332,9 +339,7 @@ def build_plan(
             skipped.append((spec.name, "disabled"))
             continue
         if spec.kind not in supported:
-            skipped.append(
-                (spec.name, f"{spec.kind.value} not supported by target {target.value}")
-            )
+            skipped.append((spec.name, f"{spec.kind.value} not supported by target {target.value}"))
             continue
         artifacts.append(_artifact_for(spec, target))
     return BuildPlan(

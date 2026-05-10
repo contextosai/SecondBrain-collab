@@ -100,9 +100,7 @@ def test_abstract_directive_outputs_fail_addresses_factual_query(abstract_output
 def test_factual_indicator_passes_even_with_directive():
     """A response that contains both directives AND a factual answer
     should still pass — the issue is *only* abstract directives."""
-    output = (
-        "You should consider this. The 10 AM standup is on the calendar today."
-    )
+    output = "You should consider this. The 10 AM standup is on the calendar today."
     assert _check("addresses_factual_query", output) is True
 
 
@@ -178,6 +176,4 @@ def test_existing_complete_answer_still_works():
     already in the vocabulary."""
     assert _check("complete_answer", "This is a complete answer with enough words.") is True
     assert _check("complete_answer", "short") is False
-    assert (
-        _check("complete_answer", "We could not produce a response right now sorry") is False
-    )
+    assert _check("complete_answer", "We could not produce a response right now sorry") is False

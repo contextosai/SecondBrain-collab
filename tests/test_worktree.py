@@ -26,7 +26,10 @@ def _has_git() -> bool:
     return shutil.which("git") is not None
 
 
-pytestmark = [pytest.mark.skipif(not _has_git(), reason="git not available"), pytest.mark.integration]
+pytestmark = [
+    pytest.mark.skipif(not _has_git(), reason="git not available"),
+    pytest.mark.integration,
+]
 
 
 def _git(args: list[str], cwd: Path) -> str:

@@ -8,7 +8,10 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = [pytest.mark.skip(reason="e2e smoke timeouts in most CI environments"), pytest.mark.integration]
+pytestmark = [
+    pytest.mark.skip(reason="e2e smoke timeouts in most CI environments"),
+    pytest.mark.integration,
+]
 
 
 def test_e2e_smoke_script_runs(tmp_path):

@@ -222,10 +222,7 @@ class LLMCompactor:
                     {"role": "system", "content": self._SYSTEM_PROMPT},
                     {
                         "role": "user",
-                        "content": (
-                            f"Transcript to compact (reason={reason}):\n\n"
-                            f"{transcript}"
-                        ),
+                        "content": (f"Transcript to compact (reason={reason}):\n\n{transcript}"),
                     },
                 ],
                 tools=[],
@@ -325,9 +322,7 @@ def compact_history(
 
     role_breakdown: dict[str, int] = {}
     for m in middle:
-        role_breakdown[str(m.get("role", "?"))] = (
-            role_breakdown.get(str(m.get("role", "?")), 0) + 1
-        )
+        role_breakdown[str(m.get("role", "?"))] = role_breakdown.get(str(m.get("role", "?")), 0) + 1
 
     summary = compactor_impl.compact(middle, reason=reason)
     entry = CompactionEntry(
@@ -351,10 +346,7 @@ def compact_history(
         absorbed_text = _message_text(absorbed).strip().replace("\n", " ")
         if len(absorbed_text) > 80:
             absorbed_text = absorbed_text[:79] + "…"
-        summary = (
-            summary
-            + f"\n- {absorbed.get('role', '?')}: {absorbed_text}"
-        )
+        summary = summary + f"\n- {absorbed.get('role', '?')}: {absorbed_text}"
         entry = CompactionEntry(
             summary=summary,
             summarised_count=entry.summarised_count + 1,

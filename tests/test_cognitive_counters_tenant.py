@@ -75,7 +75,9 @@ def test_default_workspace_when_contextvar_unset():
     finally:
         workspace_ctx.reset(token)
 
-    val = _label_value("secondbrain_chitta_synthesis_total", category="compound", workspace="_default")
+    val = _label_value(
+        "secondbrain_chitta_synthesis_total", category="compound", workspace="_default"
+    )
     assert val >= 1, f"_default workspace counter not bumped (saw {val})"
 
 
@@ -89,8 +91,12 @@ def test_active_workspace_routes_to_workspace_label():
     finally:
         workspace_ctx.reset(token)
 
-    manas = _label_value("secondbrain_manas_preload_total", outcome="hit", workspace="ws_alpha_test")
-    viveka = _label_value("secondbrain_viveka_block_total", reason="overbroad", workspace="ws_alpha_test")
+    manas = _label_value(
+        "secondbrain_manas_preload_total", outcome="hit", workspace="ws_alpha_test"
+    )
+    viveka = _label_value(
+        "secondbrain_viveka_block_total", reason="overbroad", workspace="ws_alpha_test"
+    )
     assert manas >= 1, "manas hit not attributed to ws_alpha_test"
     assert viveka >= 1, "viveka block not attributed to ws_alpha_test"
 
@@ -147,7 +153,13 @@ def test_uplift_route_includes_by_workspace_block(test_env):
 
     body = client.get("/v1/cognitive/uplift", headers=_AUTH).json()
     layers = body["layers"]
-    for key in ("chitta_synthesis", "manas_preload", "viveka_block", "karma_outcome", "autotune_mutation"):
+    for key in (
+        "chitta_synthesis",
+        "manas_preload",
+        "viveka_block",
+        "karma_outcome",
+        "autotune_mutation",
+    ):
         assert "by_workspace" in layers[key], f"layer {key} missing by_workspace"
         assert isinstance(layers[key]["by_workspace"], dict)
 

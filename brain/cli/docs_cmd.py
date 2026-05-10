@@ -64,10 +64,7 @@ def render_cli_reference(schema_path: Path | None = None) -> str:
         "**Auto-generated from `brain/ui_schema/cli_schema.json` "
         "via `sb docs cli-reference --write`. Do not hand-edit.**\n\n"
     )
-    out.write(
-        "Regenerate with `sb docs cli-reference --write` "
-        "(or `make docs-reference`).\n\n"
-    )
+    out.write("Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).\n\n")
     out.write(f"Total commands documented: {sum(len(v) for v in groups.values())}.\n\n")
 
     out.write("## Command families\n\n")
@@ -100,7 +97,9 @@ def render_cli_reference(schema_path: Path | None = None) -> str:
                     name = a.get("name") or "?"
                     help_ = (a.get("help") or "").strip()
                     required = " (required)" if a.get("required") else ""
-                    out.write(f"- `{name}`{required} — {help_}\n" if help_ else f"- `{name}`{required}\n")
+                    out.write(
+                        f"- `{name}`{required} — {help_}\n" if help_ else f"- `{name}`{required}\n"
+                    )
                 out.write("\n")
             if flags:
                 out.write("**Flags:**\n\n")
@@ -138,10 +137,7 @@ def render_providers() -> str:
         "**Auto-generated from `brain.providers.provider_registry` "
         "via `sb docs providers --write`. Do not hand-edit.**\n\n"
     )
-    out.write(
-        "Regenerate with `sb docs providers --write` "
-        "(or `make docs-reference`).\n\n"
-    )
+    out.write("Regenerate with `sb docs providers --write` (or `make docs-reference`).\n\n")
     out.write(
         "Each provider here is a registered backend the runtime can route to. "
         "See [How-to → Provider keys](../how-to/provider-keys.md) for setup.\n\n"
@@ -150,9 +146,7 @@ def render_providers() -> str:
     out.write(
         "| Name | Family | Default model | API key env | Model env | Discovery | Self-model |\n"
     )
-    out.write(
-        "| --- | --- | --- | --- | --- | --- | --- |\n"
-    )
+    out.write("| --- | --- | --- | --- | --- | --- | --- |\n")
     for name in sorted(specs):
         spec = specs[name]
         api_key = f"`{spec.api_key_env}`" if spec.api_key_env else "—"
@@ -171,12 +165,18 @@ def render_providers() -> str:
     out.write("## Field meanings\n\n")
     out.write("- **Family** — provider family (e.g. `openai`, `anthropic`, `local`).\n")
     out.write("- **Default model** — what the provider uses if no `--model` is passed.\n")
-    out.write("- **API key env** — the environment variable that holds credentials. "
-              "*(optional)* providers run without one (typically self-hosted).\n")
+    out.write(
+        "- **API key env** — the environment variable that holds credentials. "
+        "*(optional)* providers run without one (typically self-hosted).\n"
+    )
     out.write("- **Model env** — overrides the default model per-process.\n")
-    out.write("- **Discovery** — `yes` if the provider can list available models programmatically.\n")
-    out.write("- **Self-model** — `yes` if the provider manages its own model selection "
-              "(env vars / local defaults), so passing a tier model name is wrong.\n")
+    out.write(
+        "- **Discovery** — `yes` if the provider can list available models programmatically.\n"
+    )
+    out.write(
+        "- **Self-model** — `yes` if the provider manages its own model selection "
+        "(env vars / local defaults), so passing a tier model name is wrong.\n"
+    )
     return out.getvalue()
 
 
@@ -198,10 +198,7 @@ def render_decisions() -> str:
         "**Auto-generated from `brain.decisions.namespace.DECISION_NAMESPACES` "
         "via `sb docs decisions --write`. Do not hand-edit.**\n\n"
     )
-    out.write(
-        "Regenerate with `sb docs decisions --write` "
-        "(or `make docs-reference`).\n\n"
-    )
+    out.write("Regenerate with `sb docs decisions --write` (or `make docs-reference`).\n\n")
     out.write(
         "SecondBrain records typed decisions against a canonical key registry. "
         "Keys are dot-separated (`a.b.c`) and grouped by domain. "
@@ -324,8 +321,10 @@ def register(app: typer.Typer) -> None:
             _rc.print(f"wrote {idx_path}")
         except Exception as exc:  # pragma: no cover — defensive
             _rc.print(f"[yellow]warn: could not refresh pages-index: {exc}[/yellow]")
-        _rc.print("\n[dim]skills reference: run `sb skills docs-write` "
-                  "separately — its scan needs explicit skill roots.[/dim]")
+        _rc.print(
+            "\n[dim]skills reference: run `sb skills docs-write` "
+            "separately — its scan needs explicit skill roots.[/dim]"
+        )
 
     @app.command("check")
     def check_cmd() -> None:

@@ -36,9 +36,7 @@ def test_ungrounded_open_loops_surface_as_gaps(tmp_path: Path, monkeypatch):
         def list(self, limit=200):
             return []
 
-    monkeypatch.setattr(
-        "brain.cli._factory.get_decision_catalog", lambda: _EmptyCatalog()
-    )
+    monkeypatch.setattr("brain.cli._factory.get_decision_catalog", lambda: _EmptyCatalog())
 
     out = surface_knowledge_gaps(
         vault_dir=vault, event_log=_FakeEventLog([]), window_days=7, limit=5
@@ -58,9 +56,7 @@ def test_recurring_topic_surfaces_when_no_decision(tmp_path: Path, monkeypatch):
         def list(self, limit=200):
             return []
 
-    monkeypatch.setattr(
-        "brain.cli._factory.get_decision_catalog", lambda: _EmptyCatalog()
-    )
+    monkeypatch.setattr("brain.cli._factory.get_decision_catalog", lambda: _EmptyCatalog())
 
     events = [
         {

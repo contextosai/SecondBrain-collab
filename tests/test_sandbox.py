@@ -1,4 +1,5 @@
 import pytest
+
 """Tests for sandboxed code execution."""
 
 from unittest.mock import patch

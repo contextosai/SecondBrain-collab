@@ -47,7 +47,9 @@ def test_viveka_gate_records_block_per_failed_check(monkeypatch):
     if verdict.approved:
         # If this corpus + config doesn't trip any check, skip — the wiring
         # contract is what we care about, not the policy semantics.
-        pytest.skip("This Viveka config approves the test payload; wiring still verified by other tests")
+        pytest.skip(
+            "This Viveka config approves the test payload; wiring still verified by other tests"
+        )
 
     assert captured, "Viveka denial did not bump record_viveka_block"
     # Every captured reason is a string; cardinality is bounded by check names.
@@ -73,7 +75,9 @@ def test_viveka_gate_does_not_record_when_approved(monkeypatch):
     payload = {"kind": "read_only_query", "claim_evidence": ["doc1"]}
     verdict = gate.evaluate(payload)
     if not verdict.approved:
-        pytest.skip("This Viveka config blocks the read-only payload too; not the contract under test")
+        pytest.skip(
+            "This Viveka config blocks the read-only payload too; not the contract under test"
+        )
     assert captured == []
 
 

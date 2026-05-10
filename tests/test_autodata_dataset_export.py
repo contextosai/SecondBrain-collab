@@ -46,7 +46,8 @@ def _accepted_item(
         "question": question,
         "context": "ctx body",
         "reference_answer": "ref body",
-        "rubric": rubric or [
+        "rubric": rubric
+        or [
             {"name": "correctness", "weight": 5, "description": "x"},
             {"name": "reasoning", "weight": 3, "description": "y"},
         ],
@@ -161,7 +162,9 @@ def test_export_run_dedup_collapses_near_duplicates(tmp_path: Path):
         run_dir,
         [
             _accepted_item(source_id="p1", question="Why does the algorithm converge in O(log n)?"),
-            _accepted_item(source_id="p2", question="Why does the algorithm converge in O(log n) exactly?"),
+            _accepted_item(
+                source_id="p2", question="Why does the algorithm converge in O(log n) exactly?"
+            ),
             _accepted_item(source_id="p3", question="What is the runtime of mergesort?"),
         ],
     )
@@ -176,7 +179,10 @@ def test_export_run_no_dedup_preserves_all(tmp_path: Path):
     run_dir = tmp_path / "run"
     _write_accepted(
         run_dir,
-        [_accepted_item(source_id="p1", question="Q"), _accepted_item(source_id="p2", question="Q")],
+        [
+            _accepted_item(source_id="p1", question="Q"),
+            _accepted_item(source_id="p2", question="Q"),
+        ],
     )
     out = tmp_path / "dataset.jsonl"
     report = export_run(run_dir, output=out, dedup=False)
@@ -232,9 +238,7 @@ def test_cli_to_dataset_writes_jsonl(tmp_path: Path):
     out = tmp_path / "dataset.jsonl"
 
     runner = CliRunner()
-    result = runner.invoke(
-        app, ["autodata", "to-dataset", str(run_dir), "--out", str(out)]
-    )
+    result = runner.invoke(app, ["autodata", "to-dataset", str(run_dir), "--out", str(out)])
     assert result.exit_code == 0, result.output
     assert "Exported 1 rows" in result.output
     assert out.exists()
@@ -259,6 +263,7 @@ def test_cli_to_dataset_missing_run_dir_errors(tmp_path: Path):
 
     runner = CliRunner()
     result = runner.invoke(
-        app, ["autodata", "to-dataset", str(tmp_path / "missing"), "--out", str(tmp_path / "x.jsonl")]
+        app,
+        ["autodata", "to-dataset", str(tmp_path / "missing"), "--out", str(tmp_path / "x.jsonl")],
     )
     assert result.exit_code == 1

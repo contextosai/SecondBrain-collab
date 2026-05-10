@@ -46,7 +46,13 @@ def test_aggregate_returns_all_known_layers_with_zeros(tmp_path):
 
     store = CognitiveUpliftStore(tmp_path / "events.db")
     out = store.aggregate()
-    for key in ("chitta_synthesis", "manas_preload", "viveka_block", "karma_outcome", "autotune_mutation"):
+    for key in (
+        "chitta_synthesis",
+        "manas_preload",
+        "viveka_block",
+        "karma_outcome",
+        "autotune_mutation",
+    ):
         assert key in out
         assert out[key]["total"] == 0
 

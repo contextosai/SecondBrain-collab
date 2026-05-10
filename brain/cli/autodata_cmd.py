@@ -32,9 +32,7 @@ def register(app: typer.Typer) -> None:
             "--out",
             help="Output dir (default: state/autodata/<timestamp>).",
         ),
-        max_rounds: int = typer.Option(
-            8, "--max-rounds", help="Inner-loop rounds per source."
-        ),
+        max_rounds: int = typer.Option(8, "--max-rounds", help="Inner-loop rounds per source."),
         weak_provider: Optional[str] = typer.Option(
             None, "--weak-provider", help="Provider for weak solver."
         ),
@@ -70,9 +68,7 @@ def register(app: typer.Typer) -> None:
 
         settings = get_settings()
         primary_provider = (
-            settings.resilience.providers[0]
-            if settings.resilience.providers
-            else "anthropic"
+            settings.resilience.providers[0] if settings.resilience.providers else "anthropic"
         )
 
         cfg = AutoDataConfig(
@@ -139,9 +135,7 @@ def register(app: typer.Typer) -> None:
         results = []
         for path in sources:
             text = path.read_text(encoding="utf-8")
-            res = loop.generate_for_source(
-                source_text=text, source_id=path.stem, title=path.name
-            )
+            res = loop.generate_for_source(source_text=text, source_id=path.stem, title=path.name)
             store.save_result(res)
             results.append(res)
             if not json_out:
@@ -179,9 +173,7 @@ def register(app: typer.Typer) -> None:
         validate: list[Path] = typer.Option(
             ..., "--validate", help="Validation source files (used to score variants)."
         ),
-        iterations: int = typer.Option(
-            5, "--iterations", help="Number of mutate-evaluate rounds."
-        ),
+        iterations: int = typer.Option(5, "--iterations", help="Number of mutate-evaluate rounds."),
         temperature: float = typer.Option(
             0.1, "--temperature", help="Boltzmann sampling temperature."
         ),
@@ -209,9 +201,7 @@ def register(app: typer.Typer) -> None:
 
         settings = get_settings()
         primary_provider = (
-            settings.resilience.providers[0]
-            if settings.resilience.providers
-            else "anthropic"
+            settings.resilience.providers[0] if settings.resilience.providers else "anthropic"
         )
 
         # Concrete providers materialized once and reused across variants.
@@ -230,9 +220,7 @@ def register(app: typer.Typer) -> None:
             max_rounds=max_rounds,
         )
 
-        validation_sources = [
-            (p.stem, p.name, p.read_text(encoding="utf-8")) for p in validate
-        ]
+        validation_sources = [(p.stem, p.name, p.read_text(encoding="utf-8")) for p in validate]
 
         def _loop_for_variant(variant: HarnessVariant) -> AutoDataLoop:
             cfg = base_cfg.model_copy(update={"acceptance": variant.acceptance})
@@ -240,9 +228,7 @@ def register(app: typer.Typer) -> None:
                 challenger=ChallengerAgent(
                     provider=challenger_p, system_prompt=variant.challenger_prompt
                 ),
-                qv=QualityVerifierAgent(
-                    provider=qv_p, system_prompt=variant.qv_prompt
-                ),
+                qv=QualityVerifierAgent(provider=qv_p, system_prompt=variant.qv_prompt),
                 weak_solver=WeakSolverAgent(provider=weak_p),
                 strong_solver=StrongSolverAgent(provider=strong_p),
                 judge=JudgeAgent(provider=judge_p),
@@ -314,9 +300,7 @@ def register(app: typer.Typer) -> None:
         )
 
         repo_root = Path("/opt/SecondBrain")
-        fixture_path = (
-            repo_root / "brain" / "autotune" / "fixtures" / f"autodata.{pack}.yaml"
-        )
+        fixture_path = repo_root / "brain" / "autotune" / "fixtures" / f"autodata.{pack}.yaml"
         if not fixture_path.exists():
             typer.echo(f"fixture not found: {fixture_path}", err=True)
             raise typer.Exit(1)
@@ -327,9 +311,7 @@ def register(app: typer.Typer) -> None:
             seed=seed,
             temperature=temperature,
         )
-        verdict = validate_with_lane(
-            variant=proposal.best, repo_root=repo_root, pack=pack
-        )
+        verdict = validate_with_lane(variant=proposal.best, repo_root=repo_root, pack=pack)
 
         if json_out:
             typer.echo(
@@ -363,8 +345,7 @@ def register(app: typer.Typer) -> None:
                 f"  best score:        {proposal.best.score:.3f}  "
                 f"(accepted={proposal.accepted_count}, rejected={proposal.rejected_count})"
             )
-            typer.echo(f"  best variant:      {proposal.best.variant_id} "
-                       f"({proposal.best.notes})")
+            typer.echo(f"  best variant:      {proposal.best.variant_id} ({proposal.best.notes})")
             typer.echo(f"  proposed tuning:   {proposal.best.tuning.get('acceptance')}")
             typer.echo("")
             typer.echo("Autotune lane validation:")
@@ -378,8 +359,7 @@ def register(app: typer.Typer) -> None:
                 f"complexity_tax: {verdict.decision.complexity_penalty:.3f}"
             )
             typer.echo(
-                f"  ensemble accepted: {verdict.accepted}  "
-                f"reasons: {verdict.ensemble.reasons}"
+                f"  ensemble accepted: {verdict.accepted}  reasons: {verdict.ensemble.reasons}"
             )
             for j in verdict.ensemble.judges:
                 typer.echo(
@@ -391,9 +371,7 @@ def register(app: typer.Typer) -> None:
             if not verdict.accepted:
                 typer.echo("\nNot applying — lane judges rejected the proposal.", err=True)
                 raise typer.Exit(2)
-            target = apply_variant(
-                variant=proposal.best, repo_root=repo_root, spec=verdict.spec
-            )
+            target = apply_variant(variant=proposal.best, repo_root=repo_root, spec=verdict.spec)
             rel = str(target.relative_to(repo_root))
             # Stage; if no diff, the proposal already matches HEAD — no-op.
             subprocess.check_call(
@@ -403,9 +381,7 @@ def register(app: typer.Typer) -> None:
                 ["git", "-C", str(repo_root), "diff", "--cached", "--quiet", "--", rel],
             )
             if staged_diff.returncode == 0:
-                typer.echo(
-                    "\nNothing to commit — proposal matches the current tuning on HEAD."
-                )
+                typer.echo("\nNothing to commit — proposal matches the current tuning on HEAD.")
                 return
             msg = (
                 f"autodata(propose-validate): meta-opt seed={seed} "
@@ -419,7 +395,7 @@ def register(app: typer.Typer) -> None:
 
     @app.command("status")
     def status(
-        run_dir: Path = typer.Argument(..., help="A run directory under state/autodata/")
+        run_dir: Path = typer.Argument(..., help="A run directory under state/autodata/"),
     ) -> None:
         """Show summary for an existing AutoData run."""
 
@@ -434,9 +410,7 @@ def register(app: typer.Typer) -> None:
         run_dir: Path = typer.Argument(
             ..., help="A run directory under state/autodata/ containing accepted.jsonl"
         ),
-        out: Path = typer.Option(
-            ..., "--out", help="Output file (.csv | .jsonl | .json)."
-        ),
+        out: Path = typer.Option(..., "--out", help="Output file (.csv | .jsonl | .json)."),
         fmt: Optional[str] = typer.Option(
             None, "--format", help="Force format (csv|jsonl|json); inferred from suffix otherwise."
         ),
@@ -486,9 +460,7 @@ def register(app: typer.Typer) -> None:
         run_dir: Path = typer.Argument(
             ..., help="A run directory under state/autodata/ containing accepted.jsonl"
         ),
-        dedup: bool = typer.Option(
-            False, "--dedup", help="Drop near-duplicates before profiling."
-        ),
+        dedup: bool = typer.Option(False, "--dedup", help="Drop near-duplicates before profiling."),
         dedup_threshold: float = typer.Option(0.85, "--dedup-threshold"),
         json_out: bool = typer.Option(False, "--json"),
     ) -> None:
@@ -505,9 +477,7 @@ def register(app: typer.Typer) -> None:
         if not run_dir.exists():
             typer.echo(f"run_dir does not exist: {run_dir}", err=True)
             raise typer.Exit(1)
-        report, data_profile = profile_run(
-            run_dir, dedup=dedup, dedup_threshold=dedup_threshold
-        )
+        report, data_profile = profile_run(run_dir, dedup=dedup, dedup_threshold=dedup_threshold)
         if json_out:
             typer.echo(
                 json.dumps(
@@ -545,9 +515,7 @@ def register(app: typer.Typer) -> None:
                 "fixture sources."
             ),
         ),
-        out: Path = typer.Option(
-            ..., "--out", help="Where to write the fixture YAML."
-        ),
+        out: Path = typer.Option(..., "--out", help="Where to write the fixture YAML."),
         name: Optional[str] = typer.Option(
             None,
             "--name",
@@ -602,7 +570,9 @@ def register(app: typer.Typer) -> None:
                     {
                         "fixture_path": str(written),
                         "source_count": len(sources),
-                        "sources": [{"id": s.id, "title": s.title, "path": str(s.path)} for s in sources],
+                        "sources": [
+                            {"id": s.id, "title": s.title, "path": str(s.path)} for s in sources
+                        ],
                     },
                     indent=2,
                 )
@@ -611,7 +581,9 @@ def register(app: typer.Typer) -> None:
             typer.echo(f"Wrote fixture: {written}")
             typer.echo(f"  {len(sources)} sources discovered:")
             for s in sources:
-                typer.echo(f"    {s.id:30s}  {s.path.relative_to(root_path) if s.path.is_relative_to(root_path) else s.path}")
+                typer.echo(
+                    f"    {s.id:30s}  {s.path.relative_to(root_path) if s.path.is_relative_to(root_path) else s.path}"
+                )
             typer.echo("")
             typer.echo("Next step: sb autotune run autodata --pack " + str(written))
 
@@ -653,13 +625,13 @@ def register(app: typer.Typer) -> None:
             f"  distinct_sources:      {report.distinct_sources} "
             f"({report.source_coverage:.0%} coverage)"
         )
-        typer.echo(f"  effective_size:        {report.effective_size} "
-                   f"(after collapsing {report.total_items - report.effective_size} near-dupes)")
+        typer.echo(
+            f"  effective_size:        {report.effective_size} "
+            f"(after collapsing {report.total_items - report.effective_size} near-dupes)"
+        )
         typer.echo("")
         typer.echo("  question types:")
-        for qtype, count in sorted(
-            report.question_type_counts.items(), key=lambda kv: -kv[1]
-        ):
+        for qtype, count in sorted(report.question_type_counts.items(), key=lambda kv: -kv[1]):
             typer.echo(f"    {qtype:14s}  {count}")
         if report.reasoning_skill_counts:
             typer.echo("  top reasoning skills:")
@@ -674,9 +646,7 @@ def register(app: typer.Typer) -> None:
             )[:10]:
                 typer.echo(f"    {crit:30s}  {count}")
         if report.near_duplicate_groups:
-            typer.echo(
-                f"  near-duplicate clusters (Jaccard >= {dedup_threshold}):"
-            )
+            typer.echo(f"  near-duplicate clusters (Jaccard >= {dedup_threshold}):")
             for g in report.near_duplicate_groups[:10]:
                 typer.echo(
                     f"    cluster of {len(g.member_indices)} (max_sim={g.max_similarity:.2f}):"

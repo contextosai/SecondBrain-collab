@@ -112,9 +112,7 @@ def test_iter_accepted_items_skips_malformed_lines(tmp_path: Path):
     run_dir = tmp_path / "run"
     run_dir.mkdir()
     (run_dir / "accepted.jsonl").write_text(
-        '{"source_id": "ok"}\n'
-        "this is not json\n"
-        '{"source_id": "ok2"}\n',
+        '{"source_id": "ok"}\nthis is not json\n{"source_id": "ok2"}\n',
         encoding="utf-8",
     )
     items = list(iter_accepted_items(run_dir))
@@ -141,19 +139,34 @@ def test_analyze_run_empty_directory(tmp_path: Path):
 def test_analyze_run_full_report(tmp_path: Path):
     run_dir = tmp_path / "run"
     items = [
-        _item(source_id="paper-1", question="Why log n bound on this recurrence?",
-              qtype="reasoning", skills=["recurrence", "bound"],
-              rubric=[{"name": "correctness", "weight": 5},
-                      {"name": "reasoning", "weight": 3}]),
-        _item(source_id="paper-2", question="How does merging cost split per level?",
-              qtype="reasoning", skills=["divide-conquer"],
-              rubric=[{"name": "level_work", "weight": 5}]),
+        _item(
+            source_id="paper-1",
+            question="Why log n bound on this recurrence?",
+            qtype="reasoning",
+            skills=["recurrence", "bound"],
+            rubric=[{"name": "correctness", "weight": 5}, {"name": "reasoning", "weight": 3}],
+        ),
+        _item(
+            source_id="paper-2",
+            question="How does merging cost split per level?",
+            qtype="reasoning",
+            skills=["divide-conquer"],
+            rubric=[{"name": "level_work", "weight": 5}],
+        ),
         # Near-dupe of #0
-        _item(source_id="paper-3", question="Why log n bound on this exact recurrence?",
-              qtype="reasoning", skills=["recurrence"]),
+        _item(
+            source_id="paper-3",
+            question="Why log n bound on this exact recurrence?",
+            qtype="reasoning",
+            skills=["recurrence"],
+        ),
         # Different question type
-        _item(source_id="paper-4", question="What is amortized cost of doubling?",
-              qtype="application", skills=["amortized"]),
+        _item(
+            source_id="paper-4",
+            question="What is amortized cost of doubling?",
+            qtype="application",
+            skills=["amortized"],
+        ),
     ]
     _write_accepted(run_dir, items)
 
@@ -239,7 +252,5 @@ def test_cli_diversity_missing_run_dir_errors(tmp_path: Path):
     from brain.cli import app
 
     runner = CliRunner()
-    result = runner.invoke(
-        app, ["autodata", "diversity", str(tmp_path / "missing")]
-    )
+    result = runner.invoke(app, ["autodata", "diversity", str(tmp_path / "missing")])
     assert result.exit_code == 1

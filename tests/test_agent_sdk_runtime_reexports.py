@@ -224,8 +224,6 @@ def test_sdk_runtime_building_blocks_compose_end_to_end() -> None:
 
     ov = sdk.ProviderOverrides()
     ov.set("openai", sdk.ProviderOverride(api_base="https://gw.local"))
-    resolved = sdk.resolve_provider_settings(
-        "openai", overrides=ov, env={"OPENAI_API_KEY": "sk-x"}
-    )
+    resolved = sdk.resolve_provider_settings("openai", overrides=ov, env={"OPENAI_API_KEY": "sk-x"})
     assert resolved.api_base == "https://gw.local"
     assert resolved.api_key == "sk-x"

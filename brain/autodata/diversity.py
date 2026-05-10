@@ -196,9 +196,7 @@ def analyze_run(
 
     sources = {item.get("source_id") or "" for item in items}
     sources.discard("")
-    qtype_counts = Counter(
-        str(item.get("question_type") or "unknown") for item in items
-    )
+    qtype_counts = Counter(str(item.get("question_type") or "unknown") for item in items)
     skill_counts: Counter[str] = Counter()
     for item in items:
         skills = item.get("reasoning_skills") or []
@@ -215,12 +213,8 @@ def analyze_run(
             )
 
     questions = [str(item.get("question") or "") for item in items]
-    near_groups = detect_near_duplicates(
-        questions, threshold=near_duplicate_threshold
-    )
-    duplicates_collapsed = sum(
-        len(g.member_indices) - 1 for g in near_groups
-    )
+    near_groups = detect_near_duplicates(questions, threshold=near_duplicate_threshold)
+    duplicates_collapsed = sum(len(g.member_indices) - 1 for g in near_groups)
     effective = total - duplicates_collapsed
 
     return DiversityReport(

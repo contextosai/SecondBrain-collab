@@ -186,9 +186,7 @@ def test_compact_history_uses_supplied_compactor() -> None:
             return f"<<TAG/{len(messages)}/{reason}>>"
 
     history = [_msg("user", "x" * 400) for _ in range(6)]
-    result = compact_history(
-        history, max_tokens=100, kept_recent=2, compactor=TaggingCompactor()
-    )
+    result = compact_history(history, max_tokens=100, kept_recent=2, compactor=TaggingCompactor())
     assert result.entry is not None
     assert "<<TAG/" in result.history[0]["content"]
     assert "/context_overflow>>" in result.history[0]["content"]
@@ -200,9 +198,7 @@ def test_compact_history_custom_token_counter() -> None:
         return max(1, len(text.split()))
 
     history = [_msg("user", "word " * 50) for _ in range(5)]
-    result = compact_history(
-        history, max_tokens=20, kept_recent=1, token_counter=word_counter
-    )
+    result = compact_history(history, max_tokens=20, kept_recent=1, token_counter=word_counter)
     assert result.entry is not None
 
 
@@ -241,9 +237,7 @@ def test_retry_compacts_and_retries_on_overflow() -> None:
         return "ok"
 
     history = [_msg("user" if i % 2 == 0 else "assistant", "x" * 400) for i in range(8)]
-    result = with_compaction_retry(
-        call, history, max_tokens=200, kept_recent=2
-    )
+    result = with_compaction_retry(call, history, max_tokens=200, kept_recent=2)
     assert result == "ok"
     assert len(captured_messages) == 2
     # Second call had a compacted message inserted.

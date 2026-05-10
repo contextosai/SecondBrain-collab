@@ -88,7 +88,9 @@ def record_round(
         return None
 
 
-def make_karma_feed(ledger: "KarmaLedger", *, trace_id: str = "") -> Callable[[str, dict[str, Any]], None]:
+def make_karma_feed(
+    ledger: "KarmaLedger", *, trace_id: str = ""
+) -> Callable[[str, dict[str, Any]], None]:
     """Build a feed callable matching ``AutoDataLoop.karma_feed`` shape."""
 
     def _feed(action_type: str, payload: dict[str, Any]) -> None:

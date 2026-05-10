@@ -92,15 +92,18 @@ def test_make_karma_feed_filters_by_action_type(ledger: KarmaLedger):
     feed("autodata.round", {"source_id": "wrong-type", "accepted": True})  # not the right action
     assert ledger.get_recent(limit=10) == []
 
-    feed("autodata_round", {
-        "source_id": "right-type",
-        "round": 1,
-        "weak_avg": 0.4,
-        "strong_avg": 0.8,
-        "gap": 0.4,
-        "accepted": True,
-        "reasons": [],
-    })
+    feed(
+        "autodata_round",
+        {
+            "source_id": "right-type",
+            "round": 1,
+            "weak_avg": 0.4,
+            "strong_avg": 0.8,
+            "gap": 0.4,
+            "accepted": True,
+            "reasons": [],
+        },
+    )
     entries = ledger.get_recent(limit=10)
     assert len(entries) == 1
     assert "right-type" in entries[0].input_summary
@@ -116,7 +119,10 @@ def test_autodataloop_feeds_karma_per_round(ledger: KarmaLedger):
 
     fixture_path = (
         Path(__file__).resolve().parent.parent
-        / "brain" / "autotune" / "fixtures" / "autodata.smoke.yaml"
+        / "brain"
+        / "autotune"
+        / "fixtures"
+        / "autodata.smoke.yaml"
     )
     fixture = load_fixture(fixture_path)
     provider = StubProvider(make_fixture_router(fixture))

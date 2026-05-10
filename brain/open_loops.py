@@ -26,9 +26,9 @@ _GFM_TASK_RE = re.compile(r"^\s*[-*]\s\[(?P<state>[ /!])\]\s+(?P<body>.+)$")
 _KIND_BASE_SCORE: dict[str, int] = {
     "OPENLOOP": 55,
     "TODO": 44,
-    "TASK": 44,           # GFM `- [ ]`
-    "TASK_DOING": 50,     # `- [/]` — already in progress
-    "TASK_IMPORTANT": 60, # `- [!]` — explicitly flagged
+    "TASK": 44,  # GFM `- [ ]`
+    "TASK_DOING": 50,  # `- [/]` — already in progress
+    "TASK_IMPORTANT": 60,  # `- [!]` — explicitly flagged
 }
 
 

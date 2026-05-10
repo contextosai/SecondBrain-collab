@@ -23,9 +23,7 @@ def test_surface_open_question_picks_top_priority_loop(tmp_path: Path):
     vault.mkdir()
     note = vault / "n.md"
     note.write_text(
-        "Random text\n"
-        "TODO: tiny\n"
-        "OPENLOOP: decide on architecture refactor\n",
+        "Random text\nTODO: tiny\nOPENLOOP: decide on architecture refactor\n",
         encoding="utf-8",
     )
 

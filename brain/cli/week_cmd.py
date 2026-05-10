@@ -107,9 +107,7 @@ def register(app: typer.Typer) -> None:
         no_llm: bool = typer.Option(
             False, "--no-llm", help="Skip LLM synthesis; deterministic only"
         ),
-        json_out: bool = typer.Option(
-            False, "--json", help="Output the gathered context as JSON"
-        ),
+        json_out: bool = typer.Option(False, "--json", help="Output the gathered context as JSON"),
         write_vault: bool = typer.Option(
             False,
             "--write-vault",
@@ -167,7 +165,11 @@ def register(app: typer.Typer) -> None:
             event_log.log_action(
                 action_type="week_brief",
                 description="Weekly cognitive synthesis",
-                input_data={"no_llm": no_llm, "write_vault": write_vault, "window_days": window_days},
+                input_data={
+                    "no_llm": no_llm,
+                    "write_vault": write_vault,
+                    "window_days": window_days,
+                },
                 output_data={
                     "thesis_present": bool((ctx.get("emerging_thesis") or {}).get("thesis")),
                     "contradiction_count": len(ctx.get("contradictions") or []),

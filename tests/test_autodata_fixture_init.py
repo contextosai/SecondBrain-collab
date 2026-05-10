@@ -64,9 +64,7 @@ def test_discover_sources_skips_non_markdown(tmp_path: Path):
 def test_discover_sources_dedupes_overlap(tmp_path: Path):
     """Multiple overlapping globs shouldn't yield the same file twice."""
     _seed_vault(tmp_path)
-    sources = discover_sources(
-        ["vault/*.md", "vault/alpha.md"], root=tmp_path
-    )
+    sources = discover_sources(["vault/*.md", "vault/alpha.md"], root=tmp_path)
     ids = [s.id for s in sources]
     assert ids.count("alpha") == 1
 
@@ -132,9 +130,7 @@ def test_build_fixture_rejects_empty_input():
 def test_write_fixture_round_trips_via_load_fixture(tmp_path: Path):
     _seed_vault(tmp_path)
     out = tmp_path / "autodata.vault.yaml"
-    written, sources = scaffold_fixture_from_vault(
-        globs=["vault/*.md"], output=out, root=tmp_path
-    )
+    written, sources = scaffold_fixture_from_vault(globs=["vault/*.md"], output=out, root=tmp_path)
     assert written.exists()
     fixture = load_fixture(written)
     assert fixture.name.startswith("autodata.")
@@ -193,10 +189,13 @@ def test_cli_fixture_init_writes_file_and_reports(tmp_path: Path):
     result = runner.invoke(
         app,
         [
-            "autodata", "fixture-init",
+            "autodata",
+            "fixture-init",
             "vault/*.md",
-            "--out", str(out),
-            "--root", str(tmp_path),
+            "--out",
+            str(out),
+            "--root",
+            str(tmp_path),
         ],
     )
     assert result.exit_code == 0, result.output
@@ -216,10 +215,13 @@ def test_cli_fixture_init_json_emits_path_and_count(tmp_path: Path):
     result = runner.invoke(
         app,
         [
-            "autodata", "fixture-init",
+            "autodata",
+            "fixture-init",
             "vault/*.md",
-            "--out", str(out),
-            "--root", str(tmp_path),
+            "--out",
+            str(out),
+            "--root",
+            str(tmp_path),
             "--json",
         ],
     )
@@ -237,10 +239,13 @@ def test_cli_fixture_init_errors_on_no_matches(tmp_path: Path):
     result = runner.invoke(
         app,
         [
-            "autodata", "fixture-init",
+            "autodata",
+            "fixture-init",
             "vault/no-such-pattern-*.md",
-            "--out", str(tmp_path / "x.yaml"),
-            "--root", str(tmp_path),
+            "--out",
+            str(tmp_path / "x.yaml"),
+            "--root",
+            str(tmp_path),
         ],
     )
     assert result.exit_code == 1

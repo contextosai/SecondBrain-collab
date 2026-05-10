@@ -99,12 +99,12 @@ def main() -> int:
 
         # 2. Seed regrets — one per mapped action_type plus one unmapped
         seed = [
-            ("act_mem_promo",   "memory_promotion",   True,  "promoted noisy chunk into durable memory"),
-            ("act_vault_q",     "vault_query",        True,  "retrieval missed the actual answer chunk"),
-            ("act_repl",        "repl",               True,  "prompt drifted into hallucination on edge case"),
-            ("act_buddhi",      "buddhi_decision",    True,  "decision over-weighted recency vs evidence"),
-            ("act_unmapped",    "totally_unknown",    True,  "should not write an idea — no lane"),
-            ("act_success",     "memory_promotion",   False, None),  # baseline: success skipped
+            ("act_mem_promo", "memory_promotion", True, "promoted noisy chunk into durable memory"),
+            ("act_vault_q", "vault_query", True, "retrieval missed the actual answer chunk"),
+            ("act_repl", "repl", True, "prompt drifted into hallucination on edge case"),
+            ("act_buddhi", "buddhi_decision", True, "decision over-weighted recency vs evidence"),
+            ("act_unmapped", "totally_unknown", True, "should not write an idea — no lane"),
+            ("act_success", "memory_promotion", False, None),  # baseline: success skipped
         ]
 
         before = {}
@@ -132,9 +132,7 @@ def main() -> int:
         # 4. Read counter deltas
         deltas = {}
         for action_type, lane in before:
-            after = _counter_total(
-                KARMA_TO_AUTOTUNE_TOTAL, action_type=action_type, lane=lane
-            )
+            after = _counter_total(KARMA_TO_AUTOTUNE_TOTAL, action_type=action_type, lane=lane)
             deltas[(action_type, lane)] = int(after - before[(action_type, lane)])
 
         # ── Report ──────────────────────────────────────────────────────
@@ -189,8 +187,7 @@ def main() -> int:
 
         print("PASS: every mapped regret wrote one idea on the expected lane.")
         print(
-            "      Unmapped action_type and successful actions skipped "
-            "(as the contract requires)."
+            "      Unmapped action_type and successful actions skipped (as the contract requires)."
         )
         return 0
 

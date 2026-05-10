@@ -79,7 +79,11 @@ def apply_autodata_tuning(
             continue
         accept_overrides[field_name] = _clamp(value, bounds=bounds)
 
-    new_acceptance = config.acceptance.model_copy(update=accept_overrides) if accept_overrides else config.acceptance
+    new_acceptance = (
+        config.acceptance.model_copy(update=accept_overrides)
+        if accept_overrides
+        else config.acceptance
+    )
     return config.model_copy(update={"acceptance": new_acceptance})
 
 
@@ -88,8 +92,7 @@ def config_to_autodata_tuning(config: AutoDataConfig) -> dict[str, Any]:
 
     return {
         "acceptance": {
-            field_name: getattr(config.acceptance, field_name)
-            for field_name in ACCEPTANCE_BOUNDS
+            field_name: getattr(config.acceptance, field_name) for field_name in ACCEPTANCE_BOUNDS
         },
         "prompt_patches": {key: False for key in PROMPT_PATCH_TEXT},
     }

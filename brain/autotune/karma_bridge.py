@@ -86,33 +86,33 @@ KARMA_ACTION_TO_LANE: dict[str, str] = {
     # ── Decision / generation regrets → repl_prompt ──────────────────
     # The fix path is to mutate the agent prompt that produced the
     # regretted decision or response.
-    "search_more":        "repl_prompt",
-    "direct_answer":      "repl_prompt",
-    "buddhi_decision":    "repl_prompt",
-    "viveka_evaluation":  "repl_prompt",
-    "travel_query":       "repl_prompt",
-    "synthesize":         "repl_prompt",
-    "briefing_build":     "repl_prompt",
-    "repl":               "repl_prompt",
-    "prompt_response":    "repl_prompt",
+    "search_more": "repl_prompt",
+    "direct_answer": "repl_prompt",
+    "buddhi_decision": "repl_prompt",
+    "viveka_evaluation": "repl_prompt",
+    "travel_query": "repl_prompt",
+    "synthesize": "repl_prompt",
+    "briefing_build": "repl_prompt",
+    "repl": "repl_prompt",
+    "prompt_response": "repl_prompt",
     # ── Retrieval regrets → vault_retrieval ──────────────────────────
     # The action did a search; the regret means retrieval ranked the
     # right chunk poorly or missed it entirely.
-    "travel_search":      "vault_retrieval",
-    "vault_query":        "vault_retrieval",
-    "vault_search":       "vault_retrieval",
-    "grounded_answer":    "vault_retrieval",
+    "travel_search": "vault_retrieval",
+    "vault_query": "vault_retrieval",
+    "vault_search": "vault_retrieval",
+    "grounded_answer": "vault_retrieval",
     # ── Memory regrets → memory_retrieval ────────────────────────────
     # Promotion / recall regrets tune via memory.retrieval thresholds
     # and ranking weights.
-    "memory_promotion":   "memory_retrieval",
+    "memory_promotion": "memory_retrieval",
     "memory_retrieval_action": "memory_retrieval",
-    "memory_search":      "memory_retrieval",
+    "memory_search": "memory_retrieval",
     # ── AutoData regrets → autodata ──────────────────────────────────
     # A rejected AutoData round (gate failure) becomes an autotune idea
     # on the autodata lane: the lesson string is the gate reasons, and
     # the next `sb autotune run autodata` cycle picks it up.
-    "autodata_round":     "autodata",
+    "autodata_round": "autodata",
 }
 
 
@@ -206,10 +206,7 @@ def propose_idea_from_karma(
             source="derived",
             title=title,
             hypothesis=hypothesis,
-            expected_effect=(
-                "Reduce frequency of this regret class on the lane's "
-                "primary metric"
-            ),
+            expected_effect=("Reduce frequency of this regret class on the lane's primary metric"),
             mutation_strategy="prompt_mutations",
             target_files=[],
             tags=["karma_regret", entry.action_type, dedupe_tag],
@@ -247,22 +244,22 @@ _DEFAULT_PACK_SUGGESTIONS = ("recent_failures",)
 # Map karma action-type → autotune ``failure_type`` enum on
 # BenchmarkCandidate. Best-effort classification; defaults to "other".
 _FAILURE_TYPE_BY_ACTION: dict[str, str] = {
-    "search_more":         "incomplete_answer",
-    "direct_answer":       "bad_answer",
-    "buddhi_decision":     "bad_answer",
-    "viveka_evaluation":   "unsafe_action_block",
-    "travel_query":        "incomplete_answer",
-    "synthesize":          "bad_answer",
-    "briefing_build":      "incomplete_answer",
-    "repl":                "bad_answer",
-    "prompt_response":     "bad_answer",
-    "travel_search":       "retrieval_miss",
-    "vault_query":         "retrieval_miss",
-    "vault_search":        "retrieval_miss",
-    "grounded_answer":     "retrieval_miss",
-    "memory_promotion":    "bad_answer",
+    "search_more": "incomplete_answer",
+    "direct_answer": "bad_answer",
+    "buddhi_decision": "bad_answer",
+    "viveka_evaluation": "unsafe_action_block",
+    "travel_query": "incomplete_answer",
+    "synthesize": "bad_answer",
+    "briefing_build": "incomplete_answer",
+    "repl": "bad_answer",
+    "prompt_response": "bad_answer",
+    "travel_search": "retrieval_miss",
+    "vault_query": "retrieval_miss",
+    "vault_search": "retrieval_miss",
+    "grounded_answer": "retrieval_miss",
+    "memory_promotion": "bad_answer",
     "memory_retrieval_action": "retrieval_miss",
-    "memory_search":       "retrieval_miss",
+    "memory_search": "retrieval_miss",
 }
 
 
@@ -329,8 +326,7 @@ def propose_benchmark_candidate_from_karma(
     failure_type = _FAILURE_TYPE_BY_ACTION.get(entry.action_type, "other")
     lesson = (entry.lesson or "").strip()
     review_notes = (
-        f"Karma regret on action_type={entry.action_type}.\n"
-        f"Lesson: {lesson or '<none recorded>'}"
+        f"Karma regret on action_type={entry.action_type}.\nLesson: {lesson or '<none recorded>'}"
     )
     severity = _severity_from_entry(entry)
 

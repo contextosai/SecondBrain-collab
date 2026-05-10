@@ -170,8 +170,7 @@ class CognitiveUpliftStore:
         )
 
         out: dict[str, dict[str, dict[str, int]]] = {
-            layer: {"by_label": {}, "by_workspace": {}, "total": 0}
-            for layer in _KNOWN_LAYERS
+            layer: {"by_label": {}, "by_workspace": {}, "total": 0} for layer in _KNOWN_LAYERS
         }
 
         try:
@@ -186,9 +185,7 @@ class CognitiveUpliftStore:
             label = row["label"]
             ws = row["workspace"] or "_default"
             n = int(row["n"] or 0)
-            slot = out.setdefault(
-                layer, {"by_label": {}, "by_workspace": {}, "total": 0}
-            )
+            slot = out.setdefault(layer, {"by_label": {}, "by_workspace": {}, "total": 0})
             by_label = slot["by_label"]
             by_workspace = slot["by_workspace"]
             by_label[label] = int(by_label.get(label, 0)) + n
@@ -202,9 +199,7 @@ class CognitiveUpliftStore:
         and tests; not part of the route surface."""
         try:
             with self._lock:
-                row = self._conn.execute(
-                    "SELECT COUNT(*) AS n FROM cognitive_events"
-                ).fetchone()
+                row = self._conn.execute("SELECT COUNT(*) AS n FROM cognitive_events").fetchone()
             return int(row["n"] if row else 0)
         except sqlite3.Error:
             return 0
@@ -215,9 +210,7 @@ class CognitiveUpliftStore:
         cutoff = int(older_than.timestamp() * 1000)
         try:
             with self._lock:
-                cur = self._conn.execute(
-                    "DELETE FROM cognitive_events WHERE ts < ?", (cutoff,)
-                )
+                cur = self._conn.execute("DELETE FROM cognitive_events WHERE ts < ?", (cutoff,))
                 return int(cur.rowcount or 0)
         except sqlite3.Error:
             return 0

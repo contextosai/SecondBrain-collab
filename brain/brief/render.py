@@ -19,9 +19,7 @@ def render_today_extras(ctx: dict[str, Any]) -> str:
         lines.append("")
         lines.append(f"SURPRISING CONNECTIONS ({len(connections)})")
         for c in connections:
-            lines.append(
-                f"  {c.get('source_title')} ↔ {c.get('target_title')}  ({c.get('why')})"
-            )
+            lines.append(f"  {c.get('source_title')} ↔ {c.get('target_title')}  ({c.get('why')})")
 
     pattern = ctx.get("pattern") or {}
     insights = pattern.get("insights") or []
@@ -40,9 +38,7 @@ def render_today_extras(ctx: dict[str, Any]) -> str:
         lines.append("OPEN QUESTION")
         lines.append(f"  {oq['question']}")
         if oq.get("source") or oq.get("detail"):
-            tail = " · ".join(
-                str(x) for x in (oq.get("source"), oq.get("detail")) if x
-            )
+            tail = " · ".join(str(x) for x in (oq.get("source"), oq.get("detail")) if x)
             lines.append(f"  [from {tail}]")
 
     return "\n".join(lines)
@@ -123,9 +119,7 @@ def render_week(ctx: dict[str, Any]) -> str:
             if ma or mb:
                 ids = [m for m in (ma, mb) if m]
                 mem_links = "  _(memories: " + ", ".join(ids) + ")_"
-            lines.append(
-                f"- **{c.get('description', '')}**  _(severity {sev:.2f})_{mem_links}"
-            )
+            lines.append(f"- **{c.get('description', '')}**  _(severity {sev:.2f})_{mem_links}")
     else:
         lines.append("_No unresolved tensions tracked._")
     lines.append("")

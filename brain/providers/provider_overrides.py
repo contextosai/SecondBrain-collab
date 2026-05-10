@@ -197,16 +197,10 @@ def resolve_provider_settings(
     else:
         override = ProviderOverride()
 
-    api_base = (
-        override.api_base
-        or _env_get(env_map, spec.api_base_env)
-        or spec.default_api_base
-    )
+    api_base = override.api_base or _env_get(env_map, spec.api_base_env) or spec.default_api_base
     api_key = override.api_key or _env_get(env_map, spec.api_key_env)
     api_version = (
-        override.api_version
-        or _env_get(env_map, spec.api_version_env)
-        or spec.default_api_version
+        override.api_version or _env_get(env_map, spec.api_version_env) or spec.default_api_version
     )
     model = override.model or _env_get(env_map, spec.model_env) or spec.default_model
 

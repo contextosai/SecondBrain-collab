@@ -22,7 +22,12 @@ class _StubHarness:
 
 def test_surface_contradictions_exposes_records(monkeypatch):
     tensions = [
-        {"description": "A claim conflicts with B", "severity": 0.8, "memory_a": "m1", "memory_b": "m2"},
+        {
+            "description": "A claim conflicts with B",
+            "severity": 0.8,
+            "memory_a": "m1",
+            "memory_b": "m2",
+        },
         {"description": "C disagrees with D", "severity": 0.4, "memory_a": "m3", "memory_b": "m4"},
         {"description": "E contradicts F", "severity": 0.6, "memory_a": "m5", "memory_b": "m6"},
     ]

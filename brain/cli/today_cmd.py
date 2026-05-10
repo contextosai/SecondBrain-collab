@@ -728,9 +728,7 @@ def register(app: typer.Typer) -> None:
                     "[yellow]No LLM available — falling back to structured output.[/yellow]"
                 )
         elif not no_llm and provider is None:
-            console.print(
-                "[yellow]No LLM available — falling back to structured output.[/yellow]"
-            )
+            console.print("[yellow]No LLM available — falling back to structured output.[/yellow]")
 
         if brief_text is None:
             brief_text = _render_deterministic(ctx)

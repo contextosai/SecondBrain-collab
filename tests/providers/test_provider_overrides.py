@@ -192,9 +192,7 @@ def test_resolve_azure_api_version_default_when_env_blank() -> None:
 
 
 def test_resolve_azure_api_version_env_wins() -> None:
-    resolved = resolve_provider_settings(
-        "azure", env={"SB_AZURE_API_VERSION": "2025-01-01"}
-    )
+    resolved = resolve_provider_settings("azure", env={"SB_AZURE_API_VERSION": "2025-01-01"})
     assert resolved.api_version == "2025-01-01"
 
 

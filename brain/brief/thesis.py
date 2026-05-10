@@ -14,10 +14,41 @@ log = logging.getLogger(__name__)
 
 _WORD_RE = re.compile(r"[A-Za-z][A-Za-z\-_/]{3,}")
 _STOP = {
-    "this", "that", "with", "from", "have", "been", "were", "they", "their",
-    "about", "would", "could", "should", "into", "than", "what", "when", "your",
-    "which", "there", "these", "those", "then", "also", "more", "some", "such",
-    "json", "true", "false", "null", "none", "data", "type", "name",
+    "this",
+    "that",
+    "with",
+    "from",
+    "have",
+    "been",
+    "were",
+    "they",
+    "their",
+    "about",
+    "would",
+    "could",
+    "should",
+    "into",
+    "than",
+    "what",
+    "when",
+    "your",
+    "which",
+    "there",
+    "these",
+    "those",
+    "then",
+    "also",
+    "more",
+    "some",
+    "such",
+    "json",
+    "true",
+    "false",
+    "null",
+    "none",
+    "data",
+    "type",
+    "name",
 }
 
 
@@ -66,7 +97,9 @@ def surface_emerging_thesis(
                 payload = row.get("payload") or row.get("inputs") or {}
                 if isinstance(payload, dict):
                     corpus_parts.append(
-                        " ".join(str(v) for v in payload.values() if isinstance(v, (str, int, float)))
+                        " ".join(
+                            str(v) for v in payload.values() if isinstance(v, (str, int, float))
+                        )
                     )
                 if row.get("event_type"):
                     corpus_parts.append(str(row["event_type"]))
@@ -97,9 +130,7 @@ def surface_emerging_thesis(
         if not themes:
             thesis_text = "No dominant theme emerged from the past week."
         else:
-            thesis_text = (
-                "Recurring themes this week: " + ", ".join(themes[:5]) + "."
-            )
+            thesis_text = "Recurring themes this week: " + ", ".join(themes[:5]) + "."
 
     return ThesisResult(
         thesis=thesis_text,

@@ -290,9 +290,7 @@ def build_router() -> APIRouter:
                         owner = getattr(item, "owner", "?")
                         # GFM checkbox + owner-as-wikilink so Obsidian renders
                         # the action as a task and links the assignee.
-                        owner_link = (
-                            f"[[{owner}]]" if owner and owner != "?" else "(unassigned)"
-                        )
+                        owner_link = f"[[{owner}]]" if owner and owner != "?" else "(unassigned)"
                         md_lines.append(f"- [ ] {owner_link}: {item.text}")
                     md_lines.append("")
                 vault_path.write_text("\n".join(md_lines), encoding="utf-8")
@@ -401,12 +399,8 @@ def build_router() -> APIRouter:
                         body_lines.append(f"> _Note:_ {note_text}")
                         body_lines.append("")
                     if book.title:
-                        body_lines.append(
-                            f"_From [[readwise/{slug}/index|{book.title}]]._"
-                        )
-                    fpath.write_text(
-                        "\n".join(front_lines + body_lines) + "\n", encoding="utf-8"
-                    )
+                        body_lines.append(f"_From [[readwise/{slug}/index|{book.title}]]._")
+                    fpath.write_text("\n".join(front_lines + body_lines) + "\n", encoding="utf-8")
                     book_count += 1
                     highlights_written += 1
 
@@ -441,9 +435,7 @@ def build_router() -> APIRouter:
 
             chunks_added_total = 0
             if highlights_written > 0:
-                svc = IngestService(
-                    get_vector_store(), get_file_hash_store(), get_event_log()
-                )
+                svc = IngestService(get_vector_store(), get_file_hash_store(), get_event_log())
                 opts = IngestOptions(
                     supported_extensions=tuple(settings.ingest.supported_extensions)
                 )

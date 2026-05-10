@@ -60,9 +60,7 @@ def score_solver_outputs(
     a malformed JSON reply from collapsing an entire AutoData run.
     """
 
-    rubric_json = json.dumps(
-        [c.model_dump() for c in rubric.criteria], ensure_ascii=False
-    )
+    rubric_json = json.dumps([c.model_dump() for c in rubric.criteria], ensure_ascii=False)
     messages = [
         {"role": "system", "content": JUDGE_SYSTEM},
         {
@@ -95,9 +93,7 @@ def score_solver_outputs(
     return JudgeResult(score=score_f, rationale=rationale, raw=payload)
 
 
-def _aggregate_from_per_criterion(
-    payload: dict[str, Any], rubric: Rubric
-) -> float:
+def _aggregate_from_per_criterion(payload: dict[str, Any], rubric: Rubric) -> float:
     per = payload.get("per_criterion") or []
     if not isinstance(per, list) or not per:
         return 0.0

@@ -172,9 +172,7 @@ def export_run(
             for row in flat_rows:
                 f.write(json.dumps(row, ensure_ascii=False) + "\n")
     elif fmt == "json":
-        output.write_text(
-            json.dumps(flat_rows, indent=2, ensure_ascii=False), encoding="utf-8"
-        )
+        output.write_text(json.dumps(flat_rows, indent=2, ensure_ascii=False), encoding="utf-8")
 
     return ExportReport(
         output_path=output,
@@ -205,13 +203,14 @@ def profile_run(
 
     from brain.datasets import profile_dataset
 
-    with NamedTemporaryFile(
-        suffix=".jsonl", delete=False, mode="w", encoding="utf-8"
-    ) as tmp:
+    with NamedTemporaryFile(suffix=".jsonl", delete=False, mode="w", encoding="utf-8") as tmp:
         tmp_path = Path(tmp.name)
     report = export_run(
-        run_dir, output=tmp_path, format="jsonl",
-        dedup=dedup, dedup_threshold=dedup_threshold,
+        run_dir,
+        output=tmp_path,
+        format="jsonl",
+        dedup=dedup,
+        dedup_threshold=dedup_threshold,
     )
     profile = profile_dataset(tmp_path)
     return report, profile

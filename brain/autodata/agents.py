@@ -94,9 +94,7 @@ class ChallengerAgent:
                 ),
             },
         ]
-        result = self.provider.generate(
-            messages=messages, tools=[], timeout_s=self.timeout_s
-        )
+        result = self.provider.generate(messages=messages, tools=[], timeout_s=self.timeout_s)
         payload = _extract_json(result.text or "")
         if payload is None:
             raise ChallengerError(
@@ -128,9 +126,7 @@ def _coerce_qa_item(payload: dict[str, Any]) -> QAItem:
         except Exception:
             weight = 1
         weight = max(1, min(7, weight))
-        criteria.append(
-            RubricCriterion(name=name[:120], description=desc, weight=weight)
-        )
+        criteria.append(RubricCriterion(name=name[:120], description=desc, weight=weight))
     if not criteria:
         raise ValueError("rubric has no usable criteria")
 
@@ -174,9 +170,7 @@ class QualityVerifierAgent:
     timeout_s: int = 60
 
     def review(self, *, item: QAItem, source_text: str) -> QualityVerifierReport:
-        rubric_json = json.dumps(
-            [c.model_dump() for c in item.rubric.criteria], ensure_ascii=False
-        )
+        rubric_json = json.dumps([c.model_dump() for c in item.rubric.criteria], ensure_ascii=False)
         messages = [
             {"role": "system", "content": self.system_prompt},
             {
@@ -190,9 +184,7 @@ class QualityVerifierAgent:
                 ),
             },
         ]
-        result = self.provider.generate(
-            messages=messages, tools=[], timeout_s=self.timeout_s
-        )
+        result = self.provider.generate(messages=messages, tools=[], timeout_s=self.timeout_s)
         payload = _extract_json(result.text or "") or {}
         passed = bool(payload.get("passed", False))
         issues = payload.get("issues") or []
@@ -219,14 +211,10 @@ class _BaseSolver:
             {"role": "system", "content": self.system_prompt},
             {
                 "role": "user",
-                "content": self.user_template.format(
-                    question=question, context=context
-                ),
+                "content": self.user_template.format(question=question, context=context),
             },
         ]
-        result = self.provider.generate(
-            messages=messages, tools=[], timeout_s=self.timeout_s
-        )
+        result = self.provider.generate(messages=messages, tools=[], timeout_s=self.timeout_s)
         return result.text or ""
 
 

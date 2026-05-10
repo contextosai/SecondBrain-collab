@@ -214,7 +214,10 @@ _TOOL_PATTERNS: list[tuple[re.Pattern, str]] = [
 
 # Anti-tool: lesson says "don't ingest" → forbidden_tools=["ingest_path"]
 _FORBIDDEN_TOOL_PATTERNS: list[tuple[re.Pattern, str]] = [
-    (re.compile(r"\b(don't\s+ingest|do\s+not\s+ingest|avoid\s+ingest)\b", re.IGNORECASE), "ingest_path"),
+    (
+        re.compile(r"\b(don't\s+ingest|do\s+not\s+ingest|avoid\s+ingest)\b", re.IGNORECASE),
+        "ingest_path",
+    ),
 ]
 
 
