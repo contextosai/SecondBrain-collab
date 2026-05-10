@@ -120,9 +120,7 @@ class RegistrySnapshotStore:
                     (scope, snapshot_name),
                 )
             else:
-                cursor = conn.execute(
-                    "DELETE FROM registry_snapshots WHERE scope = ?", (scope,)
-                )
+                cursor = conn.execute("DELETE FROM registry_snapshots WHERE scope = ?", (scope,))
         return cursor.rowcount or 0
 
 

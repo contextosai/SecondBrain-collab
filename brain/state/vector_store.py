@@ -33,9 +33,7 @@ class VectorStore:
         self._embedding_backend = self._resolve_embedding(
             embedding_backend, model_name, fallback_model_names
         )
-        self._model_name: str = getattr(
-            self._embedding_backend, "model_name", model_name or "hash"
-        )
+        self._model_name: str = getattr(self._embedding_backend, "model_name", model_name or "hash")
         self._backend = self._build_backend()
 
     # ------------------------------------------------------------------
@@ -185,6 +183,7 @@ class VectorStore:
 # ------------------------------------------------------------------
 # Helpers
 # ------------------------------------------------------------------
+
 
 def _chunk_id(chunk: Any) -> str:
     from brain.contracts.envelopes import compute_chunk_hash

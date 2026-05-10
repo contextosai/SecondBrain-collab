@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
+
 class FileHashStore:
     """Tracks file content hashes for incremental ingest gating."""
 
@@ -78,9 +79,7 @@ class FileHashStore:
 
     def remove_path(self, path: str | Path) -> bool:
         with get_connection(self.db_path) as conn:
-            cursor = conn.execute(
-                "DELETE FROM file_hashes WHERE path = ?", (str(path),)
-            )
+            cursor = conn.execute("DELETE FROM file_hashes WHERE path = ?", (str(path),))
         return (cursor.rowcount or 0) > 0
 
     def clear_all(self) -> int:
