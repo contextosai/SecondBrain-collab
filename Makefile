@@ -2,9 +2,13 @@
 # Usage: make <target>
 
 # PYTHON_BIN: pick the first python on PATH that satisfies MIN_PYTHON.
+# Versioned interpreters come BEFORE plain `python3` so we prefer 3.12
+# even when `python3` symlinks to a newer release (e.g. Homebrew makes
+# python3 -> python3.14, but protobuf and friends still lack 3.14 wheels
+# under opentelemetry's pinned ranges). 3.14 is the last-resort entry.
 # Override with `make <target> PYTHON_BIN=/path/to/python3.12` if needed.
 PYTHON_BIN ?= $(shell \
-  for p in python3 python3.14 python3.13 python3.12 python3.11; do \
+  for p in python3.12 python3.13 python3.11 python3 python3.14; do \
     if command -v $$p >/dev/null 2>&1 && \
        $$p -c 'import sys; sys.exit(0 if sys.version_info >= (3,11) else 1)' 2>/dev/null; then \
       echo $$p; exit 0; \
