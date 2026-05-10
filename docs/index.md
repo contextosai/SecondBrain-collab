@@ -1,3 +1,10 @@
+---
+title: SecondBrain
+status: current
+last_reviewed: 2026-05-10
+owner_package: brain
+---
+
 # SecondBrain
 
 A local-first runtime for grounded retrieval, durable memory, governed tool
@@ -20,10 +27,10 @@ These docs follow [Diátaxis](https://diataxis.fr/):
 
 - **[Tutorials](tutorials/quickstart.md)** — learning-oriented, complete in 5–15 minutes.
 - **[How-to](how-to/ingest-and-index.md)** — task-oriented recipes for specific jobs.
-- **[Reference](reference/cli.md)** — information-oriented, exhaustive. Mostly auto-generated from code.
-- **[Explanation](explanation/architecture.md)** — understanding-oriented, design rationale.
+- **[Reference](reference/cli.md)** — information-oriented, exhaustive. Auto-generated from code.
+- **[Explanation](explanation/architecture.md)** — understanding-oriented design rationale.
 
-Plus deep-dives in **[Components](components/kernel/overview.md)**, **[Harness internals](harness/index.md)**, and **[Contributor docs](contributor/quickstart.md)**.
+Plus deep dives in **[Components](components/kernel/overview.md)**, **[Harness internals](harness/index.md)**, and **[Contributor docs](contributor/quickstart.md)**.
 
 A flat alphabetical index of every page lives at [`pages-index.md`](pages-index.md) (auto-generated).
 
@@ -36,6 +43,7 @@ Trust, in order:
 3. Current tests under `tests/`.
 4. The active docs linked here.
 
-Docs that drift are bugs. The reference pages under `docs/reference/` will be
-auto-generated from the live CLI schema and registries (PR4) — `make
-docs-check` will fail CI on drift.
+Reference pages under `docs/reference/` are **regenerated from the live
+registries** — `sb docs check` (run by CI on every PR) fails the build if
+they drift. The CLI reference, providers table, and decision-namespace catalog
+are always current with the code on `main`.

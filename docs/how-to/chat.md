@@ -1,21 +1,23 @@
-# `sb chat`
+---
+title: Chat
+status: current
+last_reviewed: 2026-05-10
+owner_package: brain/chat
+---
 
-`sb chat` is the interactive REPL for grounded, tool-using conversations in SecondBrain.
+# Chat
 
-## Purpose
+`sb chat` is the interactive REPL for grounded, tool-using conversations in
+SecondBrain. It runs multi-turn local-first conversations, resumes prior
+sessions, uses governed tools under the current permission mode, and combines
+retrieval, optional web access, and provider-backed reasoning.
 
-- Run multi-turn local-first conversations.
-- Resume prior sessions.
-- Use governed tools under the current permission mode.
-- Combine retrieval, optional web access, and provider-backed reasoning.
+!!! tip "When to use chat vs. one-shot commands"
+    Use `sb chat` when you need approval-gated tool use, multi-turn iteration,
+    or session resumption. Use `sb ask` for fast citation-first one-shots, and
+    `sb pack` to assemble a context bundle without an LLM round-trip.
 
-## Who It Is For
-
-- operators who want an interactive assistant over local context
-- contributors validating runtime behavior
-- users who need approval-gated tool use instead of one-shot commands
-
-## Common Launch Modes
+## Common launch modes
 
 ```bash
 # Default interactive session
@@ -268,9 +270,9 @@ See [../components/antahkarana/overview.md](../components/antahkarana/overview.m
 - Use `/providers` when provider behavior is unclear; it shows what the active adapter can stream, trace, meter, cache, and control.
 - If provider behavior looks wrong, run `sb providers health` and `sb doctor`.
 
-## Related Docs
+## Related
 
-- [../reference/cli.md](../reference/cli.md)
-- [ingest-and-context.md](ingest-and-index.md)
-- [integrations.md](integrations-overview.md)
-- [../getting-started/provider-keys.md](provider-keys.md)
+- [Reference → CLI](../reference/cli.md) — full `sb chat` flag list (auto-generated).
+- [How-to → Ingest and index](ingest-and-index.md) — populate the local context layer chat reads from.
+- [How-to → Integrations](integrations-overview.md) — connecting external tools and channels.
+- [How-to → Provider keys](provider-keys.md) — set up LLM-backed synthesis.

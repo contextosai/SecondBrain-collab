@@ -1,3 +1,10 @@
+---
+title: Architecture
+status: current
+last_reviewed: 2026-05-10
+owner_package: brain
+---
+
 # Architecture
 
 This is the canonical architecture reference for `/opt/SecondBrain`. It explains

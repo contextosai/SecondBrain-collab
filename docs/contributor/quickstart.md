@@ -1,20 +1,27 @@
-# SecondBrain Contributor Quickstart
+---
+title: Contributor Quickstart
+status: current
+last_reviewed: 2026-05-10
+owner_package: brain
+---
 
-This is the main setup path for contributors working from a user-owned local
-checkout.
+# Contributor Quickstart
 
-## Purpose
+The main setup path for contributors working from a user-owned local checkout.
+Brings up a working dev environment, validates the CLI and state layout, and
+runs the project quality gate.
 
-- Bring up a working local checkout.
-- Verify the current CLI and state layout.
-- Run the project quality gate before or after changes.
+!!! warning "Don't clone into `/opt` for development"
+    On macOS and many Linux systems `/opt` is root-owned, which forces `sudo`
+    into ordinary edit, install, and test commands. Use a directory you own —
+    `~/Code/SecondBrain`, `~/src/SecondBrain`, or similar.
 
 ## Prerequisites
 
-- Python `3.11+`
-- local checkout of the repo
-- virtualenv support
-- optional provider keys if you want live LLM-backed flows
+- Python 3.11 or newer
+- A local checkout of the repo
+- Virtualenv support
+- Optional: provider keys for live LLM-backed flows
 
 ## 1. Install
 
@@ -138,20 +145,44 @@ repo checkout, not the whole `/opt` tree:
 sudo chown -R "$USER":"$(id -gn)" /opt/SecondBrain
 ```
 
-## 5. Doc-Specific Validation
+## 5. Doc-specific validation
 
-When you change docs, verify that the published docs build and that examples still match the current CLI:
+When you change docs (or anything that touches the CLI, providers, or decision
+namespaces), verify the auto-gen reference pages stay in sync:
 
 ```bash
-make docs
-sb --help
-sb chat --help
-sb workflow --help
+make docs-check
 ```
 
-## Next Reads
+This runs `sb docs check` (diffs every auto-generated reference page against
+the live registries) and `mkdocs build --strict` (no broken links or stale
+nav references). **Both gates run on every PR in CI.**
+
+If `sb docs check` fails, regenerate:
+
+```bash
+sb ui-schema --write-default      # only after CLI surface changes
+make docs-reference               # writes cli.md, providers.md, decisions.md, pages-index.md
+```
+
+For local browser preview:
+
+```bash
+make docs-serve
+```
+
+!!! tip "What `make docs-reference` regenerates"
+    - `docs/reference/cli.md` — from `brain/ui_schema/cli_schema.json`
+    - `docs/reference/providers.md` — from `brain.providers.provider_registry`
+    - `docs/reference/decisions.md` — from `brain.decisions.namespace`
+    - `docs/pages-index.md` — alphabetical index of every doc page
+
+    The skills reference (`docs/reference/skills.md`) is regenerated separately
+    via `sb skills docs-write`.
+
+## Next reads
 
 - `CONTRIBUTING.md` in the repo root
-- [agent-operability.md](agent-operability.md)
-- [../reference/cli.md](../reference/cli.md)
-- [../explanation/architecture.md](../explanation/architecture.md)
+- [Agent operability](agent-operability.md)
+- [Reference → CLI](../reference/cli.md)
+- [Explanation → Architecture](../explanation/architecture.md)
