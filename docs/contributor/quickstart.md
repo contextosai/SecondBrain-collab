@@ -111,7 +111,7 @@ sb quality harness audit --changed-only --json
 ```
 
 For component-specific loops, use
-[component-test-entrypoints.md](component-test-entrypoints.md). Prefer the
+[component-test-entrypoints.md](component-tests.md). Prefer the
 smallest loop that covers the source area you changed, then broaden only when
 the change crosses a runtime, UI, or docs boundary.
 

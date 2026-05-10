@@ -29,7 +29,7 @@ Use Python 3.11 or newer. If plain `python3` is older, create the virtualenv
 with a newer binary such as `python3.12`, or run
 `make setup PYTHON_BIN=/path/to/python3.12`.
 
-Optional provider setup lives in [../getting-started/provider-keys.md](../getting-started/provider-keys.md).
+Optional provider setup lives in [../getting-started/provider-keys.md](../how-to/provider-keys.md).
 
 ## First Session
 
@@ -140,7 +140,7 @@ Notes:
 - `sb graph enrich` adds structured project, decision, commitment, and governed-action relationships to the local graph.
 - This gives the graph a stronger product role: project continuity, downstream execution linkage, and decision-to-commitment traces.
 
-See [../guides/ingest-and-context.md](../guides/ingest-and-context.md) for the operational details.
+See [../guides/ingest-and-context.md](../how-to/ingest-and-index.md) for the operational details.
 
 ## Embeddings
 
@@ -168,7 +168,7 @@ Notes:
 - API embedding providers are explicit opt-in. `auto` remains local-first so
   provider keys configured for chat do not silently add embedding cost.
 
-See [../embeddings.md](../embeddings.md) for provider setup and evaluation
+See [../embeddings.md](../explanation/embeddings.md) for provider setup and evaluation
 details.
 
 ## Meetings
@@ -256,7 +256,7 @@ Notes:
 - `sb workforce enable` and `disable` toggle registry availability without
   deleting built-in or overlay specs.
 - The web UI exposes the same surface under **Workforces**.
-- See [../guides/workforce.md](../guides/workforce.md) for operator usage and
+- See [../guides/workforce.md](../how-to/workforces.md) for operator usage and
   [../builders/workforce-specs.md](../builders/workforce-specs.md) for authoring
   specs.
 
@@ -585,7 +585,7 @@ sb quota status --session <session_id> --json
 - shared quota accounting for token, cache-token, cost, and context-pressure ledgers
 - Codex-shaped JSONL print output via `--output-format codex-json`
 
-See [../guides/chat.md](../guides/chat.md) for the full usage model.
+See [../guides/chat.md](../how-to/chat.md) for the full usage model.
 
 ## Conversation Improvement
 
@@ -622,7 +622,7 @@ sb workflow automations list
 sb workflow automations run --due-only
 ```
 
-See [../guides/workflows.md](../guides/workflows.md) for file locations and execution behavior.
+See [../guides/workflows.md](../how-to/workflows.md) for file locations and execution behavior.
 
 Task workspace management now lives under `sb tasks workspace`:
 
@@ -714,8 +714,8 @@ Related command families:
 - `sb mcp` for governed MCP discovery and execution
 - `sb connectors` for saved auth profiles and connector tooling
 
-See [../guides/plugins.md](../guides/plugins.md) and
-[../guides/integrations.md](../guides/integrations.md).
+See [../guides/plugins.md](../how-to/plugins.md) and
+[../guides/integrations.md](../how-to/integrations-overview.md).
 
 ## Memory
 
@@ -741,7 +741,7 @@ sb memory timeline
 This surface supports CRUD, review queues, source evidence recall, maintenance,
 consolidation, export/import, working-memory inspection, and isolated memory
 benchmark runs for synthetic, LoCoMo-shaped, LongMemEval-shaped, and BEAM-shaped
-local fixtures. See [../guides/memory.md](../guides/memory.md).
+local fixtures. See [../guides/memory.md](../how-to/memory.md).
 
 External public benchmark data is operator-supplied by path, not downloaded by
 ordinary `run` commands. Use the explicit dataset utility first:
@@ -848,7 +848,7 @@ sb quality harness export --format json
 sb quality harness gc --last 7d --json
 ```
 
-This command group materializes a unified view across traces, runtime judge events, deterministic eval suites, grounded trajectories, autotune runs, improvement reports, private replay-case promotion, and offline operating-harness checks. See [../guides/quality-control-plane.md](../guides/quality-control-plane.md).
+This command group materializes a unified view across traces, runtime judge events, deterministic eval suites, grounded trajectories, autotune runs, improvement reports, private replay-case promotion, and offline operating-harness checks. See [../guides/quality-control-plane.md](../how-to/quality-control.md).
 
 Autotune run history also exposes Meta-Harness-style experience artifacts:
 `sb autotune experience list <lane>`, `show <lane> <run-id>`,
@@ -940,10 +940,10 @@ sb <group> <subcommand> --help
 
 ## Related Guides
 
-- [../guides/chat.md](../guides/chat.md)
-- [../guides/ingest-and-context.md](../guides/ingest-and-context.md)
-- [../guides/memory.md](../guides/memory.md)
-- [../guides/quality-control-plane.md](../guides/quality-control-plane.md)
-- [../guides/workflows.md](../guides/workflows.md)
-- [../guides/integrations.md](../guides/integrations.md)
+- [../guides/chat.md](../how-to/chat.md)
+- [../guides/ingest-and-context.md](../how-to/ingest-and-index.md)
+- [../guides/memory.md](../how-to/memory.md)
+- [../guides/quality-control-plane.md](../how-to/quality-control.md)
+- [../guides/workflows.md](../how-to/workflows.md)
+- [../guides/integrations.md](../how-to/integrations-overview.md)
 - [../explanation/architecture.md](../explanation/architecture.md)

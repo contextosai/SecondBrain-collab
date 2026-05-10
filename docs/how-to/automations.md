@@ -102,6 +102,6 @@ The local **Operations** page in `serve-ui` lists session and workflow automatio
 
 ## See also
 
-- [workflows.md](./workflows.md) — declarative workflow specs and `sb workflow` for one-off runs
-- [workforce.md](./workforce.md) — declarative AI workforce specs and portfolio scouts
+- [workflows.md](workflows.md) — declarative workflow specs and `sb workflow` for one-off runs
+- [workforce.md](workforces.md) — declarative AI workforce specs and portfolio scouts
 - [../reference/cli.md](../reference/cli.md) — CLI flags

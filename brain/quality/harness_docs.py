@@ -79,7 +79,7 @@ def _agents_hygiene(repo_root: Path) -> list[dict[str, Any]]:
                 "path": "AGENTS.md",
                 "severity": "error",
                 "reason": "agents need the generated docs index as their first navigation step",
-                "fix_hint": "Add a start-here link to docs/INDEX.md.",
+                "fix_hint": "Add a start-here link to docs/pages-index.md.",
             }
         )
     return out
@@ -87,14 +87,14 @@ def _agents_hygiene(repo_root: Path) -> list[dict[str, Any]]:
 
 def _docs_index_hygiene(repo_root: Path) -> list[dict[str, Any]]:
     docs_root = repo_root / "docs"
-    index_path = docs_root / "INDEX.md"
+    index_path = docs_root / "pages-index.md"
     if not docs_root.is_dir():
         return []
     if not index_path.is_file():
         return [
             {
                 "category": "docs_index_missing",
-                "path": "docs/INDEX.md",
+                "path": "docs/pages-index.md",
                 "severity": "error",
                 "reason": "the generated docs index is the repo's progressive-disclosure map",
                 "fix_hint": "Run `sb codebase docs-index --write`.",

@@ -56,10 +56,10 @@ that don't exist.
 
 ## Prerequisites
 
-- A working SecondBrain install (see [getting-started/index.md](../getting-started/index.md)).
+- A working SecondBrain install (see [getting-started/index.md](../../tutorials/quickstart.md)).
 - A vault at `$SB_VAULT_DIR` (defaults to `vault/` in the repo).
 - For LLM-rephrased questions and thesis text, at least one provider key
-  configured (see [provider-keys.md](../getting-started/provider-keys.md)). Both
+  configured (see [provider-keys.md](../provider-keys.md)). Both
   commands work fully without an LLM — the deterministic fallbacks are still
   useful.
 - For the Readwise adapter and Telegram `#capture`: `sb serve` running and a
@@ -238,7 +238,7 @@ under `brain/routines/templates/`.
 ### Telegram `#capture`
 
 Wire a Telegram bot through the gateway as you normally would (see
-[guides/gateway.md](../guides/gateway.md)). Then any message **containing
+[guides/gateway.md](../gateway.md)). Then any message **containing
 `#capture` and not starting with a slash command** gets routed to
 `/inbound/ingest` instead of through the normal gateway.
 
@@ -667,8 +667,8 @@ All return Pydantic models with `.model_dump()` for JSON serialization.
 
 ### See also
 
-- [guides/automations-routines.md](../guides/automations-routines.md) — broader automation runtime (workflow vs session vs routine templates)
-- [guides/gateway.md](../guides/gateway.md) — wiring Telegram / Teams channels through the gateway
-- [components/antahkarana/api.md](../components/antahkarana/api.md) — the cognitive-loop primitives the briefs build on
-- [MEMORY_API.md](../MEMORY_API.md) — the durable memory + grounded retrieval layer that compound briefs participate in
+- [guides/automations-routines.md](../automations.md) — broader automation runtime (workflow vs session vs routine templates)
+- [guides/gateway.md](../gateway.md) — wiring Telegram / Teams channels through the gateway
+- [components/antahkarana/api.md](../../components/antahkarana/api.md) — the cognitive-loop primitives the briefs build on
+- [MEMORY_API.md](../../reference/memory-api.md) — the durable memory + grounded retrieval layer that compound briefs participate in
 - `sb obsidian --help` — full reference for `sb obsidian status / ingest / watch` (the `connectors.obsidian.*` config block lives in `brain/config_types_runtime.py::ConnectorObsidianSettings`)

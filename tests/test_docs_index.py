@@ -4,7 +4,7 @@ The index must:
 - extract a usable title + summary from each markdown file
 - group entries by top-level subdir, in stable order
 - skip excluded subdirs (e.g. archive/)
-- skip the INDEX.md file itself to avoid circular references
+- skip the pages-index.md file itself to avoid circular references
 - handle YAML frontmatter and code fences without confusing them for content
 """
 
@@ -110,10 +110,10 @@ def test_index_skips_code_fences_when_extracting_summary(tmp_path: Path):
 
 def test_index_skips_existing_index_file_to_avoid_self_reference(tmp_path: Path):
     _seed_docs(tmp_path)
-    (tmp_path / "INDEX.md").write_text("# Documentation Index\n\nstale\n", encoding="utf-8")
+    (tmp_path / "pages-index.md").write_text("# Documentation Index\n\nstale\n", encoding="utf-8")
     idx = build_docs_index(tmp_path)
     flat_paths = {e.path for s in idx.sections for e in s.entries}
-    assert "INDEX.md" not in flat_paths
+    assert "pages-index.md" not in flat_paths
 
 
 def test_index_falls_back_to_filename_when_no_h1(tmp_path: Path):
@@ -167,7 +167,7 @@ def test_index_to_dict_is_json_serialisable(tmp_path: Path):
 def test_write_docs_index_writes_index_file(tmp_path: Path):
     _seed_docs(tmp_path)
     out = write_docs_index(tmp_path)
-    assert out == tmp_path / "INDEX.md"
+    assert out == tmp_path / "pages-index.md"
     assert out.is_file()
     text = out.read_text(encoding="utf-8")
     assert "# Documentation Index" in text
@@ -177,9 +177,9 @@ def test_write_docs_index_is_idempotent_in_content(tmp_path: Path):
     """Two writes back-to-back differ only in the timestamp line."""
     _seed_docs(tmp_path)
     write_docs_index(tmp_path)
-    first = (tmp_path / "INDEX.md").read_text(encoding="utf-8")
+    first = (tmp_path / "pages-index.md").read_text(encoding="utf-8")
     write_docs_index(tmp_path)
-    second = (tmp_path / "INDEX.md").read_text(encoding="utf-8")
+    second = (tmp_path / "pages-index.md").read_text(encoding="utf-8")
 
     # Strip the generated-at line for comparison.
     def _strip_ts(s: str) -> str:
@@ -203,7 +203,7 @@ def test_cli_docs_index_writes_to_disk(tmp_path: Path):
 
     result = runner.invoke(app, ["docs-index", "--docs-root", str(tmp_path), "--write"])
     assert result.exit_code == 0, result.output
-    assert (tmp_path / "INDEX.md").is_file()
+    assert (tmp_path / "pages-index.md").is_file()
 
 
 def test_cli_docs_index_json_output(tmp_path: Path):

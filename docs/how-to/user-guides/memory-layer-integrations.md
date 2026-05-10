@@ -635,10 +635,10 @@ to review write actions carefully.
 
 ## Source references
 
-- [SecondBrain Memory API reference](../MEMORY_API.md)
-- [Claude-focused adoption guide](../PLUGGING_INTO_CLAUDE_CODE.md)
+- [SecondBrain Memory API reference](../../reference/memory-api.md)
+- [Claude-focused adoption guide](../../explanation/plugging-into-claude-code.md)
 - [Memory API OpenAPI contract](https://github.com/contextosai/SecondBrain/blob/main/contracts/memory_api_v1.yaml)
-- [Published quality scorecard](../QUALITY.md)
+- [Published quality scorecard](../../reference/quality.md)
 - [Knowledge assimilation lifecycle](knowledge-assimilation.md)
 - [Claude Code MCP documentation](https://docs.claude.com/en/docs/claude-code/mcp)
 - [Cursor MCP documentation](https://docs.cursor.com/context/model-context-protocol)

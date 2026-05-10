@@ -73,46 +73,77 @@ plugins:
             merge_init_into_class: true
 
 nav:
-  - Home: getting-started/index.md
-  - Getting Started:
-      - Overview: getting-started/index.md
-      - Provider Keys: getting-started/provider-keys.md
-  - Concepts:
-      - How Context Works: explanations/how-context-works.md
-      - Embeddings & Retrieval: embeddings.md
-      - Ingest And Context: guides/ingest-and-context.md
-      - Memory: guides/memory.md
-  - Demos:
-      - Personal Knowledge: demos/personal-knowledge.md
-      - Developer Workflow: demos/developer-workflow.md
-  - Architecture:
-      - Overview: explanation/architecture.md
-      - Adapters And Tools: architecture/adapters-and-tools.md
-      - Observability: architecture/observability.md
-      - Agent Harness Claude Code Learnings: agent-harness-claude-code-learnings.md
-      - Chat Reliability: chat_reliability.md
-      - Integrations Architecture: integrations_architecture.md
-      - Context Pack Spec: specs/context-pack.md
-      - Agent Harness Frontend Contract: specs/agent-harness-frontend-contract.md
-      - Policy And Approvals: specs/policy-and-approvals.md
-  - Guides:
-      - Automations And Routines: guides/automations-routines.md
-      - Chat: guides/chat.md
-      - Ingest and Context: guides/ingest-and-context.md
-      - Memory: guides/memory.md
-      - Quality Control Plane: guides/quality-control-plane.md
-      - Workflows: guides/workflows.md
-      - Workforce: guides/workforce.md
-      - Plugins: guides/plugins.md
-      - Integrations: guides/integrations.md
-      - Gateway: guides/gateway.md
-      - Grounded Reasoning: guides/grounded-reasoning.md
-  - User Guides:
-      - Memory Layer Integrations: user-guides/memory-layer-integrations.md
-      - Knowledge Assimilation: user-guides/knowledge-assimilation.md
-      - Cognitive Briefs: user-guides/cognitive-briefs.md
+  - Home: index.md
+  - Tutorials:
+      - Quickstart: tutorials/quickstart.md
+      - Personal Knowledge: tutorials/personal-knowledge.md
+      - Developer Workflow: tutorials/developer-workflow.md
+  - How-to:
+      - Ingest and Index: how-to/ingest-and-index.md
+      - Chat: how-to/chat.md
+      - Grounded Answer: how-to/grounded-answer.md
+      - Memory: how-to/memory.md
+      - Workflows: how-to/workflows.md
+      - Workforces: how-to/workforces.md
+      - Automations and Routines: how-to/automations.md
+      - Quality Control: how-to/quality-control.md
+      - Gateway: how-to/gateway.md
+      - Plugins: how-to/plugins.md
+      - Provider Keys: how-to/provider-keys.md
+      - Docker Quickstart: how-to/docker-quickstart.md
+      - Integrations:
+          - Overview: how-to/integrations-overview.md
+          - Claude Code: how-to/integrations/claude-code.md
+          - Apple / M365: how-to/integrations/apple-m365.md
+          - Outlook for Mac: how-to/integrations/outlook.md
+          - Music: how-to/integrations/music.md
+      - User Guides:
+          - Cognitive Briefs: how-to/user-guides/cognitive-briefs.md
+          - Knowledge Assimilation: how-to/user-guides/knowledge-assimilation.md
+          - Memory Layer Integrations: how-to/user-guides/memory-layer-integrations.md
+  - Reference:
+      - CLI: reference/cli.md
+      - Skills: reference/skills.md
+      - Providers: reference/providers.md
+      - Builder APIs: reference/builder-apis.md
+      - SDK Stability: reference/sdk-stability.md
+      - Memory API: reference/memory-api.md
+      - Quality Scorecard: reference/quality.md
+      - Agent Harness Frontend Contract: reference/agent-harness-frontend-contract.md
+      - Pattern APIs:
+          - Overview: reference/patterns/index.md
+          - ReAct: reference/patterns/react.md
+          - Plan and Execute: reference/patterns/plan_execute.md
+          - Reflexion: reference/patterns/reflexion.md
+          - RAG: reference/patterns/rag.md
+          - Multi Agent: reference/patterns/multi_agent.md
+          - HITL: reference/patterns/hitl.md
+          - Streaming: reference/patterns/streaming.md
+          - Testing: reference/patterns/testing.md
+          - Async: reference/patterns/async.md
+          - Compose: reference/patterns/compose.md
+          - Memory: reference/patterns/memory.md
+          - Prompts: reference/patterns/prompts.md
+          - Tools: reference/patterns/tools.md
+          - Tracing: reference/patterns/tracing.md
+  - Explanation:
+      - Architecture: explanation/architecture.md
+      - How Context Works: explanation/how-context-works.md
+      - Runtime Flow: explanation/runtime-flow.md
+      - Memory: how-to/memory.md
+      - Embeddings & Retrieval: explanation/embeddings.md
+      - Context Pack: explanation/context-pack.md
+      - Policy and Approvals: explanation/policy-and-approvals.md
+      - Adapters and Tools: explanation/adapters-and-tools.md
+      - Observability: explanation/observability.md
+      - Chat Reliability: explanation/chat-reliability.md
+      - Integrations Architecture: explanation/integrations.md
+      - AutoData (Self-Instruct): explanation/autodata.md
+      - Plugging into Claude Code: explanation/plugging-into-claude-code.md
+      - Agent Harness Claude Code Learnings: explanation/agent-harness-claude-code-learnings.md
   - Components:
       - A2A: components/a2a.md
+      - Kernel: components/kernel/overview.md
       - Agent Harness:
           - Overview: harness/index.md
           - Architecture: harness/overview.md
@@ -140,57 +171,24 @@ nav:
       - MCP:
           - Overview: components/mcp/overview.md
           - API: components/mcp/api.md
-      - Kernel: components/kernel/overview.md
       - Patterns: components/patterns/overview.md
       - Travel: components/travel/overview.md
       - Marketing: components/marketing/overview.md
-  - Visual:
-      - Overview: visual/README.md
-      - Example Flow: visual/example-flow.md
-  - Reference:
-      - CLI: reference/cli.md
-      - Skills: reference/skills.md
-      - Providers: reference/providers.md
-      - Builder APIs: reference/builder-apis.md
-      - SDK Stability: reference/sdk-stability.md
-      - Pattern APIs:
-          - Overview: reference/patterns/index.md
-          - ReAct: reference/patterns/react.md
-          - Plan and Execute: reference/patterns/plan_execute.md
-          - Reflexion: reference/patterns/reflexion.md
-          - RAG: reference/patterns/rag.md
-          - Multi Agent: reference/patterns/multi_agent.md
-          - HITL: reference/patterns/hitl.md
-          - Streaming: reference/patterns/streaming.md
-          - Testing: reference/patterns/testing.md
-          - Async: reference/patterns/async.md
-          - Compose: reference/patterns/compose.md
-          - Memory: reference/patterns/memory.md
-          - Prompts: reference/patterns/prompts.md
-          - Tools: reference/patterns/tools.md
-          - Tracing: reference/patterns/tracing.md
   - Builders:
       - Add A Tool: builders/add-a-tool.md
       - Evals: builders/evals.md
       - Workforce Specs: builders/workforce-specs.md
-  - Integrations:
-      - Apple / Local M365: integrations/apple-local-m365.md
-      - Claude Code: integrations/claude-code.md
-      - Outlook for Mac: integrations/outlook-mac.md
-      - Music: integrations/music.md
   - Release:
-      - Docs Index: README.md
       - v0.3 Roadmap: roadmap/v0.3.md
       - v0.3.0 Draft Release: releases/v0.3.0-draft.md
   - Contributor:
-      - Generated Docs Index: INDEX.md
-      - Docs Hub: README.md
       - DevEx Hub: contributor/README.md
       - Quickstart: contributor/quickstart.md
       - Agent Operability: contributor/agent-operability.md
-      - CLI Change Checklist: contributor/cli-change-checklist.md
-      - Component Test Entrypoints: contributor/component-test-entrypoints.md
-      - Testing Strategy: testing_strategy.md
+      - CLI Checklist: contributor/cli-checklist.md
+      - Component Tests: contributor/component-tests.md
+      - Testing Strategy: contributor/testing-strategy.md
+      - Pages Index (auto-gen): pages-index.md
 markdown_extensions:
   - admonition
   - attr_list

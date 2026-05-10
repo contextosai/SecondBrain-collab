@@ -217,6 +217,6 @@ Check:
 
 ## Related docs
 
-- [../guides/integrations.md](../guides/integrations.md)
+- [../guides/integrations.md](../integrations-overview.md)
 - `brain/cli/integrations.py`
 - `brain/integrations/service.py`

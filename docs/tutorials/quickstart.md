@@ -159,7 +159,7 @@ The quickstart deliberately avoids requiring provider keys. That is enough for:
 
 For synthesized answers, provider-backed chat, and live model calls, add keys
 from `.env.example` or your shell environment and follow
-[provider-keys.md](provider-keys.md). Once a provider is configured, remove
+[provider-keys.md](../how-to/provider-keys.md). Once a provider is configured, remove
 `--no-synthesize` or pass `--provider` and `--model`.
 
 ## First Mental Model
@@ -173,7 +173,7 @@ The core local knowledge loop is:
 3. `sb ask`, `sb pack`, and `sb chat` assemble task-specific context from that
    local state.
 
-For more detail, read [../guides/ingest-and-context.md](../guides/ingest-and-context.md).
+For more detail, read [../guides/ingest-and-context.md](../how-to/ingest-and-index.md).
 
 ## Troubleshooting
 
@@ -237,4 +237,4 @@ Start with the supported surfaces:
 - `.secondbrain/demo_vault` for local runs and `demo_vault/` as committed source fixtures
 - `brain.sdk`
 - `brain.patterns`
-- the demos linked from [../README.md](../README.md)
+- the demos linked from [../README.md](../index.md)

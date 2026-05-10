@@ -19,8 +19,8 @@ There are two ways to plug in:
 | **HTTP** (`/v1/*`) | Anything else: scripts, services, custom apps, agents in other runtimes | One TCP round-trip per call |
 
 Both surfaces speak the same `/v1/` Memory API contract; pick the one that fits your
-runtime. Detailed contract: [`contracts/memory_api_v1.yaml`](../contracts/memory_api_v1.yaml)
-Quality numbers: [`docs/QUALITY.md`](QUALITY.md).
+runtime. Detailed contract: [`contracts/memory_api_v1.yaml`](../../contracts/memory_api_v1.yaml)
+Quality numbers: [`docs/QUALITY.md`](../reference/quality.md).
 
 ---
 
@@ -37,7 +37,7 @@ SB_SERVE_TOKEN=$(openssl rand -hex 24) make quickstart-docker
 That builds the image (~2.7 GB, CPU-only torch), starts the daemon at
 `http://localhost:8765`, polls `/health` until green, and prints the bearer
 token plus a curl example. The image runs on macOS / Linux / Windows
-(WSL2). Image source: [`Dockerfile`](../Dockerfile).
+(WSL2). Image source: [`Dockerfile`](../../Dockerfile).
 
 If you'd rather run from source:
 
@@ -328,7 +328,7 @@ SB_MULTI_TENANT=1 sb workspace token issue --workspace team-platform --actor ali
 Each workspace gets its own state dir and vault under
 `state/<workspace>/` and `vault/<workspace>/`. The token determines the
 workspace; callers can't cross workspaces by header. Architecture detail:
-[`docs/archive/planning/multi_tenancy_design.md`](archive/planning/multi_tenancy_design.md).
+[`docs/archive/planning/multi_tenancy_design.md`](../archive/planning/multi_tenancy_design.md).
 
 ---
 
@@ -339,7 +339,7 @@ Adopting the Memory API means:
 1. **Citations on every memory result.** The `chunk_hash` is content-addressed (16-hex SHA-256 of normalised chunk text). Two ingests of the same content produce the same hash. Use it to dedupe, cache, or verify provenance.
 2. **Trajectory replay for grounded answers.** Every answer keeps an audit log of retrieval calls + tool invocations. If a user asks "where did this come from", you can show them.
 3. **The `/v1/` contract is stable.** Breaking changes ship as `/v2/`. Additive changes, including new optional fields and routes, ship under `/v1/`.
-4. **Quality numbers are public.** [`docs/QUALITY.md`](QUALITY.md) is reproducible via `make eval-memory-api`. If we regress on `nDCG@10 < 0.85` we treat it as a bug.
+4. **Quality numbers are public.** [`docs/QUALITY.md`](../reference/quality.md) is reproducible via `make eval-memory-api`. If we regress on `nDCG@10 < 0.85` we treat it as a bug.
 
 ---
 
@@ -358,8 +358,8 @@ response — that's enough for us to replay your call from our side.
 
 ## 8. Going further
 
-- [`docs/MEMORY_API.md`](MEMORY_API.md) — full Memory API v1 reference
-- [`docs/QUALITY.md`](QUALITY.md) — published quality scorecard + methodology
-- [`docs/archive/planning/multi_tenancy_design.md`](archive/planning/multi_tenancy_design.md) — Phase 3 architecture (planning draft, not yet implemented)
-- [`contracts/memory_api_v1.yaml`](../contracts/memory_api_v1.yaml) — OpenAPI 3.1 spec
-- [`tests/test_memory_api_v1_e2e.py`](../tests/test_memory_api_v1_e2e.py) — single round-trip integration test exercising the core Memory API routes
+- [`docs/MEMORY_API.md`](../reference/memory-api.md) — full Memory API v1 reference
+- [`docs/QUALITY.md`](../reference/quality.md) — published quality scorecard + methodology
+- [`docs/archive/planning/multi_tenancy_design.md`](../archive/planning/multi_tenancy_design.md) — Phase 3 architecture (planning draft, not yet implemented)
+- [`contracts/memory_api_v1.yaml`](../../contracts/memory_api_v1.yaml) — OpenAPI 3.1 spec
+- [`tests/test_memory_api_v1_e2e.py`](../../tests/test_memory_api_v1_e2e.py) — single round-trip integration test exercising the core Memory API routes

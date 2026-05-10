@@ -7,9 +7,9 @@ This directory is the contributor-facing entrypoint for working on SecondBrain i
 1. [quickstart.md](quickstart.md) for local setup and validation.
 2. `AGENTS.md` in the repo root for repo-specific operating rules.
 3. `CONTRIBUTING.md` in the repo root for pull request expectations and quality gates.
-4. [cli-change-checklist.md](cli-change-checklist.md) before changing command surfaces.
+4. [cli-change-checklist.md](cli-checklist.md) before changing command surfaces.
 5. [agent-operability.md](agent-operability.md) before shaping agent-driven implementation work.
-6. [component-test-entrypoints.md](component-test-entrypoints.md) to choose a narrow validation loop.
+6. [component-test-entrypoints.md](component-tests.md) to choose a narrow validation loop.
 7. `sb --help`, `sb dev review --help`, and the specific command help for the area you are touching.
 
 ## Scope

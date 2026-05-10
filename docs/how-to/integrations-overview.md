@@ -228,6 +228,6 @@ sb teams delete-planner-task <task_id> --dry-run --json
 
 ## Related Docs
 
-- [../integrations_architecture.md](../integrations_architecture.md)
+- [../integrations_architecture.md](../explanation/integrations.md)
 - [plugins.md](plugins.md)
-- [../README.md](../README.md)
+- [../README.md](../index.md)

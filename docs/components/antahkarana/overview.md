@@ -96,5 +96,5 @@ That means interactive turns can go through the cognitive loop before the main m
 ## Related Docs
 
 - [api.md](api.md)
-- [../../guides/chat.md](../../guides/chat.md)
+- [../../guides/chat.md](../../how-to/chat.md)
 - [../../explanation/architecture.md](../../explanation/architecture.md)

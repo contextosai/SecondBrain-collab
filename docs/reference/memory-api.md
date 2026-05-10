@@ -9,7 +9,7 @@
 > contribution published as a counter so the self-improvement claim is
 > measurable, not marketing.
 
-**Status:** Draft. Contract artifact at [`contracts/memory_api_v1.yaml`](../contracts/memory_api_v1.yaml).
+**Status:** Draft. Contract artifact at [`contracts/memory_api_v1.yaml`](../../contracts/memory_api_v1.yaml).
 **v1.1 adds the knowledge assimilation lifecycle to the public Memory API.**
 
 The Memory API returns *grounded data*; the calling agent brings the LLM

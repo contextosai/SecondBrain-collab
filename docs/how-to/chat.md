@@ -271,6 +271,6 @@ See [../components/antahkarana/overview.md](../components/antahkarana/overview.m
 ## Related Docs
 
 - [../reference/cli.md](../reference/cli.md)
-- [ingest-and-context.md](ingest-and-context.md)
-- [integrations.md](integrations.md)
-- [../getting-started/provider-keys.md](../getting-started/provider-keys.md)
+- [ingest-and-context.md](ingest-and-index.md)
+- [integrations.md](integrations-overview.md)
+- [../getting-started/provider-keys.md](provider-keys.md)

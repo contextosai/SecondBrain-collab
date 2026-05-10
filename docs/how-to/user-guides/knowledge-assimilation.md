@@ -480,6 +480,6 @@ sb memory stats
 
 Related docs:
 
-- [Ingest and Context](../guides/ingest-and-context.md)
-- [Memory](../guides/memory.md)
-- [CLI Reference](../reference/cli.md)
+- [Ingest and Context](../ingest-and-index.md)
+- [Memory](../memory.md)
+- [CLI Reference](../../reference/cli.md)

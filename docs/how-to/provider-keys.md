@@ -120,5 +120,5 @@ Provider-specific exceptions:
 ## Related Docs
 
 - [../contributor/quickstart.md](../contributor/quickstart.md)
-- [../guides/chat.md](../guides/chat.md)
+- [../guides/chat.md](chat.md)
 - [../reference/providers.md](../reference/providers.md)

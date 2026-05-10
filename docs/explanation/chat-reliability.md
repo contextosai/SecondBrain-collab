@@ -3,7 +3,7 @@
 *Added 2026-04-16 — see `brain/chat/transport_events.py`, `brain/chat/transport.py`,
 `brain/chat/turn_journal.py`, `brain/chat/commands/diag.py`.*
 
-Related frontend contract: [`specs/agent-harness-frontend-contract.md`](specs/agent-harness-frontend-contract.md).
+Related frontend contract: [`specs/agent-harness-frontend-contract.md`](../reference/agent-harness-frontend-contract.md).
 
 ---
 

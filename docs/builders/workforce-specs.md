@@ -2,7 +2,7 @@
 
 This page is for contributors and automation authors extending the AI workforce
 layer. For the operator workflow, start with
-[guides/workforce.md](../guides/workforce.md).
+[guides/workforce.md](../how-to/workforces.md).
 
 ## Where The Code Lives
 

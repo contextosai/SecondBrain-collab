@@ -2,11 +2,11 @@
 
 The harness article's lesson on docs: don't dump every file into the agent's
 context — give it a one-screen index of what exists, and let it lazy-load the
-specific document it needs. ``docs/INDEX.md`` is that index.
+specific document it needs. ``docs/pages-index.md`` is that index.
 
 Pure stdlib: walks a docs root, extracts a one-line summary from each markdown
 file (first H1 if present, otherwise first non-empty paragraph), groups by
-top-level subdirectory, and renders an INDEX.md the agent can ingest at the
+top-level subdirectory, and renders a pages-index.md the agent can ingest at the
 start of a session.
 """
 
@@ -19,7 +19,7 @@ from typing import Sequence
 
 
 _DEFAULT_EXCLUDE_DIRS: tuple[str, ...] = ("archive",)
-_INDEX_FILE_NAME = "INDEX.md"
+_INDEX_FILE_NAME = "pages-index.md"
 _MAX_SUMMARY_CHARS = 140
 
 
@@ -103,7 +103,7 @@ def build_docs_index(
     Args:
         docs_root: directory to scan for markdown files.
         exclude_dirs: top-level subdir names to skip entirely (e.g. archive/).
-        include_index_file: if False (default), the INDEX.md file itself is
+        include_index_file: if False (default), the pages-index.md file itself is
             skipped to avoid circular self-reference on regeneration.
     """
     docs_root = Path(docs_root).resolve()
@@ -151,7 +151,7 @@ def write_docs_index(
     *,
     exclude_dirs: Sequence[str] = _DEFAULT_EXCLUDE_DIRS,
 ) -> Path:
-    """Build the index and write it to ``<docs_root>/INDEX.md``. Returns the path."""
+    """Build the index and write it to ``<docs_root>/pages-index.md``. Returns the path."""
     index = build_docs_index(docs_root, exclude_dirs=exclude_dirs)
     out = Path(docs_root).resolve() / _INDEX_FILE_NAME
     out.write_text(index.to_markdown(), encoding="utf-8")

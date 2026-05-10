@@ -123,5 +123,5 @@ usage still counts toward token quotas.
 
 ## Related Docs
 
-- [../getting-started/provider-keys.md](../getting-started/provider-keys.md)
-- [../guides/chat.md](../guides/chat.md)
+- [../getting-started/provider-keys.md](../how-to/provider-keys.md)
+- [../guides/chat.md](../how-to/chat.md)

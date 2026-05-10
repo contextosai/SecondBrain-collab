@@ -110,4 +110,4 @@ sb antahkarana trace <trace_id>
 ## Related Docs
 
 - [overview.md](overview.md)
-- [../../guides/chat.md](../../guides/chat.md)
+- [../../guides/chat.md](../../how-to/chat.md)

@@ -50,5 +50,5 @@ Important code paths:
 
 ## Related Docs
 
-- [../../guides/ingest-and-context.md](../../guides/ingest-and-context.md)
+- [../../guides/ingest-and-context.md](../../how-to/ingest-and-index.md)
 - [../../explanation/architecture.md](../../explanation/architecture.md)

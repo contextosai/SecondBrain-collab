@@ -124,6 +124,6 @@ Key code paths:
 
 ## Related Docs
 
-- [automations-routines.md](./automations-routines.md) — recurring session/workflow automations, API invoke tokens, GitHub webhooks
+- [automations-routines.md](automations.md) — recurring session/workflow automations, API invoke tokens, GitHub webhooks
 - [../reference/cli.md](../reference/cli.md)
 - [../explanation/architecture.md](../explanation/architecture.md)
