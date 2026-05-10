@@ -484,9 +484,6 @@ sb kernel tools --json
 
 ## Building a kernel-native agent
 
-See [`docs/archive/history/add-new-agent-guide.md`](../../archive/history/add-new-agent-guide.md) **Path C** for the
-full step-by-step recipe.
-
 In brief:
 
 ```python
@@ -536,7 +533,7 @@ record = runtime.run(goal, ctx)
 
 The runtime checks `ctx.budget.remaining_tool_calls() <= 0` before each step
 and emits a `StepArtifact(ok=False, error="budget exhausted")` instead of
-calling the executor. See [`docs/archive/history/agentic_runtime_spec.md`](../../archive/history/agentic_runtime_spec.md).
+calling the executor.
 
 ---
 

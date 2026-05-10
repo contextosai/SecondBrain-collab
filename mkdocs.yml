@@ -1,8 +1,8 @@
 site_name: SecondBrain
 site_description: Local-first cognitive runtime for knowledge, memory, and safe AI execution
-site_url: https://contextosai.github.io/SecondBrain/
-repo_url: https://github.com/contextosai/SecondBrain
-repo_name: contextosai/SecondBrain
+site_url: https://contextosai.github.io/SecondBrain-collab/
+repo_url: https://github.com/contextosai/SecondBrain-collab
+repo_name: contextosai/SecondBrain-collab
 
 theme:
   name: material
@@ -162,20 +162,6 @@ nav:
       - Overview: visual/README.md
       - Example Flow: visual/example-flow.md
       - Architecture Diagram: visual/secondbrain-architecture.md
-  - Improvement Plans:
-      - Agent Runtime: plan/agent-runtime-improvement-plan.md
-      - Chat And Sessions: plan/chat-and-sessions-improvement-plan.md
-      - Context Knowledge Memory: plan/context-knowledge-memory-improvement-plan.md
-      - State And Governance: plan/state-and-governance-improvement-plan.md
-      - Kernel Tools: plan/kernel-tools-improvement-plan.md
-      - Model Developer Capability: plan/model-developer-capability-roadmap.md
-      - Serve UI Daemon: plan/serve-ui-daemon-improvement-plan.md
-      - Workflows Automations: plan/workflows-automations-improvement-plan.md
-      - Integrations MCP A2A: plan/integrations-mcp-a2a-improvement-plan.md
-      - Providers Routing: plan/providers-routing-improvement-plan.md
-      - Domain Agents: plan/domain-agents-improvement-plan.md
-      - Quality Observability Autotune: plan/quality-observability-autotune-improvement-plan.md
-      - Serve UI UX Simplification: plan/serve-ui-ux-simplification-plan.md
   - Reference:
       - CLI: reference/cli.md
       - Skills: reference/skills.md
@@ -217,7 +203,6 @@ nav:
       - DevEx Hub: contributor/README.md
       - Quickstart: contributor/quickstart.md
       - Agent Operability: contributor/agent-operability.md
-      - Plan Lifecycle: contributor/plan-lifecycle.md
       - CLI Change Checklist: contributor/cli-change-checklist.md
       - Component Test Entrypoints: contributor/component-test-entrypoints.md
       - Testing Strategy: testing_strategy.md
@@ -225,41 +210,6 @@ nav:
       - Integration 60 Min: contributor/integration_60min.md
       - Versioning: contributor/versioning.md
       - Release Notes: contributor/release_notes.md
-  - Archive:
-      - Concepts:
-          - Autotune Sessions: archive/concepts/autotune-sessions.md
-          - Autotune: archive/concepts/autotune.md
-          - Bhava Monitor: archive/concepts/bhava_monitor.md
-          - Context Refinery: archive/concepts/context-refinery.md
-          - Constitution: archive/concepts/contextos_codified_constitution.md
-          - Concepts Extracted: archive/concepts/contextos_concepts_extracted.md
-          - ContextOS to SecondBrain: archive/concepts/contextos_to_secondbrain_mapping.md
-          - Decision Catalog: archive/concepts/decision-catalog.md
-          - Ingestion Promotion: archive/concepts/ingestion-promotion-model.md
-          - KARL SecondBrain Design: archive/concepts/karl_secondbrain_design.md
-          - Mind Evolution: archive/concepts/mind_evolution.md
-          - Prompt Store: archive/concepts/prompt-store.md
-          - Runtime Context: archive/concepts/runtime-context-compilation.md
-          - Taxonomy: archive/concepts/taxonomy.md
-          - Vedic Architecture Plan: archive/concepts/vedic-architecture-implementation-plan.md
-          - Vedic Architecture PRD: archive/concepts/vedic-architecture-prd.md
-      - History:
-          - Add New Agent Guide: archive/history/add-new-agent-guide.md
-          - Agent Harness Capabilities: archive/history/agent-harness-capabilities.md
-          - Agentic AI User Guide: archive/history/agentic-ai-user-guide.md
-          - Agentic Patterns: archive/history/agentic-patterns.md
-          - Agentic Runtime Spec: archive/history/agentic_runtime_spec.md
-          - Agents: archive/history/agents.md
-          - Extensibility Guide: archive/history/extensibility-guide.md
-          - Developer Experience Docs Improvement Plan: archive/history/developer-experience-docs-improvement-plan.md
-          - Patterns SDK Improvement Plan: archive/history/patterns-sdk-improvement-plan.md
-          - Skills: archive/history/skills.md
-      - Playbooks:
-          - Cookbook: archive/playbooks/cookbook.md
-          - E2E Magic Demo: archive/playbooks/e2e_magic_demo.md
-          - Key Use Cases: archive/playbooks/key-use-cases.md
-          - Use Case Playbooks: archive/playbooks/use-case-playbooks.md
-
 markdown_extensions:
   - admonition
   - attr_list

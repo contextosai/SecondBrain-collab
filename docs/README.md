@@ -40,16 +40,6 @@ offline-safe until the user intentionally enables provider-backed synthesis.
 - [components/architecture.md](components/architecture.md)
 - [visual/secondbrain-architecture.md](visual/secondbrain-architecture.md)
 
-## Improvement Plans
-
-Active forward-looking plans live under `docs/plan/`. Each plan is scoped to a
-component boundary and includes source packages, phases, verification, and done
-criteria. Start with
-[agent-runtime-improvement-plan.md](plan/agent-runtime-improvement-plan.md).
-Use the [improvement plan lifecycle](contributor/plan-lifecycle.md) when
-starting, completing, superseding, or archiving plans. Completed historical plans
-should not stay in `docs/plan/`.
-
 ## Integrations
 
 - [guides/plugins.md](guides/plugins.md) — plugin manifests and Teams capability wiring
@@ -81,6 +71,3 @@ should not stay in `docs/plan/`.
 - `SECURITY.md`
 - `CHANGELOG.md`
 
-## Historical Material
-
-Historical notes remain under `docs/archive/`. They are useful background, but not the source of truth for current behavior.

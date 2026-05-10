@@ -177,6 +177,26 @@ For more detail, read [../guides/ingest-and-context.md](../guides/ingest-and-con
 
 ## Troubleshooting
 
+### `state/` is missing from a fresh checkout
+
+That is expected. `state/` (and the legacy `brain/state/`) is **gitignored
+local runtime data** — vector indexes, sqlite databases, ingest artifacts,
+and generated fixtures. It is regenerated per-machine from your vault and
+config; nobody pushes it.
+
+To populate it, run any of:
+
+```bash
+sb onboard          # guided first-run, builds knowledge + index
+sb ingest <path>    # add a folder or file to the index
+sb context index    # build the offline context index
+```
+
+The directory layout is created automatically. SecondBrain auto-migrates a
+legacy `state/chroma/` folder into `state/retrieval/` on the first run with
+the default LanceDB backend, or run `sb memory migrate --from chroma --to
+lancedb` to do it explicitly.
+
 ### `sb doctor` reports state directory failures
 
 Use the repo-local config when you are following the demo path:

@@ -76,6 +76,23 @@ sb ask "What changed this week?"
 
 That validates ingest, retrieval, and the optional offline index on a local checkout.
 
+### About the `state/` directory
+
+After your first ingest or query, you'll see a `state/` directory appear at the
+repo root (and possibly `brain/state/` for legacy installs). **This is local
+runtime data — vector indexes, sqlite databases, ingest artifacts, generated
+fixtures — and it is gitignored on purpose.** It is regenerated per-machine
+from your vault and config; it is not, and should not be, shared in git.
+
+If a teammate sees their checkout missing `state/`, that is the expected
+empty state. They populate it by running `sb ingest`, `sb context index`,
+or `sb onboard` locally. SecondBrain auto-creates the directory layout the
+first time it needs it, and auto-migrates legacy `state/chroma/` data into
+`state/retrieval/` on the first run with the default LanceDB backend.
+
+Run `sb memory migrate --from chroma --to lancedb` to trigger that migration
+explicitly, or `sb doctor` to inspect the current backend and storage layout.
+
 ## 4. Run The Contributor Quality Gate
 
 ```bash
