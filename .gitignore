@@ -43,7 +43,7 @@ uv.lock
 # Pure local runtime; regeneratable. The bundled samples that the
 # fixture_decisions.py script consumes live under
 # brain/autotune/fixtures/sample_decisions/, not here.
-state/
+/state/
 
 # Legacy state files under the package tree (older local setups)
 brain/state/**/*.db

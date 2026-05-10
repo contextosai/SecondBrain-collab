@@ -70,7 +70,7 @@ class EventLog:
 
     def _init_db(self):
         """Initialize database using migrations."""
-        from .migrator import run_migrations
+        from ..db.migrator import run_migrations
 
         run_migrations(self.db_path)
 
