@@ -1,0 +1,32 @@
+name: decision-quality-audit
+description: Weekly audit of the decision catalog — find stale, duplicate, or poorly-formed decisions
+tags: [decisions, quality, weekly]
+model: claude-haiku-4-5-20251001
+mcp_servers: [secondbrain]
+
+trigger:
+  type: schedule
+  cron: "0 9 * * 1"
+  description: "every Monday at 9am"
+
+prompt: |
+  Audit the SecondBrain decision catalog for quality issues.
+
+  1. Retrieve all decisions: sb decisions records --json
+  2. Check for:
+     a) **Stale decisions** — decisions older than 90 days that reference
+        time-sensitive context (quarters, sprints, specific dates).
+     b) **Duplicate keys** — decisions with very similar titles or keys.
+     c) **Missing rationale** — decisions with a title but no recorded reason.
+     d) **Invalid namespaces** — keys that don't follow the a.b.c format or use
+        unregistered top-level namespaces (valid: travel, support, mkt, platform, kernel, meeting).
+
+  3. Produce a report:
+     ### Decision Catalog Quality Report
+     - Total decisions: N
+     - Stale (>90d, time-sensitive): list with key + age
+     - Missing rationale: list with key
+     - Namespace issues: list with key + issue
+     - Recommendation: top 3 decisions to review or update
+
+  Keep the report factual and actionable. Do not modify any decisions.

@@ -1,0 +1,15 @@
+id: planner.llm.repair
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: LLM planner repair instruction.
+tags: [production, planner]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+text: |
+  The previous response was not valid JSON.
+  Return ONLY a valid JSON plan object matching the required structure.
+  Keep any useful plan intent, but fix syntax, missing required keys, invalid tool IDs, duplicate step IDs, and dependency references.
+  Do not add prose, markdown fences, or commentary.

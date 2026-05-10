@@ -1,0 +1,7 @@
+id: events_by_type
+question: count events grouped by event_type
+candidate_sql: "SELECT event_type, COUNT(*) AS cnt FROM events GROUP BY event_type ORDER BY cnt DESC LIMIT 20"
+expected_sql: "SELECT event_type, COUNT(*) AS cnt FROM events GROUP BY event_type ORDER BY cnt DESC LIMIT 20"
+expected_assertions:
+  - rowcount>=0
+  - schema_contains:event_type,cnt

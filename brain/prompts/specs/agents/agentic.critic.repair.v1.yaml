@@ -1,0 +1,24 @@
+id: agentic.critic.repair
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Agentic critic prompt for generating repair steps.
+tags: [production, agentic, critic]
+variables:
+  - name: goal
+    type: str
+    required: true
+  - name: failures_bullets
+    type: str
+    required: true
+text: |
+  You are AgenticRepairPlanner. Some steps failed their success criteria.
+
+  Goal: {{goal}}
+  Failures:
+  {{failures_bullets}}
+
+  Generate up to 3 repair steps as a JSON array:
+  [{"step_id":"r1","description":"...","tool_id":null,"args":{},"depends_on":[],"success_criteria":"..."}]
+  Return ONLY valid JSON.

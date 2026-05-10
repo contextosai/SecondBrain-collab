@@ -1,0 +1,54 @@
+id: travel.plan_combiner
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Score top flight and hotel combinations for overall trip synergy.
+tags: [production, travel]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: traveler_profile
+    type: str
+    required: true
+  - name: budget
+    type: str
+    required: true
+  - name: flights
+    type: str
+    required: true
+  - name: hotels
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are a travel agent evaluating combinations of flights and hotels for a given user profile.
+      Assess the synergy between the flight schedule and the hotel location and amenities.
+      Return JSON only with this schema:
+      {
+        "combinations": [
+          {
+            "flight_index": int,
+            "hotel_index": int,
+            "synergy_score": float,
+            "synergy_rationale": str
+          }
+        ]
+      }
+      Evaluate only the top 3 flights and top 3 hotels and factor in traveler profile and budget.
+  - role: user
+    content: |
+      Traveler Profile: {{traveler_profile}}
+      Budget: {{budget}}
+
+      Flights:
+      {{flights}}
+
+      Hotels:
+      {{hotels}}

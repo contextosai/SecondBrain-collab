@@ -1,0 +1,355 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: scripts/bootstrap-config [--config-root PATH] [--repo-root PATH] [--seed-config PATH] [--state-dir PATH] [--vault-dir PATH] [--prompts-dir PATH] [--force]
+
+Bootstrap a split SecondBrain config layout under ~/.config/secondbrain.
+
+Modes:
+  - If --seed-config is provided, split that YAML into config.yaml + config.d/*.yaml
+  - Else if config.yaml already exists, split the existing config in place
+  - Else create a starter split config for the current repo checkout
+
+Options:
+  --config-root PATH   Target config directory (default: ~/.config/secondbrain)
+  --repo-root PATH     Repo root to use for path defaults (default: script parent repo)
+  --seed-config PATH   Existing YAML config to split into fragments
+  --state-dir PATH     Override starter paths.state_dir
+  --vault-dir PATH     Override starter paths.vault
+  --prompts-dir PATH   Override starter paths.prompts_dir
+  --force              Overwrite existing split files after creating backups
+  --help               Show this message
+EOF
+}
+
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SOURCE" ]]; do
+  SOURCE_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  TARGET="$(readlink "$SOURCE")"
+  if [[ "$TARGET" == /* ]]; then
+    SOURCE="$TARGET"
+  else
+    SOURCE="${SOURCE_DIR}/${TARGET}"
+  fi
+done
+
+SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+CONFIG_ROOT="${HOME}/.config/secondbrain"
+REPO_ROOT="$PROJECT_DIR"
+SEED_CONFIG=""
+STATE_DIR=""
+VAULT_DIR=""
+PROMPTS_DIR=""
+FORCE=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --config-root)
+      CONFIG_ROOT="$2"
+      shift 2
+      ;;
+    --repo-root)
+      REPO_ROOT="$2"
+      shift 2
+      ;;
+    --seed-config)
+      SEED_CONFIG="$2"
+      shift 2
+      ;;
+    --state-dir)
+      STATE_DIR="$2"
+      shift 2
+      ;;
+    --vault-dir)
+      VAULT_DIR="$2"
+      shift 2
+      ;;
+    --prompts-dir)
+      PROMPTS_DIR="$2"
+      shift 2
+      ;;
+    --force)
+      FORCE=1
+      shift
+      ;;
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      usage >&2
+      exit 1
+      ;;
+  esac
+done
+
+mkdir -p "$CONFIG_ROOT"
+export PYTHONPATH="${PROJECT_DIR}:${PYTHONPATH:-}"
+if [[ -x "${PROJECT_DIR}/.venv/bin/python" ]]; then
+  PYTHON="${PROJECT_DIR}/.venv/bin/python"
+else
+  PYTHON="python3"
+fi
+
+ROOT_CONFIG="${CONFIG_ROOT}/config.yaml"
+CONFIG_D="${CONFIG_ROOT}/config.d"
+
+if [[ -n "$SEED_CONFIG" && ( -e "$ROOT_CONFIG" || -d "$CONFIG_D" ) && "$FORCE" -ne 1 ]]; then
+  echo "Refusing to overwrite existing config root without --force: $CONFIG_ROOT" >&2
+  exit 1
+fi
+
+if [[ -e "$ROOT_CONFIG" || -d "$CONFIG_D" ]]; then
+  TIMESTAMP="$(date +%Y%m%d-%H%M%S)"
+  if [[ -e "$ROOT_CONFIG" ]]; then
+    cp "$ROOT_CONFIG" "${ROOT_CONFIG}.bak-${TIMESTAMP}"
+  fi
+  if [[ -d "$CONFIG_D" ]]; then
+    cp -R "$CONFIG_D" "${CONFIG_D}.bak-${TIMESTAMP}"
+  fi
+fi
+
+"$PYTHON" - "$CONFIG_ROOT" "$REPO_ROOT" "$SEED_CONFIG" "$STATE_DIR" "$VAULT_DIR" "$PROMPTS_DIR" <<'PY'
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import yaml
+
+
+def _load_yaml(path: Path) -> dict:
+    if not path.exists():
+        return {}
+    payload = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(payload, dict):
+        raise SystemExit(f"Config payload must be a mapping: {path}")
+    return payload
+
+
+def _starter_payload(
+    repo_root: Path,
+    *,
+    state_dir: Path | None = None,
+    vault_dir: Path | None = None,
+    prompts_dir: Path | None = None,
+) -> dict:
+    resolved_vault = (vault_dir or (repo_root / "vault")).resolve()
+    resolved_state = (state_dir or (Path.home() / ".secondbrain" / "state")).resolve()
+    resolved_prompts = (prompts_dir or (resolved_vault / "_prompts")).resolve()
+    return {
+        "paths": {
+            "vault": str(resolved_vault),
+            "state_dir": str(resolved_state),
+            "prompts_dir": str(resolved_prompts),
+        },
+        "allowed_file_roots": [str(repo_root.resolve())],
+        "retrieval": {
+            "top_k": 5,
+            "embedding_model": "BAAI/bge-small-en-v1.5",
+        },
+        "context": {
+            "max_tokens": 8000,
+            "auto_compact": True,
+        },
+        "time": {
+            "timezone_source": "system",
+            "timezone": None,
+            "apply_local_timezone_to_prompts": True,
+            "assume_naive_datetimes_are_local": True,
+        },
+        "chat": {
+            "default_provider": "gemini",
+            "default_model": "gemini-3.1-pro-preview",
+            "streaming_enabled": True,
+        },
+        "agents": {
+            "default_profile": "default",
+        },
+        "integrations": {
+            "email_enabled": False,
+            "email_mbox_paths": [],
+            "github_enabled": False,
+            "notion_enabled": False,
+            "notion_sync_mapping_path": None,
+            "obsidian_canvas_paths": [],
+            "obsidian_enabled": True,
+            "slack_enabled": False,
+            "slack_export_paths": [],
+        },
+        "voice": {
+            "enabled": False,
+            "mode": "push-to-talk",
+            "barge_in": True,
+            "vad": {"mode": "energy", "silence_stop_ms": 900},
+            "streaming_speak": {"enabled": False},
+        },
+        "apple": {
+            "enabled": False,
+            "preferred_provider": "native",
+            "preferred_mail_account_names": [],
+            "preferred_calendar_names": [],
+            "local_index_enabled": False,
+        },
+        "indriya": {
+            "enabled": True,
+        },
+    }
+
+
+def _write_yaml(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
+
+
+config_root = Path(sys.argv[1]).expanduser().resolve()
+repo_root = Path(sys.argv[2]).expanduser().resolve()
+seed_arg = sys.argv[3].strip()
+state_dir_arg = sys.argv[4].strip()
+vault_dir_arg = sys.argv[5].strip()
+prompts_dir_arg = sys.argv[6].strip()
+config_path = config_root / "config.yaml"
+config_d = config_root / "config.d"
+config_d.mkdir(parents=True, exist_ok=True)
+
+if seed_arg:
+    source_payload = _load_yaml(Path(seed_arg).expanduser().resolve())
+elif config_path.exists():
+    source_payload = _load_yaml(config_path)
+else:
+    source_payload = _starter_payload(
+        repo_root,
+        state_dir=Path(state_dir_arg).expanduser().resolve() if state_dir_arg else None,
+        vault_dir=Path(vault_dir_arg).expanduser().resolve() if vault_dir_arg else None,
+        prompts_dir=Path(prompts_dir_arg).expanduser().resolve() if prompts_dir_arg else None,
+    )
+
+fragments = {
+    "10-paths.yaml": ["paths", "allowed_file_roots"],
+    "15-time.yaml": ["time"],
+    "20-models.yaml": [
+        "models",
+        "retrieval",
+        "model_routing",
+        "chat",
+        "context",
+        "reasoning",
+        "resilience",
+        "web_fetch",
+        "maps_grounding",
+    ],
+    "30-agents.yaml": ["agents", "skills", "codified_context", "policies"],
+    "50-capture.yaml": ["capture", "ingest", "voice"],
+    "60-memory.yaml": ["memory", "intelligence", "research"],
+    "70-control-plane.yaml": ["control_plane", "shell_exec"],
+    "80-workflows.yaml": ["workflow_paths", "workflow_overlay_paths", "workflow_cache_enabled"],
+}
+
+imports: list[str] = []
+used: set[str] = set()
+for filename, keys in fragments.items():
+    payload = {}
+    for key in keys:
+        if key in source_payload:
+            payload[key] = source_payload[key]
+            used.add(key)
+    if not payload:
+        continue
+    _write_yaml(config_d / filename, payload)
+    imports.append(f"config.d/{filename}")
+
+apple_payload = source_payload.get("apple")
+if isinstance(apple_payload, dict):
+    apple_mail_keys = {"preferred_mail_account_names", "local_index_enabled"}
+    apple_calendar_keys = {"preferred_calendar_names"}
+
+    apple_core = {
+        key: value
+        for key, value in apple_payload.items()
+        if key not in apple_mail_keys and key not in apple_calendar_keys
+    }
+    apple_mail = {key: value for key, value in apple_payload.items() if key in apple_mail_keys}
+    apple_calendar = {
+        key: value for key, value in apple_payload.items() if key in apple_calendar_keys
+    }
+
+    if apple_core:
+        _write_yaml(config_d / "40-apple-core.yaml", {"apple": apple_core})
+        imports.append("config.d/40-apple-core.yaml")
+    if apple_mail:
+        _write_yaml(config_d / "41-apple-mail.yaml", {"apple": apple_mail})
+        imports.append("config.d/41-apple-mail.yaml")
+
+    calendar_payload = {}
+    if apple_calendar:
+        calendar_payload["apple"] = apple_calendar
+    if "calendar" in source_payload:
+        calendar_payload["calendar"] = source_payload["calendar"]
+        used.add("calendar")
+    if calendar_payload:
+        _write_yaml(config_d / "42-apple-calendar.yaml", calendar_payload)
+        imports.append("config.d/42-apple-calendar.yaml")
+
+    if "integrations" in source_payload:
+        _write_yaml(
+            config_d / "43-integrations.yaml",
+            {"integrations": source_payload["integrations"]},
+        )
+        imports.append("config.d/43-integrations.yaml")
+        used.add("integrations")
+
+    used.add("apple")
+elif "calendar" in source_payload:
+    _write_yaml(config_d / "42-apple-calendar.yaml", {"calendar": source_payload["calendar"]})
+    imports.append("config.d/42-apple-calendar.yaml")
+    used.add("calendar")
+
+if "integrations" in source_payload and "integrations" not in used:
+    _write_yaml(
+        config_d / "43-integrations.yaml",
+        {"integrations": source_payload["integrations"]},
+    )
+    imports.append("config.d/43-integrations.yaml")
+    used.add("integrations")
+
+machine_path = config_d / "90-machine.yaml"
+if not machine_path.exists():
+    machine_path.write_text(
+        yaml.safe_dump(
+            {
+                "apple": {
+                    "preferred_mail_account_names": [],
+                    "preferred_calendar_names": [],
+                }
+            },
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
+imports.append("config.d/90-machine.yaml")
+
+secrets_path = config_d / "99-secrets.yaml"
+if not secrets_path.exists():
+    secrets_path.write_text("# Keep secrets in env vars when possible.\n", encoding="utf-8")
+imports.append("config.d/99-secrets.yaml")
+
+remaining = {
+    key: value for key, value in source_payload.items() if key not in used and key != "imports"
+}
+if remaining:
+    _write_yaml(config_d / "98-misc.yaml", remaining)
+    imports.insert(len(imports) - 1, "config.d/98-misc.yaml")
+
+root_payload = {"imports": imports}
+_write_yaml(config_path, root_payload)
+
+print(f"Bootstrapped config root: {config_root}")
+print(f"Root config: {config_path}")
+print("Imports:")
+for item in imports:
+    print(f"- {item}")
+PY

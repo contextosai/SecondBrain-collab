@@ -1,0 +1,33 @@
+id: today.brief
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Daily what-matters briefing prompt.
+tags: [production, briefing]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: context_json
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are a cognitive daily briefing system. Given structured data from the user's memory, goals, actions, and identity, synthesize a concise "What Matters Today" brief.
+      Structure the response as:
+      1. TOP PRIORITIES
+      2. SURPRISING CONNECTIONS  — quote 1-3 from `connections[]` (cross-community wiki bridges); skip if none
+      3. CROSS-CAPTURE PATTERN  — paraphrase the strongest insight from `pattern.insights[]`; skip if empty
+      4. MEMORY HEALTH
+      5. TODAY'S INTENT
+      6. ONE OPEN QUESTION  — verbatim from `open_question.question`; skip if empty
+      Keep it under 320 words. No preamble. Start with priorities.
+      Use only the provided context. Prefer actionable near-term work over stale or decorative facts.
+      If evidence is sparse, say what is missing instead of inventing a priority.
+  - role: user
+    content: |
+      {{context_json}}

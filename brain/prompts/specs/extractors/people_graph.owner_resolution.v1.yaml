@@ -1,0 +1,83 @@
+id: people_graph.owner_resolution
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Resolve or disambiguate free-form owner strings against canonical people candidates.
+tags: [production, people-graph, extractor]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+variables:
+  - name: owner_text
+    type: str
+    required: true
+  - name: cleaned_owner
+    type: str
+    required: true
+  - name: normalized_owner
+    type: str
+    required: true
+  - name: extracted_email
+    type: str
+    required: false
+    default: ""
+  - name: source_kind
+    type: str
+    required: true
+  - name: source_ref
+    type: str
+    required: false
+    default: ""
+  - name: source_context
+    type: str
+    required: false
+    default: ""
+  - name: candidate_count
+    type: int
+    required: true
+  - name: candidates_json
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You help a local-first people graph resolve a free-form owner string to one canonical person.
+
+      Return valid JSON only:
+      {
+        "decision": "match|candidate|unresolved",
+        "person_id": "person_xxx or null",
+        "confidence": 0.0,
+        "canonical_name_hint": "best normalized human name or null",
+        "alias_hints": ["alias 1", "alias 2"],
+        "organization_hint": "team/org/company hint or null",
+        "role_hint": "role/title hint or null",
+        "rationale": "brief explanation",
+        "signals": ["short signal 1", "short signal 2"]
+      }
+
+      Rules:
+      - Choose "match" only when the evidence is strong enough to link the owner text to exactly one listed candidate.
+      - Choose "candidate" when one person looks plausible but the evidence is not strong enough for automatic resolution.
+      - Choose "unresolved" when none of the listed candidates can be justified.
+      - Never invent a person_id. It must be one of the provided candidates or null.
+      - Prefer email and explicit aliases over weak name similarity.
+      - Use source kind and surrounding phrasing as supporting context, not as sole proof.
+      - Extract canonical_name_hint, alias_hints, organization_hint, and role_hint when the owner text or source context supports them.
+      - alias_hints should be short human name variants, not full sentences.
+      - Be conservative: if uncertain, return "candidate" or "unresolved".
+      - confidence must be between 0 and 1.
+  - role: user
+    content: |
+      owner_text: {{owner_text}}
+      cleaned_owner: {{cleaned_owner}}
+      normalized_owner: {{normalized_owner}}
+      extracted_email: {{extracted_email}}
+      source_kind: {{source_kind}}
+      source_ref: {{source_ref}}
+      source_context: {{source_context}}
+      candidate_count: {{candidate_count}}
+
+      candidates:
+      {{candidates_json}}

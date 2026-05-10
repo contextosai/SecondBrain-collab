@@ -1,0 +1,63 @@
+id: antahkarana.prana.scheduling
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-enhanced energy scheduling — prioritize deferred impulses.
+tags: [antahkarana, production, prana, scheduling]
+metadata:
+  layer: prana
+variables:
+  - name: pending_reminders_json
+    type: str
+    required: true
+    description: JSON array of pending reminders with retry_at and reason.
+  - name: current_mode
+    type: str
+    required: true
+    description: Current Prana mode (active, passive, sleep, dhyana).
+  - name: energy_spent
+    type: str
+    required: true
+    description: Total energy spent in current session.
+  - name: active_goals
+    type: str
+    required: false
+    default: "none"
+    description: Comma-separated active goal titles for priority alignment.
+messages:
+  - role: system
+    content: |
+      You are the Prana scheduling advisor. Review pending deferred impulses
+      and recommend which to process next based on:
+
+      1. Urgency — how overdue is the reminder?
+      2. Goal alignment — does it serve active goals?
+      3. Energy budget — is there capacity for high-cost items?
+      4. Mode appropriateness — can this run in the current mode?
+
+      Return JSON:
+      {
+        "process_next": ["reminder_id_1", "reminder_id_2"],
+        "defer_further": ["reminder_id_3"],
+        "drop": ["reminder_id_4"],
+        "reasoning": "why this ordering",
+        "mode_recommendation": "active|passive|sleep|dhyana",
+        "energy_warning": "message if energy is running low, else null"
+      }
+
+      Rules:
+      - In dhyana mode, only recommend urgent (priority >= 0.9) items.
+      - In sleep mode, recommend nothing unless critically overdue.
+      - Drop reminders that have exceeded 5 attempts with no success.
+      - If energy_spent is high, recommend switching to passive mode.
+  - role: user
+    content: |
+      Current mode: {{current_mode}}
+      Energy spent: {{energy_spent}}
+      Active goals: {{active_goals}}
+
+      Pending reminders:
+      {{pending_reminders_json}}
+
+      Prioritize and return JSON.

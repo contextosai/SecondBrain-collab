@@ -1,0 +1,16 @@
+# Known entities for lightweight entity linking during ingestion.
+# Edit this file to add aliases for people, projects, and organizations.
+
+people:
+  Sanjay:
+    aliases: ["sanjay", "SG"]
+  Alice:
+    aliases: ["alice", "AW"]
+  Bob:
+    aliases: ["bob"]
+
+projects:
+  SecondBrain:
+    aliases: ["secondbrain", "sb", "second-brain"]
+
+organizations:

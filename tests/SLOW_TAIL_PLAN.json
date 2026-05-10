@@ -1,0 +1,1635 @@
+{
+  "whole_file_slow": [
+    {
+      "path": "tests/a2a/test_a2a_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/a2a/test_a2a_grpc.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/a2a/test_a2a_protocol_ops.py",
+      "causes": [
+        "network"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/a2a/test_adk_agent_builder.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/agent/test_agent_profiles.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/agent/test_agentic_budget_gaps.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/agent/test_agentic_gaps.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/agent/test_harness_refactor.py",
+      "causes": [
+        "sleep"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/antahkarana/test_antahkarana.py",
+      "causes": [
+        "subprocess",
+        "loc=2682"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/apple/test_apple_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/autotune/test_autotune_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/autotune/test_autotune_gitops.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/autotune/test_autotune_phase2_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/autotune/test_autotune_phase3_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/autotune/test_autotune_phase4_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/autotune/test_autotune_scheduler_sessions.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/autotune/test_phase4_prompts.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/capture/test_capture_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/capture/test_capture_legacy_wrappers.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/capture/test_capture_models.py",
+      "causes": [
+        "model_load"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/chat/test_chat_commands.py",
+      "causes": [
+        "subprocess",
+        "network"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/chat/test_gemini_parity.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/context/test_context_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/context/test_context_index_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/context/test_context_pack_builder_refined.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/context/test_context_refinery.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/context/test_context_refinery_contracts_and_reprocess.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/context/test_retrieval_hybrid.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/data_agent/test_data_agent.py",
+      "causes": [
+        "loc=2066"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/data_agent/test_data_agent_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/decision/test_decisions_batch_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/decision/test_decisions_retrospective_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/improvement/test_improvement_loop.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/inbox/test_inbox_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_actions_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_agent_harness_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_ask_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_async_bridge.py",
+      "causes": [
+        "sleep"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/infra/test_auto_agent_builder.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_automations_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_background_session_automations.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_background_sessions.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_bootstrap_config_script.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_brain_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_builtin_agent_catalog.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_cli_schema_sync.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_codified_context_drift_detector.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_config_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_content_serve_api.py",
+      "causes": [
+        "subprocess",
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_core_cli_smoke.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_daemon.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_dev_review.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_diff_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_doctor_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_doctor_profiles.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_drafts_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_e2e_smoke.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_eval_run_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_gateway_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_gateway_runtime.py",
+      "causes": [
+        "testclient",
+        "loc=4137"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_golden_ingest_ask.py",
+      "causes": [
+        "subprocess",
+        "real_db"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_graph_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_grounded.py",
+      "causes": [
+        "agent_run"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_home_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_identity_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_indriya_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_ingest_batch.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/infra/test_ingest_git.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_ingest_sources.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_integrations_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_integrations_stack_smoke.py",
+      "causes": [
+        "subprocess",
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_knowledge_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_listen_cli.py",
+      "causes": [
+        "subprocess",
+        "model_load"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_local_enhancements.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_managed_agents_addons.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_managed_agents_addons_part2.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_mcp_serve_api.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_model_developer_capabilities_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_model_developer_diagnostics_api.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_onboard_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_open_loops_fix.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_ops_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_pack_compiled_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_package_data.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_people_graph.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_permissions_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_plugins_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_proactivity_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_profile_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_quality_api.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_quality_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_registry_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_reindex.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/infra/test_research.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_research_cli_summary.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_route_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_sdk_agents.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/infra/test_sdk_cognitive.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/infra/test_sdk_quickstart.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_serve_api.py",
+      "causes": [
+        "subprocess",
+        "testclient",
+        "loc=3850"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_serve_helpers.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_serve_token_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_serve_work_api.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_sessions_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_shared_primitives_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_superpowers.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_superpowers_sessions.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_teams_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_teams_cli_extended.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_thinking_budget.py",
+      "causes": [
+        "subprocess",
+        "anthropic",
+        "network"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_today_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_trust_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_trust_serve_api.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_vault_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_workflow_automations_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_workforce_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_workforces_api.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/ingest/test_vector_store_v2.py",
+      "causes": [
+        "real_db",
+        "model_load"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/kernel/test_kernel_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/meeting/test_meet_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/meeting/test_meeting_copilot.py",
+      "causes": [
+        "agent_run"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/meeting/test_meeting_decisions_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/memory/indexes/test_chroma_backend.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/memory/indexes/test_equivalence.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/memory/indexes/test_factory.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/memory/indexes/test_lancedb_backend.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/memory/indexes/test_migration.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/memory/indexes/test_sqlite_vec_backend.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/memory/test_memory_cli_evidence.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/memory/test_memory_retriever.py",
+      "causes": [
+        "real_db",
+        "model_load"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/patterns/test_example_hygiene.py",
+      "causes": [
+        "anthropic",
+        "network"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/patterns/test_run_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/projects/test_commitments_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/projects/test_project_brief_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/projects/test_project_workspaces.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/prompts/test_cli_prompts.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/providers/test_anthropic_streaming.py",
+      "causes": [
+        "anthropic",
+        "network"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/providers/test_gemini_provider.py",
+      "causes": [
+        "network"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/providers/test_gemini_streaming.py",
+      "causes": [
+        "network"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/providers/test_model_router_provider_override.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/providers/test_models_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/providers/test_provider_registry_integration.py",
+      "causes": [
+        "network"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/providers/test_providers_health_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/providers/test_providers_runtime.py",
+      "causes": [
+        "anthropic",
+        "network"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/quality/test_harness_quality.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/runtime/test_session_env.py",
+      "causes": [
+        "sleep"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/serve/test_inbound_capture_frontmatter.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/serve/test_inbound_readwise.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/simulations/test_simulations.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/skills/test_skills_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/skills/test_skills_cli_lifecycle.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/skills/test_skills_reference_docs.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/skills/test_skills_runtime.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_task_workspaces.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_tasks_classify_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_tasks_drift_warning.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_tasks_explain_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_tasks_gate_approval_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_tasks_plan_a2a_delegate_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_tasks_policy_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_tasks_resume_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_tasks_run_compiled_controls.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_tasks_template_gate_enforcement_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tasks/test_tasks_templates_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_agent_enhancements.py",
+      "causes": [
+        "anthropic",
+        "network"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_agent_sdk_runner_extensions.py",
+      "causes": [
+        "anthropic",
+        "agent_run"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_autodata.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_autodata_dataset_export.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_autodata_diversity.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_autodata_fixture_init.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_autodata_proposer.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_check_layers.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_cognitive_counters_tenant.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_cognitive_uplift_route.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_connector_asana.py",
+      "causes": [
+        "network"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/test_connector_discord.py",
+      "causes": [
+        "network"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/test_connector_github.py",
+      "causes": [
+        "network"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/test_connector_linear.py",
+      "causes": [
+        "network"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/test_connectors_status.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_docs_index.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_embedding_providers.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/test_entity_aware_retrieval.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_grounded_streaming.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_harness_router.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_near_dup_dedup.py",
+      "causes": [
+        "real_db",
+        "model_load"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/test_ollama_embeddings.py",
+      "causes": [
+        "real_db",
+        "model_load"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/test_plan_mode_velocity_denials.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_project_mode.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_response_cache.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/test_sandbox.py",
+      "causes": [
+        "sleep"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/test_serve_health.py",
+      "causes": [
+        "testclient",
+        "real_db"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_serve_logging.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_serve_metrics.py",
+      "causes": [
+        "testclient",
+        "real_db"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_session_commit_gate.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_memory_api_v1_e2e.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_memory_api_v1_routes.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_teams_channel_adapter.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_teams_connector.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_terminal_callbacks_display.py",
+      "causes": [
+        "anthropic"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_web_ui.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_workspace_middleware.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_workspace_migration.py",
+      "causes": [
+        "real_db"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/test_worktree.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tools/test_tooling_upgrade.py",
+      "causes": [
+        "subprocess",
+        "real_db",
+        "model_load",
+        "network",
+        "sleep"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tools/test_tools_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tools/test_tools_extended.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tools/test_tools_git.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/tools/test_tools_git_v2.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/traces/test_traces_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/traces/test_traces_correlation_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/traces/test_traces_coverage_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/traces/test_traces_events_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/traces/test_traces_gate_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/traces/test_traces_ids_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/traces/test_traces_institutional_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/traces/test_traces_tool_calls_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/travel/test_travel_antahkarana.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/travel/test_travel_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/travel/test_travel_evolution.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/travel/test_travel_ota_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/voice/test_voice_barge_in.py",
+      "causes": [
+        "model_load"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/voice/test_voice_command.py",
+      "causes": [
+        "model_load"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/voice/test_voice_elevenlabs.py",
+      "causes": [
+        "model_load"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/voice/test_voice_io_streaming.py",
+      "causes": [
+        "model_load"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/voice/test_voice_ptt.py",
+      "causes": [
+        "model_load"
+      ],
+      "marker": "slow"
+    },
+    {
+      "path": "tests/wiki/test_wiki.py",
+      "causes": [
+        "subprocess",
+        "model_load"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/wiki/test_wiki_graph.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/workflow/test_workflow_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/workflow/test_workflows.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    }
+  ],
+  "individual_slow_tests": []
+}

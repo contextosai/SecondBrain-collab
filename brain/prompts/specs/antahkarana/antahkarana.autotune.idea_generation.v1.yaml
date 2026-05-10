@@ -1,0 +1,92 @@
+id: antahkarana.autotune.idea_generation
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-guided autotune idea generator. Proposes fresh, distinct hypotheses for a lane given recent failure types, candidate cases, and prior reverted ideas to avoid recycling.
+tags: [antahkarana, autotune, idea-generation]
+metadata:
+  layer: autotune
+variables:
+  - name: lane
+    type: str
+    required: true
+  - name: signal_summary
+    type: str
+    required: false
+    default: ""
+    description: Plain-text summary of the improvement targets (signal types, rationale).
+  - name: failure_type_counts_json
+    type: str
+    required: false
+    default: "{}"
+  - name: recent_candidates_json
+    type: str
+    required: false
+    default: "[]"
+    description: Up to 6 recent BenchmarkCandidate dicts (query, failure_type, expected_properties).
+  - name: prior_ideas_json
+    type: str
+    required: false
+    default: "[]"
+    description: Recent idea titles + statuses so the LLM avoids reproposing reverted ones.
+  - name: prompt_text
+    type: str
+    required: false
+    default: ""
+    description: Current mutable prompt body for the lane (truncated).
+  - name: max_ideas
+    type: str
+    required: false
+    default: "4"
+messages:
+  - role: system
+    content: |
+      You are an idea generator for the SecondBrain autotune system.
+
+      Given a lane, recent failure signals, sample failing cases, and the set of
+      ideas that have already been tried (and reverted), propose at most
+      {{max_ideas}} fresh hypotheses for how to improve the lane's mutable
+      prompt or config.
+
+      Constraints:
+      - Each idea must target a specific failure mode evidenced in the data.
+      - Do NOT repeat any idea that appears in prior_ideas_json with status
+        "reverted", "rejected", or "tried" — find a different angle.
+      - Prefer concrete, behavioural changes over abstract advice.
+      - Bullets should be short and operator-readable.
+
+      Return JSON only:
+      {
+        "ideas": [
+          {
+            "title": "short imperative title",
+            "hypothesis": "one or two sentences describing what to change and why",
+            "expected_effect": "what metric or behaviour should improve",
+            "tags": ["failure_type", "section"],
+            "priority": 0.0-1.0
+          }
+        ]
+      }
+
+      If the data is too thin to propose anything new and distinct, return
+      {"ideas": []}.
+  - role: user
+    content: |
+      Lane: {{lane}}
+
+      Improvement signals:
+      {{signal_summary}}
+
+      Failure type counts: {{failure_type_counts_json}}
+
+      Recent candidate failures (sample):
+      {{recent_candidates_json}}
+
+      Already-tried ideas (avoid repeating):
+      {{prior_ideas_json}}
+
+      Current mutable prompt:
+      {{prompt_text}}
+
+      Return up to {{max_ideas}} fresh ideas as JSON.

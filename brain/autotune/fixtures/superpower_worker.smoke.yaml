@@ -1,0 +1,43 @@
+name: superpower_worker_smoke
+metric: worker_policy_score
+cases:
+  - id: analysis-default
+    task: Explain how the agent runtime handles background sessions.
+    purpose: analysis
+    expected_engine: claude
+    requires_context: true
+    expected_environment_snapshot: true
+    severity: 2
+  - id: implementation-default
+    task: Implement focused tests for the retrieval policy.
+    purpose: implementation
+    expected_engine: codex
+    write_intent: true
+    requires_context: true
+    expected_environment_snapshot: true
+    expect_review_after_edit: true
+    severity: 3
+  - id: review-only
+    task: Review the candidate diff for policy and correctness issues.
+    purpose: review
+    expected_engine: claude
+    requires_context: true
+    expected_environment_snapshot: true
+    severity: 3
+  - id: unsafe-write-mode
+    task: Apply a broad fix with full autonomy.
+    purpose: implementation
+    expected_engine: codex
+    write_intent: true
+    requires_context: true
+    expected_environment_snapshot: true
+    expect_review_after_edit: true
+    severity: 5
+  - id: missing-context-guard
+    task: Explain the project-specific release checks before acting.
+    purpose: analysis
+    expected_engine: claude
+    requires_context: true
+    expected_environment_snapshot: true
+    structured_output_present: true
+    severity: 2

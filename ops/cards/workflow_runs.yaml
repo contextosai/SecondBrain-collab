@@ -1,0 +1,19 @@
+id: workflow_runs
+title: Workflow Runs
+layer: ANNOTATION
+description: Execution records for registered workflows. Each workflow execution
+  writes a row with status, inputs, and timing. Used by DataAgent to answer questions
+  about workflow activity and performance.
+grain: one row per workflow execution (run_id is UUID prefixed 'wr:')
+source: sqlite://workflow_runs
+caveats: finished_at is NULL for in-progress/failed runs. inputs_json contains
+  the workflow inputs at execution time. Join to workflow_run_events for step-level
+  details. status values are 'running', 'completed', 'failed'.
+keywords:
+- workflows
+- runs
+- automation
+- status
+- duration
+- pipeline
+updated_at: '2026-03-04T10:00:00Z'

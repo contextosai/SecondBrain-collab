@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/promotion_record.schema.json",
+  "title": "SecondBrain Promotion Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "promotion_id",
+    "segment_id",
+    "promotion_type",
+    "status",
+    "created_at",
+    "metadata_json"
+  ],
+  "properties": {
+    "promotion_id": { "type": "string" },
+    "segment_id": { "type": "string" },
+    "promotion_type": { "type": "string" },
+    "status": { "type": "string" },
+    "confidence": { "type": ["number", "null"] },
+    "created_at": { "type": "string", "format": "date-time" },
+    "metadata_json": { "type": "object" }
+  }
+}

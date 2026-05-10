@@ -1,0 +1,51 @@
+id: agent.autobuild.user
+version: "1.0.0"
+status: active
+kind: text
+engine: jinja2
+description: User message template for the auto-builder that designs agent specifications.
+tags: [production, agent-builder]
+variables:
+  - name: description
+    type: str
+    required: true
+    description: One-line description of the agent to build
+  - name: name_hint
+    type: str
+    required: false
+    default: ""
+    description: Optional agent name hint line
+text: |
+  Design a SecondBrain agent with the following description:
+  "{{ description }}"{{ name_hint }}
+
+  Return a JSON object with EXACTLY this structure:
+  {
+    "manifest": {
+      "name": "PascalCase string (required)",
+      "description": "one sentence",
+      "version": "0.1.0",
+      "author": null,
+      "capabilities": {
+        "intents": ["3-8 snake_case intent strings"],
+        "tags": ["2-5 tag strings"],
+        "io_contract": {
+          "inputs": {"field_name": "field description"},
+          "outputs": {"field_name": "field description"}
+        }
+      },
+      "runtime": {"model_policy": [], "max_turns": 10, "timeout_s": 300},
+      "tools": {"mcp_servers": [], "tool_allowlist": []},
+      "memory": {"needs": [], "namespace": "", "retention_days": null},
+      "eval": {
+        "golden_tests": ["3-5 test case descriptions"],
+        "smoke": ["2-3 quick check descriptions"]
+      }
+    },
+    "prompts": {
+      "system": "full system prompt markdown, >=200 words, production-quality",
+      "instructions": "step-by-step instructions markdown",
+      "examples": null,
+      "tool_guides": null
+    }
+  }

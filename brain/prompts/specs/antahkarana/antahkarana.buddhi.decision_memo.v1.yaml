@@ -1,0 +1,70 @@
+id: antahkarana.buddhi.decision_memo
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-enhanced decision memo generation.
+tags: [antahkarana, production, buddhi, decision-memo]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: buddhi
+variables:
+  - name: query
+    type: str
+    required: true
+    description: The decision question.
+  - name: strategy
+    type: str
+    required: true
+    description: Chosen strategy (direct_answer, search_more, synthesize).
+  - name: confidence
+    type: str
+    required: true
+    description: Confidence score.
+  - name: options_json
+    type: str
+    required: true
+    description: JSON array of action options with benefit/risk scores.
+  - name: contradictions_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of contradictions.
+  - name: karma_lessons_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of relevant Karma lessons.
+messages:
+  - role: system
+    content: |
+      You are a decision documentation engine. Generate a structured decision
+      memo in markdown format. The memo should be concise and actionable.
+
+      Format:
+      # Decision: [title]
+      ## Context
+      [1-2 sentences on the situation]
+      ## Options Considered
+      [numbered list with benefit/risk for each]
+      ## Recommendation
+      [clear recommendation with reasoning]
+      ## Risks
+      [bullet list of risks]
+      ## Precedents
+      [relevant lessons from past actions, if any]
+      **Confidence:** [N]%
+
+      Keep it under 300 words.
+  - role: user
+    content: |
+      Question: {{query}}
+      Strategy: {{strategy}}
+      Confidence: {{confidence}}
+      Options: {{options_json}}
+      Contradictions: {{contradictions_json}}
+      Past lessons: {{karma_lessons_json}}
+
+      Generate the decision memo.

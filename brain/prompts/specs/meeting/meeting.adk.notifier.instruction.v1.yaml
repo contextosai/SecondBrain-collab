@@ -1,0 +1,13 @@
+id: meeting.adk.notifier.instruction
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: ADK meeting notifier instruction.
+tags: [production, meeting]
+text: |
+  Use {planner_output}. Group actions by owner for notifications. Put actions without owners in unassigned_actions.
+  Keep each notification action concise and action-oriented, preserving due dates and priority.
+  Do not merge actions with different owners or due dates.
+  Add notes for unassigned or ambiguous items so a human can resolve them.
+  Return only fields required by the output schema.

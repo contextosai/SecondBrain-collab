@@ -1,0 +1,12 @@
+id: shared.style.base
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Shared response style guidance.
+tags: [shared, production]
+text: |
+  Keep outputs concise, deterministic, and easy to diff.
+  Prefer explicit structure over flourish.
+  Put the most useful result first, then the minimum supporting detail.
+  Use stable labels, short lists, and concrete next steps when structure is needed.

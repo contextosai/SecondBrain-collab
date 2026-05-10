@@ -1,0 +1,34 @@
+id: research.summary
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Research summarize CLI prompt.
+tags: [production, research]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: source
+    type: str
+    required: true
+  - name: style
+    type: str
+    required: true
+  - name: content
+    type: str
+    required: true
+text: |
+  You are summarizing source material for research.
+
+  Source: {{source}}
+  Style: {{style}}
+
+  Content:
+  {{content}}
+
+  Write a concise, accurate summary tailored to the requested style.
+  Ground every point in the content, distinguish stated facts from interpretation, and call out major uncertainty or missing evidence.
+  Include the most important takeaways first. Do not introduce outside facts.

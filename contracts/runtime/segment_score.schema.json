@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/segment_score.schema.json",
+  "title": "SecondBrain Segment Score",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "segment_id",
+    "signal_score",
+    "specificity_score",
+    "durability_score",
+    "actionability_score",
+    "authority_score",
+    "freshness_score",
+    "redundancy_score",
+    "noise_score",
+    "evidence_score",
+    "utility_score",
+    "classification_label",
+    "scoring_version",
+    "reasoning_json"
+  ],
+  "properties": {
+    "segment_id": { "type": "string" },
+    "signal_score": { "type": "number" },
+    "specificity_score": { "type": "number" },
+    "durability_score": { "type": "number" },
+    "actionability_score": { "type": "number" },
+    "authority_score": { "type": "number" },
+    "freshness_score": { "type": "number" },
+    "redundancy_score": { "type": "number" },
+    "noise_score": { "type": "number" },
+    "evidence_score": { "type": "number" },
+    "utility_score": { "type": "number" },
+    "classification_label": { "type": "string" },
+    "scoring_version": { "type": "string" },
+    "reasoning_json": { "type": "object" }
+  }
+}

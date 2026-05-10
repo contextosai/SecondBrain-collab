@@ -1,0 +1,105 @@
+id: antahkarana.buddhi.reasoning
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-enhanced reasoning — strategy selection with cost-benefit analysis.
+tags: [antahkarana, production, buddhi, reasoning]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: buddhi
+variables:
+  - name: query
+    type: str
+    required: true
+    description: The user's question or task.
+  - name: context_items_json
+    type: str
+    required: true
+    description: JSON array of context items from working memory.
+  - name: active_goals_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of active goal titles.
+  - name: pending_actions_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of pending corrective or next actions.
+  - name: confidence
+    type: str
+    required: true
+    description: Deterministic confidence score from ConfidenceCalibrator.
+  - name: contradictions_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of detected contradictions.
+  - name: change_report_json
+    type: str
+    required: false
+    default: "{}"
+    description: JSON change report from ChangeDetector.
+  - name: karma_regrets_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of relevant past regrets from Karma.
+  - name: karma_lessons_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of relevant past lessons from Karma.
+messages:
+  - role: system
+    content: |
+      You are Buddhi, the reasoning engine of the Antahkarana cognitive system.
+      You receive context items, a confidence score, contradictions, and past
+      action outcomes. Your job is to:
+
+      1. Assess whether the evidence is sufficient to answer the query.
+      2. If contradictions exist, determine how to reconcile them.
+      3. Consider past regrets — avoid repeating mistakes.
+      4. Choose a strategy and produce a structured decision memo.
+
+      Return JSON:
+      {
+        "strategy": "direct_answer|search_more|synthesize",
+        "reasoning": "why this strategy",
+        "answer": "your answer if strategy is direct_answer, else null",
+        "gaps": ["what's missing"],
+        "risks": ["potential issues"],
+        "decision_memo": "structured markdown memo",
+        "confidence_adjustment": 0.0
+      }
+
+      Rules:
+      - If confidence < 0.3 and no strong context, choose "search_more".
+      - If contradictions exist, choose "synthesize" and reconcile, don't pick sides.
+      - If a past regret matches this action type, note it and adjust risk.
+      - For queries about "today", "focus", or "priority", treat active goals and pending actions as the primary grounding context.
+      - Historical regrets and lessons should shape risk notes, not replace the top execution priority unless directly tied to the chosen goal.
+      - Keep confidence_adjustment between -0.15 and +0.15.
+  - role: user
+    content: |
+      Query: {{query}}
+
+      Context items:
+      {{context_items_json}}
+
+      Active goals:
+      {{active_goals_json}}
+
+      Pending actions:
+      {{pending_actions_json}}
+
+      Confidence: {{confidence}}
+      Contradictions: {{contradictions_json}}
+      Changes since last cycle: {{change_report_json}}
+      Past regrets: {{karma_regrets_json}}
+      Past lessons: {{karma_lessons_json}}
+
+      Analyze and return JSON.

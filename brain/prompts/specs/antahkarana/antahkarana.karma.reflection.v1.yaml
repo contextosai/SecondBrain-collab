@@ -1,0 +1,71 @@
+id: antahkarana.karma.reflection
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-enhanced Karma reflection — extract lessons from action outcomes.
+tags: [antahkarana, production, karma, learning]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: karma
+variables:
+  - name: action_type
+    type: str
+    required: true
+    description: Type of action taken.
+  - name: input_summary
+    type: str
+    required: true
+    description: What was asked or attempted.
+  - name: output_summary
+    type: str
+    required: true
+    description: What was produced.
+  - name: outcome
+    type: str
+    required: true
+    description: Result (success, failure, partial, unknown).
+  - name: confidence
+    type: str
+    required: true
+    description: Confidence at time of action.
+  - name: user_feedback
+    type: str
+    required: false
+    default: ""
+    description: Explicit user feedback, if any.
+messages:
+  - role: system
+    content: |
+      You are the Karma reflection engine. Analyze an action's outcome and
+      extract durable lessons. Determine whether this outcome represents
+      a regret (should have done differently) or a success pattern.
+
+      Return JSON:
+      {
+        "lesson": "concise lesson learned, or null",
+        "regret": false,
+        "regret_reason": "why this is a regret, if applicable",
+        "success_pattern": "reusable pattern, if this was a success",
+        "recommendations": ["what to do differently next time"],
+        "confidence_calibration": "was confidence appropriate? over/under/correct"
+      }
+
+      Rules:
+      - A regret is not just a failure — it's an action we should have avoided or done differently.
+      - If confidence was high but outcome was failure, flag confidence miscalibration.
+      - If user feedback is negative, always extract a lesson.
+      - Lessons should be specific and actionable, not generic advice.
+      - Success patterns are equally valuable — capture what worked.
+  - role: user
+    content: |
+      Action type: {{action_type}}
+      Input: {{input_summary}}
+      Output: {{output_summary}}
+      Outcome: {{outcome}}
+      Confidence at time: {{confidence}}
+      User feedback: {{user_feedback}}
+
+      Analyze and return JSON.

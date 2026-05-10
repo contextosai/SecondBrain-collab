@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/role_protocol.schema.json",
+  "title": "SecondBrain Role Protocol",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protocol_id", "rules"],
+  "properties": {
+    "protocol_id": { "type": "string" },
+    "description": { "type": "string" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "decision_rights"],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "orchestrator",
+              "planner",
+              "researcher",
+              "synthesizer",
+              "critic",
+              "verifier",
+              "memory_steward",
+              "policy_guard",
+              "executor"
+            ]
+          },
+          "decision_rights": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["propose", "challenge", "approve", "execute", "persist"]
+            }
+          },
+          "may_execute_side_effects": { "type": "boolean" },
+          "may_approve": { "type": "boolean" },
+          "may_persist_memory": { "type": "boolean" },
+          "memory_types": { "type": "array", "items": { "type": "string" } },
+          "may_alter_evidence": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

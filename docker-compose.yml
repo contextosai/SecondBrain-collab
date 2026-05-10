@@ -1,0 +1,43 @@
+# SecondBrain — substrate quickstart.
+#
+#   docker compose up -d
+#
+# Brings up a single FastAPI daemon on http://localhost:8765 with the
+# substrate v1 routes guarded by the bearer token in SB_SERVE_TOKEN.
+#
+# Persistent data lives in two host bind-mounts:
+#   ./state — runtime db, vector index, event log, cached models
+#   ./vault — your markdown knowledge base (ingest/edit on the host)
+#
+# Override the bearer token in your shell or a sibling .env file:
+#   export SB_SERVE_TOKEN=$(openssl rand -hex 32)
+#   docker compose up -d
+
+services:
+  secondbrain:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: secondbrain:local
+    container_name: secondbrain
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    volumes:
+      - ./state:/data/state
+      - ./vault:/data/vault
+    environment:
+      SB_STATE_DIR: /data/state
+      SB_VAULT_DIR: /data/vault
+      SB_SERVE_TOKEN: ${SB_SERVE_TOKEN:-changeme-please}
+      # Hugging Face / sentence-transformers caches land in the state volume so
+      # cold-start downloads survive container restarts.
+      HF_HOME: /data/state/hf_cache
+      SENTENCE_TRANSFORMERS_HOME: /data/state/hf_cache
+      XDG_CACHE_HOME: /data/state/cache
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8765/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 60s

@@ -1,0 +1,76 @@
+# SecondBrain — files to exclude from Docker build context.
+# Keep the build slim: skip caches, local state, the host venv, and tests.
+
+# Python caches and virtualenvs
+.venv/
+venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local persistent data — these come from volume mounts at runtime.
+# NOTE: do NOT add `brain/state/` here — that's the Python package, not
+# the runtime state dir. The runtime state lives at /data/state in the
+# image, configured via SB_STATE_DIR.
+state/
+vault/
+data/
+.secondbrain/
+demo_vault/
+out/
+exports/
+backups/
+logs/
+recordings/
+transcripts/
+sessions/
+private/
+
+# VCS
+.git/
+.gitignore
+.github/
+
+# Tests and dev tooling — not needed inside a runtime image
+tests/
+.e2e/
+.devcontainer/
+.pre-commit-config.yaml
+codecov.yml
+
+# Docs and assets — keep image lean
+docs/
+mkdocs.yml
+media/
+mac/
+serve-ui/
+site/
+
+# Editor / OS junk
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Coverage and reports
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Local env files (image gets env via compose)
+.env
+.env.*
+!.env.example
+
+# Docker artifacts themselves (avoid recursive context bloat)
+Dockerfile
+.dockerignore
+docker-compose.yml
+docker-compose.*.yml

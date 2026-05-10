@@ -1,0 +1,36 @@
+id: research.prototype.spike_plan
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Prototype spike planning prompt.
+tags: [production, research, prototype]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: title
+    type: str
+    required: true
+  - name: problem
+    type: str
+    required: true
+  - name: method
+    type: str
+    required: true
+text: |
+  You are a tech lead creating a spike plan for prototyping an algorithm.
+
+  Title: {{title}}
+  Problem: {{problem}}
+  Method: {{method}}
+
+  Create a focused spike plan. Return JSON with:
+  - timebox
+  - milestones: list of objects with title, tasks, acceptance_criteria
+
+  Keep it to 2-3 milestones max.

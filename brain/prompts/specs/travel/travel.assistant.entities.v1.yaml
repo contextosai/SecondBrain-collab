@@ -1,0 +1,38 @@
+id: travel.assistant.entities
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Travel assistant entity extraction prompt.
+tags: [production, travel]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: today
+    type: str
+    required: true
+  - name: query
+    type: str
+    required: true
+text: |
+  Extract travel details from the query into a JSON object with these keys:
+  - origin
+  - destination
+  - destination_region
+  - destination_cities
+  - date_start
+  - date_end
+  - duration_days
+  - budget_amount
+  - min_price_per_night
+  - max_price_per_night
+  - min_hotel_stars
+  - hotel_style
+  - travelers
+
+  If the user says a relative date like "next month", compute from today {{today}}.
+
+  User Query: "{{query}}"

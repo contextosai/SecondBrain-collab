@@ -1,0 +1,238 @@
+entries:
+- name: kernel.run_context
+  category: kernel
+  status: implemented
+  description: Per-request state container with run_id, trace_id, session_id, SafetyMode, RunBudget
+  source_hint: brain/kernel/run_context.py
+  added: '2025-01-01'
+
+- name: kernel.tool_registry
+  category: kernel
+  status: implemented
+  description: Central catalog of ToolSpec entries
+  source_hint: brain/kernel/tooling.py
+  added: '2025-01-01'
+
+- name: kernel.tool_executor
+  category: kernel
+  status: implemented
+  description: Policy-enforced, traced, retrying tool executor
+  source_hint: brain/kernel/tooling.py
+  added: '2025-01-01'
+
+- name: kernel.tool_policy
+  category: kernel
+  status: implemented
+  description: ToolPolicy with safe_mode/strict_mode/normal evaluation
+  source_hint: brain/kernel/tooling.py
+  added: '2025-01-01'
+
+- name: kernel.memory_bundle
+  category: kernel
+  status: implemented
+  description: Three-tier memory (WorkingMemory, EpisodicMemory, DurableMemory)
+  source_hint: brain/kernel/memory.py
+  added: '2025-01-01'
+
+- name: providers.anthropic
+  category: provider
+  status: implemented
+  description: Anthropic Messages API provider with streaming
+  source_hint: brain/providers/anthropic_messages.py
+  added: '2025-01-01'
+
+- name: providers.openai
+  category: provider
+  status: implemented
+  description: OpenAI chat completions provider
+  source_hint: brain/providers/openai_provider.py
+  added: '2025-01-01'
+
+- name: providers.gemini
+  category: provider
+  status: implemented
+  description: Google Gemini provider
+  source_hint: brain/providers/gemini.py
+  added: '2025-01-01'
+
+- name: providers.ollama
+  category: provider
+  status: implemented
+  description: Local Ollama provider (qwen3.5:9b default)
+  source_hint: brain/providers/ollama.py
+  added: '2025-02-01'
+
+- name: providers.chain
+  category: provider
+  status: implemented
+  description: Resilience chain with provider fallover
+  source_hint: brain/providers/router.py
+  added: '2025-01-01'
+
+- name: agent.harness
+  category: agent
+  status: implemented
+  description: Base agent harness with tool-calling loop
+  source_hint: brain/agent/harness.py
+  added: '2025-01-01'
+
+- name: agent.agentic_runtime
+  category: agent
+  status: implemented
+  description: Agentic runtime with multi-step planning
+  source_hint: brain/agent/agentic.py
+  added: '2025-01-01'
+
+- name: agent.wave_parallel
+  category: agent
+  status: implemented
+  description: Parallel wave execution via ThreadPoolExecutor
+  source_hint: brain/agent/agentic.py
+  added: '2025-03-01'
+
+- name: agent.constitutional_critic
+  category: agent
+  status: implemented
+  description: Constitutional AI critic pass on agent outputs
+  source_hint: brain/agent/agentic.py
+  added: '2025-03-01'
+
+- name: memory.episodic
+  category: memory
+  status: implemented
+  description: SQLite-backed episodic memory store
+  source_hint: brain/kernel/memory.py
+  added: '2025-01-01'
+
+- name: memory.durable
+  category: memory
+  status: implemented
+  description: Long-term durable memory with structured metadata
+  source_hint: brain/memory/store.py
+  added: '2025-01-01'
+
+- name: memory.semantic
+  category: memory
+  status: implemented
+  description: Semantic memory index (vector embeddings)
+  source_hint: brain/memory/semantic.py
+  added: '2025-01-01'
+
+- name: antahkarana.stack
+  category: antahkarana
+  status: implemented
+  description: Vedic cognitive architecture with 12 layers (Shravana-Manana-Nididhyasana)
+  source_hint: brain/antahkarana/
+  added: '2025-04-01'
+
+- name: grounded.reasoning
+  category: grounded
+  status: implemented
+  description: KARL-inspired closed-corpus QA, eval, synthesis subsystem
+  source_hint: brain/grounded/
+  added: '2025-05-01'
+
+- name: data_agent.core
+  category: data_agent
+  status: implemented
+  description: DataAgent with intent classification and SQL execution
+  source_hint: brain/data_agent/
+  added: '2025-06-01'
+
+- name: superpowers.claude_bridge
+  category: superpowers
+  status: implemented
+  description: ClaudeBridge wrapping Claude Code CLI with vault context
+  source_hint: brain/superpowers/claude_bridge.py
+  added: '2025-07-01'
+
+- name: mcp.service
+  category: mcp
+  status: implemented
+  description: MCP host/service for tool server integration
+  source_hint: brain/mcp/service.py
+  added: '2025-01-01'
+
+- name: mcp.governance
+  category: mcp
+  status: implemented
+  description: MCP governance layer with allowlists and risk levels
+  source_hint: brain/policies/
+  added: '2025-01-01'
+
+- name: cli.chat
+  category: cli
+  status: implemented
+  description: sb chat — interactive multi-turn conversation
+  source_hint: brain/cli/chat.py
+  added: '2025-01-01'
+
+- name: cli.ask
+  category: cli
+  status: implemented
+  description: sb ask — single-shot question with DataAgent synthesis
+  source_hint: brain/cli/ask.py
+  added: '2025-01-01'
+
+- name: cli.meeting
+  category: cli
+  status: implemented
+  description: sb meeting extract/followup — MeetingCopilotAgent
+  source_hint: brain/cli/meeting_cmd.py
+  added: '2025-02-01'
+
+- name: cli.travel
+  category: cli
+  status: implemented
+  description: sb travel — travel planning and antahkarana meditation
+  source_hint: brain/cli/travel_cmd.py
+  added: '2025-04-01'
+
+- name: cli.kernel
+  category: cli
+  status: implemented
+  description: sb kernel info/namespaces/tools — kernel introspection
+  source_hint: brain/cli/kernel_cmd.py
+  added: '2025-01-01'
+
+- name: cli.boot
+  category: cli
+  status: implemented
+  description: sb boot run — bootstrap graph stage runner
+  source_hint: brain/cli/boot_cmd.py
+  added: '2026-04-01'
+
+- name: cli.parity
+  category: cli
+  status: implemented
+  description: sb parity audit/list — capability coverage reporting
+  source_hint: brain/cli/parity_cmd.py
+  added: '2026-04-01'
+
+- name: boot.env_guard
+  category: boot
+  status: implemented
+  description: Fast-fail env var checks for all configured providers
+  source_hint: brain/boot/env_guard.py
+  added: '2026-04-01'
+
+- name: boot.graph
+  category: boot
+  status: implemented
+  description: Seven-stage bootstrap sequencer with StageResult collection
+  source_hint: brain/boot/graph.py
+  added: '2026-04-01'
+
+- name: parity.catalog
+  category: parity
+  status: implemented
+  description: YAML-backed capability catalog with status tracking
+  source_hint: brain/parity/catalog.py
+  added: '2026-04-01'
+
+- name: parity.audit
+  category: parity
+  status: implemented
+  description: Coverage ratio computation and gap reporting
+  source_hint: brain/parity/audit.py
+  added: '2026-04-01'

@@ -1,0 +1,63 @@
+id: integration_watchtower
+version: 1.0.0
+title: Integration Watchtower
+description: Local-only workforce that reviews integration health, connector auth status, MCP capability drift, and optional stack readiness.
+tags:
+  - integrations
+  - local
+  - watchtower
+project_selector:
+  active: true
+  limit: 20
+schedule: "cron:0 12 * * 1"
+memory:
+  evergreen: true
+  task_registry: true
+  flow: true
+  lessons: true
+provider_policy:
+  primary: local
+  fallbacks: []
+roles:
+  - id: integration_health_reviewer
+    goal: Review local integration readiness and summarize degraded, unauthenticated, or stale connector state.
+    skills:
+      - workflow/ask
+    toolsets:
+      - workflow
+      - research
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: mcp_drift_reviewer
+    goal: Identify MCP capability drift, missing local setup notes, and review-safe next actions.
+    skills:
+      - workflow/pack
+    toolsets:
+      - workflow
+      - research
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: risk_reviewer
+    goal: Flag integration risks that need explicit human approval before any connector write or sync action.
+    skills:
+      - workflow/open-loops
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20

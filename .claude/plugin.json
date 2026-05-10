@@ -1,0 +1,80 @@
+{
+  "name": "secondbrain",
+  "version": "1.0.0",
+  "description": "SecondBrain local-first knowledge OS — vault search, meeting copilot, decision catalog, and open loops via MCP and Claude Code skills.",
+  "components": {
+    "skills": "skills",
+    "agents": "agents",
+    "outputStyles": "output-styles",
+    "mcpServers": {
+      "secondbrain": {
+        "command": "/opt/SecondBrain/.venv/bin/python",
+        "args": ["-m", "brain.mcp.cc_server"],
+        "env": {
+          "PYTHONPATH": "/opt/SecondBrain"
+        }
+      }
+    },
+    "hooks": {
+      "SessionStart": [
+        {
+          "matcher": "startup",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/session_start.py",
+              "timeout": 10
+            }
+          ]
+        }
+      ],
+      "Stop": [
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "command",
+              "async": true,
+              "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/session_stop.py"
+            }
+          ]
+        }
+      ],
+      "PostCompact": [
+        {
+          "matcher": "*",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/post_compact.py",
+              "timeout": 5
+            }
+          ]
+        }
+      ],
+      "PostToolUse": [
+        {
+          "matcher": "Edit|Write",
+          "hooks": [
+            {
+              "type": "command",
+              "async": true,
+              "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/post_edit_ingest.py"
+            }
+          ]
+        }
+      ],
+      "PreToolUse": [
+        {
+          "matcher": "Bash(rm -rf *)",
+          "hooks": [
+            {
+              "type": "command",
+              "command": "/opt/SecondBrain/brain/mcp/hooks/block_destructive.sh"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

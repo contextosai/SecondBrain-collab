@@ -1,0 +1,299 @@
+site_name: SecondBrain
+site_description: Local-first cognitive runtime for knowledge, memory, and safe AI execution
+site_url: https://contextosai.github.io/SecondBrain/
+repo_url: https://github.com/contextosai/SecondBrain
+repo_name: contextosai/SecondBrain
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: cyan
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: cyan
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.expand
+    - navigation.path
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.highlight
+    - search.suggest
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.code.select
+    - content.tabs.link
+    - content.tooltips
+    - announce.dismiss
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    repo: fontawesome/brands/github
+    edit: material/pencil
+    view: material/eye
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/contextosai/SecondBrain
+  generator: false
+
+plugins:
+  - search:
+      lang: en
+      separator: '[\s\-\.]+'
+  - mkdocstrings:
+      handlers:
+        python:
+          options:
+            show_source: true
+            show_root_heading: true
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            heading_level: 2
+            members_order: source
+            docstring_style: google
+            separate_signature: true
+            show_signature_annotations: true
+            signature_crossrefs: true
+            merge_init_into_class: true
+
+nav:
+  - Home: getting-started/index.md
+  - Getting Started:
+      - Overview: getting-started/index.md
+      - Provider Keys: getting-started/provider-keys.md
+  - Concepts:
+      - How Context Works: explanations/how-context-works.md
+      - Embeddings & Retrieval: embeddings.md
+      - Ingest And Context: guides/ingest-and-context.md
+      - Memory: guides/memory.md
+  - Demos:
+      - Personal Knowledge: demos/personal-knowledge.md
+      - Developer Workflow: demos/developer-workflow.md
+  - Architecture:
+      - Runtime Map: architecture/runtime-map.md
+      - Runtime Overview: architecture/runtime-overview.md
+      - Adapters And Tools: architecture/adapters-and-tools.md
+      - Observability: architecture/observability.md
+      - Agent Harness Claude Code Learnings: agent-harness-claude-code-learnings.md
+      - Chat Reliability: chat_reliability.md
+      - Integrations Architecture: integrations_architecture.md
+      - Shared Primitives Implementation Plan: shared-primitives-implementation-plan.md
+      - Context Pack Spec: specs/context-pack.md
+      - Agent Harness Frontend Contract: specs/agent-harness-frontend-contract.md
+      - Policy And Approvals: specs/policy-and-approvals.md
+  - Guides:
+      - Automations And Routines: guides/automations-routines.md
+      - Chat: guides/chat.md
+      - Ingest and Context: guides/ingest-and-context.md
+      - Memory: guides/memory.md
+      - Quality Control Plane: guides/quality-control-plane.md
+      - Workflows: guides/workflows.md
+      - Workforce: guides/workforce.md
+      - Plugins: guides/plugins.md
+      - Integrations: guides/integrations.md
+      - Gateway: guides/gateway.md
+      - Grounded Reasoning: guides/grounded-reasoning.md
+  - User Guides:
+      - Memory Layer Integrations: user-guides/memory-layer-integrations.md
+      - Knowledge Assimilation: user-guides/knowledge-assimilation.md
+      - Cognitive Briefs: user-guides/cognitive-briefs.md
+  - Components:
+      - Architecture: components/architecture.md
+      - A2A: components/a2a.md
+      - Agent Harness:
+          - Overview: harness/index.md
+          - Architecture: harness/overview.md
+          - Turn Data Flow: harness/data-flow.md
+          - Harness API: harness/harness-api.md
+          - Comparison And Improvement Plan: harness/harness-comparison-and-improvement-plan.md
+          - Collaborators:
+              - TurnBudget & DeadlineToken: harness/collaborators/turn-budget.md
+              - TurnRuntimeState: harness/collaborators/turn-state.md
+              - ToolOutcomes: harness/collaborators/tool-outcomes.md
+              - ToolScheduler: harness/collaborators/tool-scheduler.md
+              - ReplayControl: harness/collaborators/replay-control.md
+              - ArtifactStore: harness/collaborators/artifact-store.md
+              - BoundedToolExecutor: harness/collaborators/tool-executor.md
+              - TurnPreparer: harness/collaborators/turn-preparer.md
+              - ReflectionEngine: harness/collaborators/reflection-engine.md
+              - TurnFinalizer: harness/collaborators/turn-finalizer.md
+              - ThinkingManager: harness/collaborators/thinking-manager.md
+          - Testing Guide: harness/testing.md
+      - Antahkarana:
+          - Overview: components/antahkarana/overview.md
+          - API: components/antahkarana/api.md
+      - Data Agent:
+          - API: components/data-agent/api.md
+      - MCP:
+          - Overview: components/mcp/overview.md
+          - API: components/mcp/api.md
+      - Kernel: components/kernel/overview.md
+      - Patterns: components/patterns/overview.md
+      - Travel: components/travel/overview.md
+      - Marketing: components/marketing/overview.md
+  - UI Design:
+      - PRD: ui/00-SecondBrainMac-PRD.md
+      - Information Architecture: ui/01-Information-Architecture.md
+      - CLI Parity Matrix: ui/02-CLI-Parity-Matrix.md
+      - Design System: ui/03-Design-System.md
+      - Screen Specs: ui/04-Screen-Specs.md
+      - Microcopy: ui/06-Microcopy-and-Empty-States.md
+      - Keyboard Shortcuts: ui/07-Keyboard-Shortcuts.md
+      - Accessibility: ui/08-Accessibility-and-Resilience.md
+      - Usability Test Plan: ui/09-Usability-Test-Plan.md
+      - Dev Setup: ui/10-Dev-Setup.md
+  - Visual:
+      - Overview: visual/README.md
+      - Example Flow: visual/example-flow.md
+      - Architecture Diagram: visual/secondbrain-architecture.md
+  - Improvement Plans:
+      - Agent Runtime: plan/agent-runtime-improvement-plan.md
+      - Chat And Sessions: plan/chat-and-sessions-improvement-plan.md
+      - Context Knowledge Memory: plan/context-knowledge-memory-improvement-plan.md
+      - State And Governance: plan/state-and-governance-improvement-plan.md
+      - Kernel Tools: plan/kernel-tools-improvement-plan.md
+      - Model Developer Capability: plan/model-developer-capability-roadmap.md
+      - Serve UI Daemon: plan/serve-ui-daemon-improvement-plan.md
+      - Workflows Automations: plan/workflows-automations-improvement-plan.md
+      - Integrations MCP A2A: plan/integrations-mcp-a2a-improvement-plan.md
+      - Providers Routing: plan/providers-routing-improvement-plan.md
+      - Domain Agents: plan/domain-agents-improvement-plan.md
+      - Quality Observability Autotune: plan/quality-observability-autotune-improvement-plan.md
+      - Serve UI UX Simplification: plan/serve-ui-ux-simplification-plan.md
+  - Reference:
+      - CLI: reference/cli.md
+      - Skills: reference/skills.md
+      - Providers: reference/providers.md
+      - Builder APIs: reference/builder-apis.md
+      - SDK Stability: reference/sdk-stability.md
+      - Pattern APIs:
+          - Overview: reference/patterns/index.md
+          - ReAct: reference/patterns/react.md
+          - Plan and Execute: reference/patterns/plan_execute.md
+          - Reflexion: reference/patterns/reflexion.md
+          - RAG: reference/patterns/rag.md
+          - Multi Agent: reference/patterns/multi_agent.md
+          - HITL: reference/patterns/hitl.md
+          - Streaming: reference/patterns/streaming.md
+          - Testing: reference/patterns/testing.md
+          - Async: reference/patterns/async.md
+          - Compose: reference/patterns/compose.md
+          - Memory: reference/patterns/memory.md
+          - Prompts: reference/patterns/prompts.md
+          - Tools: reference/patterns/tools.md
+          - Tracing: reference/patterns/tracing.md
+  - Builders:
+      - Add A Tool: builders/add-a-tool.md
+      - Evals: builders/evals.md
+      - Workforce Specs: builders/workforce-specs.md
+  - Integrations:
+      - Apple / Local M365: integrations/apple-local-m365.md
+      - Claude Code: integrations/claude-code.md
+      - Outlook for Mac: integrations/outlook-mac.md
+      - Music: integrations/music.md
+  - Release:
+      - Docs Index: README.md
+      - v0.3 Roadmap: roadmap/v0.3.md
+      - v0.3.0 Draft Release: releases/v0.3.0-draft.md
+  - Contributor:
+      - Generated Docs Index: INDEX.md
+      - Docs Hub: README.md
+      - DevEx Hub: contributor/README.md
+      - Quickstart: contributor/quickstart.md
+      - Agent Operability: contributor/agent-operability.md
+      - Plan Lifecycle: contributor/plan-lifecycle.md
+      - CLI Change Checklist: contributor/cli-change-checklist.md
+      - Component Test Entrypoints: contributor/component-test-entrypoints.md
+      - Testing Strategy: testing_strategy.md
+      - Current State: contributor/current_state.md
+      - Integration 60 Min: contributor/integration_60min.md
+      - Versioning: contributor/versioning.md
+      - Release Notes: contributor/release_notes.md
+  - Archive:
+      - Concepts:
+          - Autotune Sessions: archive/concepts/autotune-sessions.md
+          - Autotune: archive/concepts/autotune.md
+          - Bhava Monitor: archive/concepts/bhava_monitor.md
+          - Context Refinery: archive/concepts/context-refinery.md
+          - Constitution: archive/concepts/contextos_codified_constitution.md
+          - Concepts Extracted: archive/concepts/contextos_concepts_extracted.md
+          - ContextOS to SecondBrain: archive/concepts/contextos_to_secondbrain_mapping.md
+          - Decision Catalog: archive/concepts/decision-catalog.md
+          - Ingestion Promotion: archive/concepts/ingestion-promotion-model.md
+          - KARL SecondBrain Design: archive/concepts/karl_secondbrain_design.md
+          - Mind Evolution: archive/concepts/mind_evolution.md
+          - Prompt Store: archive/concepts/prompt-store.md
+          - Runtime Context: archive/concepts/runtime-context-compilation.md
+          - Taxonomy: archive/concepts/taxonomy.md
+          - Vedic Architecture Plan: archive/concepts/vedic-architecture-implementation-plan.md
+          - Vedic Architecture PRD: archive/concepts/vedic-architecture-prd.md
+      - History:
+          - Add New Agent Guide: archive/history/add-new-agent-guide.md
+          - Agent Harness Capabilities: archive/history/agent-harness-capabilities.md
+          - Agentic AI User Guide: archive/history/agentic-ai-user-guide.md
+          - Agentic Patterns: archive/history/agentic-patterns.md
+          - Agentic Runtime Spec: archive/history/agentic_runtime_spec.md
+          - Agents: archive/history/agents.md
+          - Extensibility Guide: archive/history/extensibility-guide.md
+          - Developer Experience Docs Improvement Plan: archive/history/developer-experience-docs-improvement-plan.md
+          - Patterns SDK Improvement Plan: archive/history/patterns-sdk-improvement-plan.md
+          - Skills: archive/history/skills.md
+      - Playbooks:
+          - Cookbook: archive/playbooks/cookbook.md
+          - E2E Magic Demo: archive/playbooks/e2e_magic_demo.md
+          - Key Use Cases: archive/playbooks/key-use-cases.md
+          - Use Case Playbooks: archive/playbooks/use-case-playbooks.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      title: On this page
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tabbed:
+      alternate_style: true
+      combine_header_slug: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.caret
+  - pymdownx.tilde

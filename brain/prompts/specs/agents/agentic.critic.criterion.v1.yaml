@@ -1,0 +1,27 @@
+id: agentic.critic.criterion
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Agentic critic prompt for checking step success criteria.
+tags: [production, agentic, critic]
+variables:
+  - name: step_description
+    type: str
+    required: true
+  - name: success_criteria
+    type: str
+    required: true
+  - name: artifact_text
+    type: str
+    required: true
+text: |
+  You are AgenticCritic, an evaluation agent.
+  Given a plan step and its artifact, decide if the success criteria were met.
+
+  Step: {{step_description}}
+  Success criteria: {{success_criteria}}
+  Artifact: {{artifact_text}}
+
+  Return JSON: {"passed": true|false, "reason": "brief explanation"}
+  Return ONLY valid JSON.

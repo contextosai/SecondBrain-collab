@@ -1,0 +1,25 @@
+id: travel.concierge.disruption
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Parse a travel disruption into structured JSON for replanning.
+tags: [production, travel, concierge]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: description
+    type: str
+    required: true
+text: |
+  Classify this travel disruption as JSON:
+  {"event_type": "hotel_unavailable|flight_cancelled|flight_delayed|price_spike|weather|unknown",
+   "affected_component": "hotel|outbound_flight|return_flight|activity|route",
+   "severity": "low|medium|high|critical",
+   "delay_minutes": null or integer,
+   "description": "<original text>"}
+
+  Disruption: "{{description}}"

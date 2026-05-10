@@ -1,0 +1,23 @@
+id: data_agent_events
+question: show all data_agent answer events with question preview and context item count
+candidate_sql: |
+  SELECT event_id, ts, actor,
+         json_extract(inputs_json, '$.question') AS question_preview,
+         json_extract(outputs_json, '$.context_items') AS ctx_items,
+         json_extract(outputs_json, '$.sql_executed') AS used_sql
+  FROM events
+  WHERE event_type = 'data_agent.answer'
+  ORDER BY ts DESC
+  LIMIT 20
+expected_sql: |
+  SELECT event_id, ts, actor,
+         json_extract(inputs_json, '$.question') AS question_preview,
+         json_extract(outputs_json, '$.context_items') AS ctx_items,
+         json_extract(outputs_json, '$.sql_executed') AS used_sql
+  FROM events
+  WHERE event_type = 'data_agent.answer'
+  ORDER BY ts DESC
+  LIMIT 20
+expected_assertions:
+  - rowcount>=0
+  - schema_contains:event_id,ts

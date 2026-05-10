@@ -1,0 +1,160 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:secondbrain:snapshot:v1",
+  "title": "SecondBrain Snapshot v1",
+  "description": "Standard brain-state snapshot produced by the SecondBrain SDK. Schema version v1.",
+  "type": "object",
+  "required": ["meta", "payload"],
+  "additionalProperties": true,
+  "properties": {
+    "meta": {
+      "type": "object",
+      "description": "Snapshot identity and provenance metadata.",
+      "required": [
+        "snapshot_id",
+        "schema_version",
+        "created_at",
+        "as_of",
+        "sources_included",
+        "sdk_version"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "snapshot_id": {
+          "type": "string",
+          "description": "SHA-256 hex digest of the deterministic payload JSON."
+        },
+        "schema_version": {
+          "type": "string",
+          "enum": ["v1"],
+          "description": "Schema version identifier."
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Wall-clock UTC timestamp when the snapshot was created."
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Effective time of the state captured (may differ from created_at for point-in-time queries)."
+        },
+        "sources_included": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Which data sources were included (e.g. memory, events, context, ontology)."
+        },
+        "sdk_version": {
+          "type": "string",
+          "description": "brain.__version__ at snapshot creation time."
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "description": "The snapshot data sections. Each section is optional; absent when not included.",
+      "additionalProperties": false,
+      "properties": {
+        "memory_summary": {
+          "oneOf": [
+            { "$ref": "#/$defs/MemorySummary" },
+            { "type": "null" }
+          ]
+        },
+        "context": {
+          "oneOf": [
+            { "$ref": "#/$defs/ContextSection" },
+            { "type": "null" }
+          ]
+        },
+        "recent_events": {
+          "oneOf": [
+            { "$ref": "#/$defs/RecentEvents" },
+            { "type": "null" }
+          ]
+        },
+        "retrieved_documents": {
+          "oneOf": [
+            { "type": "array" },
+            { "type": "null" }
+          ]
+        },
+        "derived_signals": {
+          "oneOf": [
+            { "type": "object" },
+            { "type": "null" }
+          ]
+        },
+        "ontology_context": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "null" }
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "MemorySummary": {
+      "type": "object",
+      "required": ["recent", "pinned", "token_count"],
+      "additionalProperties": true,
+      "properties": {
+        "recent": {
+          "type": "array",
+          "description": "Most recent episodic/working memory items."
+        },
+        "pinned": {
+          "type": "array",
+          "description": "LTM items explicitly pinned by the user."
+        },
+        "token_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Estimated token count of recent memories."
+        }
+      }
+    },
+    "ContextSection": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "facts": {
+          "type": "object",
+          "description": "Key-value facts from the context registry."
+        },
+        "preferences": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "open_loops": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "TODO/OPENLOOP markers discovered in the vault."
+        },
+        "prior_decisions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "RecentEvents": {
+      "type": "object",
+      "required": ["events"],
+      "additionalProperties": true,
+      "properties": {
+        "events": {
+          "type": "array",
+          "description": "Recent canonical event log entries."
+        },
+        "cursor": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "null" }
+          ],
+          "description": "Opaque pagination cursor for fetching the next page."
+        }
+      }
+    }
+  }
+}

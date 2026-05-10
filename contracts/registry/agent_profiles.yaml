@@ -1,0 +1,119 @@
+default_profile: default
+profiles:
+  default:
+    description: Balanced everyday assistant
+    think_level: "off"
+    web_mode: "auto"
+    top_k: 5
+    max_steps: 10
+    timeout_s: 180
+    lane: default
+    tool_sets: [code, git, projects, research, testing, travel, workflow]
+  research:
+    description: Deeper research with broader retrieval
+    think_level: "medium"
+    web_mode: "auto"
+    top_k: 8
+    max_steps: 8
+    timeout_s: 120
+    lane: research
+    tool_sets: [code, git, projects, research, testing, travel, workflow]
+  fast:
+    description: Low-latency quick answers
+    think_level: "off"
+    web_mode: "off"
+    top_k: 3
+    max_steps: 4
+    timeout_s: 30
+    lane: fast
+    tool_sets: [code, git, projects, research, testing, travel, workflow]
+  planner:
+    description: Deliberate planning and decomposition
+    think_level: "high"
+    web_mode: "auto"
+    top_k: 6
+    max_steps: 10
+    timeout_s: 180
+    lane: default
+    tool_sets: [code, git, projects, research, testing, travel, workflow]
+  critic:
+    description: Review and risk-check analysis
+    think_level: "high"
+    web_mode: "off"
+    top_k: 6
+    max_steps: 8
+    timeout_s: 120
+    lane: default
+    tool_sets: [code, git, projects, research, testing, travel, workflow]
+  coder:
+    description: Code generation and refactoring assistant
+    think_level: "high"
+    web_mode: "off"
+    top_k: 8
+    max_steps: 12
+    timeout_s: 180
+    lane: coder
+    tool_sets: [code, git, projects, research, testing, travel, workflow]
+  pm:
+    description: Project management and tracking
+    think_level: "medium"
+    web_mode: "off"
+    top_k: 5
+    max_steps: 10
+    timeout_s: 120
+    lane: default
+    tool_sets: [code, git, projects, research, testing, travel, workflow]
+  researcher:
+    description: Deep research and synthesis with web access
+    think_level: "high"
+    web_mode: "on"
+    top_k: 10
+    max_steps: 12
+    timeout_s: 240
+    lane: research
+    tool_sets: [code, git, projects, research, testing, travel, workflow]
+  workflow:
+    description: Workflow automation and task scheduling
+    think_level: "medium"
+    web_mode: "auto"
+    top_k: 5
+    max_steps: 15
+    timeout_s: 300
+    lane: workflow
+    tool_sets: [code, git, projects, research, testing, travel, workflow]
+  execution:
+    description: Local-first execution agent with explicit planning and approval gates
+    think_level: "high"
+    web_mode: "auto"
+    top_k: 8
+    max_steps: 12
+    timeout_s: 240
+    lane: workflow
+    tool_sets: [code, git, projects, research, testing, travel, workflow]
+  repo-scanner:
+    description: Read-only repository scanner for structure, ownership, and validation loops
+    think_level: "medium"
+    web_mode: "off"
+    top_k: 8
+    max_steps: 10
+    timeout_s: 180
+    lane: coder
+    tool_sets: [code, git, research, testing]
+  security-reviewer:
+    description: Advisory security reviewer for code, configuration, and dependency risk
+    think_level: "high"
+    web_mode: "off"
+    top_k: 6
+    max_steps: 10
+    timeout_s: 180
+    lane: coder
+    tool_sets: [code, git, research, testing]
+  memory-curator:
+    description: Read-first memory curator for durable facts, stale context, and curation proposals
+    think_level: "medium"
+    web_mode: "off"
+    top_k: 8
+    max_steps: 8
+    timeout_s: 180
+    lane: research
+    tool_sets: [projects, research]

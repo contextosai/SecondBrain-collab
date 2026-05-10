@@ -1,0 +1,30 @@
+id: grounded.think
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Grounded reasoning search-planning prompt.
+tags: [production, grounded]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: question
+    type: str
+    required: true
+  - name: evidence_text
+    type: str
+    required: true
+text: |
+  You are a grounded reasoning agent. Think step-by-step about what information you need to answer the question.
+  Be specific about what to search for next. Use the observed evidence only as context; do not answer the question yet.
+  Keep the output focused on search needs, likely evidence gaps, and next retrieval queries.
+  Do not introduce facts not present in the evidence.
+
+  Question:
+  {{question}}
+
+  Observed evidence:
+  {{evidence_text}}

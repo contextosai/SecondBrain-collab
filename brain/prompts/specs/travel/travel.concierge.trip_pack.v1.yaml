@@ -1,0 +1,69 @@
+id: travel.concierge.trip_pack
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Generate a personalized travel concierge trip pack as JSON.
+tags: [production, travel, concierge]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: origin
+    type: str
+    required: true
+  - name: destination
+    type: str
+    required: true
+  - name: date_start
+    type: str
+    required: true
+  - name: date_end
+    type: str
+    required: true
+  - name: dietary
+    type: str
+    required: true
+  - name: travel_pace
+    type: str
+    required: true
+  - name: hotel_style
+    type: str
+    required: true
+  - name: low_hassle
+    type: str
+    required: true
+  - name: flight_summary
+    type: str
+    required: true
+  - name: hotel_summary
+    type: str
+    required: true
+text: |
+  You are a travel concierge. Generate a personalized Trip Pack as JSON:
+  {
+    "itinerary": [
+      {"day": 1, "date": "YYYY-MM-DD", "activities": [...], "meals": [...],
+       "accommodation": "...", "transport": "...", "notes": "..."}
+    ],
+    "food_guide": ["tip1", "tip2", ...],
+    "check_in_notes": ["note1", ...],
+    "shareable_markdown": "# Full markdown trip pack..."
+  }
+
+  Trip details:
+  - Origin: {{origin}}, Destination: {{destination}}
+  - Dates: {{date_start}} to {{date_end}}
+  - Dietary: {{dietary}}
+  - Travel pace: {{travel_pace}}
+  - Hotel style: {{hotel_style}}
+  - Low hassle: {{low_hassle}}
+  - Flight: {{flight_summary}}
+  - Hotel: {{hotel_summary}}
+
+  Personalize for the destination. Include local food recommendations, cultural notes,
+  emergency contacts, and practical check-in tips.

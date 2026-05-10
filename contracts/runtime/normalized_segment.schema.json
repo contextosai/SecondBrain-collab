@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/normalized_segment.schema.json",
+  "title": "SecondBrain Normalized Segment",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "segment_id",
+    "artifact_id",
+    "segment_index",
+    "segment_type",
+    "normalized_text",
+    "tokens_estimate",
+    "quoted_fraction",
+    "boilerplate_fraction",
+    "metadata_json"
+  ],
+  "properties": {
+    "segment_id": { "type": "string" },
+    "artifact_id": { "type": "string" },
+    "segment_index": { "type": "integer", "minimum": 0 },
+    "segment_type": { "type": "string" },
+    "heading_path": { "type": ["string", "null"] },
+    "speaker": { "type": ["string", "null"] },
+    "start_offset": { "type": "integer", "minimum": 0 },
+    "end_offset": { "type": "integer", "minimum": 0 },
+    "normalized_text": { "type": "string" },
+    "raw_text": { "type": ["string", "null"] },
+    "tokens_estimate": { "type": "integer", "minimum": 0 },
+    "language": { "type": ["string", "null"] },
+    "quoted_fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+    "boilerplate_fraction": { "type": "number", "minimum": 0, "maximum": 1 },
+    "metadata_json": { "type": "object" }
+  }
+}

@@ -1,0 +1,10 @@
+acceptance:
+  weak_avg_max: 0.7
+  weak_max_cap: 0.75
+  strong_avg_min: 0.55
+  strong_avg_max: 0.95
+  gap_min: 0.15
+prompt_patches:
+  paper_specific_insight: false
+  source_unique_knowledge: false
+  criterion_non_redundancy: false

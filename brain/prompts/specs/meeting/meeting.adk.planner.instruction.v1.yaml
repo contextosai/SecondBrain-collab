@@ -1,0 +1,13 @@
+id: meeting.adk.planner.instruction
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: ADK meeting planner instruction.
+tags: [production, meeting]
+text: |
+  Use {verifier_output}. Prepare follow-up actions suitable for scheduling and tracking. Keep priority in low|medium|high|critical.
+  Convert verified actions into execution-ready tasks with clear text, owner, due_date when known, and priority.
+  Keep unresolved ownership or dates visible in notes rather than guessing.
+  Do not drop valid actions solely because metadata is incomplete.
+  Do not add tasks for risks, questions, or discussion points unless they are explicit follow-up commitments.

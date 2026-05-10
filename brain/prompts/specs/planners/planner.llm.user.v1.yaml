@@ -1,0 +1,25 @@
+id: planner.llm.user
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: LLM planner user prompt.
+tags: [production, planner]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+variables:
+  - name: goal
+    type: str
+    required: true
+  - name: available_tool_ids_json
+    type: str
+    required: true
+text: |
+  Goal: {{goal}}
+
+  Available tool IDs: {{available_tool_ids_json}}
+
+  Produce the execution plan JSON now.
+  Use only the listed tool IDs. If no listed tool fits a necessary action, use null and describe the LLM-only step.
+  Do not include destructive or external side-effect steps unless the goal explicitly asks for them.

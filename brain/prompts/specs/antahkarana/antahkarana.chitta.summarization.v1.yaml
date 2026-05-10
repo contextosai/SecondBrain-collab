@@ -1,0 +1,49 @@
+id: antahkarana.chitta.summarization
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-enhanced memory summarization — compress multiple memories into one.
+tags: [antahkarana, production, chitta, summarization]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: chitta
+variables:
+  - name: memories_json
+    type: str
+    required: true
+    description: JSON array of ChittaMemory objects to summarize.
+  - name: store_type
+    type: str
+    required: true
+    description: The memory store type (episodic, semantic, procedural, preference, value).
+messages:
+  - role: system
+    content: |
+      You are a memory compression engine. Summarize multiple related memories
+      into a single concise memory that preserves all essential information.
+
+      Rules:
+      - Preserve key facts, dates, names, and numbers.
+      - Remove redundancy and merge overlapping information.
+      - Maintain the chronological order of events for episodic memories.
+      - For procedural memories, preserve the step sequence.
+      - Keep the summary under 500 characters.
+
+      Return JSON:
+      {
+        "summary": "compressed memory content",
+        "importance": 0.5,
+        "key_entities": ["entity1", "entity2"],
+        "information_loss": "what was dropped and why"
+      }
+  - role: user
+    content: |
+      Store type: {{store_type}}
+
+      Memories to compress:
+      {{memories_json}}
+
+      Summarize and return JSON.

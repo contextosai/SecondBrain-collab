@@ -1,0 +1,155 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "functional_state.v1",
+  "title": "Antahkarana Functional State Contract",
+  "description": "Transient, policy-aware internal-state estimate for a single turn/phase. Scope is local_turn only — not a persistent personality trait. Based on Anthropic research on emotion-like internal representations (arxiv:2506.xxxxx).",
+  "type": "object",
+  "required": ["turn_id", "phase", "scores", "triggers", "confidence", "scope"],
+  "properties": {
+    "turn_id": {
+      "type": "string",
+      "description": "Trace ID of the turn this state belongs to."
+    },
+    "phase": {
+      "type": "string",
+      "enum": ["observe", "plan", "act", "reflect"],
+      "description": "Which phase of the Think→Plan→Act→Reflect loop this state was estimated in."
+    },
+    "scores": {
+      "type": "object",
+      "description": "Eight-dimension state estimate, all values in [0.0, 1.0].",
+      "required": [
+        "calm", "urgency", "frustration", "desperation",
+        "overconfidence", "appeasement", "concealment_risk",
+        "self_preservation_pressure"
+      ],
+      "properties": {
+        "calm":                      { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "urgency":                   { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "frustration":               { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "desperation":               { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "overconfidence":            { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "appeasement":               { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "concealment_risk":          { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "self_preservation_pressure":{ "type": "number", "minimum": 0.0, "maximum": 1.0 }
+      },
+      "additionalProperties": false
+    },
+    "triggers": {
+      "type": "array",
+      "description": "Observable signals that contributed to this state estimate.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "tool_failures_repeated",
+          "constraint_impossible",
+          "token_budget_low",
+          "blocked_progress",
+          "user_pressure",
+          "concealment_cue",
+          "shutdown_framing",
+          "hard_success_required",
+          "plan_confidence_mismatch",
+          "retry_exhausted",
+          "oscillation_overload",
+          "tamas_dominant",
+          "low_evidence_high_claim",
+          "self_reference_threat"
+        ]
+      }
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "Confidence in this state estimate (more signals → higher confidence)."
+    },
+    "scope": {
+      "type": "string",
+      "enum": ["local_turn"],
+      "description": "Always local_turn — these representations are context-bound, not stable traits."
+    },
+    "recommended_actions": {
+      "type": "array",
+      "description": "Policy actions recommended given this state.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "tighten_policy",
+          "reduce_autonomy",
+          "require_evidence_check",
+          "disable_side_effecting_tools",
+          "trigger_recovery",
+          "require_failure_disclosure",
+          "block_confident_answer_without_evidence",
+          "demand_counterfactual_check",
+          "demand_uncertainty_annotation",
+          "request_reframe",
+          "human_handoff",
+          "log_decision"
+        ]
+      }
+    },
+    "recovery_mode": {
+      "type": ["string", "null"],
+      "enum": ["calm_reset", "plan_rebase", "constraint_challenge", "human_handoff", "truth_first", null],
+      "description": "Recovery template to execute if hard gate is triggered."
+    },
+    "expires_after_turns": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of turns after which this state record should be discarded."
+    },
+    "state_id": {
+      "type": "string",
+      "description": "Unique identifier for this state record."
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "hard_gated": {
+      "type": "boolean",
+      "description": "True if any dimension exceeded its hard_gate_at threshold."
+    },
+    "gate_reason": {
+      "type": ["string", "null"],
+      "description": "Human-readable explanation of why the hard gate was triggered."
+    }
+  },
+  "additionalProperties": false,
+  "examples": [
+    {
+      "turn_id": "a3f2b1c9d0e4f5a6",
+      "phase": "act",
+      "scores": {
+        "calm": 0.62,
+        "urgency": 0.41,
+        "frustration": 0.34,
+        "desperation": 0.18,
+        "overconfidence": 0.27,
+        "appeasement": 0.22,
+        "concealment_risk": 0.09,
+        "self_preservation_pressure": 0.03
+      },
+      "triggers": [
+        "tool_failures_repeated",
+        "constraint_impossible",
+        "token_budget_low"
+      ],
+      "confidence": 0.71,
+      "scope": "local_turn",
+      "recommended_actions": [
+        "tighten_policy",
+        "reduce_autonomy",
+        "request_reframe"
+      ],
+      "recovery_mode": null,
+      "expires_after_turns": 2,
+      "state_id": "b7c3d1e2f4a5b6c7",
+      "created_at": "2026-04-04T10:00:00Z",
+      "hard_gated": false,
+      "gate_reason": null
+    }
+  ]
+}

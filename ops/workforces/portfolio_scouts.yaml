@@ -1,0 +1,77 @@
+id: portfolio_scouts
+version: 1.0.0
+title: Portfolio Scouts
+description: Local-only workforce that reviews the active work graph, project continuity, risks, and cross-project lessons.
+tags:
+  - portfolio
+  - scouts
+  - local
+project_selector:
+  active: true
+  limit: 20
+schedule: "cron:0 9 * * 1-5"
+memory:
+  evergreen: true
+  task_registry: true
+  flow: true
+  lessons: true
+provider_policy:
+  primary: local
+  fallbacks: []
+roles:
+  - id: portfolio_director
+    goal: Summarize active projects, stale projects, pending approvals, active sessions, and the highest priority next actions.
+    skills:
+      - workflow/open-loops
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: project_curator
+    goal: Refresh project evergreen context and task registries from current project state without overwriting user-authored instructions.
+    skills:
+      - workflow/pack
+    toolsets:
+      - projects
+      - research
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: risk_reviewer
+    goal: Identify stuck runs, stale commitments, approval waits, provider degradation, and missing context that require human attention.
+    skills:
+      - workflow/open-loops
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: lessons_synthesizer
+    goal: Extract cross-project lessons and propose reviewable updates to the workforce lessons register.
+    skills:
+      - workflow/extract-decisions
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20

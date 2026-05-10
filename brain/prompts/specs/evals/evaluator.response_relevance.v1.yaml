@@ -1,0 +1,45 @@
+id: evaluator.response_relevance
+version: "1.0.0"
+status: active
+kind: grader
+engine: minimal
+description: Runtime evaluator for whether a generated response addresses the request.
+tags: [production, eval, grader, runtime]
+metadata:
+  evaluator_name: response_relevance
+  positive_label: relevant
+  negative_label: irrelevant
+variables:
+  - name: request_text
+    type: str
+    required: true
+  - name: response_text
+    type: str
+    required: true
+  - name: rendered_prompt_text
+    type: str
+    required: true
+  - name: callsite
+    type: str
+    required: true
+text: |
+  You are evaluating whether an LLM response actually addresses the request it was asked to handle.
+
+  Callsite:
+  {{callsite}}
+
+  Request:
+  {{request_text}}
+
+  Rendered prompt sent to the model:
+  {{rendered_prompt_text}}
+
+  Response:
+  {{response_text}}
+
+  Task:
+  - Reply with "relevant" if the response directly addresses the request.
+  - Reply with "irrelevant" if it ignores the request, changes the subject, or fails to answer.
+
+  Reply on the FIRST LINE with ONLY "relevant" or "irrelevant".
+  Reply on the SECOND LINE with one sentence explaining why.

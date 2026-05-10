@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PYTHON_BIN="${PYTHON_BIN:-$ROOT_DIR/.venv/bin/python}"
+if [[ ! -x "$PYTHON_BIN" ]]; then
+  PYTHON_BIN="python3"
+fi
+
+STATE_DIR="${SB_MEMORY_ACCEPT_STATE_DIR:-/tmp/sb-memory-acceptance/state}"
+VAULT_DIR="${SB_MEMORY_ACCEPT_VAULT_DIR:-/tmp/sb-memory-acceptance/vault}"
+mkdir -p "$STATE_DIR" "$VAULT_DIR"
+
+export SB_STATE_DIR="$STATE_DIR"
+export SB_VAULT_DIR="$VAULT_DIR"
+export PYTHONPYCACHEPREFIX="/tmp"
+
+"$PYTHON_BIN" - <<'PY'
+from __future__ import annotations
+
+import json
+from dataclasses import asdict
+
+from brain.config import get_settings, reset_settings
+from brain.state import EventLog, run_migrations
+from brain.memory import (
+    MemoryConsolidator,
+    MemoryExtractor,
+    MemoryPolicy,
+    MemoryRetriever,
+    MemorySemanticIndex,
+    MemoryStore,
+)
+
+
+def assert_true(condition: bool, msg: str) -> None:
+    if not condition:
+        raise RuntimeError(msg)
+
+
+reset_settings()
+settings = get_settings()
+run_migrations(settings.paths.db_path)
+
+log = EventLog(settings.paths.db_path)
+semantic = MemorySemanticIndex(settings.paths.chroma_dir / "memory")
+store = MemoryStore(settings.paths.db_path, event_log=log, semantic_index=semantic)
+policy = MemoryPolicy(settings.memory)
+retriever = MemoryRetriever(
+    store,
+    policy=policy,
+    semantic_index=semantic,
+    token_budget=settings.memory.token_budget,
+    topk_semantic=settings.memory.retrieval.topk_semantic,
+    topk_fts=settings.memory.retrieval.topk_fts,
+)
+extractor = MemoryExtractor(store)
+consolidator = MemoryConsolidator(store, policy=policy)
+
+session_id = "accept_session_1"
+
+# 1-2: turn extraction
+result = extractor.extract_turn(
+    session_id=session_id,
+    user_message="I prefer vegetarian food.",
+    assistant_message="Understood.",
+    tool_results=[{"tool_name": "local_search", "status": "ok", "latency_ms": 9}],
+    turn_id="turn_1",
+)
+wm_rows = store.wm_list(session_id)
+assert_true(any(row.memory_type == "preference_signal" for row in wm_rows), "Missing WM preference signal")
+events = store.ee_list(result.episode_id)
+assert_true(any(ev.event_type == "user_query" for ev in events), "Missing user_query event")
+assert_true(any(ev.event_type == "outcome" for ev in events), "Missing outcome event")
+
+# 3: consolidate clears WM
+episode = consolidator.consolidate_session(session_id)
+assert_true(bool(episode.summary), "Consolidation summary missing")
+assert_true(len(store.wm_list(session_id)) == 0, "WM not cleared after consolidation")
+
+# 4: dry-run synthesis proposes pending candidate
+proposal = consolidator.synthesize_long_term(lookback_days=30, min_repeats=2, dry_run=True)
+assert_true(any(c.category == "preference" for c in proposal.proposed), "No preference proposed in dry-run")
+
+# 5: synthesize + approve
+live = consolidator.synthesize_long_term(lookback_days=30, min_repeats=2, dry_run=False)
+assert_true(bool(live.created_ids), "No LTM created during synthesis")
+first_id = live.created_ids[0]
+approved = store.ltm_approve(first_id)
+assert_true(approved.status == "active", "Memory approval failed")
+
+# 6: retrieval injects preference
+context = retriever.retrieve_for_context("Plan a weekend trip", session_id="accept_session_2", top_k=12)
+assert_true("vegetarian" in context.formatted_text.lower(), "Preference not injected into retrieval context")
+
+# 7: delete + audit
+store.ltm_delete(first_id)
+assert_true(store.ltm_get(first_id) is None, "LTM delete failed")
+mutation_events = log.list_events(event_type="memory_mutation", limit=200)
+assert_true(len(mutation_events) >= 2, "Missing memory_mutation audit events")
+
+print(json.dumps(
+    {
+        "ok": True,
+        "session_id": session_id,
+        "episode_id": result.episode_id,
+        "approved_memory_id": first_id,
+        "audit_events": len(mutation_events),
+        "context_preview": context.formatted_text,
+    },
+    indent=2,
+))
+PY

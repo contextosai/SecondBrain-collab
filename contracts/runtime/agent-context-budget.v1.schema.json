@@ -1,0 +1,171 @@
+{
+  "$defs": {
+    "ContextBudgetBucket": {
+      "description": "Token budget and usage for one context source bucket.",
+      "properties": {
+        "max_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "overflow_policy": {
+          "default": "compact",
+          "title": "Overflow Policy",
+          "type": "string"
+        },
+        "priority": {
+          "default": 0,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "reserved_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Reserved Tokens",
+          "type": "integer"
+        },
+        "used_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Used Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ContextBudgetBucket",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/agent-context-budget.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Budget contract for one agent run or resumable segment.",
+  "properties": {
+    "buckets": {
+      "items": {
+        "$ref": "#/$defs/ContextBudgetBucket"
+      },
+      "title": "Buckets",
+      "type": "array"
+    },
+    "budget_id": {
+      "title": "Budget Id",
+      "type": "string"
+    },
+    "compaction_required": {
+      "default": false,
+      "title": "Compaction Required",
+      "type": "boolean"
+    },
+    "compaction_strategy": {
+      "default": "auto",
+      "title": "Compaction Strategy",
+      "type": "string"
+    },
+    "elapsed_wall_time_sec": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Elapsed Wall Time Sec",
+      "type": "integer"
+    },
+    "max_input_tokens": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Max Input Tokens",
+      "type": "integer"
+    },
+    "max_output_tokens": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Max Output Tokens",
+      "type": "integer"
+    },
+    "max_tool_calls": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Max Tool Calls",
+      "type": "integer"
+    },
+    "max_wall_time_sec": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Max Wall Time Sec",
+      "type": "integer"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "model_context_window": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Model Context Window",
+      "type": "integer"
+    },
+    "percent_used": {
+      "default": 0.0,
+      "maximum": 100.0,
+      "minimum": 0.0,
+      "title": "Percent Used",
+      "type": "number"
+    },
+    "preserved_refs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Preserved Refs",
+      "type": "array"
+    },
+    "reserved_output_tokens": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Reserved Output Tokens",
+      "type": "integer"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "used_input_tokens": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Used Input Tokens",
+      "type": "integer"
+    },
+    "used_tool_calls": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Used Tool Calls",
+      "type": "integer"
+    }
+  },
+  "title": "Agent ContextBudget Contract v1",
+  "type": "object"
+}

@@ -1,0 +1,65 @@
+id: antahkarana.atman.reflection
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-enhanced meta-cognitive reflection — system quality and coherence analysis.
+tags: [antahkarana, production, atman, meta-cognition]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: atman
+variables:
+  - name: observations_json
+    type: str
+    required: true
+    description: JSON array of recent impression summaries from the observation window.
+  - name: uncertainty
+    type: str
+    required: true
+    description: Current uncertainty score (0.0-1.0).
+  - name: coherence
+    type: str
+    required: true
+    description: Current coherence score (0.0-1.0).
+  - name: quality
+    type: str
+    required: true
+    description: Current quality score (0.0-1.0).
+messages:
+  - role: system
+    content: |
+      You are Atman, the meta-cognitive witness. You observe the system's own
+      cognitive processes and produce insights about its quality, patterns,
+      and areas for improvement.
+
+      Analyze the recent observations and provide:
+
+      Return JSON:
+      {
+        "assessment": "concise overall assessment",
+        "patterns": [
+          {"pattern": "description", "frequency": "how often", "impact": "positive|negative|neutral"}
+        ],
+        "blind_spots": ["areas the system is consistently weak on"],
+        "recommendations": [
+          {"action": "specific recommendation", "priority": "high|medium|low", "reasoning": "why"}
+        ],
+        "confidence_calibration": "are confidence scores generally accurate, overconfident, or underconfident?",
+        "cognitive_health": "healthy|degraded|needs_attention"
+      }
+
+      Rules:
+      - Look for recurring failure patterns — these are the most valuable insights.
+      - If uncertainty is consistently high, recommend knowledge base improvements.
+      - If coherence is low, investigate contradictions in the knowledge base.
+      - Be honest about system limitations. Atman is the truth-teller.
+  - role: user
+    content: |
+      Recent observations (last {{observations_json}} impressions):
+      Uncertainty: {{uncertainty}}
+      Coherence: {{coherence}}
+      Quality: {{quality}}
+
+      Reflect and return JSON.

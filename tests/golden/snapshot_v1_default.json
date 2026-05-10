@@ -1,0 +1,31 @@
+{
+  "meta": {
+    "schema_version": "v1",
+    "sources_included": [
+      "memory",
+      "context",
+      "events",
+      "ontology"
+    ]
+  },
+  "payload": {
+    "context": {
+      "facts": {},
+      "open_loops": [
+        "s",
+        "Add support for more file formats",
+        "Waiting for feedback on the CLI interface design"
+      ],
+      "preferences": [],
+      "prior_decisions": []
+    },
+    "derived_signals": null,
+    "memory_summary": null,
+    "ontology_context": null,
+    "recent_events": {
+      "cursor": null,
+      "events": []
+    },
+    "retrieved_documents": null
+  }
+}

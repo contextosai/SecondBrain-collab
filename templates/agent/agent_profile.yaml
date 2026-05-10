@@ -1,0 +1,8 @@
+name: custom
+description: Custom profile template
+think_level: medium
+web_mode: auto
+top_k: 5
+max_steps: 8
+timeout_s: 120
+lane: default

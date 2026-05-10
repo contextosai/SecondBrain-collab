@@ -1,0 +1,30 @@
+{"id":"decisions-resolution","query":"resolution behavior decisions","relevant_substrings":["resolution","decision"]}
+{"id":"travel-ai","query":"AI travel assistant learnings","relevant_substrings":["travel","assistant"]}
+{"id":"post-trip","query":"post trip resolution flow","relevant_substrings":["post-trip","resolution"]}
+{"id":"task-success","query":"task success rate","relevant_substrings":["task success rate"]}
+{"id":"post-sales","query":"post sales resolution agent decision","relevant_substrings":["post-sales","resolution"]}
+{"id":"meeting-extract","query":"meeting copilot extract action items","relevant_substrings":["meeting","action item"]}
+{"id":"decision-namespaces","query":"decision namespaces in SecondBrain","relevant_substrings":["namespace"]}
+{"id":"open-loops","query":"open loops review and follow-ups","relevant_substrings":["open loop","follow"]}
+{"id":"vault-schema","query":"vault folder schema and conventions","relevant_substrings":["vault","inbox"]}
+{"id":"data-agent","query":"data agent answer SQL workflow synthesis","relevant_substrings":["data","agent"]}
+{"id":"grounded-answer","query":"grounded reasoning closed corpus citations","relevant_substrings":["grounded","citation"]}
+{"id":"workflow-runner","query":"workflow runner kernel governance","relevant_substrings":["workflow"]}
+{"id":"memory-store","query":"long term memory store and retrieval","relevant_substrings":["memory","retrieval"]}
+{"id":"vector-store","query":"vector store chroma embeddings","relevant_substrings":["vector","chroma"]}
+{"id":"reranker","query":"cross-encoder reranker for hybrid retrieval","relevant_substrings":["rerank"]}
+{"id":"context-pack","query":"context pack pre-task bundle","relevant_substrings":["context pack","intent"]}
+{"id":"wiki-graph","query":"wiki knowledge graph communities","relevant_substrings":["wiki","graph"]}
+{"id":"agentic-parallel","query":"agentic parallel step execution waves","relevant_substrings":["parallel"]}
+{"id":"thinking-budget","query":"thinking budget tokens for Claude","relevant_substrings":["thinking"]}
+{"id":"vision-tool","query":"vision analyze tool image OCR","relevant_substrings":["vision"]}
+{"id":"superpowers","query":"claude bridge codex bridge superpowers","relevant_substrings":["bridge"]}
+{"id":"marketer","query":"marketing agent deterministic run","relevant_substrings":["marketer","marketing"]}
+{"id":"ollama-provider","query":"ollama local model provider chat","relevant_substrings":["ollama"]}
+{"id":"meeting-followup","query":"meeting followup decisions","relevant_substrings":["meeting","followup"]}
+{"id":"travel-flights","query":"travel flights MCP server","relevant_substrings":["flight","travel"]}
+{"id":"autotune","query":"autotune calibrate salience weights","relevant_substrings":["autotune","calibrate"]}
+{"id":"chitta-synthesis","query":"compound memory synthesis clusters","relevant_substrings":["synthesis","memor"]}
+{"id":"manas-prediction","query":"predictive context loading future intents","relevant_substrings":["predict","context"]}
+{"id":"atman-narrative","query":"self narrative cross-loop story","relevant_substrings":["narrative","atman"]}
+{"id":"ingest-pipeline","query":"ingest pipeline chunker writer","relevant_substrings":["ingest","chunk"]}

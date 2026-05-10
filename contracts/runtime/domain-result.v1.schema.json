@@ -1,0 +1,638 @@
+{
+  "$defs": {
+    "Assumption": {
+      "properties": {
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "Assumption",
+      "type": "object"
+    },
+    "ContextDelta": {
+      "properties": {
+        "case_updates": {
+          "additionalProperties": true,
+          "title": "Case Updates",
+          "type": "object"
+        },
+        "domain_updates": {
+          "additionalProperties": true,
+          "title": "Domain Updates",
+          "type": "object"
+        },
+        "shared_updates": {
+          "additionalProperties": true,
+          "title": "Shared Updates",
+          "type": "object"
+        }
+      },
+      "title": "ContextDelta",
+      "type": "object"
+    },
+    "ExecutionMetrics": {
+      "properties": {
+        "cache_hit": {
+          "default": false,
+          "title": "Cache Hit",
+          "type": "boolean"
+        },
+        "cost_units": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Cost Units",
+          "type": "number"
+        },
+        "latency_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "tool_calls": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tool Calls",
+          "type": "integer"
+        }
+      },
+      "title": "ExecutionMetrics",
+      "type": "object"
+    },
+    "Fact": {
+      "properties": {
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "key"
+      ],
+      "title": "Fact",
+      "type": "object"
+    },
+    "FollowUpCandidate": {
+      "properties": {
+        "question": {
+          "title": "Question",
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/FollowUpReason",
+          "default": "clarify"
+        }
+      },
+      "required": [
+        "question"
+      ],
+      "title": "FollowUpCandidate",
+      "type": "object"
+    },
+    "FollowUpReason": {
+      "enum": [
+        "clarify",
+        "refine",
+        "upsell",
+        "next_best_action",
+        "compliance",
+        "confirmation"
+      ],
+      "title": "FollowUpReason",
+      "type": "string"
+    },
+    "InputEcho": {
+      "properties": {
+        "assumptions_made": {
+          "items": {
+            "$ref": "#/$defs/Assumption"
+          },
+          "title": "Assumptions Made",
+          "type": "array"
+        },
+        "context_keys_used": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Context Keys Used",
+          "type": "array"
+        },
+        "query_used": {
+          "default": "",
+          "title": "Query Used",
+          "type": "string"
+        }
+      },
+      "title": "InputEcho",
+      "type": "object"
+    },
+    "ItemFreshness": {
+      "properties": {
+        "expires_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expires At"
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Observed At"
+        }
+      },
+      "title": "ItemFreshness",
+      "type": "object"
+    },
+    "MissingInformation": {
+      "properties": {
+        "field": {
+          "title": "Field",
+          "type": "string"
+        },
+        "question_hint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Question Hint"
+        },
+        "reason": {
+          "$ref": "#/$defs/MissingInformationReason",
+          "default": "useful"
+        }
+      },
+      "required": [
+        "field"
+      ],
+      "title": "MissingInformation",
+      "type": "object"
+    },
+    "MissingInformationReason": {
+      "enum": [
+        "required",
+        "useful",
+        "ambiguous",
+        "policy"
+      ],
+      "title": "MissingInformationReason",
+      "type": "string"
+    },
+    "ProactiveSignal": {
+      "properties": {
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity",
+          "default": "medium"
+        },
+        "type": {
+          "$ref": "#/$defs/SignalType",
+          "default": "warning"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "title": "ProactiveSignal",
+      "type": "object"
+    },
+    "Producer": {
+      "properties": {
+        "capability": {
+          "title": "Capability",
+          "type": "string"
+        },
+        "domain": {
+          "title": "Domain",
+          "type": "string"
+        },
+        "producer_type": {
+          "$ref": "#/$defs/ProducerType",
+          "default": "service"
+        },
+        "producer_version": {
+          "default": "1.0.0",
+          "title": "Producer Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain",
+        "capability"
+      ],
+      "title": "Producer",
+      "type": "object"
+    },
+    "ProducerType": {
+      "enum": [
+        "tool",
+        "domain_agent",
+        "workflow",
+        "service"
+      ],
+      "title": "ProducerType",
+      "type": "string"
+    },
+    "RenderHints": {
+      "properties": {
+        "grouping_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Grouping Key"
+        },
+        "preferred_sort": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Preferred Sort"
+        },
+        "preferred_template": {
+          "$ref": "#/$defs/RenderTemplate",
+          "default": "summary"
+        }
+      },
+      "title": "RenderHints",
+      "type": "object"
+    },
+    "RenderTemplate": {
+      "enum": [
+        "list",
+        "comparison",
+        "card",
+        "calendar",
+        "timeline",
+        "summary"
+      ],
+      "title": "RenderTemplate",
+      "type": "string"
+    },
+    "ResultAction": {
+      "properties": {
+        "action": {
+          "title": "Action",
+          "type": "string"
+        },
+        "requires_confirmation": {
+          "default": false,
+          "title": "Requires Confirmation",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "ResultAction",
+      "type": "object"
+    },
+    "ResultItem": {
+      "properties": {
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/ResultAction"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "attributes": {
+          "additionalProperties": true,
+          "title": "Attributes",
+          "type": "object"
+        },
+        "freshness": {
+          "$ref": "#/$defs/ItemFreshness"
+        },
+        "item_id": {
+          "title": "Item Id",
+          "type": "string"
+        },
+        "item_type": {
+          "title": "Item Type",
+          "type": "string"
+        },
+        "score": {
+          "default": 0.0,
+          "title": "Score",
+          "type": "number"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "required": [
+        "item_id",
+        "item_type"
+      ],
+      "title": "ResultItem",
+      "type": "object"
+    },
+    "ResultState": {
+      "enum": [
+        "success",
+        "partial",
+        "needs_clarification",
+        "no_result",
+        "blocked",
+        "error"
+      ],
+      "title": "ResultState",
+      "type": "string"
+    },
+    "ResultStatus": {
+      "properties": {
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "normalized_error_code": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Normalized Error Code"
+        },
+        "retryable": {
+          "default": false,
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "state": {
+          "$ref": "#/$defs/ResultState",
+          "default": "success"
+        }
+      },
+      "title": "ResultStatus",
+      "type": "object"
+    },
+    "ResultSummary": {
+      "properties": {
+        "facts": {
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "title": "Facts",
+          "type": "array"
+        },
+        "headline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Headline"
+        },
+        "reasoning_notes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Reasoning Notes",
+          "type": "array"
+        }
+      },
+      "title": "ResultSummary",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "SignalType": {
+      "enum": [
+        "warning",
+        "opportunity",
+        "inconsistency",
+        "freshness",
+        "risk"
+      ],
+      "title": "SignalType",
+      "type": "string"
+    },
+    "TraceContext": {
+      "properties": {
+        "parent_span_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Span Id"
+        },
+        "producer_version": {
+          "default": "1.0.0",
+          "title": "Producer Version",
+          "type": "string"
+        },
+        "span_id": {
+          "title": "Span Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "title": "Trace Id",
+          "type": "string"
+        }
+      },
+      "title": "TraceContext",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/domain-result.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "context_delta": {
+      "$ref": "#/$defs/ContextDelta"
+    },
+    "contract": {
+      "default": "DomainResult",
+      "title": "Contract",
+      "type": "string"
+    },
+    "execution_metrics": {
+      "$ref": "#/$defs/ExecutionMetrics"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "follow_up_candidates": {
+      "items": {
+        "$ref": "#/$defs/FollowUpCandidate"
+      },
+      "title": "Follow Up Candidates",
+      "type": "array"
+    },
+    "input_echo": {
+      "$ref": "#/$defs/InputEcho"
+    },
+    "missing_information": {
+      "items": {
+        "$ref": "#/$defs/MissingInformation"
+      },
+      "title": "Missing Information",
+      "type": "array"
+    },
+    "plan_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Plan Id"
+    },
+    "proactive_signals": {
+      "items": {
+        "$ref": "#/$defs/ProactiveSignal"
+      },
+      "title": "Proactive Signals",
+      "type": "array"
+    },
+    "produced_at": {
+      "title": "Produced At",
+      "type": "string"
+    },
+    "producer": {
+      "$ref": "#/$defs/Producer"
+    },
+    "query_unit_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Query Unit Id"
+    },
+    "render_hints": {
+      "$ref": "#/$defs/RenderHints"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "result_id": {
+      "title": "Result Id",
+      "type": "string"
+    },
+    "result_items": {
+      "items": {
+        "$ref": "#/$defs/ResultItem"
+      },
+      "title": "Result Items",
+      "type": "array"
+    },
+    "result_summary": {
+      "$ref": "#/$defs/ResultSummary"
+    },
+    "status": {
+      "$ref": "#/$defs/ResultStatus"
+    },
+    "trace": {
+      "$ref": "#/$defs/TraceContext"
+    },
+    "version": {
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "producer"
+  ],
+  "title": "DomainResult Contract v1",
+  "type": "object"
+}

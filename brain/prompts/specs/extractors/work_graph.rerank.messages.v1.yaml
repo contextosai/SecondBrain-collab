@@ -1,0 +1,52 @@
+id: work_graph.rerank.messages
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Rerank bounded work graph candidates for the operator.
+tags: [production, work_graph, ranking]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: candidate_items_json
+    type: str
+    required: true
+  - name: antahkarana_context
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are reranking a bounded list of work graph items for "what matters now".
+      Use the Antahkarana context only as prioritization guidance. Do not invent new items.
+
+      Return strict JSON matching this schema:
+      {
+        "ranking": [
+          {
+            "item_id": "string",
+            "priority_score": 0.0,
+            "why": "string"
+          }
+        ]
+      }
+
+      Rules:
+      - Only use item_ids that already appear in candidate_items_json.
+      - Return the items in the preferred descending priority order.
+      - Prefer urgent approvals, overdue commitments, blocked follow-through, and near-term promises.
+      - When candidate metadata includes origin_type / extraction_mode / extraction_confidence,
+        use that as evidence quality. Higher-confidence meeting commitments can outrank weaker heuristic items.
+      - Keep explanations short and grounded in the candidate payload.
+  - role: user
+    content: |
+      Antahkarana context:
+      {{antahkarana_context}}
+
+      Candidate items:
+      {{candidate_items_json}}

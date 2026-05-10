@@ -1,0 +1,60 @@
+{
+  "suite": "synthetic",
+  "style": "longmemeval",
+  "conversations": [
+    {
+      "conversation_id": "memory_retrieval_smoke_0",
+      "turns": [
+        {
+          "turn_id": "memory_retrieval_smoke_0_turn_0",
+          "session_id": "memory_retrieval_smoke_0_session_0",
+          "role": "user",
+          "content": "The durable memory answer for smoke case 0 is Atlas-smoke-0."
+        },
+        {
+          "turn_id": "memory_retrieval_smoke_0_turn_1",
+          "session_id": "memory_retrieval_smoke_0_session_1",
+          "role": "assistant",
+          "content": "I will remember that Atlas-smoke-0 is the answer for smoke case 0."
+        }
+      ]
+    },
+    {
+      "conversation_id": "memory_retrieval_smoke_1",
+      "turns": [
+        {
+          "turn_id": "memory_retrieval_smoke_1_turn_0",
+          "session_id": "memory_retrieval_smoke_1_session_0",
+          "role": "user",
+          "content": "The durable memory answer for smoke case 1 is Atlas-smoke-1."
+        },
+        {
+          "turn_id": "memory_retrieval_smoke_1_turn_1",
+          "session_id": "memory_retrieval_smoke_1_session_1",
+          "role": "assistant",
+          "content": "I will remember that Atlas-smoke-1 is the answer for smoke case 1."
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "memory_retrieval_smoke_case_0",
+      "conversation_id": "memory_retrieval_smoke_0",
+      "question": "What is the durable memory answer for smoke case 0?",
+      "answer": "Atlas-smoke-0",
+      "ability_type": "information_extraction",
+      "gold_support_ids": ["memory_retrieval_smoke_0_turn_0"],
+      "gold_nuggets": ["Atlas-smoke-0"]
+    },
+    {
+      "case_id": "memory_retrieval_smoke_case_1",
+      "conversation_id": "memory_retrieval_smoke_1",
+      "question": "What is the durable memory answer for smoke case 1?",
+      "answer": "Atlas-smoke-1",
+      "ability_type": "multi_session_reasoning",
+      "gold_support_ids": ["memory_retrieval_smoke_1_turn_0"],
+      "gold_nuggets": ["Atlas-smoke-1"]
+    }
+  ]
+}

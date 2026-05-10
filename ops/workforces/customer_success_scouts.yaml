@@ -1,0 +1,63 @@
+id: customer_success_scouts
+version: 1.0.0
+title: Customer Success Scouts
+description: Local-only workforce that reviews customer-facing projects, overdue commitments, follow-up risks, and reusable lessons.
+tags:
+  - customers
+  - followup
+  - local
+project_selector:
+  active: true
+  limit: 10
+schedule: "cron:30 9 * * 1-5"
+memory:
+  evergreen: true
+  task_registry: true
+  flow: true
+  lessons: true
+provider_policy:
+  primary: local
+  fallbacks: []
+roles:
+  - id: account_director
+    goal: Summarize customer-facing projects, open commitments, and the safest next follow-up actions.
+    skills:
+      - workflow/open-loops
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: risk_reviewer
+    goal: Flag stale commitments, missing context, approval waits, and customer-impacting risks.
+    skills:
+      - workflow/open-loops
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: lessons_synthesizer
+    goal: Propose cross-project customer-success lessons for human review before promotion.
+    skills:
+      - workflow/extract-decisions
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20

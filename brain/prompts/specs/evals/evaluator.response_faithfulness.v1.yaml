@@ -1,0 +1,51 @@
+id: evaluator.response_faithfulness
+version: "1.0.0"
+status: active
+kind: grader
+engine: minimal
+description: Runtime evaluator for whether a generated response is grounded in available context.
+tags: [production, eval, grader, runtime]
+metadata:
+  evaluator_name: response_faithfulness
+  positive_label: faithful
+  negative_label: hallucinated
+variables:
+  - name: request_text
+    type: str
+    required: true
+  - name: response_text
+    type: str
+    required: true
+  - name: context_text
+    type: str
+    required: true
+  - name: rendered_prompt_text
+    type: str
+    required: true
+  - name: callsite
+    type: str
+    required: true
+text: |
+  You are evaluating whether an LLM response is faithful to the grounded context it was given.
+
+  Callsite:
+  {{callsite}}
+
+  Request:
+  {{request_text}}
+
+  Grounding context:
+  {{context_text}}
+
+  Rendered prompt sent to the model:
+  {{rendered_prompt_text}}
+
+  Response:
+  {{response_text}}
+
+  Task:
+  - Reply with "faithful" if the response is supported by the grounding context.
+  - Reply with "hallucinated" if it adds unsupported claims, overstates certainty, or contradicts the context.
+
+  Reply on the FIRST LINE with ONLY "faithful" or "hallucinated".
+  Reply on the SECOND LINE with one sentence explaining why.

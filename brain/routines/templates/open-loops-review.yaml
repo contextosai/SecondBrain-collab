@@ -1,0 +1,31 @@
+name: open-loops-review
+description: Weekday morning open loops digest — surface what's pending and flag anything overdue
+tags: [open-loops, productivity, morning-brief]
+model: claude-haiku-4-5-20251001
+mcp_servers: [secondbrain]
+
+trigger:
+  type: schedule
+  cron: "0 8 * * 1-5"
+  description: "weekdays at 8am"
+
+prompt: |
+  Produce a morning open-loops digest for today.
+
+  1. Run: sb open-loops
+  2. Group items by domain:
+     - Platform / Engineering
+     - Travel
+     - Team / People
+     - Personal
+     - Other
+
+  3. For each domain, surface the top 3 highest-priority items.
+     Prioritise by: (a) items that mention a date or deadline, (b) items
+     marked OPENLOOP over TODO, (c) items with action verbs.
+
+  4. Flag any items that look overdue (mention a past date or "last week", "yesterday", etc.).
+
+  5. End with a one-line "Today's focus" recommendation based on the highest-priority open loop.
+
+  Keep the digest to ≤ 250 words. Do not resolve any loops — read-only.

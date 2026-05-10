@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Action Gateway for SecondBrain
+# Resolves the project directory and runs the CLI
+
+# Resolve symlinks first so the launcher works even when .venv/bin/sb points here.
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SOURCE" ]]; do
+  SOURCE_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  TARGET="$(readlink "$SOURCE")"
+  if [[ "$TARGET" == /* ]]; then
+    SOURCE="$TARGET"
+  else
+    SOURCE="${SOURCE_DIR}/${TARGET}"
+  fi
+done
+
+# Get the directory where the real script lives
+SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+
+# Load local env files (if present) before launching Python.
+# This makes `.env` keys available without requiring manual `export`.
+KEYS_ENV_DEFAULT="${HOME}/.config/secondbrain/keys.env"
+KEYS_ENV_FILE="${SB_KEYS_ENV_FILE:-$KEYS_ENV_DEFAULT}"
+ENV_FILES=(
+  "${PROJECT_DIR}/.env"
+  "${PROJECT_DIR}/.env.local"
+  "${KEYS_ENV_FILE}"
+)
+for env_file in "${ENV_FILES[@]}"; do
+  if [[ -f "$env_file" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    source "$env_file"
+    set +a
+  fi
+done
+
+# Add project to PYTHONPATH so brain module is found
+export PYTHONPATH="${PROJECT_DIR}:${PYTHONPATH:-}"
+
+# Use the venv python if available, otherwise system python
+if [[ -x "${PROJECT_DIR}/.venv/bin/python" ]]; then
+    PYTHON="${PROJECT_DIR}/.venv/bin/python"
+else
+    PYTHON="python3"
+fi
+
+if [[ "${1:-}" == "claude" || "${1:-}" == "codex" ]]; then
+    exec "$PYTHON" -m brain.superpowers.standalone_cli "$@"
+fi
+
+exec "$PYTHON" -m brain.cli "$@"

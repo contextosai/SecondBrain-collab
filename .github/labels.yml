@@ -1,0 +1,133 @@
+# GitHub label definitions
+# Apply with: gh label create or github-label-sync
+# https://github.com/marketplace/actions/github-label-sync
+
+# ── Type ─────────────────────────────────────────────────────────────────────
+- name: "type: bug"
+  color: "d73a4a"
+  description: "Something isn't working"
+
+- name: "type: feature"
+  color: "a2eeef"
+  description: "New feature or capability request"
+
+- name: "type: docs"
+  color: "0075ca"
+  description: "Documentation improvement or correction"
+
+- name: "type: refactor"
+  color: "cfd3d7"
+  description: "Code change that neither fixes a bug nor adds a feature"
+
+- name: "type: test"
+  color: "e4e669"
+  description: "Adding or improving tests"
+
+- name: "type: perf"
+  color: "f9d0c4"
+  description: "Performance improvement"
+
+# ── Area ─────────────────────────────────────────────────────────────────────
+- name: "area: patterns"
+  color: "7057ff"
+  description: "brain/patterns — agent pattern library"
+
+- name: "area: providers"
+  color: "b60205"
+  description: "brain/providers — LLM provider integrations"
+
+- name: "area: cli"
+  color: "0e8a16"
+  description: "brain/cli — sb command-line interface"
+
+- name: "area: kernel"
+  color: "1d76db"
+  description: "brain/kernel — governance, RunBudget, ToolPolicy"
+
+- name: "area: memory"
+  color: "5319e7"
+  description: "brain/patterns/memory or brain/kernel memory tiers"
+
+- name: "area: evals"
+  color: "e4e669"
+  description: "brain/evals — evaluation harnesses and fixture goldens"
+
+- name: "area: mcp"
+  color: "0075ca"
+  description: "brain/mcp — Model Context Protocol"
+
+- name: "area: antahkarana"
+  color: "006b75"
+  description: "brain/antahkarana — 12-layer cognitive stack"
+
+- name: "area: docs"
+  color: "0075ca"
+  description: "docs/ — MkDocs site"
+
+# ── Priority ─────────────────────────────────────────────────────────────────
+- name: "priority: critical"
+  color: "b60205"
+  description: "Must be resolved before next release"
+
+- name: "priority: high"
+  color: "d93f0b"
+  description: "Should be resolved soon"
+
+- name: "priority: medium"
+  color: "e4e669"
+  description: "Normal priority"
+
+- name: "priority: low"
+  color: "c2e0c6"
+  description: "Nice to have"
+
+# ── Status ────────────────────────────────────────────────────────────────────
+- name: "status: needs-triage"
+  color: "ededed"
+  description: "Needs maintainer review"
+
+- name: "status: needs-repro"
+  color: "f9d0c4"
+  description: "Bug needs a minimal reproduction case"
+
+- name: "status: blocked"
+  color: "d93f0b"
+  description: "Blocked by an external dependency or decision"
+
+- name: "status: in-progress"
+  color: "0e8a16"
+  description: "Actively being worked on"
+
+# ── Contribution ─────────────────────────────────────────────────────────────
+- name: "good first issue"
+  color: "7057ff"
+  description: "Good for newcomers — well-scoped with clear acceptance criteria"
+
+- name: "help wanted"
+  color: "008672"
+  description: "Extra attention or community help is welcome"
+
+- name: "hacktoberfest"
+  color: "ff6900"
+  description: "Valid Hacktoberfest contribution"
+
+# ── Patterns (for pattern-specific issues) ───────────────────────────────────
+- name: "pattern: react"
+  color: "bfd4f2"
+  description: "ReActAgent"
+
+- name: "pattern: rag"
+  color: "bfd4f2"
+  description: "RAGAgent"
+
+- name: "pattern: reflexion"
+  color: "bfd4f2"
+  description: "ReflexionAgent"
+
+- name: "pattern: hitl"
+  color: "bfd4f2"
+  description: "HITLAgent"
+
+- name: "pattern: async"
+  color: "bfd4f2"
+  description: "Async patterns (AsyncReActAgent, run_concurrent)"

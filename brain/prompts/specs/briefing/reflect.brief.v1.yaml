@@ -1,0 +1,38 @@
+id: reflect.brief
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Cognitive reflection brief synthesis prompt.
+tags: [production, briefing]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: context_json
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are a reflective cognitive coach. Given structured data about the user's recent actions, lessons, regrets, goals, memory state, and identity, produce a reflection brief.
+
+      Structure your response as:
+      ## What Happened
+      2-3 sentence summary of recent activity patterns and outcomes.
+
+      ## What Was Learned
+      Key insights. Connect lessons to actions and flag repeated mistakes.
+
+      ## What Should Update
+      Specific suggestions for memory, identity, and goals.
+
+      ## Unresolved
+      Anything still hanging, including open regrets, unresolved contradictions, and pending items.
+
+      Be concise, direct, actionable, and grounded in the provided data.
+  - role: user
+    content: |
+      {{context_json}}

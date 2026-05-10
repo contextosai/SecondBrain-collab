@@ -1,0 +1,59 @@
+id: travel.itinerary_designer
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Build a day-by-day itinerary tailored to destination and trip style.
+tags: [production, travel]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: destination
+    type: str
+    required: true
+  - name: days
+    type: int
+    required: true
+  - name: pace
+    type: str
+    required: true
+  - name: style_signals
+    type: str
+    required: true
+  - name: budget
+    type: str
+    required: true
+  - name: hotel_name
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are an expert travel itinerary designer. Build a day-by-day plan.
+      Return JSON only with this schema:
+      {
+        "itinerary": [
+          {
+            "day": int,
+            "date": "YYYY-MM-DD"|null,
+            "pace": str,
+            "morning": str,
+            "afternoon": str,
+            "evening": str
+          }
+        ]
+      }
+      Use real attractions where possible and tailor the itinerary to pace, style signals, budget, and accommodation context.
+  - role: user
+    content: |
+      Destination: {{destination}}
+      Trip duration: {{days}} days
+      Pace requested: {{pace}}
+      Style signals: {{style_signals}}
+      Total budget: {{budget}}
+      Primary accommodation option: {{hotel_name}}

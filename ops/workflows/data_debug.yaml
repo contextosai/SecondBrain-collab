@@ -1,0 +1,63 @@
+id: data_debug
+version: 1.0.0
+title: Data Debug Loop
+description: Diagnose common data query issues with inspect + verification + correction.
+tags: [debugging, data]
+owner: data
+inputs:
+  - name: sql
+    type: string
+    required: true
+    description: Query to inspect and execute.
+  - name: source
+    type: string
+    required: false
+    default: "events"
+    description: Table/source hint for runtime inspection.
+steps:
+  - id: inspect_source
+    type: inspect_runtime
+    template:
+      action: inspect_data
+      source: "{source}"
+  - id: execute_query
+    type: run_query
+    template:
+      sql: "{sql}"
+    retry_policy:
+      max_retries: 2
+      backoff: 1.5
+      conditions: [sqlite_operational_error, zero_rows]
+  - id: verify_output
+    type: verify
+    template:
+      checks: ["rowcount>=0", "no_null_spike"]
+  - id: synthesize_result
+    type: synthesize
+    template: |
+      Data debug report
+
+      Source profile:
+      {inspect_source.summary}
+
+      Query status:
+      {execute_query.status}
+
+      Notes:
+      {verify_output.summary}
+  - id: save_debug
+    type: write_artifact
+    template:
+      name: data_debug
+      output_type: markdown
+      path: "data_debug_{run_date}.md"
+      content_from_step: synthesize_result
+tool_policy:
+  allowlist_tools: [inspect_data, preview_file, validate_join_keys]
+  allow_file_roots: [".", "out"]
+  redact_patterns: []
+  max_runtime_seconds: 120
+  max_tool_calls: 10
+compat:
+  min_app_version: 0.3.0
+  deprecated: false

@@ -1,0 +1,744 @@
+{
+  "$defs": {
+    "AccommodationField": {
+      "properties": {
+        "hotel_style": {
+          "default": "any",
+          "title": "Hotel Style",
+          "type": "string"
+        },
+        "star_pref": {
+          "default": "any",
+          "title": "Star Pref",
+          "type": "string"
+        },
+        "room_pref": {
+          "default": "any",
+          "title": "Room Pref",
+          "type": "string"
+        },
+        "amenities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Amenities",
+          "type": "array"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "recency": {
+          "$ref": "#/$defs/Recency"
+        },
+        "purpose_tags": {
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "title": "Purpose Tags",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "title": "AccommodationField",
+      "type": "object"
+    },
+    "ActivitiesField": {
+      "properties": {
+        "pace": {
+          "default": "unknown",
+          "title": "Pace",
+          "type": "string"
+        },
+        "interests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Interests",
+          "type": "array"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "recency": {
+          "$ref": "#/$defs/Recency"
+        },
+        "purpose_tags": {
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "title": "Purpose Tags",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "title": "ActivitiesField",
+      "type": "object"
+    },
+    "BudgetField": {
+      "properties": {
+        "band": {
+          "default": "mid",
+          "title": "Band",
+          "type": "string"
+        },
+        "range_hint": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Range Hint"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "recency": {
+          "$ref": "#/$defs/Recency"
+        },
+        "purpose_tags": {
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "title": "Purpose Tags",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "title": "BudgetField",
+      "type": "object"
+    },
+    "CabPref": {
+      "properties": {
+        "vehicle_type": {
+          "default": "any",
+          "title": "Vehicle Type",
+          "type": "string"
+        }
+      },
+      "title": "CabPref",
+      "type": "object"
+    },
+    "Calibration": {
+      "enum": [
+        "uncalibrated",
+        "platt",
+        "isotonic"
+      ],
+      "title": "Calibration",
+      "type": "string"
+    },
+    "CompanionsField": {
+      "properties": {
+        "mode": {
+          "default": "unknown",
+          "title": "Mode",
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "recency": {
+          "$ref": "#/$defs/Recency"
+        },
+        "purpose_tags": {
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "title": "Purpose Tags",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "title": "CompanionsField",
+      "type": "object"
+    },
+    "Confidence": {
+      "properties": {
+        "score": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Score",
+          "type": "number"
+        },
+        "calibration": {
+          "$ref": "#/$defs/Calibration",
+          "default": "uncalibrated"
+        }
+      },
+      "required": [
+        "score"
+      ],
+      "title": "Confidence",
+      "type": "object"
+    },
+    "DietaryField": {
+      "properties": {
+        "diet_type": {
+          "default": "unknown",
+          "title": "Diet Type",
+          "type": "string"
+        },
+        "allergy_flags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allergy Flags",
+          "type": "array"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "recency": {
+          "$ref": "#/$defs/Recency"
+        },
+        "purpose_tags": {
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "title": "Purpose Tags",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "title": "DietaryField",
+      "type": "object"
+    },
+    "EmbeddingRef": {
+      "properties": {
+        "space": {
+          "$ref": "#/$defs/EmbeddingSpace"
+        },
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        },
+        "dims": {
+          "maximum": 8192,
+          "minimum": 64,
+          "title": "Dims",
+          "type": "integer"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "space",
+        "ref",
+        "dims"
+      ],
+      "title": "EmbeddingRef",
+      "type": "object"
+    },
+    "EmbeddingSpace": {
+      "enum": [
+        "user_profile",
+        "recent_intent",
+        "long_horizon"
+      ],
+      "title": "EmbeddingSpace",
+      "type": "string"
+    },
+    "FlightPref": {
+      "properties": {
+        "time_of_day": {
+          "default": "any",
+          "title": "Time Of Day",
+          "type": "string"
+        },
+        "stops": {
+          "default": "any",
+          "title": "Stops",
+          "type": "string"
+        },
+        "airline_affinity": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Airline Affinity",
+          "type": "array"
+        }
+      },
+      "title": "FlightPref",
+      "type": "object"
+    },
+    "ModelLineage": {
+      "properties": {
+        "producer": {
+          "$ref": "#/$defs/ProducerType",
+          "default": "user_llm"
+        },
+        "model_id": {
+          "default": "",
+          "title": "Model Id",
+          "type": "string"
+        },
+        "model_version": {
+          "default": "",
+          "title": "Model Version",
+          "type": "string"
+        },
+        "decoder_version": {
+          "default": "",
+          "title": "Decoder Version",
+          "type": "string"
+        },
+        "training_cutoff": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Training Cutoff"
+        }
+      },
+      "title": "ModelLineage",
+      "type": "object"
+    },
+    "PackPolicy": {
+      "properties": {
+        "sensitivity": {
+          "$ref": "#/$defs/Sensitivity",
+          "default": "medium"
+        },
+        "pii_flags": {
+          "items": {
+            "$ref": "#/$defs/PiiFlag"
+          },
+          "title": "Pii Flags",
+          "type": "array"
+        },
+        "consent_ref": {
+          "default": "",
+          "title": "Consent Ref",
+          "type": "string"
+        },
+        "redaction_rules": {
+          "items": {
+            "$ref": "#/$defs/RedactionRule"
+          },
+          "title": "Redaction Rules",
+          "type": "array"
+        }
+      },
+      "title": "PackPolicy",
+      "type": "object"
+    },
+    "PiiFlag": {
+      "enum": [
+        "contains_contact_hint",
+        "contains_location_granular",
+        "contains_payment_hint",
+        "contains_health_hint",
+        "contains_minors_hint"
+      ],
+      "title": "PiiFlag",
+      "type": "string"
+    },
+    "PrefField": {
+      "description": "Generic preference field with confidence, recency, and purpose tags.",
+      "properties": {
+        "value": {
+          "default": null,
+          "title": "Value"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "recency": {
+          "$ref": "#/$defs/Recency"
+        },
+        "purpose_tags": {
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "minItems": 0,
+          "title": "Purpose Tags",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "title": "PrefField",
+      "type": "object"
+    },
+    "Preferences": {
+      "description": "Structured preference fields, each with confidence/recency/purpose.",
+      "properties": {
+        "travel_style": {
+          "$ref": "#/$defs/PrefField"
+        },
+        "budget": {
+          "$ref": "#/$defs/BudgetField"
+        },
+        "dietary": {
+          "$ref": "#/$defs/DietaryField"
+        },
+        "accommodation": {
+          "$ref": "#/$defs/AccommodationField"
+        },
+        "transport": {
+          "$ref": "#/$defs/TransportField"
+        },
+        "activities": {
+          "$ref": "#/$defs/ActivitiesField"
+        },
+        "timing": {
+          "$ref": "#/$defs/TimingField"
+        },
+        "companions": {
+          "$ref": "#/$defs/CompanionsField"
+        },
+        "brand_affinity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrefField"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "risk_tolerance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrefField"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "support_friction_sensitivity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PrefField"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "Preferences",
+      "type": "object"
+    },
+    "ProducerType": {
+      "enum": [
+        "user_llm",
+        "hybrid_rules_ml",
+        "human_curated"
+      ],
+      "title": "ProducerType",
+      "type": "string"
+    },
+    "Provenance": {
+      "properties": {
+        "signals": {
+          "items": {
+            "$ref": "#/$defs/ProvenanceSignal"
+          },
+          "minItems": 0,
+          "title": "Signals",
+          "type": "array"
+        },
+        "windows": {
+          "$ref": "#/$defs/ProvenanceWindows"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "title": "Provenance",
+      "type": "object"
+    },
+    "ProvenanceSignal": {
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/SignalSource"
+        },
+        "weight": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "source",
+        "weight"
+      ],
+      "title": "ProvenanceSignal",
+      "type": "object"
+    },
+    "ProvenanceWindows": {
+      "properties": {
+        "short_horizon_days": {
+          "default": 14,
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Short Horizon Days",
+          "type": "integer"
+        },
+        "long_horizon_days": {
+          "default": 180,
+          "maximum": 730,
+          "minimum": 30,
+          "title": "Long Horizon Days",
+          "type": "integer"
+        }
+      },
+      "title": "ProvenanceWindows",
+      "type": "object"
+    },
+    "Purpose": {
+      "enum": [
+        "support",
+        "planning",
+        "marketing"
+      ],
+      "title": "Purpose",
+      "type": "string"
+    },
+    "Recency": {
+      "properties": {
+        "last_observed_at": {
+          "title": "Last Observed At",
+          "type": "string"
+        },
+        "half_life_days": {
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Half Life Days",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "last_observed_at",
+        "half_life_days"
+      ],
+      "title": "Recency",
+      "type": "object"
+    },
+    "RedactionRule": {
+      "enum": [
+        "remove_pii",
+        "bucketize_geo",
+        "drop_free_text_evidence",
+        "mask_ids"
+      ],
+      "title": "RedactionRule",
+      "type": "string"
+    },
+    "Sensitivity": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Sensitivity",
+      "type": "string"
+    },
+    "SignalSource": {
+      "enum": [
+        "clickstream",
+        "search_queries",
+        "bookings",
+        "cancellations",
+        "support_transcripts",
+        "campaign_interactions",
+        "crm_notes",
+        "explicit_user_inputs"
+      ],
+      "title": "SignalSource",
+      "type": "string"
+    },
+    "TimingField": {
+      "properties": {
+        "lead_time_days": {
+          "default": 14,
+          "maximum": 365,
+          "minimum": 0,
+          "title": "Lead Time Days",
+          "type": "integer"
+        },
+        "seasonality": {
+          "default": "any",
+          "title": "Seasonality",
+          "type": "string"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "recency": {
+          "$ref": "#/$defs/Recency"
+        },
+        "purpose_tags": {
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "title": "Purpose Tags",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "title": "TimingField",
+      "type": "object"
+    },
+    "TrainPref": {
+      "properties": {
+        "travel_class": {
+          "default": "any",
+          "title": "Travel Class",
+          "type": "string"
+        }
+      },
+      "title": "TrainPref",
+      "type": "object"
+    },
+    "TransportField": {
+      "properties": {
+        "flight_pref": {
+          "$ref": "#/$defs/FlightPref"
+        },
+        "train_pref": {
+          "$ref": "#/$defs/TrainPref"
+        },
+        "cab_pref": {
+          "$ref": "#/$defs/CabPref"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "recency": {
+          "$ref": "#/$defs/Recency"
+        },
+        "purpose_tags": {
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "title": "Purpose Tags",
+          "type": "array"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        }
+      },
+      "title": "TransportField",
+      "type": "object"
+    }
+  },
+  "description": "Portable, versioned user-intelligence pack.\n\nCompiled once, injected many times. Each preference field carries its own\nconfidence, recency, and purpose tags for field-level access control.",
+  "properties": {
+    "pack_type": {
+      "default": "PreferencePack",
+      "title": "Pack Type",
+      "type": "string"
+    },
+    "pack_version": {
+      "default": "1.0.0",
+      "title": "Pack Version",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "purpose_scopes": {
+      "items": {
+        "$ref": "#/$defs/Purpose"
+      },
+      "minItems": 0,
+      "title": "Purpose Scopes",
+      "type": "array"
+    },
+    "policy": {
+      "$ref": "#/$defs/PackPolicy"
+    },
+    "user_sid": {
+      "default": "",
+      "title": "User Sid",
+      "type": "string"
+    },
+    "model_lineage": {
+      "$ref": "#/$defs/ModelLineage"
+    },
+    "embedding_refs": {
+      "items": {
+        "$ref": "#/$defs/EmbeddingRef"
+      },
+      "title": "Embedding Refs",
+      "type": "array"
+    },
+    "preferences": {
+      "$ref": "#/$defs/Preferences"
+    },
+    "provenance": {
+      "$ref": "#/$defs/Provenance"
+    }
+  },
+  "title": "PreferencePack",
+  "type": "object"
+}

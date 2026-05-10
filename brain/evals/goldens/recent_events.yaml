@@ -1,0 +1,7 @@
+id: recent_events
+question: show the 10 most recent events with their status
+candidate_sql: "SELECT event_id, event_type, actor, status, ts FROM events ORDER BY ts DESC LIMIT 10"
+expected_sql: "SELECT event_id, event_type, actor, status, ts FROM events ORDER BY ts DESC LIMIT 10"
+expected_assertions:
+  - rowcount>=0
+  - schema_contains:event_id,event_type,status

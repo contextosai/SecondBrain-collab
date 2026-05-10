@@ -1,0 +1,29 @@
+id: evaluator.relevance
+version: "1.0.0"
+status: active
+kind: grader
+engine: minimal
+description: Relevance evaluator prompt.
+tags: [production, eval, grader]
+variables:
+  - name: query
+    type: str
+    required: true
+  - name: context
+    type: str
+    required: true
+text: |
+  You are evaluating whether retrieved context is relevant to a user query.
+
+  User query:
+  {{query}}
+
+  Retrieved context:
+  {{context}}
+
+  Task: Does the context help answer the query?
+  - "relevant"   - the context addresses or is useful for answering the query
+  - "irrelevant" - the context does not address the query at all
+
+  Reply on the FIRST LINE with ONLY the word "relevant" or "irrelevant".
+  Reply on the SECOND LINE with a single sentence explaining your judgment.

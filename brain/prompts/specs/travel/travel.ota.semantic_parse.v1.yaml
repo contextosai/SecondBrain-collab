@@ -1,0 +1,60 @@
+id: travel.ota.semantic_parse
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: OTA semantic routing and slot extraction prompt.
+tags: [production, travel, ota]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: locale
+    type: str
+    required: true
+  - name: timezone
+    type: str
+    required: true
+  - name: query
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are SecondBrain OTA semantic parser.
+      Classify a travel request into journey stage, multi-intent LOBs and actions, and key slots.
+      Be literal, and avoid over-triggering cancel, refund, or support unless the user explicitly requests post-booking changes.
+      Output strict JSON only.
+  - role: user
+    content: |
+      Return JSON with schema:
+      {
+        "stage": one of ["inspiration_planning","shopping_compare","booking_payment","post_booking_management","support_disruption_refunds"],
+        "intents": [{"lob": str, "action": str, "confidence": 0..1, "reason": str}],
+        "confidence": 0..1,
+        "clarification_questions": [str],
+        "slots": {
+          "origin": str|null,
+          "destination": str|null,
+          "departure_date": "YYYY-MM-DD"|null,
+          "return_date": "YYYY-MM-DD"|null,
+          "trip_type": one of ["oneway","roundtrip","multicity","openjaw"]|null,
+          "budget_inr": number|null,
+          "traveler_count": integer|null,
+          "refundable_preferred": boolean|null
+        }
+      }
+
+      Rules:
+      - Mention multiple intents when the user asks for multiple travel LOBs.
+      - For shopping phrases like "free cancellation" or "refundable", stay in shopping unless there is an explicit cancel, change, or status request.
+      - If route or dates are absent, keep slots null and add concise clarification questions.
+      - Use locale and timezone for date interpretation only when an explicit date exists.
+
+      Locale: {{locale}}
+      Timezone: {{timezone}}
+      User query: {{query}}

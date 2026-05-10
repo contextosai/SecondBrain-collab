@@ -1,0 +1,14 @@
+salience_threshold: 0.25
+preemption_threshold: 0.85
+confidence_threshold: 0.3
+max_oscillations: 3
+overload_threshold: 50
+default_decay_rate: 0.01
+min_strength_threshold: 0.1
+salience_weights:
+  recency: 0.2
+  relevance: 0.25
+  novelty: 0.15
+  urgency: 0.15
+  open_loop: 0.1
+  goal_align: 0.15

@@ -1,0 +1,102 @@
+# Template: Data Summary
+# Produces a markdown summary of a SQLite table with key stats.
+#
+# Copy to ops/workflows/ or an overlay workflow path, then run with:
+# sb workflow run data_summary_template --input table_name=events --input group_column=event_type
+id: data_summary_template
+spec_version: "1.0"
+version: "1.0.0"
+title: "Data Table Summary"
+description: |
+  Inspect a SQLite table, compute key statistics, detect anomalies,
+  and produce a structured markdown summary.
+tags: [data, summary]
+owner: data
+
+inputs:
+  - name: table_name
+    type: string
+    required: true
+    description: "SQLite table to summarize (e.g. events, context_items)"
+    validation:
+      regex: "^[A-Za-z_][A-Za-z0-9_]*$"
+  - name: sample_limit
+    type: int
+    required: false
+    default: 5
+    description: "Row limit for sampling"
+    validation:
+      min: 1
+      max: 30
+  - name: group_column
+    type: string
+    required: true
+    description: "Column to group/count by (e.g. event_type, layer)"
+    validation:
+      regex: "^[A-Za-z_][A-Za-z0-9_]*$"
+
+steps:
+  - id: inspect_schema
+    type: inspect_runtime
+    template:
+      action: inspect_data
+      source: "{table_name}"
+      sample_limit: "{sample_limit}"
+
+  - id: count_by_group
+    type: run_query
+    template:
+      sql: |
+        SELECT {group_column}, COUNT(*) AS cnt
+        FROM {table_name}
+        WHERE {group_column} IS NOT NULL
+          AND {group_column} != ''
+        GROUP BY {group_column}
+        ORDER BY cnt DESC
+        LIMIT 20
+
+  - id: recent_sample
+    type: run_query
+    template:
+      sql: |
+        SELECT * FROM {table_name}
+        ORDER BY rowid DESC
+        LIMIT {sample_limit}
+
+  - id: summary_report
+    type: synthesize
+    template: |
+      # Data Summary: {table_name}
+
+      Schema inspection:
+      {inspect_schema.summary}
+
+      Top {group_column} values:
+      {count_by_group.rows_markdown}
+
+      Recent sample:
+      {recent_sample.rows_markdown}
+
+  - id: save_summary
+    type: write_artifact
+    template:
+      name: data_summary
+      output_type: markdown
+      path: "data_summary_{run_date}.md"
+      content_from_step: summary_report
+
+outputs:
+  - name: summary
+    type: markdown
+    path_template: "data_summary_{run_date}.md"
+    description: "Table summary artifact"
+
+  - name: schema_detail
+    type: json
+    description: "Schema inspection result"
+
+tool_policy:
+  allowlist_tools: [inspect_data]
+  allow_file_roots: [".", "out"]
+  max_tool_calls: 10
+  max_runtime_seconds: 90

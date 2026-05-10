@@ -1,0 +1,67 @@
+# AgentSpec template — fill in the fields below and run:
+#   sb agents registry-update templates/agent/agent_spec.yaml
+#
+# The schema is brain.agent_builder.models.AgentManifest.
+
+id: agent-my-agent
+name: my-agent                         # REQUIRED: human-readable agent name
+description: "What this agent does"   # REQUIRED (≥ 10 chars)
+version: "1.0.0"
+author: ""
+entrypoint: template_runtime
+
+# ── Runtime ──────────────────────────────────────────────────────────────────
+runtime:
+  model_policy: []                     # empty list = use configured provider default
+  max_turns: 10
+  token_budget: 4000
+  timeout_s: 120
+
+# ── Capabilities ─────────────────────────────────────────────────────────────
+capabilities:
+  intents:
+    - my_intent
+  tags:
+    - local-first
+  io_contract:
+    inputs:
+      transcript: "Raw text or structured data"
+    outputs:
+      result: "Structured JSON output"
+
+# ── Tools ────────────────────────────────────────────────────────────────────
+tools:
+  tool_allowlist:
+    - vault.read                       # add tool IDs from ToolRegistry
+  mcp_servers: []                      # MCP server names if needed
+  tool_policies: {}
+
+# ── Subagents / A2A ──────────────────────────────────────────────────────────
+subagents:
+  children: []
+  a2a_protocol:
+    schema_version: "1.0"
+    routing_strategy: direct
+    timeout_ms: 30000
+
+# ── Memory ───────────────────────────────────────────────────────────────────
+memory:
+  needs:
+    - short_term                       # per-session working memory
+    - episodic                         # per-trace memory in SQLite
+  namespace: "agent.my-agent"
+  retention_days: 30
+
+# ── Prompts ──────────────────────────────────────────────────────────────────
+prompts:
+  files:
+    system: "prompts/system.md"
+    instructions: "prompts/instructions.md"
+    tool_guides: "prompts/tool_guides.md"
+
+# ── Evaluation ───────────────────────────────────────────────────────────────
+eval:
+  golden_tests:
+    - tests/test_my_agent.py           # path to eval test file
+  smoke:
+    - "Basic extraction from a simple transcript"

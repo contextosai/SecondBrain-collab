@@ -1,0 +1,99 @@
+name: memory_retrieval
+kind: retrieval
+description: Tune bounded memory retrieval against long-conversation memory benchmark fixtures.
+mutable_paths:
+  - brain/memory/retriever.py
+  - brain/memory/retriever_scoring.py
+  - brain/memory/retriever_common.py
+  - brain/memory/scoring.py
+frozen_paths:
+  - brain/evals/memory/**
+  - brain/autotune/evaluators/memory.py
+  - brain/autotune/fixtures/memory_retrieval*
+  - brain/autotune/specs/memory_retrieval.yaml
+  - tests/evals/test_memory_benchmark*.py
+  - tests/autotune/test_memory_retrieval_lane.py
+evaluator: memory.retrieval
+budget:
+  wall_clock_sec: 300
+  max_attempts: 4
+  max_cost_usd:
+  max_tokens:
+metric:
+  primary: f1_at_10
+  direction: max
+guards:
+  - name: p95_latency_ms
+    operator: <=
+    threshold: 250
+    direction: min
+  - name: error_rate
+    operator: <=
+    threshold: 0.25
+    direction: min
+  - name: compression_ratio
+    operator: <=
+    threshold: 1.0
+    direction: min
+  - name: token_savings
+    operator: ">="
+    threshold: 0
+    direction: max
+  - name: memory_turn_cost_usd
+    operator: <=
+    threshold: 0.005
+    direction: min
+  - name: cost_savings_usd
+    operator: ">="
+    threshold: 0
+    direction: max
+  - name: throughput_cases_per_sec
+    operator: ">="
+    threshold: 1.0
+    direction: max
+acceptance:
+  min_primary_gain: 0.01
+  no_guard_regression: true
+  max_lines_added: 80
+  max_files_touched: 2
+  complexity_tax_weight: 0.05
+priority: 1.5
+max_parallel_workers: 1
+benchmark_packs:
+  - name: smoke
+    stage: smoke
+    max_cases: 2
+  - name: core
+    stage: core
+    max_cases: 9
+  - name: regression
+    stage: regression
+    max_cases: 18
+judge_policy:
+  required_judges:
+    - metric
+  weighted_judges:
+    - judge: metric
+      weight: 1.0
+  pairwise_band: 0.03
+  min_confidence: 0.6
+confirmation_policy:
+  mode: expanded_pack
+  near_threshold_band: 0.015
+  rerun_count: 1
+  expanded_pack_name: regression
+idea_sources:
+  - human
+  - derived
+session_defaults:
+  scheduler: priority
+  pack: core
+  max_parallel: 1
+circuit_breaker:
+  failure_threshold: 3
+  cooldown_sec: 600
+rollback: hard_reset
+enabled: true
+tags:
+  - memory
+  - deterministic

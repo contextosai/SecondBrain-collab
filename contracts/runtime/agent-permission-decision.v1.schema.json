@@ -1,0 +1,154 @@
+{
+  "$defs": {
+    "PermissionDecisionStatus": {
+      "enum": [
+        "allow",
+        "deny",
+        "require_approval",
+        "escalate"
+      ],
+      "title": "PermissionDecisionStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/agent-permission-decision.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Normalized permission and approval decision for a run action.",
+  "properties": {
+    "action": {
+      "minLength": 1,
+      "title": "Action",
+      "type": "string"
+    },
+    "action_class": {
+      "default": "",
+      "title": "Action Class",
+      "type": "string"
+    },
+    "action_pattern": {
+      "default": "",
+      "title": "Action Pattern",
+      "type": "string"
+    },
+    "actor": {
+      "default": "agent",
+      "title": "Actor",
+      "type": "string"
+    },
+    "approval_mode": {
+      "default": "",
+      "title": "Approval Mode",
+      "type": "string"
+    },
+    "approval_required": {
+      "default": true,
+      "title": "Approval Required",
+      "type": "boolean"
+    },
+    "constraints": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Constraints",
+      "type": "array"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "decision": {
+      "$ref": "#/$defs/PermissionDecisionStatus",
+      "default": "require_approval"
+    },
+    "decision_id": {
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "matched_rules": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Matched Rules",
+      "type": "array"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "permission_mode": {
+      "default": "",
+      "title": "Permission Mode",
+      "type": "string"
+    },
+    "reason": {
+      "default": "",
+      "title": "Reason",
+      "type": "string"
+    },
+    "request_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Request Id"
+    },
+    "resolved_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Resolved At"
+    },
+    "resource": {
+      "default": "",
+      "title": "Resource",
+      "type": "string"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "task_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Task Id"
+    }
+  },
+  "required": [
+    "action"
+  ],
+  "title": "Agent PermissionDecision Contract v1",
+  "type": "object"
+}

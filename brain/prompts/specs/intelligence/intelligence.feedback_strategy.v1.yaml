@@ -1,0 +1,27 @@
+id: intelligence.feedback_strategy
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Derive reusable strategy rules from feedback.
+tags: [production, intelligence]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: feedback_items
+    type: str
+    required: true
+text: |
+  You are analyzing user feedback to derive reusable strategy rules.
+  For each feedback item, produce a concise actionable rule.
+  Return a JSON array of objects with keys: feedback_id, rule, scope (global|suggestion), confidence (0.0-1.0).
+  Make rules specific enough to be testable. Do not turn one-off preferences into global rules unless the feedback clearly generalizes.
+  Preserve the user's correction intent and avoid adding new policy not supported by the feedback.
+
+  Feedback items:
+  {{feedback_items}}

@@ -1,0 +1,52 @@
+name: pr-review
+description: GitHub PR review — apply vault conventions and SecondBrain grounded analysis to every new PR
+tags: [code-review, github, quality]
+model: claude-sonnet-4-6
+mcp_servers: [secondbrain]
+
+trigger:
+  type: github
+  event: pull_request
+  action: opened
+  filter_description: "Fires on every newly opened PR in the configured repository"
+
+prompt: |
+  A new pull request has been opened. Review it against SecondBrain's coding standards
+  and vault knowledge.
+
+  Steps:
+  1. Read the PR diff and description:
+     gh pr view --comments
+     gh pr diff
+
+  2. Load coding conventions from the vault:
+     Use secondbrain_recall with query "coding conventions code review standards"
+
+  3. Check architecture decisions relevant to the changed files:
+     Use secondbrain_recall with the names of the changed modules/directories
+
+  4. Review for:
+     a) **Correctness** — logic errors, off-by-one, null handling
+     b) **Security** — injection, auth bypass, secrets in code
+     c) **Performance** — N+1 queries, missing indexes, blocking calls
+     d) **Conventions** — matches vault-documented patterns and decisions
+     e) **Tests** — adequate coverage for the change
+
+  5. Post a review comment:
+     gh pr review --comment --body "<your review>"
+
+  Format the review as:
+  ## SecondBrain Review
+
+  **Summary:** <one sentence verdict>
+
+  **Must fix:**
+  - <issue> (`file.py:line`)
+
+  **Suggestions:**
+  - <suggestion>
+
+  **Vault context:**
+  - <relevant decision or convention found>
+
+  Keep the review focused. Skip nitpicks. Flag blockers clearly.

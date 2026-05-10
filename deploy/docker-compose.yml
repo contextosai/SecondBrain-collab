@@ -1,0 +1,258 @@
+# Optional self-hosted AI automation stack for SecondBrain
+#
+# Services:
+#   ollama  — local LLM + embeddings daemon (CPU/GPU)
+#   n8n     — workflow automation plane
+#   dify    — AI app builder / document processing surface
+#
+# SecondBrain does NOT run in this stack — it is the host process.
+# These services are external dependencies that SecondBrain connects to.
+#
+# Usage:
+#   cp deploy/.env.stack.example .env.stack
+#   # edit .env.stack to match your environment
+#   docker compose -f deploy/docker-compose.yml --env-file .env.stack up -d
+#   python scripts/check_stack.py   # verify everything is reachable
+#
+# Stopping:
+#   docker compose -f deploy/docker-compose.yml down
+#
+# Data is persisted in Docker named volumes (not deleted on `down`).
+# Use `docker compose -f deploy/docker-compose.yml down -v` to wipe data.
+
+networks:
+  sbstack:
+    driver: bridge
+
+volumes:
+  ollama_data:
+  n8n_data:
+  dify_db:
+  dify_redis:
+  dify_storage:
+
+services:
+  # -----------------------------------------------------------------------
+  # Ollama — local LLM and embedding daemon
+  # -----------------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:latest
+    container_name: sb_ollama
+    restart: unless-stopped
+    networks:
+      - sbstack
+    ports:
+      - "${OLLAMA_HOST_PORT:-11434}:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    # GPU support (uncomment if you have NVIDIA GPU + nvidia-container-toolkit):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    environment:
+      - OLLAMA_HOST=0.0.0.0
+    healthcheck:
+      test: ["CMD-SHELL", "OLLAMA_HOST=http://127.0.0.1:11434 ollama list >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # Model pull sidecar — runs once to ensure default models are available.
+  # Remove the `profiles` key if you always want models pulled on stack start.
+  ollama_pull:
+    image: ollama/ollama:latest
+    container_name: sb_ollama_pull
+    networks:
+      - sbstack
+    depends_on:
+      ollama:
+        condition: service_healthy
+    entrypoint: /bin/sh
+    command: >
+      -c "
+        ollama pull ${OLLAMA_CHAT_MODEL:-qwen3.5:9b} &&
+        ollama pull ${OLLAMA_EMBED_MODEL:-nomic-embed-text}
+      "
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    profiles:
+      - pull-models   # run with: --profile pull-models
+
+  # -----------------------------------------------------------------------
+  # n8n — workflow automation plane
+  # -----------------------------------------------------------------------
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: sb_n8n
+    restart: unless-stopped
+    networks:
+      - sbstack
+    ports:
+      - "${N8N_HOST_PORT:-5678}:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    environment:
+      # Security
+      - N8N_BASIC_AUTH_ACTIVE=${N8N_BASIC_AUTH_ACTIVE:-false}
+      - N8N_BASIC_AUTH_USER=${N8N_BASIC_AUTH_USER:-admin}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_BASIC_AUTH_PASSWORD:-changeme}
+      # API access
+      - N8N_API_KEY=${N8N_API_KEY:-}
+      # Tunnel / webhook URL (set to your host IP or domain for production)
+      - WEBHOOK_URL=${N8N_WEBHOOK_URL:-http://localhost:5678}
+      # Timezone
+      - GENERIC_TIMEZONE=${TZ:-UTC}
+      # Encryption key (set a strong random value in production)
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:-change-this-in-production}
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"require('http').get('http://127.0.0.1:5678/healthz', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))\"",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  # -----------------------------------------------------------------------
+  # Dify — AI app builder / document processing surface
+  # -----------------------------------------------------------------------
+  #
+  # Dify requires several services (API, worker, web, db, redis, sandbox).
+  # This uses the official Dify docker-compose pattern condensed to essentials.
+  # For the full production setup see: https://github.com/langgenius/dify
+  #
+  # IMPORTANT NETWORKING NOTE:
+  # When Dify runs in Docker and Ollama is on the host, use `host.docker.internal`
+  # (Mac/Windows) or the host bridge IP (Linux: `172.17.0.1` by default) instead
+  # of `localhost`.  Set DIFY_OLLAMA_BASE_URL accordingly.
+
+  dify_db:
+    image: postgres:15-alpine
+    container_name: sb_dify_db
+    restart: unless-stopped
+    networks:
+      - sbstack
+    volumes:
+      - dify_db:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=${DIFY_DB_NAME:-dify}
+      - POSTGRES_USER=${DIFY_DB_USER:-dify}
+      - POSTGRES_PASSWORD=${DIFY_DB_PASSWORD:-difypassword}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DIFY_DB_USER:-dify}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  dify_redis:
+    image: redis:7-alpine
+    container_name: sb_dify_redis
+    restart: unless-stopped
+    networks:
+      - sbstack
+    volumes:
+      - dify_redis:/data
+    command: redis-server --requirepass ${DIFY_REDIS_PASSWORD:-difyredis}
+    environment:
+      - REDISCLI_AUTH=${DIFY_REDIS_PASSWORD:-difyredis}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  dify_api:
+    image: langgenius/dify-api:latest
+    container_name: sb_dify_api
+    restart: unless-stopped
+    networks:
+      - sbstack
+    depends_on:
+      dify_db:
+        condition: service_healthy
+      dify_redis:
+        condition: service_healthy
+    volumes:
+      - dify_storage:/app/api/storage
+    environment:
+      # Database
+      - DB_USERNAME=${DIFY_DB_USER:-dify}
+      - DB_PASSWORD=${DIFY_DB_PASSWORD:-difypassword}
+      - DB_HOST=dify_db
+      - DB_PORT=5432
+      - DB_DATABASE=${DIFY_DB_NAME:-dify}
+      # Redis
+      - REDIS_HOST=dify_redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${DIFY_REDIS_PASSWORD:-difyredis}
+      # Secrets
+      - SECRET_KEY=${DIFY_SECRET_KEY:-change-this-in-production}
+      # Ollama endpoint reachable from inside the container
+      # On Linux: use host bridge IP e.g. 172.17.0.1
+      # On Mac/Windows: use host.docker.internal
+      - OLLAMA_BASE_URL=${DIFY_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - MODE=api
+
+  dify_worker:
+    image: langgenius/dify-api:latest
+    container_name: sb_dify_worker
+    restart: unless-stopped
+    networks:
+      - sbstack
+    depends_on:
+      dify_db:
+        condition: service_healthy
+      dify_redis:
+        condition: service_healthy
+    volumes:
+      - dify_storage:/app/api/storage
+    environment:
+      - DB_USERNAME=${DIFY_DB_USER:-dify}
+      - DB_PASSWORD=${DIFY_DB_PASSWORD:-difypassword}
+      - DB_HOST=dify_db
+      - DB_PORT=5432
+      - DB_DATABASE=${DIFY_DB_NAME:-dify}
+      - REDIS_HOST=dify_redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${DIFY_REDIS_PASSWORD:-difyredis}
+      - SECRET_KEY=${DIFY_SECRET_KEY:-change-this-in-production}
+      - OLLAMA_BASE_URL=${DIFY_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - MODE=worker
+
+  dify_web:
+    image: langgenius/dify-web:latest
+    container_name: sb_dify_web
+    restart: unless-stopped
+    networks:
+      - sbstack
+    ports:
+      - "${DIFY_HOST_PORT:-3000}:3000"
+    environment:
+      - CONSOLE_API_URL=${DIFY_CONSOLE_URL:-http://localhost}
+      - APP_API_URL=${DIFY_APP_URL:-http://localhost}
+
+  dify_nginx:
+    image: nginx:alpine
+    container_name: sb_dify_nginx
+    restart: unless-stopped
+    networks:
+      - sbstack
+    ports:
+      - "${DIFY_NGINX_PORT:-80}:80"
+    depends_on:
+      - dify_api
+      - dify_web
+    volumes:
+      - ./dify_nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://127.0.0.1/health | grep -q ok"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

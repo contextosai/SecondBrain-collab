@@ -1,0 +1,148 @@
+{
+  "mcpServers": {
+    "secondbrain": {
+      "command": "/opt/SecondBrain/.venv/bin/python",
+      "args": ["-m", "brain.mcp.cc_server"],
+      "env": {
+        "PYTHONPATH": "/opt/SecondBrain"
+      }
+    }
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "/opt/SecondBrain/.claude/statusline.sh"
+  },
+  "permissions": {
+    "allow": [
+      "Read",
+      "Bash(make test)",
+      "Bash(make test-kernel)",
+      "Bash(make test-meeting)",
+      "Bash(make test-marketer)",
+      "Bash(make lint)",
+      "Bash(make fmt)",
+      "Bash(make eval)",
+      "Bash(make eval-goldens)",
+      "Bash(make demo)",
+      "Bash(.venv/bin/pytest *)",
+      "Bash(.venv/bin/ruff check *)",
+      "Bash(.venv/bin/ruff format --check *)",
+      "Bash(.venv/bin/sb doctor)",
+      "Bash(.venv/bin/sb --help)",
+      "Bash(.venv/bin/sb open-loops)",
+      "Bash(.venv/bin/sb decisions namespaces)",
+      "Bash(.venv/bin/sb decisions records *)",
+      "Bash(.venv/bin/sb decisions show *)",
+      "Bash(.venv/bin/sb decisions stats)",
+      "Bash(.venv/bin/sb decisions keys *)",
+      "Bash(.venv/bin/sb mcp servers)",
+      "Bash(.venv/bin/sb kernel info)",
+      "Bash(.venv/bin/sb kernel namespaces)",
+      "Bash(.venv/bin/sb kernel tools *)"
+    ],
+    "deny": [
+      "Bash(rm -rf /*)",
+      "Bash(rm -rf ~/*)",
+      "Bash(rm -rf $HOME/*)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git reset --hard *)",
+      "Bash(git clean -f*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/session_start.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "async": true,
+            "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/session_stop.py"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/pre_compact_snapshot.py",
+            "timeout": 8
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/post_compact.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "async": true,
+            "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/post_edit_ingest.py"
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "async": true,
+            "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/post_tool_failure_log.py"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash(rm -rf *)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/opt/SecondBrain/brain/mcp/hooks/block_destructive.sh"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/opt/SecondBrain/.venv/bin/python /opt/SecondBrain/brain/mcp/hooks/pre_vault_edit_guard.py",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

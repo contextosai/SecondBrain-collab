@@ -1,0 +1,21 @@
+id: memory.consolidate.contradiction
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Memory contradiction detector prompt.
+tags: [production, memory, grader]
+variables:
+  - name: memory_a
+    type: str
+    required: true
+  - name: memory_b
+    type: str
+    required: true
+text: |
+  Determine if these two memories logically contradict each other.
+  Memory A: {{memory_a}}
+  Memory B: {{memory_b}}
+  Respond on the first line with only YES if the facts cannot coexist, or NO otherwise.
+  Treat differences in wording, specificity, time, or preference strength as non-contradictions unless they make both memories impossible to be true together.
+  On the second line, give one short reason grounded only in the two memories.

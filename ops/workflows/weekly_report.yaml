@@ -1,0 +1,67 @@
+id: weekly_report
+version: 1.0.0
+title: Weekly Report
+description: Generate a weekly operations summary from SQLite events and context.
+tags: [reporting, weekly]
+owner: ops
+inputs:
+  - name: report_focus
+    type: string
+    required: false
+    default: "workflow"
+    description: Focus keyword for report retrieval and summarization.
+steps:
+  - id: gather_context
+    type: retrieve_context
+    template:
+      query: "{report_focus} weekly summary"
+      top_k: 8
+  - id: query_events
+    type: run_query
+    template:
+      sql: |
+        SELECT event_type, COUNT(*) AS event_count
+        FROM events
+        WHERE ts >= datetime('now', '-7 day')
+        GROUP BY event_type
+        ORDER BY event_count DESC
+        LIMIT 20;
+  - id: summarize
+    type: synthesize
+    template: |
+      Weekly summary for {report_focus}
+
+      Top event categories (7d):
+      {query_events.rows_markdown}
+
+      Key context sources:
+      {gather_context.sources_markdown}
+  - id: save_report
+    type: write_artifact
+    template:
+      name: weekly_report
+      output_type: markdown
+      path: "weekly_report_{run_date}.md"
+      content_from_step: summarize
+validations:
+  - name: report_not_empty
+    type: heuristic
+    rule: "length(summarize.text)>20"
+    on_fail: abort
+    severity: error
+outputs:
+  - name: weekly_report
+    type: markdown
+    path_template: "weekly_report_{run_date}.md"
+    description: Weekly report artifact
+tool_policy:
+  allowlist_tools: [local_search, inspect_data, preview_file, validate_join_keys]
+  allow_file_roots: [".", "out"]
+  redact_patterns: []
+  max_runtime_seconds: 90
+  max_tool_calls: 8
+compat:
+  min_app_version: 0.3.0
+  deprecated: false
+examples:
+  - report_focus: "integrations"

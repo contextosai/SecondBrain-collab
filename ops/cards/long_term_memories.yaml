@@ -1,0 +1,15 @@
+id: long_term_memories
+title: Long-term Memory Store
+layer: ANNOTATION
+description: Persistent corrections and learnings saved by DataAgent or users
+grain: one row per memory item
+source: sqlite://long_term_memories
+caveats: Filter status='active' for usable memories. scope column (global/personal)
+  added by DataAgent save_learning()
+keywords:
+- memory
+- corrections
+- learnings
+- global
+- personal
+updated_at: '2026-03-04T09:30:09Z'

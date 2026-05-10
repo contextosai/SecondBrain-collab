@@ -1,0 +1,79 @@
+templates:
+  - template_id: tpl_decision_review
+    intent: decision_review
+    description: Decision/policy/governance review workflow.
+    required_approval_by_risk:
+      high: [GATE_HIGH_RISK_REVIEW]
+    proof_obligations: [PO_DECISION_CONTEXT]
+  - template_id: tpl_maintenance_local
+    intent: maintenance
+    description: Local maintenance/update/indexing workflow.
+    required_approval_by_risk:
+      medium: [GATE_MAINTENANCE_WRITE]
+      high: [GATE_MAINTENANCE_WRITE]
+    proof_obligations: [PO_CHANGE_SUMMARY]
+  - template_id: tpl_drafting_local
+    intent: drafting
+    description: Drafting/write-oriented local workflow.
+    required_approval_by_risk:
+      high: [GATE_HIGH_RISK_PUBLISH]
+    proof_obligations: [PO_SOURCE_CITATIONS]
+  - template_id: tpl_research_local
+    intent: research
+    description: Research and synthesis workflow.
+    proof_obligations: [PO_EVIDENCE_TRACE]
+  - template_id: tpl_summary_local
+    intent: summarization
+    description: Summary/brief generation workflow.
+    proof_obligations: [PO_SUMMARY_GROUNDS]
+  - template_id: tpl_code_feature
+    intent: code_feature
+    description: Agent-directed feature implementation workflow.
+    required_approval_by_risk:
+      medium: [GATE_CODE_REVIEW]
+      high: [GATE_CODE_REVIEW, GATE_HIGH_RISK_REVIEW]
+    proof_obligations:
+      - PO_ACCEPTANCE_CRITERIA
+      - PO_FOCUSED_TESTS
+      - PO_VERIFICATION_COMMANDS
+      - PO_DOCS_HELP_SYNC
+  - template_id: tpl_code_bugfix
+    intent: code_bugfix
+    description: Bug or regression fix workflow with reproduction and verification evidence.
+    required_approval_by_risk:
+      medium: [GATE_CODE_REVIEW]
+      high: [GATE_CODE_REVIEW, GATE_HIGH_RISK_REVIEW]
+    proof_obligations:
+      - PO_REPRODUCTION_OR_TRACE
+      - PO_FOCUSED_TESTS
+      - PO_VERIFICATION_COMMANDS
+  - template_id: tpl_code_refactor
+    intent: code_refactor
+    description: Scoped refactor workflow with boundary and regression checks.
+    required_approval_by_risk:
+      medium: [GATE_CODE_REVIEW]
+      high: [GATE_CODE_REVIEW, GATE_HIGH_RISK_REVIEW]
+    proof_obligations:
+      - PO_SCOPE_BOUNDARY
+      - PO_FOCUSED_TESTS
+      - PO_VERIFICATION_COMMANDS
+  - template_id: tpl_eval_replay
+    intent: eval_replay
+    description: Replay/eval promotion workflow for real failures and recurring regressions.
+    required_approval_by_risk:
+      medium: [GATE_REPLAY_PROMOTION]
+      high: [GATE_REPLAY_PROMOTION, GATE_HIGH_RISK_REVIEW]
+    proof_obligations:
+      - PO_FAILURE_SIGNATURE
+      - PO_REPLAY_OR_EVAL_CASE
+      - PO_VERIFICATION_COMMANDS
+  - template_id: tpl_docs_update
+    intent: docs_update
+    description: Docs/help/schema update workflow for agent-readable repo knowledge.
+    proof_obligations:
+      - PO_DOCS_INDEX_REFRESHED
+      - PO_MKDOCS_BUILD
+      - PO_LINKED_SOURCE_OF_TRUTH
+  - template_id: tpl_general_local
+    intent: general
+    description: Fallback deterministic workflow.

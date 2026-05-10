@@ -1,0 +1,19 @@
+id: completed_workflow_runs
+question: list completed workflow runs with their workflow id and duration
+candidate_sql: |
+  SELECT run_id, workflow_id, workflow_version,
+         ROUND((julianday(finished_at) - julianday(started_at)) * 86400, 1) AS duration_sec
+  FROM workflow_runs
+  WHERE status = 'completed'
+  ORDER BY started_at DESC
+  LIMIT 20
+expected_sql: |
+  SELECT run_id, workflow_id, workflow_version,
+         ROUND((julianday(finished_at) - julianday(started_at)) * 86400, 1) AS duration_sec
+  FROM workflow_runs
+  WHERE status = 'completed'
+  ORDER BY started_at DESC
+  LIMIT 20
+expected_assertions:
+  - rowcount>=0
+  - schema_contains:run_id,workflow_id

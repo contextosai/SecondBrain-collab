@@ -1,0 +1,7 @@
+id: context_items_by_layer
+question: how many context items exist per layer in the knowledge pyramid?
+candidate_sql: "SELECT layer, COUNT(*) AS item_count FROM context_items GROUP BY layer ORDER BY item_count DESC"
+expected_sql: "SELECT layer, COUNT(*) AS item_count FROM context_items GROUP BY layer ORDER BY item_count DESC"
+expected_assertions:
+  - rowcount>=0
+  - schema_contains:layer,item_count

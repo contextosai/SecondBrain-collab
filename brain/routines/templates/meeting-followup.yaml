@@ -1,0 +1,45 @@
+name: meeting-followup
+description: API-triggered meeting processing — extract action items, decisions, and risks from a transcript
+tags: [meeting, action-items, api-trigger]
+model: claude-sonnet-4-6
+mcp_servers: [secondbrain]
+
+trigger:
+  type: api
+
+prompt: |
+  A meeting transcript has been provided in the trigger `text` field.
+
+  Process it with the SecondBrain meeting copilot.
+
+  Steps:
+  1. Run meeting extraction:
+     sb meeting extract --text "$TEXT" --json 2>/dev/null
+     (Replace $TEXT with the full transcript from the trigger payload.)
+
+  2. Present structured output:
+
+     ### Meeting Summary
+     <one paragraph>
+
+     ### Action Items
+     | Owner | Action | Due | Priority |
+     |---|---|---|---|
+
+     ### Decisions Made
+     For each decision, suggest a namespace key (a.b.c format) and ask whether to record it.
+
+     ### Risks & Blockers
+     - <item>
+
+     ### Follow-up Questions
+     - <question>
+
+  3. Save to vault (if content is substantive):
+     Write output to vault/00_inbox/<meeting-date>-<title>.md
+     Then: sb ingest vault/00_inbox/<filename>.md
+
+  4. For each decision, offer to record it:
+     sb decisions emit "<suggested.key>" "<title>"
+
+  Keep the structured output concise — one table row per action item, not prose.

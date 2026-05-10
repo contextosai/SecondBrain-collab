@@ -1,0 +1,59 @@
+# Template: Eval Scorecard
+# Run the golden eval suite and produce a pass/fail scorecard.
+#
+# Copy to ops/workflows/ or an overlay workflow path, then run with:
+# sb workflow run eval_scorecard_template --input suite=goldens
+id: eval_scorecard_template
+spec_version: "1.0"
+version: "1.0.0"
+title: "Eval Scorecard Generator"
+description: |
+  Runs the golden eval harness against a named suite, compares result sets
+  (not SQL text), and produces a pass/fail scorecard with regression detection.
+tags: [evals, scorecard]
+owner: quality
+
+inputs:
+  - name: suite
+    type: string
+    required: false
+    default: "core"
+    description: "Eval suite to run (corresponds to goldens/ subdirectory or prefix)"
+
+steps:
+  - id: run_evals
+    type: call_tool
+    template:
+      tool: eval_run
+      arguments:
+        suite: "{suite}"
+
+  - id: render_scorecard
+    type: synthesize
+    template: |
+      # Eval Scorecard: {suite}
+
+      Eval run: {run_evals.eval_run_id}
+      Status: {run_evals.status}
+      Total: {run_evals.total}
+      Passed: {run_evals.passed}
+      Failed: {run_evals.failed}
+
+  - id: scorecard_artifact
+    type: write_artifact
+    template:
+      name: eval_scorecard
+      output_type: markdown
+      path: "eval_scorecard_{run_date}.md"
+      content_from_step: render_scorecard
+
+outputs:
+  - name: scorecard
+    type: markdown
+    path_template: "eval_scorecard_{run_date}.md"
+    description: "Eval scorecard artifact"
+
+tool_policy:
+  allowlist_tools: [eval_run]
+  max_tool_calls: 5
+  max_runtime_seconds: 120

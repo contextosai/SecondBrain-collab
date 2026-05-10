@@ -1,0 +1,31 @@
+name: kb-link-health
+description: Weekly knowledge base health check — broken links, orphaned wiki pages, thin communities
+tags: [wiki, knowledge-graph, quality, weekly]
+model: claude-haiku-4-5-20251001
+mcp_servers: [secondbrain]
+
+trigger:
+  type: schedule
+  cron: "0 9 * * 3"
+  description: "every Wednesday at 9am"
+
+prompt: |
+  Run a health check on the SecondBrain knowledge base and wiki graph.
+
+  1. Wiki graph stats: sb wiki graph --json
+  2. Wiki linting: sb wiki graph lint 2>/dev/null || echo "lint not available"
+  3. Orphaned pages (no incoming links): sb wiki graph orphans 2>/dev/null || echo "n/a"
+  4. Vault overview: find /opt/SecondBrain/vault -name "*.md" | wc -l
+
+  Produce a health report:
+  ### Knowledge Base Health Report
+  - Vault size: N markdown files
+  - Wiki pages: N | Edges: N | Communities: N
+  - Orphaned pages (no wikilinks in): list up to 5
+  - Thin communities (< 3 pages): list if any
+  - Broken internal links (references to non-existent files): spot-check 10 random files
+
+  Recommendations:
+  - Top 3 actions to improve KB health (e.g. link orphans, merge thin communities, add missing pages)
+
+  Read-only audit — do not modify any files.

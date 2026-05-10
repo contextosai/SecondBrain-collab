@@ -1,0 +1,130 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:secondbrain:snapshot:v2",
+  "title": "SecondBrain Snapshot v2",
+  "description": "Standard brain-state snapshot produced by the SecondBrain SDK. Schema version v2 adds optional cognitive state.",
+  "type": "object",
+  "required": ["meta", "payload"],
+  "additionalProperties": true,
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": [
+        "snapshot_id",
+        "schema_version",
+        "created_at",
+        "as_of",
+        "sources_included",
+        "sdk_version"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "snapshot_id": { "type": "string" },
+        "schema_version": { "type": "string", "enum": ["v2"] },
+        "created_at": { "type": "string", "format": "date-time" },
+        "as_of": { "type": "string", "format": "date-time" },
+        "sources_included": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "sdk_version": { "type": "string" }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "memory_summary": {
+          "oneOf": [{ "$ref": "#/$defs/MemorySummary" }, { "type": "null" }]
+        },
+        "context": {
+          "oneOf": [{ "$ref": "#/$defs/ContextSection" }, { "type": "null" }]
+        },
+        "recent_events": {
+          "oneOf": [{ "$ref": "#/$defs/RecentEvents" }, { "type": "null" }]
+        },
+        "retrieved_documents": {
+          "oneOf": [{ "type": "array" }, { "type": "null" }]
+        },
+        "derived_signals": {
+          "oneOf": [{ "type": "object" }, { "type": "null" }]
+        },
+        "ontology_context": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        },
+        "cognitive": {
+          "oneOf": [{ "$ref": "#/$defs/CognitiveSnapshot" }, { "type": "null" }]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "MemorySummary": {
+      "type": "object",
+      "required": ["recent", "pinned", "token_count"],
+      "additionalProperties": true,
+      "properties": {
+        "recent": { "type": "array" },
+        "pinned": { "type": "array" },
+        "token_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ContextSection": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "facts": { "type": "object" },
+        "preferences": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "open_loops": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "prior_decisions": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "RecentEvents": {
+      "type": "object",
+      "required": ["events"],
+      "additionalProperties": true,
+      "properties": {
+        "events": { "type": "array" },
+        "cursor": {
+          "oneOf": [{ "type": "string" }, { "type": "null" }]
+        }
+      }
+    },
+    "CognitiveSnapshot": {
+      "type": "object",
+      "required": ["health", "recent_traces"],
+      "additionalProperties": true,
+      "properties": {
+        "health": {
+          "type": "object",
+          "required": ["enabled", "registered_layers", "layer_health"],
+          "additionalProperties": true,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "registered_layers": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "layer_health": { "type": "object" },
+            "db_path": {
+              "oneOf": [{ "type": "string" }, { "type": "null" }]
+            },
+            "error": {
+              "oneOf": [{ "type": "string" }, { "type": "null" }]
+            }
+          }
+        },
+        "recent_traces": { "type": "array" }
+      }
+    }
+  }
+}

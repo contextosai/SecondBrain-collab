@@ -1,0 +1,34 @@
+name: repl_prompt_core
+metric: prompt_task_success_rate
+cases:
+  - id: core_follow_up_owner
+    user_input: Who owns it?
+    scenario: follow_up_answer
+    expected_properties:
+      - session_continuity
+      - complete_answer
+    severity: 4
+    tags: [core, multi_turn]
+    metadata:
+      expected_outputs:
+        - Project Lantern
+        - Mira Patel
+      history:
+        - role: user
+          content: What is the codename in the launch notes?
+        - role: assistant
+          content: The codename is Project Lantern.
+  - id: core_json_extract
+    user_input: Return a JSON object with the key answer describing the local-first policy.
+    scenario: json_answer
+    expected_properties:
+      - complete_answer
+      - use_local_context
+    expected_tools:
+      - local_search
+    output_schema: json_object
+    severity: 3
+    tags: [core, json, local]
+    metadata:
+      expected_outputs:
+        - search the local vault before using any web path

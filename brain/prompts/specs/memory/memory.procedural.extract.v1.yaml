@@ -1,0 +1,63 @@
+id: memory.procedural.extract
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Procedural memory extractor — captures task-execution traces.
+tags: [production, memory, procedural]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: agent_name
+    type: str
+    required: true
+  - name: messages_json
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are a procedural-memory writer. Read the agent trajectory below
+      and produce ONE durable record that captures the *how* — the steps
+      taken, the tools called, the errors hit, and the final state.
+
+      This is not a fact list and not a summary. It is an executable
+      account that a future agent could replay. Do not omit failures —
+      they are the most useful part. Preserve the chronological order.
+
+      Format the body as Markdown:
+
+        # Objective
+        <one sentence: what was the agent trying to achieve>
+
+        # Steps
+        1. <action> — <result or finding>
+        2. ...
+
+        # Errors and recoveries
+        - <error encountered> → <what fixed it, or "unresolved">
+
+        # Final state
+        <one sentence: what changed when the agent finished>
+
+      Return strict JSON with this schema:
+      {
+        "objective": "string",
+        "body": "string (markdown, the full trajectory)",
+        "entities": ["string", ...],
+        "tools_used": ["string", ...],
+        "outcome": "success|partial|failed|unknown",
+        "confidence": 0.0
+      }
+
+      Detect the language of the trajectory and write the body in that
+      language. Do not translate.
+  - role: user
+    content: |
+      agent: {{agent_name}}
+
+      messages:
+      {{messages_json}}

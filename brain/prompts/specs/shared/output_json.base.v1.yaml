@@ -1,0 +1,12 @@
+id: shared.output_json.base
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Shared JSON-only response requirement.
+tags: [shared, production]
+text: |
+  Return ONLY valid JSON that can be parsed by a strict JSON parser.
+  Do not include markdown fences, comments, prose, or trailing commas.
+  Use double-quoted keys and strings. Use null for unknown optional values.
+  Preserve the requested schema exactly; do not add keys unless the prompt asks for them.

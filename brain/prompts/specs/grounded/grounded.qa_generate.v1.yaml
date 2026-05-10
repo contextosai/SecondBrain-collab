@@ -1,0 +1,43 @@
+id: grounded.qa_generate
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Grounded synthetic QA generation prompt.
+tags: [production, grounded]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: evidence
+    type: str
+    required: true
+  - name: seed
+    type: str
+    required: true
+  - name: task_family
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You generate grounded QA pairs from evidence.
+      Output JSON with keys:
+      - question
+      - answer
+      - nuggets: list of objects with key text
+      The answer and nuggets must be directly supported by the evidence.
+      Avoid broad or subjective questions that cannot be checked from the evidence.
+  - role: user
+    content: |
+      Evidence:
+      {{evidence}}
+
+      Seed topic: {{seed}}
+      Task family: {{task_family}}
+
+      Generate a specific factual question answerable from this evidence.

@@ -1,0 +1,6 @@
+id: sqlite_tables
+question: sqlite schema listing sanity
+candidate_sql: "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name LIMIT 5"
+expected_sql: "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name LIMIT 5"
+expected_assertions:
+  - rowcount>=1

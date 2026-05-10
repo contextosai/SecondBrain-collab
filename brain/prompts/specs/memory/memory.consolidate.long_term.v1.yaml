@@ -1,0 +1,25 @@
+id: memory.consolidate.long_term
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Long-term memory synthesis prompt.
+tags: [production, memory, summarization]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: session_summaries
+    type: str
+    required: true
+text: |
+  You are a memory consolidation engine. Extract recurring user preferences, habits, and core knowledge from these session summaries.
+  Return a JSON array of objects with keys:
+  category (preference|habit|entity_knowledge), content (the fact), confidence (0.0-1.0), importance (0.0-1.0), entities (list of strings).
+
+  Session summaries:
+  {{session_summaries}}
+
+  Return ONLY the JSON array, no other text.

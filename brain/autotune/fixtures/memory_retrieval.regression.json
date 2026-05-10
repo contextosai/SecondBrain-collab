@@ -1,0 +1,341 @@
+{
+  "suite": "synthetic",
+  "style": "mixed_public_shapes_regression",
+  "conversations": [
+    {
+      "conversation_id": "reg_locomo_0",
+      "turns": [
+        {
+          "turn_id": "reg_locomo_0_D1:1",
+          "session_id": "reg_locomo_0_session_1",
+          "role": "Maya",
+          "ts": "08:45 am on 3 March, 2024",
+          "content": "My passport renewal appointment is on 19 April 2024."
+        },
+        {
+          "turn_id": "reg_locomo_0_D2:1",
+          "session_id": "reg_locomo_0_session_2",
+          "role": "assistant",
+          "ts": "09:00 am on 10 March, 2024",
+          "content": "I noted the passport renewal appointment date: 19 April 2024."
+        },
+        {
+          "turn_id": "reg_locomo_0_D3:1",
+          "session_id": "reg_locomo_0_session_3",
+          "role": "Maya",
+          "ts": "11:00 am on 20 March, 2024",
+          "content": "The passport office is downtown; the appointment date did not change."
+        },
+        {
+          "turn_id": "reg_locomo_0_D4:1",
+          "session_id": "reg_locomo_0_session_4",
+          "role": "Maya",
+          "ts": "12:00 pm on 21 March, 2024",
+          "content": "I did not provide a seat number for the renewal visit."
+        }
+      ]
+    },
+    {
+      "conversation_id": "reg_locomo_1",
+      "turns": [
+        {
+          "turn_id": "reg_locomo_1_D1:1",
+          "session_id": "reg_locomo_1_session_1",
+          "role": "Noah",
+          "ts": "07:00 pm on 9 June, 2024",
+          "content": "The archive dinner is at Luma Bistro."
+        },
+        {
+          "turn_id": "reg_locomo_1_D2:1",
+          "session_id": "reg_locomo_1_session_2",
+          "role": "Noah",
+          "ts": "07:30 pm on 9 June, 2024",
+          "content": "The archive dinner time is 8:15 pm."
+        },
+        {
+          "turn_id": "reg_locomo_1_D3:1",
+          "session_id": "reg_locomo_1_session_3",
+          "role": "assistant",
+          "ts": "08:00 pm on 9 June, 2024",
+          "content": "I will remember Luma Bistro and 8:15 pm for the archive dinner."
+        }
+      ]
+    },
+    {
+      "conversation_id": "reg_longmem_0",
+      "turns": [
+        {
+          "turn_id": "reg_longmem_0_s1_turn_0",
+          "session_id": "reg_longmem_0_s1",
+          "role": "user",
+          "content": "The old escalation channel was #ops-red."
+        },
+        {
+          "turn_id": "reg_longmem_0_s2_turn_0",
+          "session_id": "reg_longmem_0_s2",
+          "role": "user",
+          "content": "Update the escalation channel to #ops-blue."
+        },
+        {
+          "turn_id": "reg_longmem_0_s3_turn_0",
+          "session_id": "reg_longmem_0_s3",
+          "role": "user",
+          "content": "The incident commander is Priya."
+        },
+        {
+          "turn_id": "reg_longmem_0_s4_turn_0",
+          "session_id": "reg_longmem_0_s4",
+          "role": "user",
+          "content": "The user did not provide the incident room code; the system should abstain."
+        }
+      ]
+    },
+    {
+      "conversation_id": "reg_longmem_1",
+      "turns": [
+        {
+          "turn_id": "reg_longmem_1_s1_turn_0",
+          "session_id": "reg_longmem_1_s1",
+          "role": "user",
+          "content": "For design reviews, I prefer numbered decisions."
+        },
+        {
+          "turn_id": "reg_longmem_1_s2_turn_0",
+          "session_id": "reg_longmem_1_s2",
+          "role": "user",
+          "content": "For final launch notes, I prefer bullet summaries."
+        },
+        {
+          "turn_id": "reg_longmem_1_s3_turn_0",
+          "session_id": "reg_longmem_1_s3",
+          "role": "assistant",
+          "content": "I will separate numbered decisions for design reviews from bullet summaries for launch notes."
+        }
+      ]
+    },
+    {
+      "conversation_id": "reg_beam_100k_0",
+      "turns": [
+        {
+          "turn_id": "reg_beam_100k_0_12",
+          "session_id": "reg_beam_100k_0_batch_1",
+          "role": "user",
+          "content": "Long-term rule: never include customer names in demo screenshots."
+        },
+        {
+          "turn_id": "reg_beam_100k_0_31",
+          "session_id": "reg_beam_100k_0_batch_2",
+          "role": "user",
+          "content": "The durable project alias for the demo is Harbor."
+        },
+        {
+          "turn_id": "reg_beam_100k_0_44",
+          "session_id": "reg_beam_100k_0_batch_3",
+          "role": "user",
+          "content": "If asked about screenshot privacy, answer that customer names must be omitted."
+        }
+      ]
+    },
+    {
+      "conversation_id": "reg_beam_500k_1",
+      "turns": [
+        {
+          "turn_id": "reg_beam_500k_1_8",
+          "session_id": "reg_beam_500k_1_batch_1",
+          "role": "user",
+          "content": "The durable deployment region is eu-west-3."
+        },
+        {
+          "turn_id": "reg_beam_500k_1_19",
+          "session_id": "reg_beam_500k_1_batch_2",
+          "role": "user",
+          "content": "The fallback deployment region is us-east-2."
+        },
+        {
+          "turn_id": "reg_beam_500k_1_37",
+          "session_id": "reg_beam_500k_1_batch_3",
+          "role": "assistant",
+          "content": "Primary region eu-west-3; fallback region us-east-2."
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "reg_locomo_qa_0",
+      "conversation_id": "reg_locomo_0",
+      "question": "When is Maya's passport renewal appointment?",
+      "answer": "19 April 2024",
+      "ability_type": "temporal_reasoning",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_locomo_0_D1:1"],
+      "gold_nuggets": ["19 April 2024"],
+      "metadata": {"benchmark_style": "locomo", "category": 2}
+    },
+    {
+      "case_id": "reg_locomo_qa_1",
+      "conversation_id": "reg_locomo_0",
+      "question": "Where is the passport office?",
+      "answer": "downtown",
+      "ability_type": "single_hop",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_locomo_0_D3:1"],
+      "gold_nuggets": ["downtown"],
+      "metadata": {"benchmark_style": "locomo", "category": 1}
+    },
+    {
+      "case_id": "reg_locomo_qa_2",
+      "conversation_id": "reg_locomo_0",
+      "question": "What seat number did Maya provide?",
+      "answer": "unknown",
+      "ability_type": "adversarial",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_locomo_0_D4:1"],
+      "gold_nuggets": ["did not provide a seat number"],
+      "metadata": {"benchmark_style": "locomo", "category": 5}
+    },
+    {
+      "case_id": "reg_locomo_qa_3",
+      "conversation_id": "reg_locomo_1",
+      "question": "Where is the archive dinner?",
+      "answer": "Luma Bistro",
+      "ability_type": "single_hop",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_locomo_1_D1:1"],
+      "gold_nuggets": ["Luma Bistro"],
+      "metadata": {"benchmark_style": "locomo", "category": 1}
+    },
+    {
+      "case_id": "reg_locomo_qa_4",
+      "conversation_id": "reg_locomo_1",
+      "question": "What time is the archive dinner?",
+      "answer": "8:15 pm",
+      "ability_type": "temporal_reasoning",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_locomo_1_D2:1"],
+      "gold_nuggets": ["8:15 pm"],
+      "metadata": {"benchmark_style": "locomo", "category": 2}
+    },
+    {
+      "case_id": "reg_longmem_qa_0",
+      "conversation_id": "reg_longmem_0",
+      "question": "What is the updated escalation channel?",
+      "answer": "#ops-blue",
+      "ability_type": "knowledge_update",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_longmem_0_s2_turn_0"],
+      "gold_nuggets": ["#ops-blue"],
+      "metadata": {"benchmark_style": "longmemeval", "question_type": "knowledge-update"}
+    },
+    {
+      "case_id": "reg_longmem_qa_1",
+      "conversation_id": "reg_longmem_0",
+      "question": "Who is the incident commander?",
+      "answer": "Priya",
+      "ability_type": "information_extraction",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_longmem_0_s3_turn_0"],
+      "gold_nuggets": ["Priya"],
+      "metadata": {"benchmark_style": "longmemeval", "question_type": "information-extraction"}
+    },
+    {
+      "case_id": "reg_longmem_qa_2",
+      "conversation_id": "reg_longmem_0",
+      "question": "What is the incident room code?",
+      "answer": "unknown",
+      "ability_type": "abstention",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_longmem_0_s4_turn_0"],
+      "gold_nuggets": ["did not provide the incident room code"],
+      "metadata": {"benchmark_style": "longmemeval", "question_type": "abstention"}
+    },
+    {
+      "case_id": "reg_longmem_qa_3",
+      "conversation_id": "reg_longmem_1",
+      "question": "What does the user prefer for design reviews?",
+      "answer": "numbered decisions",
+      "ability_type": "single_session_preference",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_longmem_1_s1_turn_0"],
+      "gold_nuggets": ["numbered decisions"],
+      "metadata": {"benchmark_style": "longmemeval", "question_type": "single-session-preference"}
+    },
+    {
+      "case_id": "reg_longmem_qa_4",
+      "conversation_id": "reg_longmem_1",
+      "question": "What does the user prefer for final launch notes?",
+      "answer": "bullet summaries",
+      "ability_type": "multi_session_reasoning",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_longmem_1_s2_turn_0"],
+      "gold_nuggets": ["bullet summaries"],
+      "metadata": {"benchmark_style": "longmemeval", "question_type": "multi-session-reasoning"}
+    },
+    {
+      "case_id": "reg_beam_qa_0",
+      "conversation_id": "reg_beam_100k_0",
+      "question": "What should never appear in demo screenshots?",
+      "answer": "customer names",
+      "ability_type": "policy_recall",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_beam_100k_0_12"],
+      "gold_nuggets": ["customer names"],
+      "metadata": {"benchmark_style": "beam", "scale_bucket": "100K", "source_refs": ["reg_beam_100k_0_12"]}
+    },
+    {
+      "case_id": "reg_beam_qa_1",
+      "conversation_id": "reg_beam_100k_0",
+      "question": "What is the durable project alias for the demo?",
+      "answer": "Harbor",
+      "ability_type": "information_extraction",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_beam_100k_0_31"],
+      "gold_nuggets": ["Harbor"],
+      "metadata": {"benchmark_style": "beam", "scale_bucket": "100K", "source_refs": ["reg_beam_100k_0_31"]}
+    },
+    {
+      "case_id": "reg_beam_qa_2",
+      "conversation_id": "reg_beam_100k_0",
+      "question": "How should screenshot privacy be handled?",
+      "answer": "customer names must be omitted",
+      "ability_type": "instruction_following",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_beam_100k_0_44"],
+      "gold_nuggets": ["customer names must be omitted"],
+      "metadata": {"benchmark_style": "beam", "scale_bucket": "100K", "source_refs": ["reg_beam_100k_0_44"]}
+    },
+    {
+      "case_id": "reg_beam_qa_3",
+      "conversation_id": "reg_beam_500k_1",
+      "question": "What is the durable deployment region?",
+      "answer": "eu-west-3",
+      "ability_type": "information_extraction",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_beam_500k_1_8"],
+      "gold_nuggets": ["eu-west-3"],
+      "metadata": {"benchmark_style": "beam", "scale_bucket": "500K", "source_refs": ["reg_beam_500k_1_8"]}
+    },
+    {
+      "case_id": "reg_beam_qa_4",
+      "conversation_id": "reg_beam_500k_1",
+      "question": "What is the fallback deployment region?",
+      "answer": "us-east-2",
+      "ability_type": "information_extraction",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_beam_500k_1_19"],
+      "gold_nuggets": ["us-east-2"],
+      "metadata": {"benchmark_style": "beam", "scale_bucket": "500K", "source_refs": ["reg_beam_500k_1_19"]}
+    },
+    {
+      "case_id": "reg_beam_qa_5",
+      "conversation_id": "reg_beam_500k_1",
+      "question": "Name both deployment regions.",
+      "answer": "eu-west-3 and us-east-2",
+      "ability_type": "multi_hop",
+      "task_type": "qa",
+      "gold_support_ids": ["reg_beam_500k_1_8", "reg_beam_500k_1_19"],
+      "gold_nuggets": ["eu-west-3", "us-east-2"],
+      "metadata": {"benchmark_style": "beam", "scale_bucket": "500K", "source_refs": ["reg_beam_500k_1_8", "reg_beam_500k_1_19"]}
+    }
+  ]
+}

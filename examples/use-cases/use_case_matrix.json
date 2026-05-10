@@ -1,0 +1,198 @@
+[
+  {
+    "id": "local_knowledge_orion",
+    "title": "Local knowledge quickstart",
+    "primary_user": "new user",
+    "domain": "personal knowledge",
+    "data_shapes": ["markdown"],
+    "runtime_surfaces": ["sb ingest", "sb context", "sb ask", "sb pack"],
+    "side_effect_level": "writes local vault/index state",
+    "offline_safe": true,
+    "fixture_paths": ["demo_vault/"],
+    "starter_commands": ["make quickstart", "make demo-knowledge"],
+    "starter_prompt": "What are the main active priorities for the Orion release?"
+  },
+  {
+    "id": "builder_patterns",
+    "title": "Builder pattern library",
+    "primary_user": "builder",
+    "domain": "agent development",
+    "data_shapes": ["python"],
+    "runtime_surfaces": ["brain.patterns"],
+    "side_effect_level": "read-only demo execution",
+    "offline_safe": true,
+    "fixture_paths": ["examples/patterns/", "examples/custom_tool/"],
+    "starter_commands": [
+      "python examples/patterns/01_react_agent.py",
+      "python examples/custom_tool/run.py"
+    ],
+    "starter_prompt": "Inspect how a public tool callable is exposed to an offline ReAct agent."
+  },
+  {
+    "id": "release_inbox_grounding",
+    "title": "Inbox to searchable release knowledge",
+    "primary_user": "release manager",
+    "domain": "release operations",
+    "data_shapes": ["markdown"],
+    "runtime_surfaces": ["sb ingest", "sb context", "sb ask", "sb pack"],
+    "side_effect_level": "writes vault/index state",
+    "offline_safe": true,
+    "fixture_paths": ["examples/use-cases/inbox/rollout-checklist.md"],
+    "starter_commands": [
+      "scripts/sb-use-cases-setup",
+      "sb ingest vault/",
+      "sb context index"
+    ],
+    "starter_prompt": "Which auth rollout blockers are still unresolved?"
+  },
+  {
+    "id": "github_timeline_ingestion",
+    "title": "GitHub timeline ingestion",
+    "primary_user": "platform engineer",
+    "domain": "engineering execution",
+    "data_shapes": ["jsonl"],
+    "runtime_surfaces": ["sb integrations add-github", "sb integrations sync"],
+    "side_effect_level": "writes normalized source artifacts",
+    "offline_safe": true,
+    "fixture_paths": [
+      "examples/use-cases/github/github_events.jsonl",
+      "examples/use-cases/github/platform_events.jsonl"
+    ],
+    "starter_commands": [
+      "scripts/sb-use-cases-setup",
+      "sb integrations add-github github_platform --repo acme/platform --events-file 01_inbox/github_events.jsonl",
+      "sb integrations sync github_platform"
+    ],
+    "starter_prompt": "What changed in platform auth PRs?"
+  },
+  {
+    "id": "mcp_incident_feed",
+    "title": "MCP incident feed ingestion",
+    "primary_user": "ops engineer",
+    "domain": "external system ingestion",
+    "data_shapes": ["json"],
+    "runtime_surfaces": ["sb integrations add-mcp", "sb integrations sync"],
+    "side_effect_level": "writes normalized source artifacts after registration",
+    "offline_safe": false,
+    "fixture_paths": ["examples/use-cases/mcp/incidents_payload.json"],
+    "starter_commands": [
+      "sb integrations add-mcp mcp_incidents --server ops_mcp --tool list_incidents --record-path records --id-field id --title-field title --body-field body --updated-at-field updated_at --url-field url --cursor-field next_cursor",
+      "sb integrations sync mcp_incidents"
+    ],
+    "starter_prompt": "Which open incidents should block the rollout?"
+  },
+  {
+    "id": "incident_response_plan",
+    "title": "Incident note to executable response plan",
+    "primary_user": "incident commander",
+    "domain": "incident response",
+    "data_shapes": ["markdown"],
+    "runtime_surfaces": ["sb chat", "/incident-flow", "/failed-run-fix"],
+    "side_effect_level": "approval-gated task execution",
+    "offline_safe": true,
+    "fixture_paths": ["examples/use-cases/incidents/auth-timeout-2026-02-12.md"],
+    "starter_commands": ["sb chat --agent-profile workflow"],
+    "starter_prompt": "/incident-flow examples/use-cases/incidents/auth-timeout-2026-02-12.md --run --approve-plan --yes"
+  },
+  {
+    "id": "meeting_decisions",
+    "title": "Meeting notes to decisions and follow-ups",
+    "primary_user": "team lead",
+    "domain": "decision capture",
+    "data_shapes": ["markdown"],
+    "runtime_surfaces": ["sb decisions meeting", "/meeting-flow"],
+    "side_effect_level": "writes decision/action records",
+    "offline_safe": true,
+    "fixture_paths": ["examples/use-cases/meeting/team-sync-2026-02-10.md"],
+    "starter_commands": [
+      "sb decisions meeting examples/use-cases/meeting/team-sync-2026-02-10.md --meeting-title \"Weekly Product+Platform Sync\" --meeting-date 2026-02-10"
+    ],
+    "starter_prompt": "What did the team decide about rollback evidence?"
+  },
+  {
+    "id": "support_escalation_synthesis",
+    "title": "Support escalation synthesis",
+    "primary_user": "support lead",
+    "domain": "customer operations",
+    "data_shapes": ["jsonl"],
+    "runtime_surfaces": ["sb ingest", "sb ask", "sb pack"],
+    "side_effect_level": "read-mostly analysis with local index writes",
+    "offline_safe": true,
+    "fixture_paths": ["examples/use-cases/support/customer-escalations.jsonl"],
+    "starter_commands": ["scripts/sb-use-cases-setup", "sb ingest vault/", "sb context index"],
+    "starter_prompt": "Which customer escalations should change the release decision?"
+  },
+  {
+    "id": "marketing_campaign_planning",
+    "title": "Governed marketing campaign planning",
+    "primary_user": "marketer",
+    "domain": "growth and lifecycle",
+    "data_shapes": ["markdown"],
+    "runtime_surfaces": ["sb marketer", "sb ask"],
+    "side_effect_level": "optional provider synthesis; campaign send requires approval outside this fixture",
+    "offline_safe": false,
+    "fixture_paths": ["examples/use-cases/marketing/reactivation-brief.md"],
+    "starter_commands": [
+      "sb marketer plan \"Create a careful reactivation campaign from examples/use-cases/marketing/reactivation-brief.md\""
+    ],
+    "starter_prompt": "Create a campaign plan with exclusions and approval gates."
+  },
+  {
+    "id": "personal_operator_review",
+    "title": "Personal operator review",
+    "primary_user": "individual operator",
+    "domain": "personal productivity",
+    "data_shapes": ["markdown"],
+    "runtime_surfaces": ["sb today", "sb ask", "sb pack"],
+    "side_effect_level": "read-mostly; optional memory writes",
+    "offline_safe": true,
+    "fixture_paths": ["examples/use-cases/personal/focus-review.md"],
+    "starter_commands": ["scripts/sb-use-cases-setup", "sb ingest vault/", "sb today"],
+    "starter_prompt": "What should be handled today, what should wait, and what needs a decision?"
+  },
+  {
+    "id": "product_metrics_analysis",
+    "title": "Product metrics analysis",
+    "primary_user": "product manager",
+    "domain": "analytics",
+    "data_shapes": ["csv"],
+    "runtime_surfaces": ["sb data-agent", "sb pack"],
+    "side_effect_level": "read-only analysis",
+    "offline_safe": true,
+    "fixture_paths": ["examples/use-cases/analytics/product-usage.csv"],
+    "starter_commands": [
+      "sb data-agent ask \"Compare auth timeout rate, ticket count, and conversion by segment.\""
+    ],
+    "starter_prompt": "Compare auth timeout rate, ticket count, and conversion by segment."
+  },
+  {
+    "id": "governance_approval_review",
+    "title": "Governance and approval review",
+    "primary_user": "security reviewer",
+    "domain": "policy and approvals",
+    "data_shapes": ["markdown"],
+    "runtime_surfaces": ["sb ask", "sb pack", "approval modes"],
+    "side_effect_level": "read-only until explicit approval",
+    "offline_safe": true,
+    "fixture_paths": ["examples/use-cases/governance/approval-policy-review.md"],
+    "starter_commands": ["scripts/sb-use-cases-setup", "sb ingest vault/", "sb context index"],
+    "starter_prompt": "Which next actions are safe to analyze, which can write local state, and which require approval?"
+  },
+  {
+    "id": "travel_planning",
+    "title": "Travel planning and preference memory",
+    "primary_user": "traveler",
+    "domain": "travel",
+    "data_shapes": ["markdown", "json", "text transcript"],
+    "runtime_surfaces": ["sb travel"],
+    "side_effect_level": "domain-local travel state writes",
+    "offline_safe": false,
+    "fixture_paths": [
+      "examples/travel_transcript_goa_weekend.md",
+      "examples/travel_evolution_task.json",
+      "examples/travel_chat_e2e_script.txt"
+    ],
+    "starter_commands": ["sb travel --help"],
+    "starter_prompt": "Plan a weekend in Goa using existing preferences and constraints."
+  }
+]

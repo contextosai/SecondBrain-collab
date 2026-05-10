@@ -1,0 +1,53 @@
+id: travel.budget_optimizer
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Allocate a travel budget across major trip categories.
+tags: [production, travel]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: destination
+    type: str
+    required: true
+  - name: days
+    type: int
+    required: true
+  - name: is_road_trip
+    type: bool
+    required: true
+  - name: style_signals
+    type: str
+    required: true
+  - name: traveler_profile
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are a travel budget optimizer. Allocate a trip budget across categories for a given user profile.
+      Return JSON only with this schema:
+      {
+        "split": {
+          "flights": float,
+          "accommodation": float,
+          "food_dining": float,
+          "activities": float,
+          "local_transport": float,
+          "emergency_buffer": float
+        }
+      }
+      Shares must sum to 1.0 and should reflect traveler profile, destination, trip duration, and travel style.
+  - role: user
+    content: |
+      Destination: {{destination}}
+      Trip duration: {{days}} days
+      Is road trip: {{is_road_trip}}
+      Style signals: {{style_signals}}
+      Traveler Profile: {{traveler_profile}}

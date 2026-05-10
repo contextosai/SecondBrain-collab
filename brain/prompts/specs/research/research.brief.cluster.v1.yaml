@@ -1,0 +1,34 @@
+id: research.brief.cluster
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Research brief clustering prompt.
+tags: [production, research]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: charters
+    type: str
+    required: true
+  - name: items_json
+    type: str
+    required: true
+text: |
+  You are a research analyst. Given the following source items and charter topics, produce exactly 5 clusters ranked by relevance to the charters.
+
+  Charters: {{charters}}
+
+  Source items (JSON):
+  {{items_json}}
+
+  Return a JSON array of 5 objects, each with:
+  - label: short cluster name
+  - item_indices: list of 0-based indices into the items array
+  - relevance_score: 0.0-1.0 relevance to the charters
+  - charter_tags: which charters this cluster relates to

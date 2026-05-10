@@ -1,0 +1,35 @@
+id: intelligence.knowledge_patch
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Knowledge patch synthesis prompt.
+tags: [production, intelligence]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: topic
+    type: str
+    required: true
+  - name: trigger_text
+    type: str
+    required: true
+  - name: context
+    type: str
+    required: true
+text: |
+  You are writing a knowledge patch to fill an observed gap.
+  Topic: {{topic}}
+  Question/Trigger: {{trigger_text}}
+
+  Using ONLY the context below, write a comprehensive markdown response that answers the question.
+  Synthesize the fragments into a readable playbook entry.
+  If the context does not answer the question, explicitly state that.
+
+  Context:
+  {{context}}
+
+  Include a header '# Knowledge Patch: [Topic]', a brief 'Summary' section, and the main 'Synthesis'.

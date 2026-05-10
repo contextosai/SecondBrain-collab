@@ -1,0 +1,28 @@
+name: week-synthesis
+description: Weekly cognitive synthesis — emerging thesis, surfaced contradictions, knowledge gaps
+tags: [cognitive, brief, weekly, synthesis]
+model: claude-sonnet-4-7-20251001
+mcp_servers: [secondbrain]
+
+trigger:
+  type: schedule
+  cron: "0 6 * * 0"
+  description: "Sunday at 6am"
+
+prompt: |
+  Generate this week's synthesis and persist it for compound recall.
+
+  Steps:
+  1. Run: sb week --json --write-vault --window-days 7
+  2. From the JSON output confirm these sections are present and non-empty when data exists:
+     - emerging_thesis      (one-sentence pattern across the week)
+     - contradictions       (actual unresolved tensions tracked by Chitta — not LLM hallucinations)
+     - knowledge_gaps       (open loops without [[wikilinks]] + topics seen 3+ times without a recorded decision)
+  3. Confirm the brief markdown was written under vault/00_inbox/briefs/YYYY-Wnn-weekly.md
+     (the auto-ingest hook will route it back into memory).
+  4. Reply with exactly three lines:
+     - "Thesis: <emerging_thesis.thesis>"
+     - "Contradictions: <count>" plus the description of the highest-severity tension if any
+     - "Gaps: <count>" plus the topic of the highest-priority gap if any
+
+  Keep the reply under 100 words. Do not paste the full brief.

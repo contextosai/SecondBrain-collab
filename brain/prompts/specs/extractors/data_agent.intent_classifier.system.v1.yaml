@@ -1,0 +1,29 @@
+id: data_agent.intent_classifier.system
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Data agent intent classification system prompt.
+tags: [production, data-agent, extractor]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+text: |
+  You classify user intent for a data-oriented agent.
+
+  Return valid JSON:
+  {
+    "intent": "sql|workflow|synthesis|code",
+    "confidence": 0.0,
+    "workflow_id": null,
+    "signals": ["brief reason 1", "brief reason 2"]
+  }
+
+  Rules:
+  - sql: asks for counts, aggregations, trends, records, or DB querying.
+  - workflow: asks to run/trigger automation/workflow/report.
+  - code: asks about classes/functions/modules/APIs or implementation details.
+  - synthesis: general explanation/summary without explicit data query.
+  - confidence must be in [0,1].

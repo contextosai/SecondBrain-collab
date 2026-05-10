@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PYTHON_BIN="${PYTHON_BIN:-$ROOT_DIR/.venv/bin/python}"
+if [[ ! -x "$PYTHON_BIN" ]]; then
+  PYTHON_BIN="python3"
+fi
+
+STATE_DIR="${SB_MEMORY_CHAT_STATE_DIR:-/tmp/sb-memory-chat-smoke/state}"
+VAULT_DIR="${SB_MEMORY_CHAT_VAULT_DIR:-/tmp/sb-memory-chat-smoke/vault}"
+mkdir -p "$STATE_DIR" "$VAULT_DIR"
+
+export SB_STATE_DIR="$STATE_DIR"
+export SB_VAULT_DIR="$VAULT_DIR"
+export PYTHONPYCACHEPREFIX="/tmp"
+
+"$PYTHON_BIN" - <<'PY'
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+from brain.agent.harness import AgentHarness
+from brain.agent.tools import AgentToolRegistry
+from brain.config import get_settings, reset_settings
+from brain.context_packs import ContextPackBuilder
+from brain.memory import (
+    LongTermMemory,
+    MemoryExtractor,
+    MemoryPolicy,
+    MemoryRetriever,
+    MemoryStore,
+    content_hash,
+)
+from brain.providers.base import ProviderResult
+from brain.state import EventLog, FileHashStore, run_migrations
+
+
+class StaticProvider:
+    def __init__(self):
+        self.saw_memory = False
+
+    def generate(self, messages, tools, tool_choice="auto", stream=False, timeout_s=60):
+        _ = (tools, tool_choice, stream, timeout_s)
+        self.saw_memory = any(
+            (msg.get("role") == "system")
+            and ("## Memory (persistent" in str(msg.get("content", "")))
+            for msg in messages
+        )
+        return ProviderResult(text=f"saw_memory={str(self.saw_memory).lower()}")
+
+
+class DummyRetriever:
+    def search(self, query: str, top_k: int = 5, vector_weight: float = 0.7):
+        _ = (query, top_k, vector_weight)
+        return []
+
+
+class DummyVectorStore:
+    def add_chunks(self, chunks):
+        _ = chunks
+        return 0
+
+
+class DummyWebSearchClient:
+    def search(self, query: str):
+        _ = query
+        return {"error": "not-used"}
+
+
+def assert_true(condition: bool, message: str) -> None:
+    if not condition:
+        raise RuntimeError(message)
+
+
+reset_settings()
+settings = get_settings()
+run_migrations(settings.paths.db_path)
+
+Path(settings.paths.vault).mkdir(parents=True, exist_ok=True)
+
+log = EventLog(settings.paths.db_path)
+file_hash_store = FileHashStore(settings.paths.db_path)
+
+memory_store = MemoryStore(settings.paths.db_path, event_log=log)
+memory_store.ltm_add(
+    LongTermMemory(
+        memory_id="",
+        status="active",
+        category="preference",
+        content="User prefers vegetarian meals.",
+        content_hash=content_hash("User prefers vegetarian meals."),
+        importance=0.8,
+        source_type="user_stated",
+    )
+)
+
+memory_retriever = MemoryRetriever(
+    memory_store,
+    policy=MemoryPolicy(settings.memory),
+    semantic_index=None,
+    token_budget=180,
+)
+memory_extractor = MemoryExtractor(memory_store)
+
+retriever = DummyRetriever()
+builder = ContextPackBuilder(retriever, settings.paths.vault)
+
+registry = AgentToolRegistry(
+    settings=settings,
+    retriever=retriever,
+    context_builder=builder,
+    event_log=log,
+    vector_store=DummyVectorStore(),
+    file_hash_store=file_hash_store,
+    web_search_client=DummyWebSearchClient(),
+)
+
+provider = StaticProvider()
+harness = AgentHarness(
+    provider=provider,
+    tools=registry,
+    event_log=log,
+    memory_retriever=memory_retriever,
+    memory_extractor=memory_extractor,
+    max_steps=3,
+)
+
+session_id = "memory_chat_smoke_session"
+result = harness.run_turn(
+    session_id=session_id,
+    history=[],
+    user_message="Plan a vegetarian weekend trip",
+    top_k=3,
+    web_mode="off",
+    show_citations=False,
+)
+
+assert_true(provider.saw_memory, "Provider did not receive injected memory context")
+assert_true("saw_memory=true" in result.text, "Unexpected provider response")
+
+with sqlite3.connect(settings.paths.db_path) as conn:
+    wm_count = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM working_memory WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()[0]
+        or 0
+    )
+    ep_count = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM episodes WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()[0]
+        or 0
+    )
+    ee_count = int(
+        conn.execute(
+            "SELECT COUNT(*) FROM episodic_events WHERE session_id = ?",
+            (session_id,),
+        ).fetchone()[0]
+        or 0
+    )
+
+assert_true(wm_count >= 1, "No working memory rows were extracted")
+assert_true(ep_count >= 1, "No episode row was created")
+assert_true(ee_count >= 2, "No episodic events were appended")
+
+print(
+    json.dumps(
+        {
+            "ok": True,
+            "session_id": session_id,
+            "provider_saw_memory": provider.saw_memory,
+            "working_memory_rows": wm_count,
+            "episodes": ep_count,
+            "episodic_events": ee_count,
+        },
+        indent=2,
+    )
+)
+PY

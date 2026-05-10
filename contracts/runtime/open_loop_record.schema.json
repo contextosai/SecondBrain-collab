@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/open_loop_record.schema.json",
+  "title": "SecondBrain Open Loop Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "open_loop_id",
+    "title",
+    "body",
+    "status",
+    "priority",
+    "metadata"
+  ],
+  "properties": {
+    "open_loop_id": { "type": "string" },
+    "capture_id": { "type": ["string", "null"] },
+    "artifact_id": { "type": ["string", "null"] },
+    "title": { "type": "string" },
+    "body": { "type": "string" },
+    "status": { "type": "string" },
+    "owner": { "type": ["string", "null"] },
+    "due_hint": { "type": ["string", "null"] },
+    "priority": { "type": "number" },
+    "entities": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "metadata": { "type": "object" }
+  }
+}

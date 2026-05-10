@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/decision_record.schema.json",
+  "title": "SecondBrain Decision Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "decision_id",
+    "title"
+  ],
+  "properties": {
+    "decision_id": { "type": "string" },
+    "title": { "type": "string" },
+    "canonical_text": { "type": ["string", "null"] },
+    "decision_type": { "type": ["string", "null"] },
+    "status": { "type": ["string", "null"] },
+    "rationale": { "type": ["string", "null"] },
+    "impact_scope": { "type": ["string", "null"] },
+    "confidence": { "type": ["number", "null"] },
+    "decided_at": { "type": ["string", "null"], "format": "date-time" },
+    "superseded_by": { "type": ["string", "null"] },
+    "metadata_json": { "type": "object" }
+  }
+}

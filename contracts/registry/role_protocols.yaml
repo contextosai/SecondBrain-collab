@@ -1,0 +1,69 @@
+version: 1
+default_protocol_id: constitutional_society_v1
+protocols:
+  - protocol_id: constitutional_society_v1
+    description: Shared institutional control plane for governed multi-role execution.
+    rules:
+      - role: orchestrator
+        decision_rights: [propose]
+        may_execute_side_effects: false
+        may_approve: false
+        may_persist_memory: false
+        memory_types: []
+        may_alter_evidence: false
+      - role: planner
+        decision_rights: [propose]
+        may_execute_side_effects: false
+        may_approve: false
+        may_persist_memory: false
+        memory_types: []
+        may_alter_evidence: false
+      - role: researcher
+        decision_rights: [propose]
+        may_execute_side_effects: false
+        may_approve: false
+        may_persist_memory: false
+        memory_types: []
+        may_alter_evidence: false
+      - role: synthesizer
+        decision_rights: [propose]
+        may_execute_side_effects: false
+        may_approve: false
+        may_persist_memory: false
+        memory_types: []
+        may_alter_evidence: false
+      - role: critic
+        decision_rights: [challenge]
+        may_execute_side_effects: false
+        may_approve: false
+        may_persist_memory: false
+        memory_types: []
+        may_alter_evidence: false
+      - role: verifier
+        decision_rights: [approve]
+        may_execute_side_effects: false
+        may_approve: true
+        may_persist_memory: false
+        memory_types: []
+        may_alter_evidence: false
+      - role: memory_steward
+        decision_rights: [propose, persist]
+        may_execute_side_effects: false
+        may_approve: false
+        may_persist_memory: true
+        memory_types: [episodic, semantic, institutional]
+        may_alter_evidence: false
+      - role: policy_guard
+        decision_rights: [approve]
+        may_execute_side_effects: false
+        may_approve: true
+        may_persist_memory: false
+        memory_types: []
+        may_alter_evidence: false
+      - role: executor
+        decision_rights: [execute]
+        may_execute_side_effects: true
+        may_approve: false
+        may_persist_memory: false
+        memory_types: []
+        may_alter_evidence: false

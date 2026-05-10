@@ -1,0 +1,457 @@
+version: 1
+capabilities:
+  - match:
+      tool_name: local_search
+    capability_class: observe
+    risk_level: read_safe
+    transport: native
+    locality: local_first
+    preferred_for: [vault_search, retrieval]
+
+  - match:
+      tool_name: get_context_pack
+    capability_class: recall
+    risk_level: read_safe
+    transport: native
+    locality: local_first
+    preferred_for: [context, memory]
+
+  - match:
+      tool_name: open_loops
+    capability_class: recall
+    risk_level: read_safe
+    transport: native
+    locality: local_first
+    preferred_for: [tasks, vault]
+
+  - match:
+      tool_name: inspect_data
+    capability_class: think_support
+    risk_level: read_safe
+    transport: native
+    locality: local_first
+    preferred_for: [sqlite, schema]
+
+  - match:
+      tool_name: preview_file
+    capability_class: observe
+    risk_level: read_safe
+    transport: native
+    locality: local_first
+    preferred_for: [filesystem, code]
+
+  - match:
+      tool_name: validate_join_keys
+    capability_class: verify
+    risk_level: read_safe
+    transport: native
+    locality: local_first
+    preferred_for: [sqlite, validation]
+
+  - match:
+      tool_name: web_search
+    capability_class: observe
+    risk_level: read_safe
+    transport: native
+    locality: remote_api
+    preferred_for: [web, research]
+
+  - match:
+      tool_name: ingest_path
+    capability_class: act
+    risk_level: write_reversible
+    transport: native
+    locality: local_first
+    preferred_for: [ingest, vault]
+
+  - match:
+      tool_name: ask_data_agent
+    capability_class: think_support
+    risk_level: read_safe
+    transport: native
+    locality: local_first
+    preferred_for: [data_agent, synthesis]
+
+  - match:
+      tool_name: memory_recall
+    capability_class: recall
+    risk_level: read_sensitive
+    transport: native
+    locality: local_first
+    preferred_for: [memory]
+
+  - match:
+      tool_name: memory_store
+    capability_class: act
+    risk_level: write_reversible
+    transport: native
+    locality: local_first
+    preferred_for: [memory]
+
+  - match:
+      tool_name: memory_update
+    capability_class: act
+    risk_level: write_reversible
+    transport: native
+    locality: local_first
+    preferred_for: [memory]
+
+  - match:
+      tool_prefix: apple_mail_
+    capability_class: observe
+    risk_level: read_sensitive
+    transport: platform
+    locality: local_first
+    preferred_for: [email]
+
+  - match:
+      tool_prefix: apple_calendar_
+    capability_class: observe
+    risk_level: read_sensitive
+    transport: platform
+    locality: local_first
+    preferred_for: [calendar]
+
+  - match:
+      tool_prefix: apple_
+    capability_class: observe
+    risk_level: read_sensitive
+    transport: platform
+    locality: local_first
+    preferred_for: [apple_local]
+
+  - match:
+      tool_name: shell_exec
+    capability_class: act
+    risk_level: write_reversible
+    transport: platform
+    locality: local_first
+    preferred_for: [shell, automation]
+
+  - match:
+      tool_name: vault_write
+    capability_class: act
+    risk_level: write_reversible
+    transport: platform
+    locality: local_first
+    preferred_for: [vault, markdown]
+
+  - match:
+      tool_name: run_query
+    capability_class: think_support
+    risk_level: read_safe
+    transport: platform
+    locality: local_first
+    preferred_for: [sqlite, analytics]
+
+  - match:
+      tool_name: task_create
+    capability_class: act
+    risk_level: write_reversible
+    transport: platform
+    locality: local_first
+    preferred_for: [tasks]
+
+  - match:
+      tool_name: task_update
+    capability_class: act
+    risk_level: write_reversible
+    transport: platform
+    locality: local_first
+    preferred_for: [tasks]
+
+  - match:
+      tool_name: people_search
+    capability_class: recall
+    risk_level: read_sensitive
+    transport: toolset
+    locality: local_first
+    preferred_for: [people, identity, ownership]
+
+  - match:
+      tool_name: people_get
+    capability_class: recall
+    risk_level: read_sensitive
+    transport: toolset
+    locality: local_first
+    preferred_for: [people, identity]
+
+  - match:
+      tool_name: people_neighbors
+    capability_class: observe
+    risk_level: read_sensitive
+    transport: toolset
+    locality: local_first
+    preferred_for: [people, graph]
+
+  - match:
+      tool_name: people_resolve_owner
+    capability_class: verify
+    risk_level: read_sensitive
+    transport: toolset
+    locality: local_first
+    preferred_for: [people, ownership, tasks]
+
+  - match:
+      tool_name: people_upsert
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [people, identity]
+
+  - match:
+      tool_name: read_file
+    capability_class: observe
+    risk_level: read_safe
+    transport: toolset
+    locality: local_first
+    preferred_for: [filesystem, code]
+
+  - match:
+      tool_name: list_directory
+    capability_class: observe
+    risk_level: read_safe
+    transport: toolset
+    locality: local_first
+    preferred_for: [filesystem, code]
+
+  - match:
+      tool_name: write_file
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [filesystem, code]
+
+  - match:
+      tool_name: edit_file
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [filesystem, code]
+
+  - match:
+      tool_name: analyze_code
+    capability_class: think_support
+    risk_level: read_safe
+    transport: toolset
+    locality: local_first
+    preferred_for: [code]
+
+  - match:
+      tool_prefix: git_
+    capability_class: think_support
+    risk_level: read_safe
+    transport: toolset
+    locality: local_first
+    preferred_for: [git, repo]
+
+  - match:
+      tool_name: git_commit
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [git, repo]
+
+  - match:
+      tool_name: run_tests
+    capability_class: verify
+    risk_level: read_safe
+    transport: toolset
+    locality: local_first
+    preferred_for: [testing, verification]
+
+  - match:
+      tool_name: run_shell
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [shell, automation]
+
+  - match:
+      tool_name: http_request
+    capability_class: act
+    risk_level: write_external
+    transport: toolset
+    locality: remote_api
+    preferred_for: [http, api]
+
+  - match:
+      tool_name: http_profile_request
+    capability_class: act
+    risk_level: write_external
+    transport: http_profile
+    locality: remote_api
+    preferred_for: [http, api]
+
+  - match:
+      tool_name: openapi_invoke
+    capability_class: act
+    risk_level: write_external
+    transport: http_profile
+    locality: remote_api
+    preferred_for: [http, api, openapi]
+
+  - match:
+      tool_name: schedule_task
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [tasks, scheduling]
+
+  - match:
+      tool_name: browser_run_flow
+    capability_class: act
+    risk_level: write_external
+    transport: browser_automation
+    locality: hybrid
+    preferred_for: [browser, automation]
+
+  - match:
+      tool_prefix: extract_
+    capability_class: think_support
+    risk_level: read_safe
+    transport: toolset
+    locality: hybrid
+    preferred_for: [documents, extraction]
+
+  - match:
+      tool_prefix: summarize_
+    capability_class: think_support
+    risk_level: read_safe
+    transport: toolset
+    locality: local_first
+    preferred_for: [research]
+
+  - match:
+      tool_prefix: compare_
+    capability_class: think_support
+    risk_level: read_safe
+    transport: toolset
+    locality: local_first
+    preferred_for: [research]
+
+  - match:
+      tool_name: generate_report
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [research, reports]
+
+  - match:
+      tool_prefix: github_
+    capability_class: observe
+    risk_level: read_sensitive
+    transport: toolset
+    locality: remote_api
+    preferred_for: [github]
+
+  - match:
+      tool_prefix: jira_
+    capability_class: observe
+    risk_level: read_sensitive
+    transport: toolset
+    locality: remote_api
+    preferred_for: [jira]
+
+  - match:
+      tool_prefix: sentry_
+    capability_class: observe
+    risk_level: read_sensitive
+    transport: toolset
+    locality: remote_api
+    preferred_for: [sentry]
+
+  - match:
+      tool_prefix: calendar_
+    capability_class: observe
+    risk_level: read_sensitive
+    transport: toolset
+    locality: remote_api
+    preferred_for: [calendar]
+
+  - match:
+      tool_prefix: email_
+    capability_class: observe
+    risk_level: read_sensitive
+    transport: toolset
+    locality: remote_api
+    preferred_for: [email]
+
+  - match:
+      tool_prefix: chat_
+    capability_class: act
+    risk_level: write_external
+    transport: toolset
+    locality: remote_api
+    preferred_for: [chat]
+
+  - match:
+      tool_prefix: tasks_
+    capability_class: observe
+    risk_level: read_sensitive
+    transport: toolset
+    locality: remote_api
+    preferred_for: [tasks]
+
+  - match:
+      tool_name: tasks_create_item
+    capability_class: act
+    risk_level: write_external
+    transport: toolset
+    locality: remote_api
+    preferred_for: [tasks]
+
+  - match:
+      tool_prefix: mcp_list_
+    capability_class: observe
+    risk_level: read_safe
+    transport: mcp
+    locality: remote_api
+    preferred_for: [mcp]
+
+  - match:
+      tool_name: mcp_read_resource
+    capability_class: observe
+    risk_level: read_safe
+    transport: mcp
+    locality: remote_api
+    preferred_for: [mcp, resources]
+
+  - match:
+      tool_name: mcp_get_prompt
+    capability_class: think_support
+    risk_level: read_safe
+    transport: mcp
+    locality: remote_api
+    preferred_for: [mcp, prompts]
+
+  - match:
+      tool_name: mcp_call_tool
+    capability_class: act
+    risk_level: write_external
+    transport: mcp
+    locality: remote_api
+    preferred_for: [mcp, tools]
+
+  - match:
+      tool_name: mcp_compile_resource
+    capability_class: act
+    risk_level: write_reversible
+    transport: mcp
+    locality: hybrid
+    preferred_for: [mcp, resources]
+
+  - match:
+      tool_prefix: skill_
+    capability_class: think_support
+    risk_level: read_safe
+    transport: skill_alias
+    locality: hybrid
+    preferred_for: [skills]

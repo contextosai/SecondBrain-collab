@@ -1,0 +1,28 @@
+id: travel.concierge.preferences
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Extract concierge travel preferences from a user query.
+tags: [production, travel, concierge]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: query
+    type: str
+    required: true
+text: |
+  Extract travel preferences from this query as JSON:
+  {"dietary": "vegetarian|vegan|jain|halal|non_veg|any",
+   "hotel_style": "luxury|boutique|heritage|budget|comfort",
+   "travel_pace": "slow|moderate|fast",
+   "budget_tier": "budget|mid_range|premium|luxury",
+   "low_hassle": true or false,
+   "arrive_by": "HH:MM or empty string",
+   "min_hotel_stars": 3,
+   "avoid": []}
+
+  Query: "{{query}}"

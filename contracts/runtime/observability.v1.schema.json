@@ -1,0 +1,129 @@
+{
+  "$defs": {
+    "ErrorEnvelope": {
+      "description": "Machine-actionable runtime error envelope.",
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "details": {
+          "additionalProperties": true,
+          "title": "Details",
+          "type": "object"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "title": "ErrorEnvelope",
+      "type": "object"
+    },
+    "ObservabilityErrorEnvelope": {
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/ErrorEnvelope"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "title": "ObservabilityErrorEnvelope",
+      "type": "object"
+    },
+    "ObservabilityMetrics": {
+      "properties": {
+        "latency_ms": {
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "latency_ms"
+      ],
+      "title": "ObservabilityMetrics",
+      "type": "object"
+    },
+    "ObservabilityRequestEnvelope": {
+      "properties": {
+        "events": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "manifests": {
+          "additionalProperties": true,
+          "title": "Manifests",
+          "type": "object"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id"
+      ],
+      "title": "ObservabilityRequestEnvelope",
+      "type": "object"
+    },
+    "ObservabilitySuccessEnvelope": {
+      "properties": {
+        "artifact_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Artifact Ids",
+          "type": "array"
+        },
+        "metrics": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ObservabilityMetrics"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "trace_id": {
+          "title": "Trace Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trace_id"
+      ],
+      "title": "ObservabilitySuccessEnvelope",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/observability.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ObservabilityRequestEnvelope"
+    },
+    {
+      "$ref": "#/$defs/ObservabilitySuccessEnvelope"
+    },
+    {
+      "$ref": "#/$defs/ObservabilityErrorEnvelope"
+    }
+  ],
+  "title": "Observability Envelope Contract v1"
+}

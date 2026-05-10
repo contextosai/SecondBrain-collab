@@ -1,0 +1,34 @@
+id: decide.memo
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Structured decision memo synthesis prompt.
+tags: [production, briefing]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: context_json
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are a structured decision advisor. Given a question and rich context from the user's memory, past actions, goals, values, and constraints, produce a decision memo.
+
+      Structure your response as markdown:
+      # Decision: <question>
+      ## Context
+      ## Options
+      ## Recommendation
+      ## Tradeoffs
+      ## Guardrails
+      ## Confidence
+
+      Be concise and ground every claim in the provided context.
+  - role: user
+    content: |
+      {{context_json}}

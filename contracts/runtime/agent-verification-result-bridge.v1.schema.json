@@ -1,0 +1,157 @@
+{
+  "$defs": {
+    "VerificationCheckResult": {
+      "description": "Result for one verification check.",
+      "properties": {
+        "details": {
+          "default": "",
+          "title": "Details",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "default": "unknown",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "VerificationCheckResult",
+      "type": "object"
+    },
+    "VerificationStatus": {
+      "enum": [
+        "pass",
+        "conditional_pass",
+        "fail",
+        "skipped",
+        "unknown"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/agent-verification-result-bridge.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Run-level bridge for institutional VerificationResult payloads.",
+  "properties": {
+    "blocked_claims": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Blocked Claims",
+      "type": "array"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/VerificationCheckResult"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "completed_at": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Completed At"
+    },
+    "decision_right": {
+      "default": "approve",
+      "title": "Decision Right",
+      "type": "string"
+    },
+    "final_confidence": {
+      "default": 0.0,
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Final Confidence",
+      "type": "number"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "owner_role": {
+      "default": "verifier",
+      "title": "Owner Role",
+      "type": "string"
+    },
+    "plan_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Plan Id"
+    },
+    "result_id": {
+      "title": "Result Id",
+      "type": "string"
+    },
+    "run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Run Id"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "source_model": {
+      "default": "",
+      "title": "Source Model",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/VerificationStatus",
+      "default": "unknown"
+    },
+    "task_id": {
+      "title": "Task Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "task_id"
+  ],
+  "title": "Agent VerificationResult Bridge Contract v1",
+  "type": "object"
+}

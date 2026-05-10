@@ -1,0 +1,15 @@
+include LICENSE
+include README.md
+include pyproject.toml
+graft contracts
+recursive-include brain/autotune/specs *.yaml
+recursive-include brain/db/migrations *.sql
+recursive-include brain/evals/fixtures *.jsonl
+recursive-include brain/patterns py.typed
+recursive-include brain/prompts/specs *.yaml
+recursive-include brain/serve/static *
+recursive-include brain/ui_schema *.json
+prune brain/out
+global-exclude __pycache__
+global-exclude *.py[cod]
+global-exclude .DS_Store

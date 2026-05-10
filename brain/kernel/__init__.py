@@ -1,0 +1,118 @@
+"""SecondBrain Kernel — stable OS-layer for agents.
+
+The kernel provides:
+- RunContext     : per-request state (IDs, budgets, locale, safety mode)
+- ToolSpec/Result: governed, typed tool contracts
+- ToolRegistry   : central catalog of tools
+- ToolExecutor   : policy-enforced, traced, retrying execution
+- ToolPolicy     : permission rules (safe-mode, allowlists, blocklists)
+- MemoryBundle   : three-tier memory (working / episodic / durable)
+
+Usage::
+
+    from brain.kernel import RunContext, ToolExecutor, ToolRegistry, MemoryBundle
+    from brain.kernel.tooling import ToolPolicy
+
+    ctx = RunContext.create(agent_name="travel", intent="plan trip to Paris")
+    registry = ToolRegistry()
+    executor = ToolExecutor(registry, policy=ToolPolicy.normal())
+    memory = MemoryBundle.create(trace_id=ctx.trace_id)
+"""
+
+from .run_context import RunContext, RunBudget, SafetyMode, LocaleCode
+from .events import (
+    AgentEvent,
+    BudgetExhausted,
+    CompactionTriggered,
+    EventBus,
+    PlanRevised,
+    RunCompleted,
+    RunFailed,
+    RunStarted,
+    Subscription,
+    TaskReturned,
+    TaskSpawned,
+    ThinkingEnded,
+    ThinkingStarted,
+    ToolInvoked,
+    ToolReturned,
+)
+from .hooks import (
+    AuditLogHook,
+    DestructiveCommandBlockerHook,
+    MemoryWriteValidationHook,
+    PostToolHook,
+    PreToolHook,
+    RateLimitHook,
+    SecretScanHook,
+)
+from .hook_registry import HookRegistry, get_hook_registry
+from .contracts import (
+    ToolSpec,
+    ToolResult,
+    ToolErrorCode,
+    ToolProvenance,
+    ToolArgSchema,
+    SafetyClass,
+    CompiledContextItem,
+    AgentCapabilities,
+)
+from .memory import WorkingMemory, EpisodicMemory, DurableMemory, MemoryBundle, MemoryEntry
+from .tooling import ToolRegistry, ToolExecutor, ToolPolicy, PolicyAction, register_bootstrap_hook
+from .tooling.registry import get_default_registry
+
+__all__ = [
+    # Run context
+    "RunContext",
+    "RunBudget",
+    "SafetyMode",
+    "LocaleCode",
+    # Contracts
+    "ToolSpec",
+    "ToolResult",
+    "ToolErrorCode",
+    "ToolProvenance",
+    "ToolArgSchema",
+    "SafetyClass",
+    "CompiledContextItem",
+    "AgentCapabilities",
+    # Memory
+    "WorkingMemory",
+    "EpisodicMemory",
+    "DurableMemory",
+    "MemoryBundle",
+    "MemoryEntry",
+    # Tooling
+    "ToolRegistry",
+    "register_bootstrap_hook",
+    "ToolExecutor",
+    "ToolPolicy",
+    "PolicyAction",
+    "get_default_registry",
+    # Hooks
+    "PreToolHook",
+    "PostToolHook",
+    "AuditLogHook",
+    "DestructiveCommandBlockerHook",
+    "MemoryWriteValidationHook",
+    "RateLimitHook",
+    "SecretScanHook",
+    "HookRegistry",
+    "get_hook_registry",
+    # Events
+    "AgentEvent",
+    "BudgetExhausted",
+    "CompactionTriggered",
+    "EventBus",
+    "PlanRevised",
+    "RunCompleted",
+    "RunFailed",
+    "RunStarted",
+    "Subscription",
+    "TaskReturned",
+    "TaskSpawned",
+    "ThinkingEnded",
+    "ThinkingStarted",
+    "ToolInvoked",
+    "ToolReturned",
+]

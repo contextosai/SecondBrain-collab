@@ -1,0 +1,31 @@
+id: intelligence.dreamer
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Cross-session insight synthesis prompt.
+tags: [production, intelligence]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: ltm_context
+    type: str
+    required: true
+  - name: session_summaries
+    type: str
+    required: true
+text: |
+  You are analyzing session summaries to discover cross-session insights.
+  For each insight, return a JSON array of objects with keys:
+  title, content, insight_type (theme|pattern|gap|connection), importance (0.0-1.0), entities (list of strings).
+
+  Global Memory Context:
+  {{ltm_context}}
+
+  Session summaries:
+  {{session_summaries}}

@@ -1,0 +1,600 @@
+{
+  "$defs": {
+    "AudienceSpec": {
+      "description": "Audience targeting specification.",
+      "properties": {
+        "definition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Definition"
+        },
+        "criteria": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Criteria",
+          "type": "array"
+        },
+        "exclude_criteria": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Exclude Criteria",
+          "type": "array"
+        },
+        "trigger_mapping": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TriggerSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "estimated_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Estimated Size"
+        },
+        "lobs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Lobs",
+          "type": "array"
+        }
+      },
+      "title": "AudienceSpec",
+      "type": "object"
+    },
+    "Channel": {
+      "enum": [
+        "push",
+        "email",
+        "whatsapp",
+        "in_app",
+        "sms",
+        "social"
+      ],
+      "title": "Channel",
+      "type": "string"
+    },
+    "ChannelSpec": {
+      "description": "Per-channel delivery specification.",
+      "properties": {
+        "channel": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Channel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "order": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order"
+        },
+        "delay_after_previous_hours": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Delay After Previous Hours"
+        },
+        "platforms": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Platforms",
+          "type": "array"
+        },
+        "constraints": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Constraints",
+          "type": "array"
+        }
+      },
+      "title": "ChannelSpec",
+      "type": "object"
+    },
+    "ContentSpec": {
+      "description": "Creative content requirements.",
+      "properties": {
+        "intent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Intent"
+        },
+        "tone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tone"
+        },
+        "why_this_required": {
+          "default": false,
+          "title": "Why This Required",
+          "type": "boolean"
+        },
+        "personalization_signals": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Personalization Signals",
+          "type": "array"
+        },
+        "pii_policy": {
+          "default": "mask",
+          "title": "Pii Policy",
+          "type": "string"
+        }
+      },
+      "title": "ContentSpec",
+      "type": "object"
+    },
+    "ContextPackRequirements": {
+      "description": "What context the marketer agent needs to run.",
+      "properties": {
+        "required_context_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Context Keys",
+          "type": "array"
+        },
+        "required_tools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Tools",
+          "type": "array"
+        },
+        "required_services": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Services",
+          "type": "array"
+        }
+      },
+      "title": "ContextPackRequirements",
+      "type": "object"
+    },
+    "ExtractionMeta": {
+      "description": "Metadata from the brief extraction step.",
+      "properties": {
+        "needs_clarification": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Needs Clarification",
+          "type": "array"
+        },
+        "confidence": {
+          "default": 1.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "raw_brief": {
+          "default": "",
+          "title": "Raw Brief",
+          "type": "string"
+        },
+        "extracted_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Extracted At"
+        }
+      },
+      "title": "ExtractionMeta",
+      "type": "object"
+    },
+    "KpiType": {
+      "enum": [
+        "conversion_rate",
+        "click_rate",
+        "open_rate",
+        "revenue",
+        "margin",
+        "attach_rate",
+        "retention",
+        "incremental",
+        "custom"
+      ],
+      "title": "KpiType",
+      "type": "string"
+    },
+    "MeasurementSpec": {
+      "description": "Measurement and attribution specification.",
+      "properties": {
+        "primary_kpi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Kpi"
+        },
+        "primary_kpi_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/KpiType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "primary_kpi_subtype": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primary Kpi Subtype"
+        },
+        "secondary_kpis": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Secondary Kpis",
+          "type": "array"
+        },
+        "attribution_window_days": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attribution Window Days"
+        },
+        "holdout_percent": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Holdout Percent"
+        }
+      },
+      "title": "MeasurementSpec",
+      "type": "object"
+    },
+    "OfferSpec": {
+      "description": "Offer definition and eligibility rules.",
+      "properties": {
+        "raw_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raw Type"
+        },
+        "value_rules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Value Rules",
+          "type": "array"
+        },
+        "eligibility_rules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Eligibility Rules",
+          "type": "array"
+        },
+        "truthfulness_constraints": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Truthfulness Constraints",
+          "type": "array"
+        },
+        "hold_confirmed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hold Confirmed"
+        },
+        "hold_ttl_seconds": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hold Ttl Seconds"
+        }
+      },
+      "title": "OfferSpec",
+      "type": "object"
+    },
+    "TriggerSpec": {
+      "description": "Event-based trigger for campaign activation.",
+      "properties": {
+        "event": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Event"
+        },
+        "lookback_hours": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lookback Hours"
+        },
+        "suppression_hours": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suppression Hours"
+        },
+        "conditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Conditions",
+          "type": "array"
+        }
+      },
+      "title": "TriggerSpec",
+      "type": "object"
+    }
+  },
+  "description": "Canonical campaign specification. Missing fields are null, never invented.",
+  "properties": {
+    "campaign_id": {
+      "title": "Campaign Id",
+      "type": "string"
+    },
+    "name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Name"
+    },
+    "brief_summary": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Brief Summary"
+    },
+    "trigger": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TriggerSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "audience": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AudienceSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "channels": {
+      "items": {
+        "$ref": "#/$defs/ChannelSpec"
+      },
+      "title": "Channels",
+      "type": "array"
+    },
+    "offer": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OfferSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "content": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ContentSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "measurement": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MeasurementSpec"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "trigger_lobs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Trigger Lobs",
+      "type": "array"
+    },
+    "offer_lob": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Offer Lob"
+    },
+    "geo_raw": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Geo Raw"
+    },
+    "campaign_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Campaign Type"
+    },
+    "meta": {
+      "$ref": "#/$defs/ExtractionMeta"
+    },
+    "context_pack_requirements": {
+      "$ref": "#/$defs/ContextPackRequirements"
+    },
+    "extra": {
+      "additionalProperties": true,
+      "title": "Extra",
+      "type": "object"
+    }
+  },
+  "title": "CampaignSpec",
+  "type": "object"
+}

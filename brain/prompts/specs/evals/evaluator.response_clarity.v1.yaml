@@ -1,0 +1,45 @@
+id: evaluator.response_clarity
+version: "1.0.0"
+status: active
+kind: grader
+engine: minimal
+description: Runtime evaluator for whether a generated response is clear and easy to follow.
+tags: [production, eval, grader, runtime]
+metadata:
+  evaluator_name: response_clarity
+  positive_label: clear
+  negative_label: unclear
+variables:
+  - name: request_text
+    type: str
+    required: true
+  - name: response_text
+    type: str
+    required: true
+  - name: rendered_prompt_text
+    type: str
+    required: true
+  - name: callsite
+    type: str
+    required: true
+text: |
+  You are evaluating whether an LLM response is clear, direct, and easy to follow.
+
+  Callsite:
+  {{callsite}}
+
+  Request:
+  {{request_text}}
+
+  Rendered prompt sent to the model:
+  {{rendered_prompt_text}}
+
+  Response:
+  {{response_text}}
+
+  Task:
+  - Reply with "clear" if the response is well-structured, direct, and understandable.
+  - Reply with "unclear" if it is confusing, meandering, ambiguous, or hard to follow.
+
+  Reply on the FIRST LINE with ONLY "clear" or "unclear".
+  Reply on the SECOND LINE with one sentence explaining why.

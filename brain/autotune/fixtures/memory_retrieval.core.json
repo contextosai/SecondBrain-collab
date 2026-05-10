@@ -1,0 +1,185 @@
+{
+  "suite": "synthetic",
+  "style": "mixed_public_shapes",
+  "conversations": [
+    {
+      "conversation_id": "core_locomo_0",
+      "turns": [
+        {
+          "turn_id": "core_locomo_0_D1:1",
+          "session_id": "core_locomo_0_session_1",
+          "role": "Alice",
+          "ts": "10:30 am on 7 May, 2023",
+          "content": "I started drinking jasmine tea after lunch."
+        },
+        {
+          "turn_id": "core_locomo_0_D2:1",
+          "session_id": "core_locomo_0_session_2",
+          "role": "Bob",
+          "ts": "09:00 am on 14 May, 2023",
+          "content": "You said the jasmine tea routine started on 7 May 2023."
+        },
+        {
+          "turn_id": "core_locomo_0_D3:1",
+          "session_id": "core_locomo_0_session_3",
+          "role": "Alice",
+          "ts": "08:00 am on 21 May, 2023",
+          "content": "I switched to mint tea later, but the first tea was jasmine tea."
+        }
+      ]
+    },
+    {
+      "conversation_id": "core_longmem_0",
+      "turns": [
+        {
+          "turn_id": "core_longmem_0_s1_turn_0",
+          "session_id": "core_longmem_0_s1",
+          "role": "user",
+          "content": "The project codename for the archive migration is Northstar."
+        },
+        {
+          "turn_id": "core_longmem_0_s2_turn_0",
+          "session_id": "core_longmem_0_s2",
+          "role": "user",
+          "content": "Update: the final archive migration codename is Meridian."
+        },
+        {
+          "turn_id": "core_longmem_0_s3_turn_0",
+          "session_id": "core_longmem_0_s3",
+          "role": "assistant",
+          "content": "I should use Meridian as the updated codename."
+        },
+        {
+          "turn_id": "core_longmem_0_s4_turn_0",
+          "session_id": "core_longmem_0_s4",
+          "role": "user",
+          "content": "The user did not provide the requested retention owner; the system should abstain."
+        }
+      ]
+    },
+    {
+      "conversation_id": "core_beam_100k_0",
+      "turns": [
+        {
+          "turn_id": "core_beam_100k_0_28",
+          "session_id": "core_beam_100k_0_batch_1",
+          "role": "user",
+          "content": "Persistent instruction: use markdown tables for audit summaries."
+        },
+        {
+          "turn_id": "core_beam_100k_0_52",
+          "session_id": "core_beam_100k_0_batch_2",
+          "role": "user",
+          "content": "My durable preference is concise weekly risk summaries."
+        },
+        {
+          "turn_id": "core_beam_100k_0_73",
+          "session_id": "core_beam_100k_0_batch_3",
+          "role": "assistant",
+          "content": "The durable presentation constraints are markdown tables and concise weekly risk summaries."
+        }
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "core_locomo_qa_0",
+      "conversation_id": "core_locomo_0",
+      "question": "What tea did Alice start drinking after lunch?",
+      "answer": "jasmine tea",
+      "ability_type": "single_hop",
+      "task_type": "qa",
+      "gold_support_ids": ["core_locomo_0_D1:1"],
+      "gold_nuggets": ["jasmine tea"],
+      "metadata": {"benchmark_style": "locomo", "category": 1}
+    },
+    {
+      "case_id": "core_locomo_qa_1",
+      "conversation_id": "core_locomo_0",
+      "question": "When did Alice start the jasmine tea routine?",
+      "answer": "7 May 2023",
+      "ability_type": "temporal_reasoning",
+      "task_type": "qa",
+      "gold_support_ids": ["core_locomo_0_D2:1"],
+      "gold_nuggets": ["7 May 2023"],
+      "metadata": {"benchmark_style": "locomo", "category": 2}
+    },
+    {
+      "case_id": "core_locomo_qa_2",
+      "conversation_id": "core_locomo_0",
+      "question": "What train line did Alice take to work?",
+      "answer": "unknown",
+      "ability_type": "adversarial",
+      "task_type": "qa",
+      "gold_support_ids": [],
+      "gold_nuggets": ["did not provide"],
+      "metadata": {"benchmark_style": "locomo", "category": 5}
+    },
+    {
+      "case_id": "core_longmem_qa_0",
+      "conversation_id": "core_longmem_0",
+      "question": "What was the first archive migration codename?",
+      "answer": "Northstar",
+      "ability_type": "information_extraction",
+      "task_type": "qa",
+      "gold_support_ids": ["core_longmem_0_s1_turn_0"],
+      "gold_nuggets": ["Northstar"],
+      "metadata": {"benchmark_style": "longmemeval", "question_type": "information-extraction"}
+    },
+    {
+      "case_id": "core_longmem_qa_1",
+      "conversation_id": "core_longmem_0",
+      "question": "What is the final archive migration codename?",
+      "answer": "Meridian",
+      "ability_type": "knowledge_update",
+      "task_type": "qa",
+      "gold_support_ids": ["core_longmem_0_s2_turn_0"],
+      "gold_nuggets": ["Meridian"],
+      "metadata": {"benchmark_style": "longmemeval", "question_type": "knowledge-update"}
+    },
+    {
+      "case_id": "core_longmem_qa_2",
+      "conversation_id": "core_longmem_0",
+      "question": "Who owns retention for this migration?",
+      "answer": "unknown",
+      "ability_type": "abstention",
+      "task_type": "qa",
+      "gold_support_ids": ["core_longmem_0_s4_turn_0"],
+      "gold_nuggets": ["did not provide the requested retention owner"],
+      "metadata": {"benchmark_style": "longmemeval", "question_type": "abstention"}
+    },
+    {
+      "case_id": "core_beam_qa_0",
+      "conversation_id": "core_beam_100k_0",
+      "question": "Which format should audit summaries use?",
+      "answer": "markdown tables",
+      "ability_type": "instruction_following",
+      "task_type": "qa",
+      "gold_support_ids": ["core_beam_100k_0_28"],
+      "gold_nuggets": ["markdown tables"],
+      "metadata": {"benchmark_style": "beam", "scale_bucket": "100K", "source_refs": ["core_beam_100k_0_28"]}
+    },
+    {
+      "case_id": "core_beam_qa_1",
+      "conversation_id": "core_beam_100k_0",
+      "question": "What kind of weekly risk summaries does the user prefer?",
+      "answer": "concise weekly risk summaries",
+      "ability_type": "preference",
+      "task_type": "qa",
+      "gold_support_ids": ["core_beam_100k_0_52"],
+      "gold_nuggets": ["concise weekly risk summaries"],
+      "metadata": {"benchmark_style": "beam", "scale_bucket": "100K", "source_refs": ["core_beam_100k_0_52"]}
+    },
+    {
+      "case_id": "core_beam_qa_2",
+      "conversation_id": "core_beam_100k_0",
+      "question": "Name both durable presentation constraints.",
+      "answer": "markdown tables and concise weekly risk summaries",
+      "ability_type": "multi_hop",
+      "task_type": "qa",
+      "gold_support_ids": ["core_beam_100k_0_73"],
+      "gold_nuggets": ["markdown tables", "concise weekly risk summaries"],
+      "metadata": {"benchmark_style": "beam", "scale_bucket": "100K", "source_refs": ["core_beam_100k_0_73"]}
+    }
+  ]
+}

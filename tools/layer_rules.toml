@@ -1,0 +1,36 @@
+# Layer-boundary rules for SecondBrain.
+#
+# Each rule declares a forbidden import edge: a "source" package may not import
+# from any of the named "targets". The check is performed mechanically by
+# `tools/check_layers.py` via Python AST — no runtime side effects.
+#
+# Add a rule when an architectural invariant matters; remove one when refactor
+# work has dissolved the boundary it was defending.
+
+[[rule]]
+id = "kernel-no-upward"
+description = "brain/kernel/ is the foundation — must not depend on UI layers."
+source = "brain.kernel"
+targets = ["brain.cli", "brain.serve", "brain.agent"]
+fix_hint = "Move the symbol you need into brain/kernel/, or expose it through a kernel-friendly interface."
+
+[[rule]]
+id = "serve-no-cli"
+description = "The HTTP server must not depend on the CLI surface."
+source = "brain.serve"
+targets = ["brain.cli"]
+fix_hint = "Lift the shared logic into a non-CLI module (e.g. brain/serve/services/ or brain/<feature>/) and import from there."
+
+[[rule]]
+id = "providers-no-upward"
+description = "LLM providers are leaf modules — no upward imports allowed."
+source = "brain.providers"
+targets = ["brain.cli", "brain.serve", "brain.agent", "brain.chat"]
+fix_hint = "Inject the upper-layer dependency at the call site instead of importing it inside the provider."
+
+[[rule]]
+id = "runtime-no-upward"
+description = "brain/runtime/ is a primitive — must not depend on CLI or serve layers."
+source = "brain.runtime"
+targets = ["brain.cli", "brain.serve"]
+fix_hint = "If you need shared state, put it in brain/runtime/ itself or in brain/kernel/."

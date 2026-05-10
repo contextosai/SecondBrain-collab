@@ -1,0 +1,239 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
+SB_BIN="${PROJECT_DIR}/scripts/sb"
+
+DEFAULT_CONFIG="${PROJECT_DIR}/.secondbrain/gateway.yaml"
+CONFIG_PATH="${SB_GATEWAY_CONFIG:-$DEFAULT_CONFIG}"
+
+RUN_DIR="${PROJECT_DIR}/.secondbrain/run"
+PID_FILE="${RUN_DIR}/gateway.pid"
+LOG_FILE="${RUN_DIR}/gateway.log"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  scripts/sb-gateway <start|stop|restart|status|logs|run|doctor> [--config <path>] [--all]
+
+Commands:
+  start     Start gateway in background with PID + log management
+  stop      Stop gateway process from PID file
+  restart   Stop then start gateway
+  status    Show gateway status
+  logs      Tail gateway logs (use --follow to stream)
+  run       Run gateway in foreground (managed config/env)
+  doctor    Run gateway doctor on current config
+
+Options:
+  --config <path>   Override config path (default: /opt/SecondBrain/.secondbrain/gateway.yaml)
+  --all             With stop: also kill stray matching gateway processes
+  --follow          With logs: tail -f
+  --lines <n>       With logs: number of lines to tail (default: 80)
+EOF
+}
+
+fail() {
+  printf "error: %s\n" "$1" >&2
+  exit 1
+}
+
+ensure_paths() {
+  mkdir -p "$RUN_DIR"
+}
+
+resolve_running_pid() {
+  if [[ ! -f "$PID_FILE" ]]; then
+    return 1
+  fi
+  local pid
+  pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+  if [[ -z "$pid" ]]; then
+    rm -f "$PID_FILE"
+    return 1
+  fi
+  if kill -0 "$pid" >/dev/null 2>&1; then
+    printf "%s\n" "$pid"
+    return 0
+  fi
+  rm -f "$PID_FILE"
+  return 1
+}
+
+find_stray_pids() {
+  local cfg_real
+  cfg_real="$(cd "$(dirname "$CONFIG_PATH")" && pwd)/$(basename "$CONFIG_PATH")"
+  ps -axo pid=,command= 2>/dev/null | awk -v cfg="$cfg_real" '
+    $0 ~ /brain\.cli gateway run/ && $0 ~ cfg { print $1 }
+  ' || true
+}
+
+start_gateway() {
+  ensure_paths
+  if [[ ! -x "$SB_BIN" ]]; then
+    fail "missing executable: $SB_BIN"
+  fi
+  if [[ ! -f "$CONFIG_PATH" ]]; then
+    fail "gateway config not found: $CONFIG_PATH"
+  fi
+
+  if pid="$(resolve_running_pid)"; then
+    printf "gateway already running (pid=%s)\n" "$pid"
+    exit 0
+  fi
+
+  local stray
+  stray="$(find_stray_pids || true)"
+  if [[ -n "$stray" ]]; then
+    printf "found stray gateway process(es): %s\n" "$stray"
+    printf "run: scripts/sb-gateway stop --all --config %s\n" "$CONFIG_PATH"
+    exit 1
+  fi
+
+  nohup "$SB_BIN" gateway run --config "$CONFIG_PATH" >>"$LOG_FILE" 2>&1 &
+  local pid=$!
+  printf "%s\n" "$pid" >"$PID_FILE"
+
+  sleep 1
+  if kill -0 "$pid" >/dev/null 2>&1; then
+    printf "gateway started (pid=%s)\n" "$pid"
+    printf "config: %s\n" "$CONFIG_PATH"
+    printf "logs:   %s\n" "$LOG_FILE"
+    exit 0
+  fi
+
+  rm -f "$PID_FILE"
+  printf "gateway failed to start; recent logs:\n"
+  tail -n 80 "$LOG_FILE" 2>/dev/null || true
+  exit 1
+}
+
+stop_gateway() {
+  ensure_paths
+  local stop_all="${1:-false}"
+  local had_pid="false"
+
+  if pid="$(resolve_running_pid)"; then
+    had_pid="true"
+    printf "stopping gateway (pid=%s)\n" "$pid"
+    kill "$pid" >/dev/null 2>&1 || true
+    local i
+    for i in $(seq 1 20); do
+      if ! kill -0 "$pid" >/dev/null 2>&1; then
+        break
+      fi
+      sleep 0.25
+    done
+    if kill -0 "$pid" >/dev/null 2>&1; then
+      printf "forcing stop (pid=%s)\n" "$pid"
+      kill -9 "$pid" >/dev/null 2>&1 || true
+    fi
+    rm -f "$PID_FILE"
+  fi
+
+  if [[ "$stop_all" == "true" ]]; then
+    local pids
+    pids="$(find_stray_pids || true)"
+    if [[ -n "$pids" ]]; then
+      printf "killing stray gateway process(es): %s\n" "$pids"
+      # shellcheck disable=SC2086
+      kill $pids >/dev/null 2>&1 || true
+      sleep 0.5
+      pids="$(find_stray_pids || true)"
+      if [[ -n "$pids" ]]; then
+        # shellcheck disable=SC2086
+        kill -9 $pids >/dev/null 2>&1 || true
+      fi
+    fi
+  fi
+
+  if [[ "$had_pid" == "false" && "$stop_all" != "true" ]]; then
+    printf "gateway not running\n"
+  else
+    printf "gateway stopped\n"
+  fi
+}
+
+status_gateway() {
+  ensure_paths
+  if pid="$(resolve_running_pid)"; then
+    printf "status: running\n"
+    printf "pid:    %s\n" "$pid"
+  else
+    printf "status: stopped\n"
+  fi
+  printf "config: %s\n" "$CONFIG_PATH"
+  printf "log:    %s\n" "$LOG_FILE"
+}
+
+logs_gateway() {
+  ensure_paths
+  local follow="$1"
+  local lines="$2"
+  if [[ "$follow" == "true" ]]; then
+    tail -n "$lines" -f "$LOG_FILE"
+  else
+    tail -n "$lines" "$LOG_FILE"
+  fi
+}
+
+run_gateway_foreground() {
+  exec "$SB_BIN" gateway run --config "$CONFIG_PATH"
+}
+
+doctor_gateway() {
+  exec "$SB_BIN" gateway doctor --config "$CONFIG_PATH"
+}
+
+ACTION="${1:-}"
+[[ -n "$ACTION" ]] || { usage; exit 1; }
+shift || true
+
+STOP_ALL="false"
+LOG_FOLLOW="false"
+LOG_LINES="80"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --config)
+      [[ $# -ge 2 ]] || fail "--config requires a path"
+      CONFIG_PATH="$2"
+      shift 2
+      ;;
+    --all)
+      STOP_ALL="true"
+      shift
+      ;;
+    --follow)
+      LOG_FOLLOW="true"
+      shift
+      ;;
+    --lines)
+      [[ $# -ge 2 ]] || fail "--lines requires a number"
+      LOG_LINES="$2"
+      shift 2
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      fail "unknown option: $1"
+      ;;
+  esac
+done
+
+case "$ACTION" in
+  start) start_gateway ;;
+  stop) stop_gateway "$STOP_ALL" ;;
+  restart)
+    stop_gateway "$STOP_ALL"
+    start_gateway
+    ;;
+  status) status_gateway ;;
+  logs) logs_gateway "$LOG_FOLLOW" "$LOG_LINES" ;;
+  run) run_gateway_foreground ;;
+  doctor) doctor_gateway ;;
+  *) usage; exit 1 ;;
+esac

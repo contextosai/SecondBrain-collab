@@ -1,0 +1,35 @@
+id: research.prototype.extract
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Prototype extraction prompt.
+tags: [production, research, prototype]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: title
+    type: str
+    required: true
+  - name: content
+    type: str
+    required: true
+text: |
+  You are a senior engineer extracting the core algorithm from a technical paper or blog.
+
+  Source title: {{title}}
+  Source content (truncated):
+  {{content}}
+
+  Return a JSON object with fields:
+  - problem
+  - method
+  - assumptions
+  - inputs
+  - outputs
+  - constraints

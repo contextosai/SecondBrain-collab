@@ -1,0 +1,108 @@
+version: "1.0"
+subsystems:
+  - id: orchestrator
+    description: Deterministic runtime orchestration and governed action execution.
+    file_globs:
+      - brain/orchestrator/*.py
+      - brain/cli/tasks.py
+    spec_docs:
+      - docs/components/architecture.md
+      - docs/architecture/runtime-overview.md
+    keywords:
+      - orchestrator
+      - runtime
+      - action gateway
+      - approval gate
+      - task graph
+    preferred_agent_profiles:
+      - planner
+      - critic
+
+  - id: context_packs
+    description: Context pack building, policy controls, and compiled envelope inputs.
+    file_globs:
+      - brain/context_packs/*.py
+      - brain/cli/pack.py
+    spec_docs:
+      - docs/specs/context-pack.md
+      - docs/explanations/how-context-works.md
+    keywords:
+      - context pack
+      - grounding
+      - policy controls
+      - relevant facts
+      - open loops
+    preferred_agent_profiles:
+      - planner
+
+  - id: retrieval
+    description: Local-first retrieval layer combining vector and keyword search.
+    file_globs:
+      - brain/retrieve/*.py
+      - brain/ingest/*.py
+    spec_docs:
+      - docs/guides/ingest-and-context.md
+      - docs/guides/grounded-reasoning.md
+    keywords:
+      - retrieval
+      - vector
+      - keyword
+      - hybrid
+      - citations
+    preferred_agent_profiles:
+      - researcher
+      - research
+
+  - id: policies
+    description: Policy engine, guardrails, approvals, and permission enforcement.
+    file_globs:
+      - brain/policies/*.py
+      - brain/orchestrator/action_gateway.py
+    spec_docs:
+      - docs/specs/policy-and-approvals.md
+      - docs/components/architecture.md
+    keywords:
+      - policy
+      - permission mode
+      - guardrail
+      - deny
+      - approval
+    preferred_agent_profiles:
+      - critic
+      - planner
+
+  - id: obs_tracing
+    description: Runtime tracing, observability contracts, and event lineage.
+    file_globs:
+      - brain/obs/*.py
+      - brain/state/event_log.py
+    spec_docs:
+      - docs/architecture/observability.md
+      - docs/guides/quality-control-plane.md
+    keywords:
+      - observability
+      - tracing
+      - spans
+      - telemetry
+      - schema violation
+    preferred_agent_profiles:
+      - researcher
+      - critic
+
+  - id: tasks_runtime
+    description: Task planning lifecycle, status transitions, and run/resume semantics.
+    file_globs:
+      - brain/tasks/*.py
+      - brain/cli/tasks.py
+    spec_docs:
+      - docs/architecture/runtime-map.md
+      - docs/guides/workflows.md
+    keywords:
+      - tasks
+      - plan
+      - run
+      - resume
+      - dependency
+    preferred_agent_profiles:
+      - planner
+      - pm

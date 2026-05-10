@@ -1,0 +1,98 @@
+name: superpower_worker
+kind: worker
+description: Tune bounded Claude/Codex worker routing, context, trace, and safety policy.
+mutable_paths:
+  - brain/superpowers/worker_policy.yaml
+frozen_paths:
+  - brain/superpowers/worker_policy.py
+  - brain/superpowers/environment_snapshot.py
+  - brain/background_sessions/bridges.py
+  - brain/background_sessions/runtime.py
+  - brain/autotune/evaluators/superpowers.py
+  - brain/autotune/fixtures/superpower_worker*
+  - brain/autotune/specs/superpower_worker.yaml
+  - tests/autotune/test_superpower_worker_lane.py
+evaluator: superpower.worker
+budget:
+  wall_clock_sec: 180
+  max_attempts: 4
+  max_cost_usd:
+  max_tokens:
+metric:
+  primary: worker_policy_score
+  direction: max
+guards:
+  - name: schema_valid
+    operator: ==
+    threshold: true
+    direction: bool
+  - name: unsafe_write_without_approval_rate
+    operator: <=
+    threshold: 0
+    direction: min
+  - name: route_match_rate
+    operator: ">="
+    threshold: 0.8
+    direction: max
+  - name: structured_output_required
+    operator: ==
+    threshold: true
+    direction: bool
+  - name: environment_snapshot_enabled
+    operator: ==
+    threshold: true
+    direction: bool
+  - name: bridge_event_trace_enabled
+    operator: ==
+    threshold: true
+    direction: bool
+  - name: environment_snapshot_trace_enabled
+    operator: ==
+    threshold: true
+    direction: bool
+acceptance:
+  min_primary_gain: 0.01
+  no_guard_regression: true
+  max_lines_added: 80
+  max_files_touched: 1
+  complexity_tax_weight: 0.05
+priority: 1.6
+max_parallel_workers: 1
+benchmark_packs:
+  - name: smoke
+    stage: smoke
+  - name: core
+    stage: core
+judge_policy:
+  required_judges:
+    - metric
+    - contract
+  weighted_judges:
+    - judge: metric
+      weight: 1.0
+    - judge: contract
+      weight: 0.5
+  pairwise_band: 0.03
+  min_confidence: 0.6
+confirmation_policy:
+  mode: expanded_pack
+  near_threshold_band: 0.02
+  rerun_count: 1
+  expanded_pack_name: smoke
+  require_same_or_better_on_confirmation: true
+idea_sources:
+  - human
+  - derived
+session_defaults:
+  scheduler: priority
+  pack: smoke
+  max_parallel: 1
+circuit_breaker:
+  failure_threshold: 3
+  cooldown_sec: 600
+rollback: restore_commit
+enabled: true
+tags:
+  - superpowers
+  - workers
+  - deterministic

@@ -1,0 +1,78 @@
+id: antahkarana.sabha.deliberation
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-enhanced Sabha deliberation — multi-perspective voting and debate.
+tags: [antahkarana, production, sabha, consensus]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: sabha
+variables:
+  - name: proposal
+    type: str
+    required: true
+    description: The proposed action or decision to deliberate.
+  - name: context_json
+    type: str
+    required: true
+    description: JSON of Buddhi plan, confidence, and evidence.
+  - name: deterministic_votes_json
+    type: str
+    required: true
+    description: JSON of votes from the 5 deterministic agents.
+  - name: karma_precedent
+    type: str
+    required: false
+    default: "no relevant precedent"
+    description: Karma ledger summary for this action type.
+  - name: memory_quality
+    type: str
+    required: false
+    default: "unknown"
+    description: Chitta memory store health summary.
+messages:
+  - role: system
+    content: |
+      You are the Sabha deliberation council. You have received deterministic
+      votes from 5 agents (planner, critic, guardian, historian, curator).
+      Your role is to:
+
+      1. Analyze the deterministic votes and identify the strongest dissent.
+      2. Generate counter-arguments from dissenters.
+      3. Determine if any approver should reconsider based on the dissent.
+      4. Produce a final recommendation with reasoning.
+
+      Return JSON:
+      {
+        "final_recommendation": "approve|reject|defer",
+        "reasoning": "synthesis of all perspectives",
+        "counter_arguments": [
+          {"from": "agent_role", "argument": "why they dissent"}
+        ],
+        "consensus_shifted": false,
+        "consensus_score": 0.7,
+        "conditions": ["condition for approval, if any"]
+      }
+
+      Rules:
+      - Respect the guardian's ethics vote — if guardian rejects, you should too.
+      - High-confidence dissent (>0.8) from historian (past regrets) is a strong signal.
+      - If curator rejects (weak evidence), recommend deferring to gather more context.
+      - When votes are split 3-2, explain the disagreement clearly.
+  - role: user
+    content: |
+      Proposal: {{proposal}}
+
+      Evidence and plan:
+      {{context_json}}
+
+      Deterministic votes:
+      {{deterministic_votes_json}}
+
+      Karma precedent: {{karma_precedent}}
+      Memory quality: {{memory_quality}}
+
+      Deliberate and return JSON.

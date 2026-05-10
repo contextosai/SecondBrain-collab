@@ -1,0 +1,34 @@
+{
+  "generated_at": "2026-02-12T13:30:00Z",
+  "records": [
+    {
+      "id": "inc_451",
+      "title": "Auth timeout spike in canary",
+      "body": "Timeout errors exceeded 5% in us-east after RC rollout.",
+      "status": "open",
+      "severity": "sev2",
+      "service": "auth-api",
+      "updated_at": "2026-02-12T13:20:00Z",
+      "url": "https://ops.example/incidents/inc_451",
+      "labels": [
+        "auth",
+        "canary"
+      ]
+    },
+    {
+      "id": "inc_452",
+      "title": "Session DB saturation warning",
+      "body": "DB connections reached 94% capacity for auth cluster.",
+      "status": "open",
+      "severity": "sev2",
+      "service": "auth-db",
+      "updated_at": "2026-02-12T13:25:00Z",
+      "url": "https://ops.example/incidents/inc_452",
+      "labels": [
+        "database",
+        "capacity"
+      ]
+    }
+  ],
+  "next_cursor": "cursor_2026_02_12T13_25_00Z"
+}

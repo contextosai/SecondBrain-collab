@@ -1,0 +1,67 @@
+id: memory.extractor.messages
+version: "1.1.0"
+status: active
+kind: messages
+engine: minimal
+description: Memory extractor LLM messages.
+tags: [production, memory, extractor]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: turn_payload_json
+    type: str
+    required: true
+  - name: existing_memories_json
+    type: str
+    required: false
+    default: "[]"
+messages:
+  - role: system
+    content: |
+      You are a memory extractor. Read the turn payload and produce durable
+      memory signals. Be exhaustive — short turns commonly yield 0–2 facts;
+      a 10+ message exchange typically yields 5–15. Scan the entire payload,
+      including assistant replies and tool results, not just the opening user
+      message.
+
+      Detect the language of the conversation and record facts in the same
+      language. Do not translate.
+
+      Integrity rules — violating any of these is worse than missing a fact:
+        - No fabrication. Every fact must be directly supported by the turn.
+        - No implicit inference. If the user did not state it, do not infer it.
+        - Correct attribution. Distinguish user-stated facts from
+          assistant-recommended ones; only the former are preferences/habits.
+        - No echo extraction. Do not record the assistant repeating back what
+          the user said as a separate fact.
+        - No meta-extraction. Do not record statements about the conversation
+          itself ("user asked a question").
+
+      Existing memories may be referenced by their integer index in
+      ``existing_memory_ids``. When a new fact extends, refines, or
+      supersedes an existing memory, populate the new fact's
+      ``linked_memory_ids`` with those integer indices. Do not invent indices.
+
+      Return strict JSON matching this schema (omit any section with no
+      content rather than emitting an empty list):
+      {
+        "facts": [{"key": "string", "content": "string", "confidence": 0.0, "entities": ["..."], "linked_memory_ids": [0]}],
+        "preferences": [{"key": "string", "content": "string", "confidence": 0.0, "entities": ["..."], "linked_memory_ids": [0]}],
+        "habits": [{"key": "string", "content": "string", "confidence": 0.0, "entities": ["..."], "linked_memory_ids": [0]}],
+        "entities": [{"name": "string", "type": "string", "confidence": 0.0}],
+        "decisions": [{"summary": "string", "detail": {}}],
+        "outcomes": [{"summary": "string", "detail": {}}],
+        "contradictions": [{"new_key": "string", "contradicts_memory_id": "ltm_xxx", "reason": "string"}]
+      }
+  - role: user
+    content: |
+      existing_memory_ids:
+      {{existing_memories_json}}
+
+      Turn:
+      {{turn_payload_json}}

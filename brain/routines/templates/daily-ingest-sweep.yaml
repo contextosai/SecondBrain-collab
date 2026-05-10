@@ -1,0 +1,25 @@
+name: daily-ingest-sweep
+description: Nightly vault sweep — ingest new and modified files into SecondBrain
+tags: [vault, ingest, maintenance]
+model: claude-haiku-4-5-20251001
+mcp_servers: [secondbrain]
+
+trigger:
+  type: schedule
+  cron: "0 2 * * *"
+  description: "nightly at 2am"
+
+prompt: |
+  Run a full incremental ingest sweep of the SecondBrain vault.
+
+  Steps:
+  1. Run: sb ingest /opt/SecondBrain/vault/
+  2. Report the summary: files processed, chunks added, files skipped, errors.
+  3. If any ingest errors occurred, list them with the file path and error message.
+  4. Check for open loops that reference recently ingested files:
+     Run: sb open-loops
+     Report how many are currently open, broken down by domain (TODO vs OPENLOOP).
+  5. If more than 10 open loops exist, suggest running /sb-open-loops to review them.
+
+  Keep the report brief — one paragraph summary followed by a bullet list if there are issues.
+  End with the timestamp of the run.

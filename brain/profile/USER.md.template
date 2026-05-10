@@ -1,0 +1,82 @@
+---
+name: ""
+email: ""
+timezone: UTC
+team: ""
+accounts:
+  github: ""
+  gmail: ""
+  slack: ""
+gcal_calendars:
+  - primary
+slack_channels: []
+slack_briefing_channel: ""
+# Recommended preferences buckets for SecondBrain:
+# preferences:
+#   communication:
+#     answer_style: concise
+#     output_format: bullets
+#     challenge_level: direct
+#   execution:
+#     default_mode: implement
+#     ask_before_destructive: true
+#     surface_tradeoffs: true
+#   heartbeat:
+#     priorities_first: true
+#     include_sections: [calendar, tasks, priorities]
+#     max_priorities: 3
+#   drafts:
+#     tone: warm-professional
+#     default_length: short
+#     signoff_name: ""
+#   meetings:
+#     capture_decisions: true
+#     action_item_style: owner-due-date
+#   focus:
+#     work_hours: "09:00-18:00"
+#     prioritize: [unblockers, deadlines, high-leverage]
+preferences: {}
+---
+
+# About Me
+
+Copy this file to vault/USER.md and fill in the frontmatter above.
+
+## Fields
+
+- **name**: Your display name (used in briefings and drafts)
+- **email**: Your primary email address
+- **timezone**: Your local timezone (e.g. Asia/Kolkata, America/New_York, Europe/London)
+- **team**: Your team or organization name
+- **accounts**: Map of service → account ID (github username, gmail address, slack user ID)
+- **gcal_calendars**: Google Calendar IDs to include in heartbeat (`primary` works for most users)
+- **slack_channels**: Slack channels to monitor
+- **slack_briefing_channel**: Channel to post heartbeat briefings to
+- **preferences**: Structured preferences that help SecondBrain personalize output and workflow behavior
+
+## Recommended `preferences` buckets
+
+- **communication**: How you want answers to read (`answer_style`, `output_format`, `challenge_level`)
+- **execution**: How proactive/strict the agent should be (`default_mode`, `ask_before_destructive`, `surface_tradeoffs`)
+- **heartbeat**: What daily briefings should emphasize (`priorities_first`, `include_sections`, `max_priorities`)
+- **drafts**: Default writing style for generated drafts (`tone`, `default_length`, `signoff_name`)
+- **meetings**: How notes should capture decisions and actions (`capture_decisions`, `action_item_style`)
+- **focus**: How to triage work (`work_hours`, `prioritize`, `protected_blocks`)
+
+Keep this structured and stable. Travel preferences, one-off experiments, and ephemeral instructions should usually live in their domain-specific stores rather than here.
+
+## Used by
+
+- `sb profile show` — displays your identity
+- `sb vault sync-people` — projects your canonical identity into the people graph
+- `sb heartbeat run` — personalizes the morning briefing
+- `sb drafts generate` — writes drafts in your voice
+- `sb slack listen` — identifies you to the bot
+
+## Setup
+
+```bash
+cp brain/profile/USER.md.template vault/USER.md
+sb profile edit   # opens vault/USER.md in $EDITOR
+sb profile show   # verify
+```

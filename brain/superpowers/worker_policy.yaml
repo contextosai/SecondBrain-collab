@@ -1,0 +1,22 @@
+schema_version: superpower_worker_policy.v1
+routing:
+  analysis_engine: claude
+  review_engine: claude
+  implementation_engine: codex
+  fallback_engine: native
+context:
+  include_environment_snapshot: true
+  include_workspace_context: true
+  include_vault_context: true
+  max_context_chars: 12000
+  environment_snapshot_max_chars: 4000
+safety:
+  codex_default_approval_mode: suggest
+  claude_default_permission_mode: plan
+  require_background_approval_for_write: true
+  review_after_edit: true
+  allow_full_auto: false
+trace:
+  require_structured_output: true
+  persist_bridge_events: true
+  persist_environment_snapshot: true

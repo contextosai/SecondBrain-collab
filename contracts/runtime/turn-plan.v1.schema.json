@@ -1,0 +1,537 @@
+{
+  "$defs": {
+    "AutonomyLevel": {
+      "enum": [
+        "read_only",
+        "suggest",
+        "guided_action",
+        "confirmed_action"
+      ],
+      "title": "AutonomyLevel",
+      "type": "string"
+    },
+    "ChannelVariant": {
+      "enum": [
+        "short_voice",
+        "rich_chat",
+        "card_grid",
+        "table",
+        "timeline",
+        "compact_cards",
+        "comparison_table"
+      ],
+      "title": "ChannelVariant",
+      "type": "string"
+    },
+    "Complexity": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Complexity",
+      "type": "string"
+    },
+    "EvidenceRequirements": {
+      "properties": {
+        "max_staleness_seconds": {
+          "default": 300,
+          "minimum": 0,
+          "title": "Max Staleness Seconds",
+          "type": "integer"
+        },
+        "must_use_fresh_quotes": {
+          "default": false,
+          "title": "Must Use Fresh Quotes",
+          "type": "boolean"
+        },
+        "must_use_grounded_state": {
+          "default": true,
+          "title": "Must Use Grounded State",
+          "type": "boolean"
+        }
+      },
+      "title": "EvidenceRequirements",
+      "type": "object"
+    },
+    "ExecutionMode": {
+      "properties": {
+        "autonomy_level": {
+          "$ref": "#/$defs/AutonomyLevel",
+          "default": "read_only"
+        },
+        "lane": {
+          "$ref": "#/$defs/Lane",
+          "default": "planning"
+        },
+        "latency_tier": {
+          "$ref": "#/$defs/LatencyTier",
+          "default": "normal"
+        },
+        "route_mode": {
+          "$ref": "#/$defs/RouteMode",
+          "default": "direct"
+        }
+      },
+      "title": "ExecutionMode",
+      "type": "object"
+    },
+    "FallbackPolicy": {
+      "enum": [
+        "clarify",
+        "degrade",
+        "handoff"
+      ],
+      "title": "FallbackPolicy",
+      "type": "string"
+    },
+    "FollowUpStyle": {
+      "enum": [
+        "none",
+        "optional",
+        "required"
+      ],
+      "title": "FollowUpStyle",
+      "type": "string"
+    },
+    "Lane": {
+      "enum": [
+        "planning",
+        "transaction"
+      ],
+      "title": "Lane",
+      "type": "string"
+    },
+    "LatencyTier": {
+      "enum": [
+        "hot",
+        "normal",
+        "deep"
+      ],
+      "title": "LatencyTier",
+      "type": "string"
+    },
+    "LifecycleStage": {
+      "enum": [
+        "discover",
+        "compare",
+        "shortlist",
+        "commit",
+        "fulfil",
+        "service",
+        "unknown"
+      ],
+      "title": "LifecycleStage",
+      "type": "string"
+    },
+    "MemoryScope": {
+      "enum": [
+        "turn",
+        "session",
+        "case",
+        "long_term"
+      ],
+      "title": "MemoryScope",
+      "type": "string"
+    },
+    "Modality": {
+      "enum": [
+        "chat",
+        "voice",
+        "api",
+        "mixed"
+      ],
+      "title": "Modality",
+      "type": "string"
+    },
+    "PiiPolicy": {
+      "enum": [
+        "none",
+        "minimal",
+        "allowed_with_redaction",
+        "restricted"
+      ],
+      "title": "PiiPolicy",
+      "type": "string"
+    },
+    "QueryUnit": {
+      "properties": {
+        "depends_on": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Depends On",
+          "type": "array"
+        },
+        "input_query": {
+          "title": "Input Query",
+          "type": "string"
+        },
+        "normalized_query": {
+          "title": "Normalized Query",
+          "type": "string"
+        },
+        "priority": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "query_unit_id": {
+          "title": "Query Unit Id",
+          "type": "string"
+        },
+        "rewrite_applied": {
+          "default": false,
+          "title": "Rewrite Applied",
+          "type": "boolean"
+        },
+        "rewrite_reason": {
+          "$ref": "#/$defs/RewriteReason",
+          "default": "none"
+        },
+        "target_capability": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Capability"
+        },
+        "target_domain": {
+          "title": "Target Domain",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target_domain",
+        "input_query",
+        "normalized_query"
+      ],
+      "title": "QueryUnit",
+      "type": "object"
+    },
+    "RequiredContext": {
+      "properties": {
+        "domain_keys": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Domain Keys",
+          "type": "object"
+        },
+        "evidence_requirements": {
+          "$ref": "#/$defs/EvidenceRequirements"
+        },
+        "memory_scopes": {
+          "items": {
+            "$ref": "#/$defs/MemoryScope"
+          },
+          "title": "Memory Scopes",
+          "type": "array"
+        },
+        "shared_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Shared Keys",
+          "type": "array"
+        }
+      },
+      "title": "RequiredContext",
+      "type": "object"
+    },
+    "ResponseMode": {
+      "enum": [
+        "single_result",
+        "merged_results",
+        "comparison",
+        "narrative",
+        "question_only",
+        "handoff_notice",
+        "single_domain",
+        "merged_multi_domain",
+        "clarify",
+        "handoff",
+        "error"
+      ],
+      "title": "ResponseMode",
+      "type": "string"
+    },
+    "ResponseStrategy": {
+      "properties": {
+        "channel_variant": {
+          "$ref": "#/$defs/ChannelVariant",
+          "default": "rich_chat"
+        },
+        "follow_up_style": {
+          "$ref": "#/$defs/FollowUpStyle",
+          "default": "optional"
+        },
+        "mode": {
+          "$ref": "#/$defs/ResponseMode",
+          "default": "single_result"
+        }
+      },
+      "title": "ResponseStrategy",
+      "type": "object"
+    },
+    "RewriteReason": {
+      "enum": [
+        "none",
+        "normalization",
+        "ellipsis_resolution",
+        "decomposition",
+        "contextual_expansion",
+        "safety_rewrite"
+      ],
+      "title": "RewriteReason",
+      "type": "string"
+    },
+    "RouteMode": {
+      "enum": [
+        "direct",
+        "parallel_fanout",
+        "sequential_workflow",
+        "planner_workflow",
+        "clarify_first",
+        "handoff"
+      ],
+      "title": "RouteMode",
+      "type": "string"
+    },
+    "TraceContext": {
+      "properties": {
+        "parent_span_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Span Id"
+        },
+        "producer_version": {
+          "default": "1.0.0",
+          "title": "Producer Version",
+          "type": "string"
+        },
+        "span_id": {
+          "title": "Span Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "title": "Trace Id",
+          "type": "string"
+        }
+      },
+      "title": "TraceContext",
+      "type": "object"
+    },
+    "TurnBudgets": {
+      "properties": {
+        "hard_timeout_ms": {
+          "default": 6000,
+          "minimum": 0,
+          "title": "Hard Timeout Ms",
+          "type": "integer"
+        },
+        "max_input_tokens": {
+          "default": 12000,
+          "minimum": 0,
+          "title": "Max Input Tokens",
+          "type": "integer"
+        },
+        "max_model_hops": {
+          "default": 2,
+          "minimum": 0,
+          "title": "Max Model Hops",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "default": 3,
+          "minimum": 0,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        },
+        "soft_timeout_ms": {
+          "default": 2500,
+          "minimum": 0,
+          "title": "Soft Timeout Ms",
+          "type": "integer"
+        }
+      },
+      "title": "TurnBudgets",
+      "type": "object"
+    },
+    "TurnClassification": {
+      "properties": {
+        "complexity": {
+          "$ref": "#/$defs/Complexity",
+          "default": "low"
+        },
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "journey_stage": {
+          "$ref": "#/$defs/LifecycleStage",
+          "default": "unknown"
+        },
+        "modality": {
+          "$ref": "#/$defs/Modality",
+          "default": "chat"
+        },
+        "turn_type": {
+          "$ref": "#/$defs/TurnType"
+        }
+      },
+      "required": [
+        "turn_type"
+      ],
+      "title": "TurnClassification",
+      "type": "object"
+    },
+    "TurnPolicy": {
+      "properties": {
+        "confirmation_required": {
+          "default": false,
+          "title": "Confirmation Required",
+          "type": "boolean"
+        },
+        "disallowed_actions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Disallowed Actions",
+          "type": "array"
+        },
+        "fallback_policy": {
+          "$ref": "#/$defs/FallbackPolicy",
+          "default": "clarify"
+        },
+        "guardrails": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Guardrails",
+          "type": "array"
+        },
+        "pii_policy": {
+          "$ref": "#/$defs/PiiPolicy",
+          "default": "minimal"
+        }
+      },
+      "title": "TurnPolicy",
+      "type": "object"
+    },
+    "TurnType": {
+      "enum": [
+        "simple",
+        "multi_domain",
+        "follow_up",
+        "planning",
+        "transaction",
+        "servicing",
+        "faq",
+        "clarify"
+      ],
+      "title": "TurnType",
+      "type": "string"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/turn-plan.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "budgets": {
+      "$ref": "#/$defs/TurnBudgets"
+    },
+    "classification": {
+      "$ref": "#/$defs/TurnClassification"
+    },
+    "contract": {
+      "default": "TurnPlan",
+      "title": "Contract",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "execution_mode": {
+      "$ref": "#/$defs/ExecutionMode"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "parent_plan_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Plan Id"
+    },
+    "plan_id": {
+      "title": "Plan Id",
+      "type": "string"
+    },
+    "policy": {
+      "$ref": "#/$defs/TurnPolicy"
+    },
+    "query_units": {
+      "items": {
+        "$ref": "#/$defs/QueryUnit"
+      },
+      "title": "Query Units",
+      "type": "array"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "required_context": {
+      "$ref": "#/$defs/RequiredContext"
+    },
+    "response_strategy": {
+      "$ref": "#/$defs/ResponseStrategy"
+    },
+    "session_id": {
+      "title": "Session Id",
+      "type": "string"
+    },
+    "trace": {
+      "$ref": "#/$defs/TraceContext"
+    },
+    "version": {
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id",
+    "classification"
+  ],
+  "title": "TurnPlan Contract v1",
+  "type": "object"
+}

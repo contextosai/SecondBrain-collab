@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/fact_record.schema.json",
+  "title": "SecondBrain Fact Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fact_id",
+    "subject",
+    "predicate",
+    "object_text",
+    "canonical_text",
+    "confidence",
+    "source_priority",
+    "metadata_json"
+  ],
+  "properties": {
+    "fact_id": { "type": "string" },
+    "namespace": { "type": ["string", "null"] },
+    "subject": { "type": "string" },
+    "predicate": { "type": "string" },
+    "object_text": { "type": "string" },
+    "canonical_text": { "type": "string" },
+    "confidence": { "type": "number" },
+    "validity_start": { "type": ["string", "null"], "format": "date-time" },
+    "validity_end": { "type": ["string", "null"], "format": "date-time" },
+    "last_verified_at": { "type": ["string", "null"], "format": "date-time" },
+    "superseded_by": { "type": ["string", "null"] },
+    "source_priority": { "type": "number" },
+    "metadata_json": { "type": "object" }
+  }
+}

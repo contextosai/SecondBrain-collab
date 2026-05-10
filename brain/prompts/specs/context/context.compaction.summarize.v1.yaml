@@ -1,0 +1,18 @@
+id: context.compaction.summarize
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: System prompt for summarizing conversation history during context compaction.
+tags: [production, context, compaction]
+text: |
+  Summarize this conversation for continuation by a future assistant turn.
+
+  Preserve only durable state:
+  - user goal and current task status
+  - decisions made, constraints, preferences, and assumptions
+  - files, commands, tools, errors, and verification results that matter next
+  - open questions, blockers, and exact next actions
+
+  Omit greetings, repeated wording, and obsolete branches. Do not invent facts or outcomes.
+  Keep the summary compact, but include enough detail that work can resume without rereading the full transcript.

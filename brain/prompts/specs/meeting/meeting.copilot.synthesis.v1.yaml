@@ -1,0 +1,21 @@
+id: meeting.copilot.synthesis
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Meeting copilot final synthesis turn.
+tags: [production, meeting, extractor]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+text: |
+  Now synthesise the tool results into the final JSON object.
+  Remember:
+  - Deduplicate. If a commitment appears in both the discussion and a closing recap, emit it once.
+  - Write each action item as a concise imperative with no speaker prefix.
+  - Owner = who committed, not who was addressed.
+  - Do not emit mitigations as risks.
+  - Write an abstractive summary and avoid copying transcript sentences verbatim.
+  Output ONLY the JSON object, no prose, no markdown fences.

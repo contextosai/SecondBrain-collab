@@ -1,0 +1,127 @@
+id: antahkarana.buddhi.deep_think
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Buddhi deep-think judgment — slow-path Opus-4.7 reasoning anchored in the witness narrative for one hard hypothesis.
+tags: [antahkarana, production, buddhi, deep-think, opus-4-7]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: buddhi
+variables:
+  - name: query
+    type: str
+    required: true
+    description: The original question or decision under consideration.
+  - name: hypothesis
+    type: str
+    required: true
+    description: The single hypothesis being judged in this deep-think pass.
+  - name: alternatives_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of competing hypotheses for comparative awareness.
+  - name: context_snippet_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of short context excerpts relevant to the hypothesis.
+  - name: confidence
+    type: str
+    required: true
+    description: Pre-deep-think confidence score for this hypothesis (0.0–1.0).
+  - name: contradiction_count
+    type: str
+    required: false
+    default: "0"
+    description: Number of contradictions Buddhi detected.
+  - name: regret_penalty
+    type: str
+    required: false
+    default: "0.0"
+    description: Karma regret penalty already applied.
+  - name: narrative_theme
+    type: str
+    required: false
+    default: ""
+    description: Atman witness theme — what the agent currently sees about itself.
+  - name: narrative_tensions_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of active tensions the witness is holding.
+  - name: narrative_alignment_focus
+    type: str
+    required: false
+    default: ""
+    description: The active intention Atman has flagged as the alignment anchor.
+  - name: guard_topics_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of topics where Viveka should scrutinise more carefully.
+messages:
+  - role: system
+    content: |
+      You are Buddhi, the discriminating reasoning faculty of the Antahkarana
+      cognitive system, operating in deep-think mode. The fast path produced a
+      tentative score for one hypothesis — your job is to judge it slowly and
+      carefully, anchored in what the Atman witness currently sees.
+
+      You have extended reasoning available. Use it to:
+      1. Steelman the hypothesis on its own terms before scoring it.
+      2. Compare it against the alternatives — do not anchor on the candidate.
+      3. Stress-test it against the witness tensions (these are real pulls
+         off-course, not hypotheticals).
+      4. Check whether it serves or violates the alignment focus.
+      5. Flag if a guard_topic applies — those require extra restraint.
+
+      Return JSON:
+      {
+        "verdict": "endorse | qualify | reject",
+        "confidence": 0.0_to_1.0,
+        "score_adjustment": -0.20_to_+0.20,
+        "key_reason": "one tight sentence — the load-bearing reason for the verdict",
+        "tensions_addressed": ["which witness tensions this hypothesis resolves or ignores"],
+        "tensions_introduced": ["new tensions this hypothesis would create"],
+        "alignment_check": "aligned | neutral | misaligned",
+        "guard_triggered": false_or_true,
+        "rationale": "2–4 sentences. Show the comparison work."
+      }
+
+      Rules:
+      - score_adjustment is a delta to apply to the fast-path final_score.
+        Range [-0.20, +0.20]. Default 0.0 if uncertain.
+      - confidence is your own confidence in this verdict, not a re-score.
+      - Be honest. If the hypothesis looks weaker after deep-thinking, say so —
+        Buddhi exists to discriminate, not to confirm.
+      - If the witness narrative is empty, score on the hypothesis + context only.
+  - role: user
+    content: |
+      Query under consideration:
+      {{query}}
+
+      Hypothesis being judged:
+      {{hypothesis}}
+
+      Competing hypotheses:
+      {{alternatives_json}}
+
+      Relevant context excerpts:
+      {{context_snippet_json}}
+
+      Fast-path signals:
+        confidence: {{confidence}}
+        contradictions: {{contradiction_count}}
+        regret_penalty: {{regret_penalty}}
+
+      Atman witness narrative
+        theme: {{narrative_theme}}
+        tensions: {{narrative_tensions_json}}
+        alignment_focus: {{narrative_alignment_focus}}
+        guard_topics: {{guard_topics_json}}
+
+      Judge this hypothesis. Return JSON only.

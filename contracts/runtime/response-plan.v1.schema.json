@@ -1,0 +1,521 @@
+{
+  "$defs": {
+    "ChannelVariant": {
+      "enum": [
+        "short_voice",
+        "rich_chat",
+        "card_grid",
+        "table",
+        "timeline",
+        "compact_cards",
+        "comparison_table"
+      ],
+      "title": "ChannelVariant",
+      "type": "string"
+    },
+    "Completeness": {
+      "enum": [
+        "complete",
+        "partial",
+        "blocked"
+      ],
+      "title": "Completeness",
+      "type": "string"
+    },
+    "Decisioning": {
+      "properties": {
+        "recommended_next_action": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recommended Next Action"
+        },
+        "selected_follow_up_question": {
+          "$ref": "#/$defs/SelectedFollowUpQuestion"
+        },
+        "suppressed_content": {
+          "items": {
+            "$ref": "#/$defs/SuppressedContent"
+          },
+          "title": "Suppressed Content",
+          "type": "array"
+        }
+      },
+      "title": "Decisioning",
+      "type": "object"
+    },
+    "FollowUpReason": {
+      "enum": [
+        "clarify",
+        "refine",
+        "upsell",
+        "next_best_action",
+        "compliance",
+        "confirmation"
+      ],
+      "title": "FollowUpReason",
+      "type": "string"
+    },
+    "MemoryScope": {
+      "enum": [
+        "turn",
+        "session",
+        "case",
+        "long_term"
+      ],
+      "title": "MemoryScope",
+      "type": "string"
+    },
+    "MemoryWrite": {
+      "properties": {
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+        },
+        "scope": {
+          "$ref": "#/$defs/MemoryScope"
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "title": "MemoryWrite",
+      "type": "object"
+    },
+    "Rendering": {
+      "properties": {
+        "channel_variant": {
+          "$ref": "#/$defs/ChannelVariant",
+          "default": "rich_chat"
+        },
+        "streaming_strategy": {
+          "$ref": "#/$defs/StreamingStrategy",
+          "default": "all_at_once"
+        },
+        "tts_safe": {
+          "default": true,
+          "title": "Tts Safe",
+          "type": "boolean"
+        }
+      },
+      "title": "Rendering",
+      "type": "object"
+    },
+    "ResponseCard": {
+      "properties": {
+        "card_id": {
+          "title": "Card Id",
+          "type": "string"
+        },
+        "card_type": {
+          "title": "Card Type",
+          "type": "string"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+        },
+        "source_result_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Result Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "card_id",
+        "card_type"
+      ],
+      "title": "ResponseCard",
+      "type": "object"
+    },
+    "ResponseContent": {
+      "properties": {
+        "cards": {
+          "items": {
+            "$ref": "#/$defs/ResponseCard"
+          },
+          "title": "Cards",
+          "type": "array"
+        },
+        "headline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Headline"
+        },
+        "sections": {
+          "items": {
+            "$ref": "#/$defs/ResponseSection"
+          },
+          "title": "Sections",
+          "type": "array"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Summary"
+        }
+      },
+      "title": "ResponseContent",
+      "type": "object"
+    },
+    "ResponseMetrics": {
+      "properties": {
+        "source_result_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Source Result Count",
+          "type": "integer"
+        },
+        "synthesis_latency_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Synthesis Latency Ms",
+          "type": "integer"
+        }
+      },
+      "title": "ResponseMetrics",
+      "type": "object"
+    },
+    "ResponseMode": {
+      "enum": [
+        "single_result",
+        "merged_results",
+        "comparison",
+        "narrative",
+        "question_only",
+        "handoff_notice",
+        "single_domain",
+        "merged_multi_domain",
+        "clarify",
+        "handoff",
+        "error"
+      ],
+      "title": "ResponseMode",
+      "type": "string"
+    },
+    "ResponsePolicy": {
+      "properties": {
+        "confirmation_prompt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confirmation Prompt"
+        },
+        "handoff_recommended": {
+          "default": false,
+          "title": "Handoff Recommended",
+          "type": "boolean"
+        },
+        "requires_confirmation": {
+          "default": false,
+          "title": "Requires Confirmation",
+          "type": "boolean"
+        },
+        "safe_to_execute_next_action": {
+          "default": false,
+          "title": "Safe To Execute Next Action",
+          "type": "boolean"
+        }
+      },
+      "title": "ResponsePolicy",
+      "type": "object"
+    },
+    "ResponseSection": {
+      "properties": {
+        "content": {
+          "additionalProperties": true,
+          "title": "Content",
+          "type": "object"
+        },
+        "kind": {
+          "$ref": "#/$defs/SectionKind",
+          "default": "summary"
+        },
+        "section_id": {
+          "title": "Section Id",
+          "type": "string"
+        },
+        "source_result_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Result Ids",
+          "type": "array"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        }
+      },
+      "required": [
+        "section_id"
+      ],
+      "title": "ResponseSection",
+      "type": "object"
+    },
+    "SectionKind": {
+      "enum": [
+        "summary",
+        "results",
+        "comparison",
+        "recommendation",
+        "warning",
+        "next_step"
+      ],
+      "title": "SectionKind",
+      "type": "string"
+    },
+    "SelectedFollowUpQuestion": {
+      "properties": {
+        "question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Question"
+        },
+        "reason": {
+          "$ref": "#/$defs/FollowUpReason",
+          "default": "clarify"
+        }
+      },
+      "title": "SelectedFollowUpQuestion",
+      "type": "object"
+    },
+    "StateUpdates": {
+      "properties": {
+        "case_updates": {
+          "additionalProperties": true,
+          "title": "Case Updates",
+          "type": "object"
+        },
+        "domain_updates": {
+          "additionalProperties": true,
+          "title": "Domain Updates",
+          "type": "object"
+        },
+        "memory_writes": {
+          "items": {
+            "$ref": "#/$defs/MemoryWrite"
+          },
+          "title": "Memory Writes",
+          "type": "array"
+        },
+        "shared_updates": {
+          "additionalProperties": true,
+          "title": "Shared Updates",
+          "type": "object"
+        }
+      },
+      "title": "StateUpdates",
+      "type": "object"
+    },
+    "StreamingStrategy": {
+      "enum": [
+        "all_at_once",
+        "summary_then_expand",
+        "progressive_cards"
+      ],
+      "title": "StreamingStrategy",
+      "type": "string"
+    },
+    "SuppressedContent": {
+      "properties": {
+        "reason": {
+          "$ref": "#/$defs/SuppressionReason"
+        },
+        "source_result_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Result Id"
+        }
+      },
+      "required": [
+        "reason"
+      ],
+      "title": "SuppressedContent",
+      "type": "object"
+    },
+    "SuppressionReason": {
+      "enum": [
+        "low_confidence",
+        "policy",
+        "duplication",
+        "low_value"
+      ],
+      "title": "SuppressionReason",
+      "type": "string"
+    },
+    "Synthesis": {
+      "properties": {
+        "completeness": {
+          "$ref": "#/$defs/Completeness",
+          "default": "complete"
+        },
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "mode": {
+          "$ref": "#/$defs/ResponseMode",
+          "default": "single_domain"
+        }
+      },
+      "title": "Synthesis",
+      "type": "object"
+    },
+    "TraceContext": {
+      "properties": {
+        "parent_span_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Span Id"
+        },
+        "producer_version": {
+          "default": "1.0.0",
+          "title": "Producer Version",
+          "type": "string"
+        },
+        "span_id": {
+          "title": "Span Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "title": "Trace Id",
+          "type": "string"
+        }
+      },
+      "title": "TraceContext",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/response-plan.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "contract": {
+      "default": "ResponsePlan",
+      "title": "Contract",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "decisioning": {
+      "$ref": "#/$defs/Decisioning"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "metrics": {
+      "$ref": "#/$defs/ResponseMetrics"
+    },
+    "plan_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Plan Id"
+    },
+    "policy": {
+      "$ref": "#/$defs/ResponsePolicy"
+    },
+    "rendering": {
+      "$ref": "#/$defs/Rendering"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "response_content": {
+      "$ref": "#/$defs/ResponseContent"
+    },
+    "response_plan_id": {
+      "title": "Response Plan Id",
+      "type": "string"
+    },
+    "state_updates": {
+      "$ref": "#/$defs/StateUpdates"
+    },
+    "synthesis": {
+      "$ref": "#/$defs/Synthesis"
+    },
+    "trace": {
+      "$ref": "#/$defs/TraceContext"
+    },
+    "version": {
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "title": "ResponsePlan Contract v1",
+  "type": "object"
+}

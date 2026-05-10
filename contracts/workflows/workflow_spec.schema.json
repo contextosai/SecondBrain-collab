@@ -1,0 +1,429 @@
+{
+  "$defs": {
+    "CompatSpec": {
+      "properties": {
+        "deprecated": {
+          "default": false,
+          "title": "Deprecated",
+          "type": "boolean"
+        },
+        "min_app_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min App Version"
+        }
+      },
+      "title": "CompatSpec",
+      "type": "object"
+    },
+    "InputSpec": {
+      "properties": {
+        "default": {
+          "default": null,
+          "title": "Default"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "type": {
+          "enum": [
+            "string",
+            "int",
+            "float",
+            "bool",
+            "enum",
+            "json",
+            "date",
+            "datetime"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "validation": {
+          "$ref": "#/$defs/InputValidationSpec"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "title": "InputSpec",
+      "type": "object"
+    },
+    "InputValidationSpec": {
+      "properties": {
+        "enums": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Enums",
+          "type": "array"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "regex": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Regex"
+        }
+      },
+      "title": "InputValidationSpec",
+      "type": "object"
+    },
+    "OutputSpec": {
+      "properties": {
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "path_template": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path Template"
+        },
+        "type": {
+          "enum": [
+            "markdown",
+            "json",
+            "csv",
+            "artifact"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "title": "OutputSpec",
+      "type": "object"
+    },
+    "RetryPolicySpec": {
+      "properties": {
+        "backoff": {
+          "default": 1.0,
+          "maximum": 30.0,
+          "minimum": 1.0,
+          "title": "Backoff",
+          "type": "number"
+        },
+        "conditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "max_retries": {
+          "default": 0,
+          "maximum": 10,
+          "minimum": 0,
+          "title": "Max Retries",
+          "type": "integer"
+        }
+      },
+      "title": "RetryPolicySpec",
+      "type": "object"
+    },
+    "StepSpec": {
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "retry_policy": {
+          "$ref": "#/$defs/RetryPolicySpec"
+        },
+        "stop_conditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Stop Conditions",
+          "type": "array"
+        },
+        "template": {
+          "default": null,
+          "title": "Template"
+        },
+        "tools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tools",
+          "type": "array"
+        },
+        "type": {
+          "enum": [
+            "ask_user",
+            "retrieve_context",
+            "inspect_runtime",
+            "run_query",
+            "call_tool",
+            "synthesize",
+            "verify",
+            "save_memory",
+            "write_artifact"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "title": "StepSpec",
+      "type": "object"
+    },
+    "ToolPolicySpec": {
+      "properties": {
+        "allow_file_roots": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allow File Roots",
+          "type": "array"
+        },
+        "allowlist_tools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowlist Tools",
+          "type": "array"
+        },
+        "max_runtime_seconds": {
+          "default": 120,
+          "maximum": 3600,
+          "minimum": 5,
+          "title": "Max Runtime Seconds",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "default": 12,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        },
+        "redact_patterns": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Redact Patterns",
+          "type": "array"
+        }
+      },
+      "title": "ToolPolicySpec",
+      "type": "object"
+    },
+    "ValidationSpec": {
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "on_fail": {
+          "default": "abort",
+          "enum": [
+            "auto_fix",
+            "ask_user",
+            "abort"
+          ],
+          "title": "On Fail",
+          "type": "string"
+        },
+        "rule": {
+          "default": "",
+          "title": "Rule",
+          "type": "string"
+        },
+        "severity": {
+          "default": "error",
+          "enum": [
+            "info",
+            "warn",
+            "error"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "schema",
+            "heuristic",
+            "rubric",
+            "custom_python"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "title": "ValidationSpec",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "compat": {
+      "$ref": "#/$defs/CompatSpec"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "examples": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Examples",
+      "type": "array"
+    },
+    "id": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Id",
+      "type": "string"
+    },
+    "inputs": {
+      "items": {
+        "$ref": "#/$defs/InputSpec"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "outputs": {
+      "items": {
+        "$ref": "#/$defs/OutputSpec"
+      },
+      "title": "Outputs",
+      "type": "array"
+    },
+    "owner": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Owner"
+    },
+    "spec_version": {
+      "default": "1.0",
+      "title": "Spec Version",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/StepSpec"
+      },
+      "title": "Steps",
+      "type": "array"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "tool_policy": {
+      "$ref": "#/$defs/ToolPolicySpec"
+    },
+    "validations": {
+      "items": {
+        "$ref": "#/$defs/ValidationSpec"
+      },
+      "title": "Validations",
+      "type": "array"
+    },
+    "version": {
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "version",
+    "title"
+  ],
+  "title": "WorkflowSpec",
+  "type": "object"
+}

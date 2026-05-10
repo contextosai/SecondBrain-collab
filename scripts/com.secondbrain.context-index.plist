@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+    "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  macOS LaunchAgent for daily SecondBrain context indexing.
+
+  Install:
+    cp scripts/com.secondbrain.context-index.plist ~/Library/LaunchAgents/
+    # Edit the paths below to match your installation
+    launchctl load ~/Library/LaunchAgents/com.secondbrain.context-index.plist
+
+  Check status:
+    launchctl list | grep secondbrain
+
+  Uninstall:
+    launchctl unload ~/Library/LaunchAgents/com.secondbrain.context-index.plist
+    rm ~/Library/LaunchAgents/com.secondbrain.context-index.plist
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.secondbrain.context-index</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <!-- Update this path to your actual installation -->
+        <string>/opt/SecondBrain/.venv/bin/python</string>
+        <string>-m</string>
+        <string>brain.cli</string>
+        <string>context</string>
+        <string>index</string>
+    </array>
+
+    <!-- Run daily at 02:30 AM -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>2</integer>
+        <key>Minute</key>
+        <integer>30</integer>
+    </dict>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/SecondBrain</string>
+
+    <key>StandardOutPath</key>
+    <string>/opt/SecondBrain/logs/context_index.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/opt/SecondBrain/logs/context_index.err.log</string>
+
+    <!-- Run immediately on load if missed (e.g., machine was off) -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/SecondBrain/.venv/bin:/usr/local/bin:/usr/bin:/bin</string>
+    </dict>
+</dict>
+</plist>

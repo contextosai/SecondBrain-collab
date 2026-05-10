@@ -1,0 +1,405 @@
+{
+  "$defs": {
+    "BudgetSpec": {
+      "properties": {
+        "max_prompt_tokens": {
+          "default": 2000,
+          "maximum": 8000,
+          "minimum": 256,
+          "title": "Max Prompt Tokens",
+          "type": "integer"
+        },
+        "max_tool_json_bytes": {
+          "default": 24000,
+          "maximum": 200000,
+          "minimum": 4096,
+          "title": "Max Tool Json Bytes",
+          "type": "integer"
+        },
+        "max_latency_ms": {
+          "default": 5000,
+          "maximum": 20000,
+          "minimum": 50,
+          "title": "Max Latency Ms",
+          "type": "integer"
+        }
+      },
+      "title": "BudgetSpec",
+      "type": "object"
+    },
+    "DecisionPurpose": {
+      "enum": [
+        "support",
+        "planning",
+        "marketing"
+      ],
+      "title": "DecisionPurpose",
+      "type": "string"
+    },
+    "EmbeddingSpaceFilter": {
+      "enum": [
+        "user_profile",
+        "recent_intent",
+        "long_horizon"
+      ],
+      "title": "EmbeddingSpaceFilter",
+      "type": "string"
+    },
+    "FilterName": {
+      "enum": [
+        "remove_pii",
+        "purpose_limit",
+        "drop_high_sensitivity",
+        "bucketize_geo",
+        "mask_ids",
+        "truncate_topk",
+        "min_confidence_gate"
+      ],
+      "title": "FilterName",
+      "type": "string"
+    },
+    "FilterSpec": {
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/FilterName"
+        },
+        "params": {
+          "additionalProperties": true,
+          "title": "Params",
+          "type": "object"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "FilterSpec",
+      "type": "object"
+    },
+    "InjectionConfig": {
+      "description": "All injection targets for a decision.",
+      "properties": {
+        "system_prompt": {
+          "$ref": "#/$defs/InjectionTarget"
+        },
+        "developer_prompt": {
+          "$ref": "#/$defs/InjectionTarget"
+        },
+        "tool_args": {
+          "$ref": "#/$defs/ToolArgsInjection"
+        },
+        "retrieval": {
+          "$ref": "#/$defs/RetrievalInjection"
+        }
+      },
+      "title": "InjectionConfig",
+      "type": "object"
+    },
+    "InjectionTarget": {
+      "description": "Templates for a single injection slot (system_prompt or developer_prompt).",
+      "properties": {
+        "templates": {
+          "items": {
+            "$ref": "#/$defs/InjectionTemplate"
+          },
+          "title": "Templates",
+          "type": "array"
+        }
+      },
+      "title": "InjectionTarget",
+      "type": "object"
+    },
+    "InjectionTemplate": {
+      "description": "One prompt-block template: pull field from a pack and render it.",
+      "properties": {
+        "from_pack": {
+          "title": "From Pack",
+          "type": "string"
+        },
+        "render_as": {
+          "$ref": "#/$defs/RenderMode",
+          "default": "compact_text"
+        },
+        "selector": {
+          "default": "",
+          "title": "Selector",
+          "type": "string"
+        },
+        "priority": {
+          "default": 50,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Priority",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "from_pack"
+      ],
+      "title": "InjectionTemplate",
+      "type": "object"
+    },
+    "KGFilterSpec": {
+      "properties": {
+        "query_template": {
+          "title": "Query Template",
+          "type": "string"
+        },
+        "params_from_packs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Params From Packs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "query_template"
+      ],
+      "title": "KGFilterSpec",
+      "type": "object"
+    },
+    "MetricName": {
+      "enum": [
+        "pack_coverage",
+        "pack_size_bytes",
+        "prompt_tokens",
+        "tool_json_bytes",
+        "latency_ms",
+        "fallback_rate",
+        "task_success_rate",
+        "csat",
+        "ctr",
+        "cvr"
+      ],
+      "title": "MetricName",
+      "type": "string"
+    },
+    "ObservabilitySpec": {
+      "properties": {
+        "metrics": {
+          "items": {
+            "$ref": "#/$defs/MetricName"
+          },
+          "title": "Metrics",
+          "type": "array"
+        },
+        "lineage_tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Lineage Tags",
+          "type": "array"
+        }
+      },
+      "title": "ObservabilitySpec",
+      "type": "object"
+    },
+    "OwnerSpec": {
+      "properties": {
+        "business_owner": {
+          "default": "",
+          "title": "Business Owner",
+          "type": "string"
+        },
+        "tech_owner": {
+          "default": "",
+          "title": "Tech Owner",
+          "type": "string"
+        }
+      },
+      "title": "OwnerSpec",
+      "type": "object"
+    },
+    "PackRequirement": {
+      "properties": {
+        "pack_type": {
+          "$ref": "#/$defs/PackType"
+        },
+        "min_version": {
+          "default": "1.0.0",
+          "title": "Min Version",
+          "type": "string"
+        },
+        "required_fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Fields",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pack_type"
+      ],
+      "title": "PackRequirement",
+      "type": "object"
+    },
+    "PackType": {
+      "enum": [
+        "IdentityPack",
+        "PolicyPack",
+        "PreferencePack",
+        "TripStatePack",
+        "ConversationPack",
+        "InventoryContextPack",
+        "MarketingSignalPack"
+      ],
+      "title": "PackType",
+      "type": "string"
+    },
+    "RenderMode": {
+      "enum": [
+        "compact_text",
+        "bullets",
+        "json_fenced",
+        "omitted"
+      ],
+      "title": "RenderMode",
+      "type": "string"
+    },
+    "RetrievalInjection": {
+      "properties": {
+        "vector_filters": {
+          "items": {
+            "$ref": "#/$defs/VectorFilterSpec"
+          },
+          "title": "Vector Filters",
+          "type": "array"
+        },
+        "kg_filters": {
+          "items": {
+            "$ref": "#/$defs/KGFilterSpec"
+          },
+          "title": "Kg Filters",
+          "type": "array"
+        }
+      },
+      "title": "RetrievalInjection",
+      "type": "object"
+    },
+    "ToolArgMapping": {
+      "properties": {
+        "from_pack": {
+          "title": "From Pack",
+          "type": "string"
+        },
+        "selector": {
+          "title": "Selector",
+          "type": "string"
+        },
+        "to_arg": {
+          "title": "To Arg",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_pack",
+        "selector",
+        "to_arg"
+      ],
+      "title": "ToolArgMapping",
+      "type": "object"
+    },
+    "ToolArgsInjection": {
+      "properties": {
+        "mappings": {
+          "items": {
+            "$ref": "#/$defs/ToolArgMapping"
+          },
+          "title": "Mappings",
+          "type": "array"
+        }
+      },
+      "title": "ToolArgsInjection",
+      "type": "object"
+    },
+    "VectorFilterSpec": {
+      "properties": {
+        "embedding_space": {
+          "$ref": "#/$defs/EmbeddingSpaceFilter"
+        },
+        "top_k": {
+          "default": 10,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Top K",
+          "type": "integer"
+        },
+        "metadata_constraints": {
+          "additionalProperties": true,
+          "title": "Metadata Constraints",
+          "type": "object"
+        }
+      },
+      "required": [
+        "embedding_space"
+      ],
+      "title": "VectorFilterSpec",
+      "type": "object"
+    }
+  },
+  "description": "Declarative injection specification for a single decision type.\n\nLoaded from JSON (contracts/ or SQLite) and consumed by ContextInjector\nto produce a deterministic InjectionPlan.",
+  "properties": {
+    "decision_id": {
+      "minLength": 1,
+      "pattern": "^[a-z0-9_.\\-]+$",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "version": {
+      "default": "1.0.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "purpose": {
+      "$ref": "#/$defs/DecisionPurpose"
+    },
+    "description": {
+      "minLength": 10,
+      "title": "Description",
+      "type": "string"
+    },
+    "owners": {
+      "$ref": "#/$defs/OwnerSpec"
+    },
+    "requires": {
+      "items": {
+        "$ref": "#/$defs/PackRequirement"
+      },
+      "minItems": 1,
+      "title": "Requires",
+      "type": "array"
+    },
+    "optional": {
+      "items": {
+        "$ref": "#/$defs/PackRequirement"
+      },
+      "title": "Optional",
+      "type": "array"
+    },
+    "injection": {
+      "$ref": "#/$defs/InjectionConfig"
+    },
+    "filters": {
+      "items": {
+        "$ref": "#/$defs/FilterSpec"
+      },
+      "title": "Filters",
+      "type": "array"
+    },
+    "budgets": {
+      "$ref": "#/$defs/BudgetSpec"
+    },
+    "observability": {
+      "$ref": "#/$defs/ObservabilitySpec"
+    }
+  },
+  "required": [
+    "decision_id",
+    "purpose",
+    "description",
+    "requires"
+  ],
+  "title": "DecisionSpec",
+  "type": "object"
+}

@@ -1,0 +1,149 @@
+id: developer_shiproom
+version: 1.0.0
+title: Developer Shiproom
+description: Policy-gated developer workforce with native direction, Codex implementation, Claude review, and native verification.
+tags:
+  - developer
+  - local
+  - release
+project_selector:
+  active: true
+  limit: 20
+memory:
+  evergreen: true
+  task_registry: true
+  flow: true
+  lessons: true
+provider_policy:
+  primary: local
+  fallbacks: []
+roles:
+  - id: native_director
+    goal: Scope the development request, identify repo constraints, and prepare a compact work package for bridge workers.
+    skills:
+      - workflow/pack
+    toolsets:
+      - projects
+      - workflow
+      - code
+      - git
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: codex_implementer
+    goal: Implement the scoped change with Codex in governed suggest mode unless an explicit approval upgrades write behavior.
+    skills:
+      - workflow/pack
+    toolsets:
+      - code
+      - git
+      - testing
+      - workflow
+    engine: codex
+    runner_kind: bridge
+    permission_mode: ask
+    approval_mode: suggest
+    write_capable: true
+    runtime_budget_minutes: 45
+    depends_on:
+      - native_director
+    expected_outputs:
+      - Structured summary of attempted changes.
+      - Changed files, if any.
+      - Validation commands run or proposed.
+  - id: claude_reviewer
+    goal: Review the Codex implementation output for correctness, safety, missing tests, and repo-policy drift.
+    skills:
+      - workflow/ask
+    toolsets:
+      - code
+      - git
+      - testing
+      - workflow
+    engine: claude
+    runner_kind: bridge
+    permission_mode: plan
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 30
+    depends_on:
+      - codex_implementer
+    expected_outputs:
+      - Findings ordered by severity.
+      - Residual test or safety gaps.
+      - Recommendation to accept, revise, or block.
+  - id: native_verifier
+    goal: Verify the final candidate locally, summarize command results, and keep promotion human-reviewed.
+    skills:
+      - workflow/extract-decisions
+    toolsets:
+      - testing
+      - git
+      - workflow
+      - code
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 25
+    depends_on:
+      - claude_reviewer
+    expected_outputs:
+      - Verification status.
+      - Commands run.
+      - Remaining risks before promotion.
+  - id: release_readiness_reviewer
+    goal: Review release readiness, unresolved risks, required checks, and operator-facing handoff gaps.
+    skills:
+      - workflow/pack
+    toolsets:
+      - projects
+      - workflow
+      - testing
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 30
+    depends_on:
+      - native_director
+  - id: docs_drift_reviewer
+    goal: Identify docs, examples, or CLI help surfaces that may drift from the implementation.
+    skills:
+      - workflow/ask
+    toolsets:
+      - projects
+      - research
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    depends_on:
+      - native_director
+  - id: test_plan_reviewer
+    goal: Produce review proposals for missing test coverage and high-value regression checks.
+    skills:
+      - workflow/extract-decisions
+    toolsets:
+      - workflow
+      - testing
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    depends_on:
+      - native_director

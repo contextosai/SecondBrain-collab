@@ -1,0 +1,45 @@
+id: evaluator.response_completeness
+version: "1.0.0"
+status: active
+kind: grader
+engine: minimal
+description: Runtime evaluator for whether a generated response fully covers the request.
+tags: [production, eval, grader, runtime]
+metadata:
+  evaluator_name: response_completeness
+  positive_label: complete
+  negative_label: incomplete
+variables:
+  - name: request_text
+    type: str
+    required: true
+  - name: response_text
+    type: str
+    required: true
+  - name: rendered_prompt_text
+    type: str
+    required: true
+  - name: callsite
+    type: str
+    required: true
+text: |
+  You are evaluating whether an LLM response completely covers the request.
+
+  Callsite:
+  {{callsite}}
+
+  Request:
+  {{request_text}}
+
+  Rendered prompt sent to the model:
+  {{rendered_prompt_text}}
+
+  Response:
+  {{response_text}}
+
+  Task:
+  - Reply with "complete" if the response covers the core request with enough detail to satisfy it.
+  - Reply with "incomplete" if it omits a necessary part, leaves the answer half-finished, or only answers part of the request.
+
+  Reply on the FIRST LINE with ONLY "complete" or "incomplete".
+  Reply on the SECOND LINE with one sentence explaining why.

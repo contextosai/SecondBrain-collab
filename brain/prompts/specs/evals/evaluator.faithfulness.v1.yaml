@@ -1,0 +1,30 @@
+id: evaluator.faithfulness
+version: "1.0.0"
+status: active
+kind: grader
+engine: minimal
+description: Faithfulness evaluator prompt.
+tags: [production, eval, grader]
+variables:
+  - name: context
+    type: str
+    required: true
+  - name: response
+    type: str
+    required: true
+text: |
+  You are evaluating whether an AI response is faithful to the retrieved context.
+
+  Context (retrieved from knowledge base):
+  {{context}}
+
+  Response (AI-generated answer):
+  {{response}}
+
+  Task: Is the response faithful to the context?
+  - "faithful"     - the response is grounded in and consistent with the provided context
+  - "hallucinated" - the response makes claims not supported by or contradicting the context
+
+  Reply on the FIRST LINE with ONLY the word "faithful" or "hallucinated".
+  Reply on the SECOND LINE with a single sentence explaining your judgment.
+

@@ -1,0 +1,9 @@
+{
+  "required_cities": ["Goa", "Mumbai"],
+  "allowed_cities": ["Goa", "Mumbai", "Pune", "Bengaluru"],
+  "min_cities": 2,
+  "max_cities": 3,
+  "unique_cities": true,
+  "min_total_days": 4,
+  "max_total_days": 6
+}

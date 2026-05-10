@@ -1,0 +1,105 @@
+.obsidian/
+.smart-env
+.secondbrain/
+
+# Claude Code harness runtime state (lock files, agent worktrees).
+# Tracked .claude/ content (settings.json, skills/, agents/, etc.) stays in git.
+.claude/scheduled_tasks.lock
+.claude/worktrees/
+
+# OS files
+.DS_Store
+
+# Local environment and secrets
+.env
+.env.*
+.env.local
+.env.*.local
+!.env.example
+*.pem
+*.key
+*.p12
+*.crt
+
+# Python caches and local tooling
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Frontend local dependencies
+node_modules/
+
+# Dependency lockfile kept local in this repo
+uv.lock
+
+# Repo-root runtime state (databases, autodata runs, generated fixtures).
+# Pure local runtime; regeneratable. The bundled samples that the
+# fixture_decisions.py script consumes live under
+# brain/autotune/fixtures/sample_decisions/, not here.
+state/
+
+# Legacy state files under the package tree (older local setups)
+brain/state/**/*.db
+brain/state/**/*.sqlite
+brain/state/**/*.sqlite3
+brain/state/events.db
+brain/state/antahkarana.db
+brain/state/chroma/
+brain/state/context_packs/
+brain/state/artifacts/
+brain/state/web/rendered/
+brain/state/codex_gateway_last_message.txt
+brain/state/serve_auth.json
+brain/state/travel_evolution_runs/
+brain/state/runs/
+brain/state/agents/
+brain/state/.builtin_agents_seeded_v*
+
+# Local runtime outputs
+brain/eval/reports/
+out/
+*.log
+
+# Personal/local content
+vault/
+/memory/
+data/
+logs/
+recordings/
+transcripts/
+exports/
+private/
+backups/
+site/
+contextos_learnings.md
+
+# Local databases (top-level)
+*.sqlite
+*.sqlite3
+*.db
+
+# AI/session artifacts
+sessions/
+browser_profiles/
+cookies/
+chrome-profile/
+
+# Xcode user-specific workspace state
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.xcuserstate
+
+# Editor settings
+.idea/
+.vscode/
+
+# SQLite transient files
+*.db-wal
+*.db-shm

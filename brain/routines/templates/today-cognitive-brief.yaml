@@ -1,0 +1,29 @@
+name: today-cognitive-brief
+description: Morning cognitive brief — Antahkarana synthesis plus surprising connections, cross-capture pattern, and one open question
+tags: [cognitive, brief, daily]
+model: claude-sonnet-4-7-20251001
+mcp_servers: [secondbrain]
+
+trigger:
+  type: schedule
+  cron: "0 6 * * *"
+  description: "daily at 6am"
+
+prompt: |
+  Generate today's cognitive brief and persist it for compound recall.
+
+  Steps:
+  1. Run: sb today --json --write-vault
+  2. From the JSON output confirm these sections are present and non-empty when data exists:
+     - pending_actions
+     - connections          (top wiki bridges across communities, recency-filtered)
+     - pattern              (compound insights from clustered Chitta memories)
+     - open_question        (one focused question to pose back)
+  3. Confirm the brief markdown was written under vault/00_inbox/briefs/YYYY-MM-DD-daily.md
+     (the auto-ingest hook will route it back into memory).
+  4. Reply with exactly two lines:
+     - The verbatim `open_question.question`
+     - The single highest-priority connection rendered as
+       "<source_title> ↔ <target_title>"  (or "no fresh connections" if the list is empty)
+
+  Keep the reply under 60 words. Do not paste the full brief.

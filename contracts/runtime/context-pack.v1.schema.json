@@ -1,0 +1,80 @@
+{
+  "$defs": {
+    "PackRef": {
+      "description": "Reference to a compiled pack (by type + version + opaque URI).",
+      "properties": {
+        "pack_type": {
+          "title": "Pack Type",
+          "type": "string"
+        },
+        "ref": {
+          "title": "Ref",
+          "type": "string"
+        },
+        "ttl_s": {
+          "default": 3600,
+          "minimum": 0,
+          "title": "Ttl S",
+          "type": "integer"
+        },
+        "version": {
+          "default": "1.0.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pack_type",
+        "ref"
+      ],
+      "title": "PackRef",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/context-pack.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Pack-reference envelope produced by the compiler, consumed by the injector.\n\nPacks are referenced (not inlined): the injector resolves refs via a\npack store to get actual pack data for rendering.",
+  "properties": {
+    "created_at": {
+      "default": "",
+      "title": "Created At",
+      "type": "string"
+    },
+    "envelope_id": {
+      "title": "Envelope Id",
+      "type": "string"
+    },
+    "lineage_ref": {
+      "default": "",
+      "title": "Lineage Ref",
+      "type": "string"
+    },
+    "packs": {
+      "items": {
+        "$ref": "#/$defs/PackRef"
+      },
+      "title": "Packs",
+      "type": "array"
+    },
+    "purpose": {
+      "enum": [
+        "support",
+        "planning",
+        "marketing"
+      ],
+      "title": "Purpose",
+      "type": "string"
+    },
+    "user_sid": {
+      "default": "",
+      "title": "User Sid",
+      "type": "string"
+    }
+  },
+  "required": [
+    "envelope_id",
+    "purpose"
+  ],
+  "title": "ContextEnvelope Contract v1",
+  "type": "object"
+}

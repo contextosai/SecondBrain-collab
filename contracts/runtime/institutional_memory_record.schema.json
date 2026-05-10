@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/institutional_memory_record.schema.json",
+  "title": "SecondBrain Institutional Memory Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["statement", "memory_type", "owner", "scope", "confidence"],
+  "properties": {
+    "record_id": { "type": "string" },
+    "statement": { "type": "string" },
+    "memory_type": { "type": "string" },
+    "owner": { "type": "string" },
+    "scope": { "type": "string" },
+    "provenance": { "type": "array", "items": { "type": "string" } },
+    "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+    "accepted_by": { "type": "array", "items": { "type": "string" } },
+    "challenged_by": { "type": "array", "items": { "type": "string" } },
+    "last_verified_at": { "type": ["string", "null"], "format": "date-time" },
+    "ttl": { "type": ["string", "null"] },
+    "protocol_id": { "type": ["string", "null"] },
+    "metadata": { "type": "object" }
+  }
+}

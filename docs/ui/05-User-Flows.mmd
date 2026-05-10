@@ -1,0 +1,50 @@
+flowchart TD
+  subgraph F1["Flow 1: Onboarding -> Ingest -> Search -> Pin -> Context Pack -> Chat"]
+    A1[Launch App] --> B1[Onboarding]
+    B1 --> C1[Select Workspace (/opt/SecondBrain)]
+    C1 --> D1[Connect or Start sb serve]
+    D1 --> E1[Run First-Run Checklist]
+    E1 --> F1A[Ingest Content]
+    F1A --> G1[Open Search]
+    G1 --> H1[Review Results]
+    H1 --> I1[Pin Result]
+    I1 --> J1[Open Context Packs]
+    J1 --> K1[Create/Compile Pack]
+    K1 --> L1[Run Chat with Pack]
+  end
+
+  subgraph F2["Flow 2: Run Command -> Approval -> Trace -> Diff"]
+    A2[Open Command Runner] --> B2[Select Command]
+    B2 --> C2[Run Command]
+    C2 --> D2{"Side-effecting?"}
+    D2 -- Yes --> E2[Approval Request Created]
+    E2 --> F2A[Open Approvals Inbox]
+    F2A --> G2[Review Side Effects + Preview]
+    G2 --> H2[Approve]
+    H2 --> I2[Command Executes]
+    D2 -- No --> I2
+    I2 --> J2[Open Runs & Traces]
+    J2 --> K2[Inspect Timeline + Tool Calls]
+    K2 --> L2[Open Artifact Diff]
+  end
+
+  subgraph F3["Flow 3: Search -> Open Result -> Start Chat -> Save Pack"]
+    A3[Open Search] --> B3[Enter Query]
+    B3 --> C3[Filter Sources]
+    C3 --> D3[Open Result Preview]
+    D3 --> E3[Select Multiple Results]
+    E3 --> F3A[Start Chat with Results]
+    F3A --> G3[Chat Session Created]
+    G3 --> H3[Save Selection as Context Pack]
+  end
+
+  subgraph F4["Flow 4: Command Preset -> Schedule Automation"]
+    A4[Command Runner Execution] --> B4[Open Preset Dialog]
+    B4 --> C4[Set Name + Tags]
+    C4 --> D4[Save Preset]
+    D4 --> E4[Open Automations]
+    E4 --> F4A[Create Schedule]
+    F4A --> G4[Bind Preset + Cadence]
+    G4 --> H4[Enable Automation]
+    H4 --> I4[Monitor Last/Next Run + Failures]
+  end

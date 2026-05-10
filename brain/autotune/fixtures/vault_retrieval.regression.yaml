@@ -1,0 +1,21 @@
+name: vault_retrieval_regression
+metric: ndcg_at_5
+top_k: 5
+cases:
+  - id: security_review
+    query: vendor security questionnaire cadence
+    relevant:
+      compliance_policy.md: 3
+  - id: incident_comms
+    query: template for customer-facing incident update
+    relevant:
+      incident_postmortem.md: 2
+      launch_brief.md: 1
+  - id: migration_owner
+    query: who owns the partner api migration
+    relevant:
+      partner_api_notes.md: 3
+  - id: backup_window
+    query: backup restore drill saturday
+    relevant:
+      infra_runbook.md: 3

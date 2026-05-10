@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/workflow_asset.schema.json",
+  "title": "SecondBrain Workflow Asset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workflow_id",
+    "title",
+    "trigger_patterns",
+    "steps_json",
+    "prerequisites",
+    "expected_outputs",
+    "confidence",
+    "metadata_json"
+  ],
+  "properties": {
+    "workflow_id": { "type": "string" },
+    "title": { "type": "string" },
+    "workflow_type": { "type": ["string", "null"] },
+    "trigger_patterns": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "steps_markdown": { "type": ["string", "null"] },
+    "steps_json": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "expected_outputs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "confidence": { "type": "number" },
+    "validity_start": { "type": ["string", "null"], "format": "date-time" },
+    "validity_end": { "type": ["string", "null"], "format": "date-time" },
+    "metadata_json": { "type": "object" }
+  }
+}

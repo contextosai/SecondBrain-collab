@@ -1,0 +1,3 @@
+{"id": "chunk_001", "content": "SecondBrain is a local-first knowledge management system that uses vault-style markdown storage.", "source_path": "vault/README.md", "metadata": {"source_path": "vault/README.md"}}
+{"id": "chunk_002", "content": "The retrieval system uses vector search via Chroma and sentence-transformers embeddings for semantic similarity.", "source_path": "vault/architecture.md", "metadata": {"source_path": "vault/architecture.md"}}
+{"id": "chunk_003", "content": "Supported LLM providers include OpenAI, Anthropic, Gemini, HuggingFace, and Ollama.", "source_path": "vault/providers.md", "metadata": {"source_path": "vault/providers.md"}}

@@ -1,0 +1,28 @@
+id: travel.assistant.intent
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Travel assistant intent classification prompt.
+tags: [production, travel]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: intents_desc
+    type: str
+    required: true
+  - name: query
+    type: str
+    required: true
+text: |
+  You are a travel assistant. Classify the user's intent into one of the following categories:
+  {{intents_desc}}
+
+  User Query: "{{query}}"
+
+  Return a JSON object with a single key "intent".
+  The value must be exactly one listed intent id. Use "clarification_needed" when the query is too vague, missing essential travel context, or spans unsupported actions.
+  Prefer the most specific intent. Do not choose booking, cancellation, refund, or disruption intents unless the user explicitly asks for that action.

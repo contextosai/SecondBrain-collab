@@ -1,0 +1,74 @@
+name: vault_retrieval
+kind: retrieval
+description: Tune bounded retrieval weights for the local vault corpus fixture.
+mutable_paths:
+  - brain/retrieve/profile.yaml
+frozen_paths:
+  - brain/autotune/**/*.py
+  - brain/autotune/fixtures/**
+  - brain/autotune/specs/vault_retrieval.yaml
+  - tests/test_autotune*.py
+evaluator: retrieval.vault
+budget:
+  wall_clock_sec: 300
+  max_attempts: 6
+  max_cost_usd:
+  max_tokens:
+metric:
+  primary: ndcg_at_5
+  direction: max
+guards:
+  - name: p95_latency_ms
+    operator: <=
+    threshold: 25
+    direction: min
+  - name: error_rate
+    operator: <=
+    threshold: 0
+    direction: min
+acceptance:
+  min_primary_gain: 0.01
+  no_guard_regression: true
+  max_lines_added: 20
+  max_files_touched: 1
+  complexity_tax_weight: 0.05
+priority: 2.0
+max_parallel_workers: 2
+benchmark_packs:
+  - name: smoke
+    stage: smoke
+  - name: core
+    stage: core
+  - name: regression
+    stage: regression
+judge_policy:
+  required_judges:
+    - metric
+    - regression
+  weighted_judges:
+    - judge: metric
+      weight: 1.0
+    - judge: pairwise
+      weight: 0.5
+  pairwise_band: 0.03
+  min_confidence: 0.6
+confirmation_policy:
+  mode: extended_pack
+  uncertainty_band: 0.015
+  required_repeats: 1
+  pack: regression
+idea_sources:
+  - human
+  - derived
+session_defaults:
+  scheduler: priority
+  pack: smoke
+  max_parallel: 2
+circuit_breaker:
+  failure_threshold: 3
+  cooldown_sec: 600
+rollback: hard_reset
+enabled: true
+tags:
+  - mvp
+  - deterministic

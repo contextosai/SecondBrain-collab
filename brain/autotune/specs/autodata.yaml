@@ -1,0 +1,91 @@
+name: autodata
+kind: planner
+description: |
+  Tune AutoData (Agentic Self-Instruct) acceptance thresholds and Challenger
+  prompt patches. Mutations are bounded edits to brain/autodata/tuning.yaml;
+  the lane scores variants by the validation acceptance rate on a deterministic
+  fixture pack of synthetic sources, so it runs offline.
+mutable_paths:
+  - brain/autodata/tuning.yaml
+frozen_paths:
+  - brain/autodata/**/*.py
+  - brain/autotune/evaluators/autodata.py
+  - brain/autotune/fixtures/autodata*
+  - brain/autotune/specs/autodata.yaml
+  - tests/test_autodata*.py
+evaluator: autodata.synth
+budget:
+  wall_clock_sec: 240
+  max_attempts: 6
+  max_cost_usd:
+  max_tokens:
+metric:
+  primary: autodata_acceptance_rate
+  direction: max
+guards:
+  # NOTE on threshold semantics: the autotune judge interprets threshold as
+  # "maximum allowed regression magnitude" relative to baseline.
+  #   direction=min, op=<=, threshold=X: candidate may grow by up to X.
+  #   direction=max, op=<=, threshold=X: candidate may drop by up to X.
+  # bool direction is checked absolutely.
+  - name: schema_valid
+    operator: ==
+    threshold: true
+    direction: bool
+  - name: avg_gap
+    operator: <=
+    threshold: 0.05
+    direction: max
+  - name: qv_pass_rate
+    operator: <=
+    threshold: 0.10
+    direction: max
+  - name: avg_strong_score
+    operator: <=
+    threshold: 0.05
+    direction: max
+  - name: p95_latency_ms
+    operator: <=
+    threshold: 1000
+    direction: min
+acceptance:
+  min_primary_gain: 0.01
+  no_guard_regression: true
+  max_lines_added: 30
+  max_files_touched: 1
+  complexity_tax_weight: 0.05
+priority: 1.4
+max_parallel_workers: 1
+benchmark_packs:
+  - name: smoke
+    stage: smoke
+  - name: core
+    stage: core
+judge_policy:
+  required_judges:
+    - metric
+  weighted_judges:
+    - judge: metric
+      weight: 1.0
+  min_confidence: 0.5
+confirmation_policy:
+  mode: rerun
+  near_threshold_band: 0.02
+  rerun_count: 1
+  require_same_or_better_on_confirmation: true
+idea_sources:
+  - human
+  - derived
+session_defaults:
+  scheduler: priority
+  pack: smoke
+  max_parallel: 1
+circuit_breaker:
+  failure_threshold: 3
+  cooldown_sec: 600
+rollback: restore_commit
+enabled: true
+tags:
+  - autodata
+  - synthetic-data
+  - deterministic

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VAULT_DIR="${1:-$ROOT_DIR/vault}"
+EXAMPLES_DIR="$ROOT_DIR/examples/use-cases"
+
+mkdir -p \
+  "$VAULT_DIR/01_inbox" \
+  "$VAULT_DIR/01_inbox/incidents" \
+  "$VAULT_DIR/01_inbox/marketing" \
+  "$VAULT_DIR/01_inbox/meetings" \
+  "$VAULT_DIR/01_inbox/personal" \
+  "$VAULT_DIR/02_sources/analytics" \
+  "$VAULT_DIR/02_sources/research" \
+  "$VAULT_DIR/02_sources/support" \
+  "$VAULT_DIR/03_decisions/governance"
+
+cp "$EXAMPLES_DIR/inbox/rollout-checklist.md" "$VAULT_DIR/01_inbox/rollout-checklist.md"
+cp "$EXAMPLES_DIR/incidents/auth-timeout-2026-02-12.md" "$VAULT_DIR/01_inbox/incidents/auth-timeout-2026-02-12.md"
+cp "$EXAMPLES_DIR/marketing/reactivation-brief.md" "$VAULT_DIR/01_inbox/marketing/reactivation-brief.md"
+cp "$EXAMPLES_DIR/meeting/team-sync-2026-02-10.md" "$VAULT_DIR/01_inbox/meetings/team-sync-2026-02-10.md"
+cp "$EXAMPLES_DIR/personal/focus-review.md" "$VAULT_DIR/01_inbox/personal/focus-review.md"
+cp "$EXAMPLES_DIR/github/github_events.jsonl" "$VAULT_DIR/01_inbox/github_events.jsonl"
+cp "$EXAMPLES_DIR/github/platform_events.jsonl" "$VAULT_DIR/01_inbox/platform_events.jsonl"
+cp "$EXAMPLES_DIR/analytics/product-usage.csv" "$VAULT_DIR/02_sources/analytics/product-usage.csv"
+cp "$EXAMPLES_DIR/governance/approval-policy-review.md" "$VAULT_DIR/03_decisions/governance/approval-policy-review.md"
+cp "$EXAMPLES_DIR/research/runtime-eval-notes.md" "$VAULT_DIR/02_sources/research/runtime-eval-notes.md"
+cp "$EXAMPLES_DIR/support/customer-escalations.jsonl" "$VAULT_DIR/02_sources/support/customer-escalations.jsonl"
+
+cat <<EOF
+Seeded playbook assets into: $VAULT_DIR
+
+Suggested next commands:
+  sb ingest "$VAULT_DIR"
+  sb context index
+  sb ask "What release, customer, and support risks need attention?" --no-synthesize
+  sb integrations add-inbox inbox_default --path 01_inbox
+  sb integrations add-github github_platform --repo acme/platform --events-file 01_inbox/github_events.jsonl
+  sb integrations run-due
+EOF

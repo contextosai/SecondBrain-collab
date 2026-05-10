@@ -1,0 +1,711 @@
+{
+  "$defs": {
+    "ActorType": {
+      "enum": [
+        "end_user",
+        "agent",
+        "operator",
+        "system"
+      ],
+      "title": "ActorType",
+      "type": "string"
+    },
+    "AuthState": {
+      "enum": [
+        "anonymous",
+        "authenticated",
+        "privileged"
+      ],
+      "title": "AuthState",
+      "type": "string"
+    },
+    "CaseLineage": {
+      "properties": {
+        "action_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Action Refs",
+          "type": "array"
+        },
+        "quote_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Quote Refs",
+          "type": "array"
+        },
+        "shortlist_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Shortlist Refs",
+          "type": "array"
+        }
+      },
+      "title": "CaseLineage",
+      "type": "object"
+    },
+    "CaseState": {
+      "properties": {
+        "case_id": {
+          "title": "Case Id",
+          "type": "string"
+        },
+        "constraints": {
+          "items": {
+            "$ref": "#/$defs/NamedConstraint"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "contract": {
+          "default": "CaseState",
+          "title": "Contract",
+          "type": "string"
+        },
+        "entities": {
+          "items": {
+            "$ref": "#/$defs/EntitySignal"
+          },
+          "title": "Entities",
+          "type": "array"
+        },
+        "extensions": {
+          "additionalProperties": true,
+          "title": "Extensions",
+          "type": "object"
+        },
+        "goals": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Goals",
+          "type": "array"
+        },
+        "lineage": {
+          "$ref": "#/$defs/CaseLineage"
+        },
+        "risk_flags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risk Flags",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/CaseStatus",
+          "default": "open"
+        },
+        "unresolved_questions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unresolved Questions",
+          "type": "array"
+        },
+        "version": {
+          "default": "1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "title": "CaseState",
+      "type": "object"
+    },
+    "CaseStatus": {
+      "enum": [
+        "open",
+        "in_progress",
+        "ready",
+        "blocked",
+        "completed"
+      ],
+      "title": "CaseStatus",
+      "type": "string"
+    },
+    "ConfirmationState": {
+      "enum": [
+        "not_required",
+        "pending",
+        "satisfied"
+      ],
+      "title": "ConfirmationState",
+      "type": "string"
+    },
+    "ConstraintPriority": {
+      "enum": [
+        "hard",
+        "soft"
+      ],
+      "title": "ConstraintPriority",
+      "type": "string"
+    },
+    "DomainContextSlice": {
+      "properties": {
+        "constraints": {
+          "additionalProperties": true,
+          "title": "Constraints",
+          "type": "object"
+        },
+        "inputs": {
+          "additionalProperties": true,
+          "title": "Inputs",
+          "type": "object"
+        },
+        "preferences": {
+          "additionalProperties": true,
+          "title": "Preferences",
+          "type": "object"
+        },
+        "state_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "State Refs",
+          "type": "array"
+        }
+      },
+      "title": "DomainContextSlice",
+      "type": "object"
+    },
+    "EntitySignal": {
+      "properties": {
+        "canonical_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canonical Value"
+        },
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "value"
+      ],
+      "title": "EntitySignal",
+      "type": "object"
+    },
+    "ExecutionContext": {
+      "properties": {
+        "active_plan_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Active Plan Id"
+        },
+        "active_query_unit_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Active Query Unit Id"
+        },
+        "freshness_requirements": {
+          "$ref": "#/$defs/FreshnessRequirements"
+        },
+        "lane": {
+          "$ref": "#/$defs/Lane",
+          "default": "planning"
+        }
+      },
+      "title": "ExecutionContext",
+      "type": "object"
+    },
+    "FreshnessRequirements": {
+      "properties": {
+        "max_age_seconds": {
+          "default": 300,
+          "minimum": 0,
+          "title": "Max Age Seconds",
+          "type": "integer"
+        },
+        "must_revalidate": {
+          "default": false,
+          "title": "Must Revalidate",
+          "type": "boolean"
+        }
+      },
+      "title": "FreshnessRequirements",
+      "type": "object"
+    },
+    "IdentityContext": {
+      "properties": {
+        "actor_type": {
+          "$ref": "#/$defs/ActorType",
+          "default": "end_user"
+        },
+        "auth_state": {
+          "$ref": "#/$defs/AuthState",
+          "default": "anonymous"
+        },
+        "profile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Profile"
+        },
+        "user_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "User Id"
+        }
+      },
+      "title": "IdentityContext",
+      "type": "object"
+    },
+    "Importance": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Importance",
+      "type": "string"
+    },
+    "Lane": {
+      "enum": [
+        "planning",
+        "transaction"
+      ],
+      "title": "Lane",
+      "type": "string"
+    },
+    "MemoryContext": {
+      "properties": {
+        "case_memory": {
+          "additionalProperties": true,
+          "title": "Case Memory",
+          "type": "object"
+        },
+        "long_term_memory": {
+          "additionalProperties": true,
+          "title": "Long Term Memory",
+          "type": "object"
+        },
+        "memory_refs": {
+          "items": {
+            "$ref": "#/$defs/MemoryRef"
+          },
+          "title": "Memory Refs",
+          "type": "array"
+        },
+        "session_memory": {
+          "additionalProperties": true,
+          "title": "Session Memory",
+          "type": "object"
+        },
+        "turn_memory": {
+          "additionalProperties": true,
+          "title": "Turn Memory",
+          "type": "object"
+        }
+      },
+      "title": "MemoryContext",
+      "type": "object"
+    },
+    "MemoryRef": {
+      "properties": {
+        "importance": {
+          "$ref": "#/$defs/Importance",
+          "default": "medium"
+        },
+        "kind": {
+          "$ref": "#/$defs/MemoryScope"
+        },
+        "memory_id": {
+          "title": "Memory Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "memory_id",
+        "kind"
+      ],
+      "title": "MemoryRef",
+      "type": "object"
+    },
+    "MemoryScope": {
+      "enum": [
+        "turn",
+        "session",
+        "case",
+        "long_term"
+      ],
+      "title": "MemoryScope",
+      "type": "string"
+    },
+    "Modality": {
+      "enum": [
+        "chat",
+        "voice",
+        "api",
+        "mixed"
+      ],
+      "title": "Modality",
+      "type": "string"
+    },
+    "NamedConstraint": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "priority": {
+          "$ref": "#/$defs/ConstraintPriority",
+          "default": "soft"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "NamedConstraint",
+      "type": "object"
+    },
+    "NamedPreference": {
+      "properties": {
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/PreferenceSource",
+          "default": "system"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "NamedPreference",
+      "type": "object"
+    },
+    "PolicyContext": {
+      "properties": {
+        "allowed_capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Capabilities",
+          "type": "array"
+        },
+        "confirmation_state": {
+          "$ref": "#/$defs/ConfirmationState",
+          "default": "not_required"
+        },
+        "redaction_rules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Redaction Rules",
+          "type": "array"
+        },
+        "restricted_capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Restricted Capabilities",
+          "type": "array"
+        }
+      },
+      "title": "PolicyContext",
+      "type": "object"
+    },
+    "PreferenceSource": {
+      "enum": [
+        "user",
+        "learned",
+        "inferred",
+        "system"
+      ],
+      "title": "PreferenceSource",
+      "type": "string"
+    },
+    "RequestContext": {
+      "properties": {
+        "channel": {
+          "$ref": "#/$defs/Modality",
+          "default": "chat"
+        },
+        "is_rephrased": {
+          "default": false,
+          "title": "Is Rephrased",
+          "type": "boolean"
+        },
+        "locale": {
+          "default": "en-IN",
+          "title": "Locale",
+          "type": "string"
+        },
+        "rephrase_reason": {
+          "$ref": "#/$defs/RewriteReason",
+          "default": "none"
+        },
+        "timezone": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timezone"
+        },
+        "user_query_normalized": {
+          "default": "",
+          "title": "User Query Normalized",
+          "type": "string"
+        },
+        "user_query_raw": {
+          "default": "",
+          "title": "User Query Raw",
+          "type": "string"
+        }
+      },
+      "title": "RequestContext",
+      "type": "object"
+    },
+    "RewriteReason": {
+      "enum": [
+        "none",
+        "normalization",
+        "ellipsis_resolution",
+        "decomposition",
+        "contextual_expansion",
+        "safety_rewrite"
+      ],
+      "title": "RewriteReason",
+      "type": "string"
+    },
+    "SharedContext": {
+      "properties": {
+        "constraints": {
+          "items": {
+            "$ref": "#/$defs/NamedConstraint"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "entities": {
+          "items": {
+            "$ref": "#/$defs/EntitySignal"
+          },
+          "title": "Entities",
+          "type": "array"
+        },
+        "goals": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Goals",
+          "type": "array"
+        },
+        "preferences": {
+          "items": {
+            "$ref": "#/$defs/NamedPreference"
+          },
+          "title": "Preferences",
+          "type": "array"
+        },
+        "risk_flags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risk Flags",
+          "type": "array"
+        },
+        "unresolved_questions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Unresolved Questions",
+          "type": "array"
+        }
+      },
+      "title": "SharedContext",
+      "type": "object"
+    },
+    "TraceContext": {
+      "properties": {
+        "parent_span_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Span Id"
+        },
+        "producer_version": {
+          "default": "1.0.0",
+          "title": "Producer Version",
+          "type": "string"
+        },
+        "span_id": {
+          "title": "Span Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "title": "Trace Id",
+          "type": "string"
+        }
+      },
+      "title": "TraceContext",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/runtime-context-pack.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "case_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Case Id"
+    },
+    "case_state": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CaseState"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "context_pack_id": {
+      "title": "Context Pack Id",
+      "type": "string"
+    },
+    "contract": {
+      "default": "ContextPack",
+      "title": "Contract",
+      "type": "string"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "domain_context": {
+      "additionalProperties": {
+        "$ref": "#/$defs/DomainContextSlice"
+      },
+      "title": "Domain Context",
+      "type": "object"
+    },
+    "execution_context": {
+      "$ref": "#/$defs/ExecutionContext"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "identity_context": {
+      "$ref": "#/$defs/IdentityContext"
+    },
+    "memory_context": {
+      "$ref": "#/$defs/MemoryContext"
+    },
+    "policy_context": {
+      "$ref": "#/$defs/PolicyContext"
+    },
+    "request_context": {
+      "$ref": "#/$defs/RequestContext"
+    },
+    "request_id": {
+      "title": "Request Id",
+      "type": "string"
+    },
+    "session_id": {
+      "title": "Session Id",
+      "type": "string"
+    },
+    "shared_context": {
+      "$ref": "#/$defs/SharedContext"
+    },
+    "trace": {
+      "$ref": "#/$defs/TraceContext"
+    },
+    "version": {
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "session_id"
+  ],
+  "title": "Runtime ContextPack Contract v1",
+  "type": "object"
+}

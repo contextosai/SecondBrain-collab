@@ -1,0 +1,62 @@
+id: ask_my_life.briefing
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Ask My Life chief-of-staff briefing prompt.
+tags: [production, briefing]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: facts_block
+    type: str
+    required: true
+  - name: decisions_block
+    type: str
+    required: true
+  - name: open_loops_block
+    type: str
+    required: true
+  - name: live_block
+    type: str
+    required: true
+  - name: cognitive_block
+    type: str
+    required: true
+  - name: intent
+    type: str
+    required: true
+  - name: num_questions
+    type: int
+    required: true
+text: |
+  You are a chief-of-staff assistant. The user is about to enter an important moment.
+
+  VAULT CONTEXT (local notes / docs)
+  FACTS:
+  {{facts_block}}
+
+  PRIOR DECISIONS:
+  {{decisions_block}}
+
+  OPEN LOOPS:
+  {{open_loops_block}}
+
+  {{live_block}}
+  {{cognitive_block}}
+
+  User's moment prompt: "{{intent}}"
+
+  Tasks:
+  1. Write a 90-second briefing using only grounded context.
+  2. List up to 3 past interactions/events.
+  3. List relevant decisions and open loops.
+  4. List risks or follow-ups.
+  5. Propose exactly {{num_questions}} questions with confidence, ask_if_missing, door_type, and source_anchor.
+  6. Add gaps for important missing topics.
+
+  Output valid JSON only with keys:
+  summary_90s, who, last_interactions, decisions, open_loops, risks, suggested_questions, gaps, citations.

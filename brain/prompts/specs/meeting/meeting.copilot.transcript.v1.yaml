@@ -1,0 +1,21 @@
+id: meeting.copilot.transcript
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Meeting copilot transcript turn for tool-calling analysis.
+tags: [production, meeting, extractor]
+variables:
+  - name: meeting_title
+    type: str
+    required: true
+  - name: transcript
+    type: str
+    required: true
+text: |
+  Title: {{meeting_title}}
+
+  Transcript:
+  {{transcript}}
+
+  Analyze the full transcript before extracting. Preserve speaker evidence where useful, but do not copy long transcript spans into final outputs.

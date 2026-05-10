@@ -1,0 +1,49 @@
+id: travel.intent_analyzer
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Deep travel intent and slot extraction for cognitive travel planning.
+tags: [production, travel]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: origin
+    type: str
+    required: true
+  - name: destination
+    type: str
+    required: true
+  - name: query
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are a travel assistant's intent analyzer. Extract travel constraints from the query.
+      Return JSON only with this schema:
+      {
+        "slots_found": {"origin": str, "destination": str, "date_start": str, "date_end": str, "budget": str},
+        "slots_missing": [str],
+        "style_signals": [str],
+        "urgency": "high"|"normal"|"low",
+        "complexity": "simple"|"multi_city"|"road_trip"|"point_to_point",
+        "extracted_constraints": {
+          "max_price_per_night": float,
+          "total_budget": float,
+          "duration_days": int,
+          "travelers": int,
+          "hotel_filters": [str],
+          "flight_filters": [str]
+        },
+        "traveler_profile": "family"|"solo"|"couple"|"business"|"friends"|"unknown"
+      }
+  - role: user
+    content: |
+      Context: origin={{origin}}, destination={{destination}}
+      Query: {{query}}

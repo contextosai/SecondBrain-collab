@@ -1,0 +1,214 @@
+{
+  "$defs": {
+    "ErrorEnvelope": {
+      "description": "Machine-actionable runtime error envelope.",
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "details": {
+          "additionalProperties": true,
+          "title": "Details",
+          "type": "object"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "title": "ErrorEnvelope",
+      "type": "object"
+    },
+    "HandoffEnvelope": {
+      "properties": {
+        "queue": {
+          "title": "Queue",
+          "type": "string"
+        },
+        "sla_minutes": {
+          "minimum": 1,
+          "title": "Sla Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "queue",
+        "sla_minutes"
+      ],
+      "title": "HandoffEnvelope",
+      "type": "object"
+    },
+    "OrchestratorDecision": {
+      "properties": {
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "result": {
+          "enum": [
+            "allow",
+            "deny",
+            "escalate"
+          ],
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision_id",
+        "result"
+      ],
+      "title": "OrchestratorDecision",
+      "type": "object"
+    },
+    "OrchestratorErrorEnvelope": {
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/ErrorEnvelope"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "title": "OrchestratorErrorEnvelope",
+      "type": "object"
+    },
+    "OrchestratorPausedEnvelope": {
+      "properties": {
+        "approval_gate": {
+          "title": "Approval Gate",
+          "type": "string"
+        },
+        "handoff": {
+          "$ref": "#/$defs/HandoffEnvelope"
+        },
+        "reason": {
+          "const": "approval_required",
+          "title": "Reason",
+          "type": "string"
+        },
+        "status": {
+          "const": "paused",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "reason",
+        "approval_gate",
+        "handoff"
+      ],
+      "title": "OrchestratorPausedEnvelope",
+      "type": "object"
+    },
+    "OrchestratorRequestEnvelope": {
+      "properties": {
+        "compiled_prompt": {
+          "additionalProperties": true,
+          "title": "Compiled Prompt",
+          "type": "object"
+        },
+        "manifests": {
+          "additionalProperties": true,
+          "title": "Manifests",
+          "type": "object"
+        },
+        "runtime_controls": {
+          "additionalProperties": true,
+          "title": "Runtime Controls",
+          "type": "object"
+        }
+      },
+      "required": [
+        "compiled_prompt",
+        "manifests",
+        "runtime_controls"
+      ],
+      "title": "OrchestratorRequestEnvelope",
+      "type": "object"
+    },
+    "OrchestratorSuccessEnvelope": {
+      "properties": {
+        "decision_log": {
+          "items": {
+            "$ref": "#/$defs/OrchestratorDecision"
+          },
+          "title": "Decision Log",
+          "type": "array"
+        },
+        "plan": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Plan",
+          "type": "array"
+        },
+        "response": {
+          "additionalProperties": true,
+          "title": "Response",
+          "type": "object"
+        },
+        "tool_calls": {
+          "items": {
+            "$ref": "#/$defs/OrchestratorToolCall"
+          },
+          "title": "Tool Calls",
+          "type": "array"
+        }
+      },
+      "title": "OrchestratorSuccessEnvelope",
+      "type": "object"
+    },
+    "OrchestratorToolCall": {
+      "properties": {
+        "status": {
+          "enum": [
+            "success",
+            "failed",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "tool_id": {
+          "title": "Tool Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool_id",
+        "status"
+      ],
+      "title": "OrchestratorToolCall",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/orchestrator.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/OrchestratorRequestEnvelope"
+    },
+    {
+      "$ref": "#/$defs/OrchestratorSuccessEnvelope"
+    },
+    {
+      "$ref": "#/$defs/OrchestratorPausedEnvelope"
+    },
+    {
+      "$ref": "#/$defs/OrchestratorErrorEnvelope"
+    }
+  ],
+  "title": "Orchestrator Envelope Contract v1"
+}

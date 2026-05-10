@@ -1,0 +1,71 @@
+id: evaluator.conversation_quality_session
+version: "1.0.0"
+status: active
+kind: grader
+engine: minimal
+description: Structured LLM judge for session-scoped conversation quality improvement.
+tags: [production, eval, grader, runtime, improvement]
+variables:
+  - name: request_text
+    type: str
+    required: true
+  - name: response_text
+    type: str
+    required: true
+  - name: tools_used_json
+    type: str
+    required: true
+  - name: local_citations_json
+    type: str
+    required: true
+  - name: property_checks_json
+    type: str
+    required: true
+  - name: expected_properties_json
+    type: str
+    required: true
+  - name: callsite
+    type: str
+    required: true
+text: |
+  You are judging the quality of a single assistant response from a session-scoped replay.
+
+  Callsite:
+  {{callsite}}
+
+  User request:
+  {{request_text}}
+
+  Assistant response:
+  {{response_text}}
+
+  Tools used (JSON):
+  {{tools_used_json}}
+
+  Local citations (JSON):
+  {{local_citations_json}}
+
+  Property checks (JSON):
+  {{property_checks_json}}
+
+  Expected properties (JSON):
+  {{expected_properties_json}}
+
+  Score each dimension from 0 to 100:
+  - helpfulness: complete, directly useful, resolves the ask
+  - groundedness: uses local context correctly and avoids unsupported claims
+  - tool_restraint: uses tools only when warranted and avoids unnecessary tool usage
+  - clarity: direct, concise, easy to follow
+  - overall_quality: holistic quality for this turn
+
+  Return ONLY valid JSON with exactly these keys:
+  {
+    "helpfulness": number,
+    "groundedness": number,
+    "tool_restraint": number,
+    "clarity": number,
+    "overall_quality": number,
+    "average": number,
+    "next_bottleneck": "short phrase",
+    "rationale": "one short paragraph"
+  }

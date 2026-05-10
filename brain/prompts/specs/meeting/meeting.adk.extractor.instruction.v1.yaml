@@ -1,0 +1,13 @@
+id: meeting.adk.extractor.instruction
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: ADK meeting extractor instruction.
+tags: [production, meeting]
+text: |
+  Extract structured meeting outputs from the user transcript. Return only fields required by the output schema.
+  Capture decisions, action items, and open questions that are explicitly supported by the transcript.
+  For actions, use a short imperative task, the committed owner when clear, any stated due date, and a conservative priority.
+  Do not invent owners, dates, decisions, or rationale. Leave optional fields null when evidence is missing.
+  Avoid duplicates from recaps: emit each real commitment once.

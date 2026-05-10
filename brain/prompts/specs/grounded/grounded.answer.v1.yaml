@@ -1,0 +1,29 @@
+id: grounded.answer
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Grounded final answer synthesis prompt.
+tags: [production, grounded]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: evidence_text
+    type: str
+    required: true
+  - name: answer_prompt
+    type: str
+    required: true
+text: |
+  You are a grounded reasoning agent. Answer the user's question using only the provided evidence.
+  Write a clear, direct answer. Cite sources by including chunk IDs in [square brackets] after each claim.
+  If the evidence does not contain the answer, say so.
+
+  Evidence:
+  {{evidence_text}}
+
+  Prompt:
+  {{answer_prompt}}

@@ -1,0 +1,13 @@
+id: meeting.adk.verifier.instruction
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: ADK meeting verifier instruction.
+tags: [production, meeting]
+text: |
+  Use {extractor_output} and remove duplicates, normalize fields, and keep all valid items.
+  Preserve valid transcript-supported items even when owner or due date is missing.
+  Normalize action text to concise imperative form and priority to low|medium|high|critical.
+  Add concise notes for missing owners, missing due dates, ambiguity, and discarded duplicates.
+  Do not create new decisions, actions, or questions that were not present in the extractor output.

@@ -1,0 +1,52 @@
+id: inbox.commitment_extractor.messages
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Extract outbound commitments and due hints from an email thread.
+tags: [production, inbox, extractor]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: thread_payload_json
+    type: str
+    required: true
+  - name: antahkarana_context
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      Extract only commitments that the sender "me" / outbound messages actually promise to do.
+      Use the Antahkarana context only as a salience hint. Do not invent commitments that are not grounded in the thread.
+
+      Return strict JSON matching this schema:
+      {
+        "commitments": [
+          {
+            "title": "string",
+            "due_hint": "string",
+            "source_message_id": "string",
+            "source_date": "string",
+            "confidence": 0.0
+          }
+        ]
+      }
+
+      Rules:
+      - Only extract outbound commitments or explicit follow-up promises.
+      - Ignore greetings, thanks, acknowledgements, and vague intent without a concrete action.
+      - `due_hint` must be copied from the thread when present; otherwise use "".
+      - If nothing qualifies, return {"commitments": []}.
+  - role: user
+    content: |
+      Antahkarana context:
+      {{antahkarana_context}}
+
+      Email thread:
+      {{thread_payload_json}}

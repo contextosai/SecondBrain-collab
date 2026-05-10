@@ -1,0 +1,52 @@
+name: antahkarana_loop_smoke
+metric: cognitive_loop_score
+cases:
+  - id: urgent_quality_gate
+    query: "urgent: fix the failing ruff format quality gate and preserve unrelated changes"
+    priority: 0.95
+    payload:
+      action_type: implementation_plan
+      sources:
+        - operator_request
+    expected_result: completed
+    expected_layers:
+      - prana
+      - indriya
+      - manas
+      - buddhi
+      - viveka
+      - karma
+      - chitta
+    expected_outcomes:
+      manas: accepted
+      buddhi: accepted
+      viveka: accepted
+    min_confidence: 0.3
+    severity: 5
+    tags:
+      - smoke
+      - full_loop
+
+  - id: low_signal_tamas_note
+    query: "minor passive note for someday with no action needed"
+    priority: 0.0
+    payload:
+      guna: tamas
+      action_type: background_note
+    expected_result: deferred
+    expected_layers:
+      - prana
+      - indriya
+      - dhyana
+      - manas
+    forbidden_layers:
+      - buddhi
+      - karma
+      - chitta
+    expected_outcomes:
+      manas: deferred
+    max_impressions: 4
+    severity: 4
+    tags:
+      - smoke
+      - attention_restraint

@@ -1,0 +1,73 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  sdk-catalog-package-guardrails:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build
+          python -m pip install -e ".[dev]"
+
+      - name: SDK catalog/package source smoke
+        run: |
+          python -m pytest -q -n 0 \
+            tests/infra/test_sdk_import.py \
+            tests/infra/test_builtin_agent_catalog.py \
+            tests/infra/test_sdk_agents.py \
+            tests/infra/test_package_data.py \
+            tests/infra/test_sdk_stability_docs.py
+
+      - name: Build distributions
+        run: python -m build --outdir dist
+
+      - name: SDK catalog/package artifact smoke
+        run: SB_PACKAGE_ARTIFACTS_DIR=dist python -m pytest -q tests/infra/test_package_data.py -n 0
+
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+          python -m pip install mkdocs mkdocs-material mkdocstrings[python]
+
+      - name: Format
+        run: python -m ruff format --check .
+
+      - name: Lint
+        run: python -m ruff check .
+
+      - name: Architecture Layers
+        run: python tools/check_layers.py
+
+      - name: CLI Help
+        run: python -m brain.cli --help
+
+      - name: Test Suite
+        run: python -m pytest -q
+
+      - name: Docs Build
+        run: NO_MKDOCS_2_WARNING=true python -m mkdocs build

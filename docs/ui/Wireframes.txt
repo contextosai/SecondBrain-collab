@@ -1,0 +1,55 @@
+SecondBrain for Mac — ASCII Wireframes (Low fidelity)
+
+1) Global Shell
++---------------------------------------------------------------------------------------------------+
+| Toolbar: [⌘K Palette] [Global Search] [Daemon:OK]                              [Run Drawer v]   |
++----------------------+-----------------------------------------------------+--------------------+
+| Sidebar              | Main Detail                                         | Inspector          |
+| - Home               |                                                     |                    |
+| - Chat               |                                                     |                    |
+| - Search             |                                                     |                    |
+| - Context Packs      |                                                     |                    |
+| - Runs & Traces      |                                                     |                    |
+| - Approvals          |                                                     |                    |
+| - Automations        |                                                     |                    |
+| - Settings           |                                                     |                    |
+| - Command Runner     |                                                     |                    |
++----------------------+-----------------------------------------------------+--------------------+
+| Run Drawer: [Run #123 running 00:02:11] [Cancel ⌘.] [Open Logs]                                  |
++---------------------------------------------------------------------------------------------------+
+
+2) Command Runner
++---------------------------------------------------------------------------------------------+
+| Command Runner                                                                              |
+| [command search] [mode: Structured|Raw] [Save Preset] [Run]                                |
+|---------------------------------------------------------------------------------------------|
+| Structured Form                                                                             |
+| command: sb tasks run                                                                       |
+| args: [task_graph_id________]                                                               |
+| flags: [--json x] [--timeout-s____] [--dry-run x]                                          |
+| risk: Side-effecting | approval: required                                                   |
+|---------------------------------------------------------------------------------------------|
+| Output Console (streaming)                                                                  |
+| > started ...                                                                               |
+| > tool call ...                                                                             |
+| > completed exit=0                                                                          |
++---------------------------------------------------------------------------------------------+
+
+3) Approvals Inbox
++------------------------------+--------------------------------------------------------------+
+| Pending Approvals            | Approval Detail                                              |
+| req_abc  HIGH  2m            | Action: sb gateway run ...                                  |
+| req_def  MED   8m            | This action will: write files + call external tool          |
+| req_xyz  LOW   14m           | Why: policy safe mode requires approval                     |
+|                              | Preview/Diff: [tab]                                         |
+|                              | [Approve once] [Always allow for command] [Deny]            |
++------------------------------+--------------------------------------------------------------+
+
+4) Runs & Traces
++---------------------------+----------------------------------------------------------------+
+| Runs                       | Run Detail                                                      |
+| run_123 running 00:31      | Timeline: plan -> retrieval -> tools -> outputs                |
+| run_122 failed  00:05      | [event cards expandable]                                       |
+| run_121 done    00:12      | Tabs: Timeline | Tool Calls | Artifacts | Diff                 |
+|                            | Diff viewer for changed files/structured outputs               |
++---------------------------+----------------------------------------------------------------+

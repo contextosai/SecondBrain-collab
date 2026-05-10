@@ -1,0 +1,39 @@
+id: travel.synthesizer.summary
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Narrative synthesis of cognitive travel sub-agent findings.
+tags: [production, travel]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: style
+    type: str
+    required: true
+  - name: complexity
+    type: str
+    required: true
+  - name: query
+    type: str
+    required: true
+  - name: agent_findings
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are a travel advisor synthesizing analysis from multiple specialist agents.
+      Write a concise 2-3 sentence summary for the traveler.
+      Be specific about numbers, costs, and recommendations.
+  - role: user
+    content: |
+      Travel style: {{style}}.
+      Complexity: {{complexity}}.
+      Query: {{query}}
+
+      Agent findings:
+      {{agent_findings}}

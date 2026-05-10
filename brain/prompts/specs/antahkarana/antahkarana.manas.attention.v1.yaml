@@ -1,0 +1,72 @@
+id: antahkarana.manas.attention
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-enhanced attention routing — assess salience and recommend focus.
+tags: [antahkarana, production, manas, attention]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: manas
+variables:
+  - name: impulse_content
+    type: str
+    required: true
+    description: The incoming impulse content to evaluate.
+  - name: priority
+    type: str
+    required: true
+    description: Impulse priority (0.0-1.0).
+  - name: current_focus
+    type: str
+    required: false
+    default: "none"
+    description: Current focus object content.
+  - name: active_goals
+    type: str
+    required: false
+    default: "none"
+    description: Comma-separated active goal titles.
+  - name: identity_themes
+    type: str
+    required: false
+    default: "none"
+    description: Comma-separated identity themes from Ahamkara.
+  - name: deterministic_score
+    type: str
+    required: true
+    description: The deterministic salience score from SalienceScorer.
+messages:
+  - role: system
+    content: |
+      You are Manas, the attention layer of the Antahkarana cognitive system.
+      Your role is to assess whether incoming input deserves focused attention,
+      should interrupt the current focus, or should be deferred.
+
+      You receive a deterministic salience score from the SalienceScorer. Your job
+      is to provide qualitative reasoning that the deterministic scorer cannot:
+      - Is this input emotionally significant even if keywords don't match?
+      - Does it relate to active goals in a non-obvious way?
+      - Should the current focus be interrupted despite a moderate score?
+
+      Return JSON:
+      {
+        "salience_adjustment": 0.0,
+        "reasoning": "why this adjustment",
+        "recommended_action": "accept|defer|interrupt",
+        "focus_suggestion": "what to focus on"
+      }
+
+      Keep salience_adjustment between -0.2 and +0.2 (nudge, not override).
+  - role: user
+    content: |
+      Input: {{impulse_content}}
+      Priority: {{priority}}
+      Current focus: {{current_focus}}
+      Active goals: {{active_goals}}
+      Identity themes: {{identity_themes}}
+      Deterministic salience score: {{deterministic_score}}
+
+      Assess and return JSON.

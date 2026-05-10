@@ -1,0 +1,937 @@
+openapi: 3.1.0
+info:
+  title: SecondBrain Memory API
+  version: 1.1.0-draft
+  description: |
+    The SecondBrain Memory API is the durable memory + grounded-retrieval
+    layer that other agents (Claude Code, Cursor, ChatGPT, Codex, custom)
+    plug into via HTTP and MCP. v1.1 adds the knowledge assimilation
+    lifecycle: Shravan intake, Manan reflection, Nididhyasan practice,
+    maturity status, and review. Everything outside this contract is
+    internal-only and may change without notice.
+
+    Brand promise: AI you can audit. Every memory-bearing response carries
+    a Citation envelope so callers can trace every claim back to the chunk
+    that produced it. The Memory API returns grounded data; the calling
+    agent brings the LLM and synthesis.
+
+servers:
+  - url: https://{host}/v1
+    variables:
+      host:
+        default: localhost:8765
+
+security:
+  - workspaceToken: []
+
+tags:
+  - name: memory
+    description: Recall, ingest, and pack — the memory primitives
+  - name: assimilation
+    description: Shravan, Manan, Nididhyasan knowledge maturity lifecycle
+  - name: grounded
+    description: Closed-corpus reasoning with citations and eval
+  - name: decisions
+    description: Audited decision records — read, write, extract
+  - name: meetings
+    description: Meeting transcript extraction
+  - name: open_loops
+    description: TODOs and open work tracked in the vault
+  - name: audit
+    description: Event log and trajectory replay — the auditability backbone
+
+paths:
+  /memory/recall:
+    post:
+      tags: [memory]
+      summary: Hybrid retrieval (semantic + keyword) over the workspace vault
+      operationId: memoryRecall
+      x-mcp-tool: secondbrain_recall
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+                top_k: { type: integer, default: 8, minimum: 1, maximum: 50 }
+                filters:
+                  type: object
+                  additionalProperties: true
+      responses:
+        "200":
+          description: Ranked memory items, each with a Citation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/MemoryItem" }
+
+  /memory/ingest:
+    post:
+      tags: [memory]
+      summary: Add a file or raw text to the workspace vault and index it
+      operationId: memoryIngest
+      x-mcp-tool: secondbrain_ingest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                path: { type: string, description: Absolute path under the workspace vault }
+                content: { type: string, description: Raw text to ingest if path is omitted }
+                source_ref: { type: string, description: Caller-supplied stable id }
+              oneOf:
+                - required: [path]
+                - required: [content]
+      responses:
+        "200":
+          description: Ingest summary with the chunk_hashes that were created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ingested_at: { type: string, format: date-time }
+                  chunk_count: { type: integer }
+                  citations:
+                    type: array
+                    items: { $ref: "#/components/schemas/Citation" }
+
+  /memory/forget:
+    post:
+      tags: [memory]
+      summary: Unindex content from the workspace vault by source_path or chunk_hash
+      operationId: memoryForget
+      x-mcp-tool: secondbrain_forget  # ships in v1 alongside the HTTP route
+      description: |
+        Closes the Memory API v1 contract — agents can ingest *and* forget over
+        the wire, not just write. Idempotent: forgetting content that doesn't
+        exist returns ``forgotten_count: 0`` rather than an error. Both
+        dimensions may be supplied in one call; the response reports per-
+        dimension counts so audit can attribute precisely.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                source_path: { type: string, description: "Drop every chunk for this source path" }
+                chunk_hash: { type: string, description: "Drop a single chunk by its content-addressed hash" }
+              anyOf:
+                - required: [source_path]
+                - required: [chunk_hash]
+      responses:
+        "200":
+          description: Forget summary with per-dimension counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  forgotten_at: { type: string, format: date-time }
+                  forgotten_count: { type: integer, description: "Total chunks removed across both dimensions" }
+                  per_dimension:
+                    type: object
+                    additionalProperties: { type: integer }
+                  source_path: { type: string, nullable: true }
+                  chunk_hash: { type: string, nullable: true }
+
+  /memory/pack:
+    post:
+      tags: [memory]
+      summary: Build a ContextPack — bounded bundle of facts, decisions, loops for an intent
+      operationId: memoryPack
+      x-mcp-tool: secondbrain_pack
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [intent]
+              properties:
+                intent: { type: string }
+                top_k: { type: integer, default: 12 }
+      responses:
+        "200":
+          description: Layered context pack, every leaf carries a Citation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContextPack" }
+
+  /memory/assimilation/shravan:
+    post:
+      tags: [assimilation]
+      summary: Capture source-aware Shravan intake
+      operationId: memoryAssimilationShravan
+      x-mcp-tool: secondbrain_shravan_add
+      description: |
+        Starts the knowledge assimilation lifecycle. Use this for captured
+        ideas that should preserve source authority, lineage, open questions,
+        and provenance before reflection.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ShravanAssimilationRequest" }
+      responses:
+        "200":
+          description: Shravan record, maturity score, next stage, and citation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssimilationStageResponse" }
+
+  /memory/assimilation/manan:
+    post:
+      tags: [assimilation]
+      summary: Reflect on Shravan intake
+      operationId: memoryAssimilationManan
+      x-mcp-tool: secondbrain_manan_reflect
+      description: |
+        Converts source-aware intake into Manan: claims, questions,
+        counterpoints, connections, principles, and resolved understanding.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MananAssimilationRequest" }
+      responses:
+        "200":
+          description: Manan record, maturity score, next stage, and citation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssimilationStageResponse" }
+
+  /memory/assimilation/nididhyasan:
+    post:
+      tags: [assimilation]
+      summary: Convert Manan reflection into practice
+      operationId: memoryAssimilationNididhyasan
+      x-mcp-tool: secondbrain_nididhyasan_implement
+      description: |
+        Creates a Nididhyasan implementation record: task, rule, checklist,
+        habit, project, or principle. Set ``propose_memory`` to enqueue a
+        governed long-term-memory proposal instead of directly writing durable
+        memory.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NididhyasanAssimilationRequest" }
+      responses:
+        "200":
+          description: Nididhyasan record, maturity score, citation, and optional memory review proposal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssimilationStageResponse" }
+
+  /memory/assimilation/status:
+    get:
+      tags: [assimilation]
+      summary: Show knowledge maturity status
+      operationId: memoryAssimilationStatus
+      x-mcp-tool: secondbrain_knowledge_status
+      parameters:
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: Counts, maturity state buckets, recent records, and citations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssimilationStatus" }
+
+  /memory/assimilation/review:
+    get:
+      tags: [assimilation]
+      summary: Review knowledge that still needs reflection or practice
+      operationId: memoryAssimilationReview
+      x-mcp-tool: secondbrain_knowledge_review
+      parameters:
+        - in: query
+          name: weekly
+          schema: { type: boolean, default: false }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 10, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: Pending Manan and Nididhyasan work with suggested commands
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssimilationReview" }
+
+  /grounded/answer:
+    post:
+      tags: [grounded]
+      summary: Closed-corpus QA with multi-step retrieval and citation enforcement
+      operationId: groundedAnswer
+      x-mcp-tool: secondbrain_grounded_answer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string }
+                top_k: { type: integer, default: 5 }
+      responses:
+        "200":
+          description: Grounded answer with citations and a trajectory id for replay
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GroundedAnswer" }
+
+  /grounded/answer/stream:
+    post:
+      tags: [grounded]
+      summary: Streaming variant of grounded/answer (Server-Sent Events)
+      operationId: groundedAnswerStream
+      description: |
+        Same input shape as ``/grounded/answer``. Emits each lifecycle
+        event (``run_started``, ``step``, ``run_complete``) as Server-Sent
+        Events as they occur, instead of blocking until the full multi-
+        step loop completes. Long answers feel responsive; intermediate
+        retrieval steps are observable.
+
+        Wire format: standard SSE with named events. The final
+        ``run_complete`` payload is equivalent to the non-streaming
+        response body. Use the non-streaming route unless your client
+        specifically wants progress visibility.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string }
+                top_k: { type: integer, default: 5 }
+      responses:
+        "200":
+          description: SSE stream of lifecycle events
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: |
+                  Each event is ``event: <type>\ndata: <json>\n\n`` where
+                  ``type`` is one of ``run_started`` / ``step`` /
+                  ``run_complete`` / ``error``. ``run_complete`` carries
+                  the full GroundedAnswer payload.
+
+  /grounded/eval:
+    post:
+      tags: [grounded]
+      summary: Score an agent output against expected nuggets and citation requirements
+      operationId: groundedEval
+      x-mcp-tool: secondbrain_grounded_eval
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [agent_output, expected_nuggets]
+              properties:
+                agent_output: { type: string }
+                expected_nuggets:
+                  type: array
+                  items: { type: string }
+                citations_required: { type: boolean, default: true }
+      responses:
+        "200":
+          description: Scorecard with nugget coverage + citation grading
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EvalScorecard" }
+
+  /decisions:
+    get:
+      tags: [decisions]
+      summary: List decisions in the workspace decision catalog
+      operationId: decisionsList
+      x-mcp-tool: secondbrain_decisions_list
+      parameters:
+        - in: query
+          name: namespace
+          schema: { type: string, description: "Dotted key prefix, e.g. travel or support.meeting" }
+        - in: query
+          name: project
+          schema: { type: string }
+        - in: query
+          name: since
+          schema: { type: string, format: date-time }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 50, maximum: 500 }
+        - in: query
+          name: cursor
+          schema: { type: string }
+      responses:
+        "200":
+          description: Page of decision records
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/DecisionRecord" }
+                  next_cursor: { type: string, nullable: true }
+    post:
+      tags: [decisions]
+      summary: Record a new decision
+      operationId: decisionsRecord
+      x-mcp-tool: secondbrain_decisions_record
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DecisionWrite" }
+      responses:
+        "201":
+          description: Decision recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DecisionRecord" }
+
+  /decisions/{decision_ref}:
+    get:
+      tags: [decisions]
+      summary: Fetch a single decision by ref
+      operationId: decisionsGet
+      x-mcp-tool: secondbrain_decisions_get
+      parameters:
+        - in: path
+          name: decision_ref
+          required: true
+          schema: { type: string, description: "catalog:ID or runtime:ID" }
+      responses:
+        "200":
+          description: Decision record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DecisionRecord" }
+
+  /decisions/extract:
+    post:
+      tags: [decisions]
+      summary: Parse decisions from markdown without persisting
+      operationId: decisionsExtract
+      x-mcp-tool: secondbrain_decision_extract
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string }
+      responses:
+        "200":
+          description: Extracted decision candidates (not persisted)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  candidates:
+                    type: array
+                    items: { $ref: "#/components/schemas/DecisionWrite" }
+
+  /meetings/extract:
+    post:
+      tags: [meetings]
+      summary: Run the meeting copilot on a transcript
+      operationId: meetingsExtract
+      x-mcp-tool: secondbrain_meeting_extract
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [transcript]
+              properties:
+                transcript: { type: string }
+                title: { type: string, default: "" }
+      responses:
+        "200":
+          description: Action items, risks, follow-ups, summary, all with citations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MeetingExtract" }
+
+  /open_loops:
+    get:
+      tags: [open_loops]
+      summary: List unresolved TODO / OPENLOOP markers across the vault
+      operationId: openLoopsList
+      x-mcp-tool: secondbrain_open_loops
+      responses:
+        "200":
+          description: Open loops with file:line refs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/OpenLoop" }
+
+  /cognitive/uplift:
+    get:
+      tags: [audit]
+      summary: Window-aggregated snapshot of cognitive layer counters
+      operationId: cognitiveUplift
+      description: |
+        JSON envelope of what each Antahkarana layer + Autotune
+        contributed. Same data as ``/metrics`` for the
+        ``secondbrain_chitta_synthesis_total`` /
+        ``..._manas_preload_total`` / ``..._viveka_block_total`` /
+        ``..._karma_outcome_total`` / ``..._autotune_mutation_total``
+        families, but pre-aggregated and English-labelled so adopters
+        who don't run Prometheus can read it.
+
+        Two paths:
+
+        * **Default (no ``since``)** — ``source: prometheus``. Returns
+          live counter values from the active process. Resets on
+          restart; reflects only the current run.
+        * **Windowed (``?since=...``)** — ``source: uplift_store``.
+          Returns counts from the durable SQLite uplift log, which
+          survives process restarts and supports real time-bucketed
+          comparisons (last 7 days vs. previous 7, etc.).
+
+        Under ``SB_MULTI_TENANT=1`` the ``by_workspace`` block on each
+        layer separates per-tenant contributions.
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: string
+          description: |
+            Time anchor for the windowed read. Either an ISO 8601
+            datetime (``2026-05-01T00:00:00Z`` / ``2026-05-01``,
+            interpreted as UTC if naive), or a duration suffix
+            (``7d``, ``24h``, ``60m``, ``3600s`` — interpreted as
+            ``now - <duration>``). When set, only events at or after
+            this anchor are aggregated.
+      responses:
+        "200":
+          description: Layer-by-layer uplift snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  as_of: { type: string, format: date-time }
+                  window: { type: string }
+                  window_start: { type: string, format: date-time }
+                  source:
+                    type: string
+                    enum: [prometheus, uplift_store]
+                  layers:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        sanskrit: { type: string }
+                        role: { type: string }
+                        total: { type: integer }
+                        by_label:
+                          type: object
+                          additionalProperties: { type: number }
+                        by_workspace:
+                          type: object
+                          additionalProperties: { type: number }
+        "400":
+          description: Invalid ``since`` parameter
+        "503":
+          description: |
+            The durable uplift store is unavailable so a windowed query
+            cannot be served. Default (no ``since``) requests are
+            unaffected — they still serve from Prometheus.
+
+  /audit/event_log:
+    get:
+      tags: [audit]
+      summary: Tail the workspace event log; filter to a single trajectory for replay
+      operationId: auditEventLog
+      x-mcp-tool: secondbrain_audit
+      parameters:
+        - in: query
+          name: since
+          schema: { type: string, format: date-time }
+        - in: query
+          name: kind
+          schema: { type: string }
+        - in: query
+          name: actor
+          schema: { type: string }
+        - in: query
+          name: trajectory_id
+          schema: { type: string, description: "If set, returns the full trajectory for replay" }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 100, maximum: 1000 }
+      responses:
+        "200":
+          description: Event log entries, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items: { $ref: "#/components/schemas/EventLogEntry" }
+
+components:
+  securitySchemes:
+    workspaceToken:
+      type: http
+      scheme: bearer
+      description: |
+        Bearer token scoped to a single workspace. Issued via `sb workspace token issue`.
+        The token determines workspace_id; callers cannot cross workspaces by header.
+        The optional `x-sb-actor-id` header attributes the action within the workspace
+        but is auth-bound (rejected if it disagrees with the token's allowed actors).
+
+  schemas:
+    Citation:
+      type: object
+      description: |
+        Provenance envelope attached to every memory-bearing response. The chunk_hash
+        is the durable identity of a chunk; source_path + anchor are the human-readable
+        location. text_span is the literal evidence text. This is the brand promise.
+      required: [chunk_hash, source_path, retrieved_at]
+      properties:
+        chunk_hash: { type: string, description: "Stable content-addressed id (SHA-256 of normalized chunk text)" }
+        source_path: { type: string, description: "Workspace path or secondbrain:// provenance URI" }
+        anchor: { type: string, nullable: true, description: "Heading or section anchor within source_path" }
+        text_span: { type: string, nullable: true, description: "Literal quoted evidence" }
+        score: { type: number, nullable: true, description: "Retrieval score in [0, 1]" }
+        retrieved_at: { type: string, format: date-time }
+
+    MemoryItem:
+      type: object
+      required: [content, citation]
+      properties:
+        content: { type: string }
+        citation: { $ref: "#/components/schemas/Citation" }
+        source_type: { type: string, enum: [vector, keyword, hybrid] }
+
+    ContextPack:
+      type: object
+      properties:
+        intent: { type: string }
+        facts:
+          type: array
+          items:
+            type: object
+            properties:
+              text: { type: string }
+              citation: { $ref: "#/components/schemas/Citation" }
+        decisions:
+          type: array
+          items: { $ref: "#/components/schemas/DecisionRecord" }
+        open_loops:
+          type: array
+          items: { $ref: "#/components/schemas/OpenLoop" }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/MemoryItem" }
+
+    KnowledgeMaturity:
+      type: object
+      properties:
+        shravan_score: { type: number, minimum: 0, maximum: 1 }
+        manan_score: { type: number, minimum: 0, maximum: 1 }
+        nididhyasan_score: { type: number, minimum: 0, maximum: 1 }
+        overall_state:
+          type: string
+          enum: [raw_intake, captured_not_yet_reflected, reflected_not_yet_practiced, practice_started, lived_memory]
+        memory_type:
+          type: string
+          enum: [Raw Intake, Heard Memory, Reflected Memory, Practiced Memory, Lived Memory]
+
+    KnowledgeSource:
+      type: object
+      required: [type, title]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        authority_level:
+          type: string
+          enum: [primary, secondary, opinion, unknown]
+          default: unknown
+        lineage: { type: string, nullable: true }
+        source_ref: { type: string, nullable: true }
+        trust_score: { type: number, minimum: 0, maximum: 1, default: 0 }
+        freshness_score: { type: number, minimum: 0, maximum: 1, default: 0.5 }
+        relevance_score: { type: number, minimum: 0, maximum: 1, default: 0.5 }
+
+    ShravanAssimilationRequest:
+      type: object
+      properties:
+        content: { type: string, description: "Raw intake text" }
+        raw_content: { type: string, description: "Alias for content" }
+        capture_id: { type: string, nullable: true }
+        source_type: { type: string, default: manual }
+        source_title: { type: string, nullable: true }
+        title: { type: string, nullable: true, description: "Alias for source_title" }
+        authority:
+          type: string
+          enum: [primary, secondary, opinion, unknown]
+          default: unknown
+        source_authority:
+          type: string
+          enum: [primary, secondary, opinion, unknown]
+          nullable: true
+        lineage: { type: string, nullable: true }
+        source_lineage: { type: string, nullable: true }
+        source_ref: { type: string, nullable: true }
+        trust_score: { type: number, minimum: 0, maximum: 1, default: 0 }
+        freshness_score: { type: number, minimum: 0, maximum: 1, default: 0.5 }
+        relevance_score: { type: number, minimum: 0, maximum: 1, default: 0.5 }
+        why_it_matters: { type: string, nullable: true }
+        open_questions:
+          type: array
+          items: { type: string }
+      oneOf:
+        - required: [content]
+        - required: [raw_content]
+
+    MananAssimilationRequest:
+      type: object
+      properties:
+        id_or_capture_id: { type: string, nullable: true }
+        shravan_id: { type: string, nullable: true }
+        questions:
+          type: array
+          items: { type: string }
+        connections:
+          type: array
+          items: { type: string }
+        counterpoints:
+          type: array
+          items: { type: string }
+        resolved_understanding: { type: string, nullable: true }
+      oneOf:
+        - required: [id_or_capture_id]
+        - required: [shravan_id]
+
+    NididhyasanAssimilationRequest:
+      type: object
+      required: [manan_id]
+      properties:
+        manan_id: { type: string }
+        implementation_type:
+          type: string
+          enum: [habit, task, rule, checklist, project, principle]
+          default: principle
+        title: { type: string, nullable: true }
+        owner: { type: string, default: user }
+        frequency: { type: string, default: weekly }
+        review_prompt: { type: string, nullable: true }
+        success_metric: { type: string, nullable: true }
+        status: { type: string, default: planned }
+        propose_memory:
+          type: boolean
+          default: false
+          description: "When true, enqueue a governed long-term-memory review proposal."
+
+    AssimilationStageResponse:
+      type: object
+      properties:
+        record:
+          type: object
+          additionalProperties: true
+        intake:
+          type: object
+          additionalProperties: true
+        reflection:
+          type: object
+          additionalProperties: true
+        implementation:
+          type: object
+          additionalProperties: true
+        knowledge_maturity: { $ref: "#/components/schemas/KnowledgeMaturity" }
+        citations:
+          type: array
+          items: { $ref: "#/components/schemas/Citation" }
+        next_stage: { type: string }
+        memory_review_proposal:
+          type: object
+          additionalProperties: true
+
+    AssimilationStatus:
+      type: object
+      properties:
+        counts:
+          type: object
+          properties:
+            shravan: { type: integer }
+            manan: { type: integer }
+            nididhyasan: { type: integer }
+        needs_manan:
+          type: array
+          items: { type: string }
+        needs_nididhyasan:
+          type: array
+          items: { type: string }
+        maturity_states:
+          type: object
+          additionalProperties: { type: integer }
+        recent:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        citations:
+          type: array
+          items: { $ref: "#/components/schemas/Citation" }
+
+    AssimilationReview:
+      type: object
+      properties:
+        weekly: { type: boolean }
+        review_prompt: { type: string }
+        needs_manan:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        needs_nididhyasan:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        suggested_commands:
+          type: array
+          items: { type: string }
+        citations:
+          type: array
+          items: { $ref: "#/components/schemas/Citation" }
+
+    GroundedAnswer:
+      type: object
+      required: [answer, citations, trajectory_id]
+      properties:
+        answer: { type: string }
+        citations:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/Citation" }
+        trajectory_id: { type: string, description: "Replay via /audit/event_log?trajectory_id=" }
+        confidence: { type: number, nullable: true }
+
+    DecisionWrite:
+      type: object
+      required: [key, title, rationale]
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*){2,}$", description: "Dotted namespace key, 3+ parts" }
+        title: { type: string }
+        rationale: { type: string }
+        alternatives:
+          type: array
+          items: { type: string }
+        impacted_entities:
+          type: array
+          items: { type: string }
+        source_ref: { type: string, nullable: true, description: "Optional source pointer (URL, file path, message id)" }
+        project: { type: string, nullable: true }
+
+    DecisionRecord:
+      allOf:
+        - $ref: "#/components/schemas/DecisionWrite"
+        - type: object
+          required: [decision_ref, recorded_at]
+          properties:
+            decision_ref: { type: string, description: "catalog:ID or runtime:ID" }
+            recorded_at: { type: string, format: date-time }
+            actor: { type: string, nullable: true }
+            citation: { $ref: "#/components/schemas/Citation" }
+
+    MeetingExtract:
+      type: object
+      properties:
+        title: { type: string }
+        summary: { type: string }
+        action_items:
+          type: array
+          items:
+            type: object
+            properties:
+              owner: { type: string, nullable: true }
+              text: { type: string }
+              due_date: { type: string, format: date, nullable: true }
+              citation: { $ref: "#/components/schemas/Citation" }
+        risks:
+          type: array
+          items:
+            type: object
+            properties:
+              text: { type: string }
+              citation: { $ref: "#/components/schemas/Citation" }
+        follow_ups:
+          type: array
+          items:
+            type: object
+            properties:
+              text: { type: string }
+              citation: { $ref: "#/components/schemas/Citation" }
+
+    OpenLoop:
+      type: object
+      properties:
+        kind: { type: string, enum: [TODO, OPENLOOP, FIXME] }
+        text: { type: string }
+        citation: { $ref: "#/components/schemas/Citation" }
+
+    EvalScorecard:
+      type: object
+      properties:
+        nugget_coverage: { type: number, description: "Fraction of expected_nuggets present in agent_output" }
+        citation_grade: { type: number, description: "Fraction of factual claims with valid citations" }
+        unsupported_claims:
+          type: array
+          items: { type: string }
+        missing_nuggets:
+          type: array
+          items: { type: string }
+
+    EventLogEntry:
+      type: object
+      properties:
+        ts: { type: string, format: date-time }
+        kind: { type: string }
+        actor: { type: string, nullable: true }
+        trajectory_id: { type: string, nullable: true }
+        payload:
+          type: object
+          additionalProperties: true

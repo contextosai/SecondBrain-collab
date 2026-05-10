@@ -1,0 +1,1307 @@
+{
+  "$defs": {
+    "AgentRunEngine": {
+      "enum": [
+        "native",
+        "claude",
+        "codex",
+        "external"
+      ],
+      "title": "AgentRunEngine",
+      "type": "string"
+    },
+    "AgentRunStatus": {
+      "enum": [
+        "queued",
+        "running",
+        "awaiting_approval",
+        "paused",
+        "recovering",
+        "completed",
+        "failed",
+        "cancelled"
+      ],
+      "title": "AgentRunStatus",
+      "type": "string"
+    },
+    "AgentRunTraceEvent": {
+      "description": "One event in a portable agent-run trace.",
+      "properties": {
+        "checkpoint_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Checkpoint Id"
+        },
+        "event_id": {
+          "title": "Event Id",
+          "type": "string"
+        },
+        "event_type": {
+          "minLength": 1,
+          "title": "Event Type",
+          "type": "string"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+        },
+        "permission_decision_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Permission Decision Id"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Id"
+        },
+        "status": {
+          "default": "",
+          "title": "Status",
+          "type": "string"
+        },
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        },
+        "timestamp": {
+          "title": "Timestamp",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event_type"
+      ],
+      "title": "AgentRunTraceEvent",
+      "type": "object"
+    },
+    "AgentRunnerKind": {
+      "enum": [
+        "chat",
+        "agentic",
+        "bridge",
+        "task"
+      ],
+      "title": "AgentRunnerKind",
+      "type": "string"
+    },
+    "Checkpoint": {
+      "description": "Branchable run checkpoint suitable for resume and recovery.",
+      "properties": {
+        "artifact_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Artifact Refs",
+          "type": "array"
+        },
+        "checkpoint_id": {
+          "title": "Checkpoint Id",
+          "type": "string"
+        },
+        "checkpoint_type": {
+          "$ref": "#/$defs/CheckpointType",
+          "default": "state"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "parent_checkpoint_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Checkpoint Id"
+        },
+        "permission_decision_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Permission Decision Refs",
+          "type": "array"
+        },
+        "resume_cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resume Cursor"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "sequence": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Sequence",
+          "type": "integer"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Id"
+        },
+        "source_event_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Event Id"
+        },
+        "state": {
+          "additionalProperties": true,
+          "title": "State",
+          "type": "object"
+        },
+        "status": {
+          "$ref": "#/$defs/CheckpointStatus",
+          "default": "ready"
+        },
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "title": "Checkpoint",
+      "type": "object"
+    },
+    "CheckpointStatus": {
+      "enum": [
+        "pending",
+        "ready",
+        "superseded",
+        "failed"
+      ],
+      "title": "CheckpointStatus",
+      "type": "string"
+    },
+    "CheckpointType": {
+      "enum": [
+        "state",
+        "continuity",
+        "approval",
+        "tool",
+        "compaction",
+        "recovery",
+        "final"
+      ],
+      "title": "CheckpointType",
+      "type": "string"
+    },
+    "ContextBudget": {
+      "description": "Budget contract for one agent run or resumable segment.",
+      "properties": {
+        "buckets": {
+          "items": {
+            "$ref": "#/$defs/ContextBudgetBucket"
+          },
+          "title": "Buckets",
+          "type": "array"
+        },
+        "budget_id": {
+          "title": "Budget Id",
+          "type": "string"
+        },
+        "compaction_required": {
+          "default": false,
+          "title": "Compaction Required",
+          "type": "boolean"
+        },
+        "compaction_strategy": {
+          "default": "auto",
+          "title": "Compaction Strategy",
+          "type": "string"
+        },
+        "elapsed_wall_time_sec": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Elapsed Wall Time Sec",
+          "type": "integer"
+        },
+        "max_input_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Max Input Tokens",
+          "type": "integer"
+        },
+        "max_output_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Max Output Tokens",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        },
+        "max_wall_time_sec": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Max Wall Time Sec",
+          "type": "integer"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "model_context_window": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Model Context Window",
+          "type": "integer"
+        },
+        "percent_used": {
+          "default": 0.0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Percent Used",
+          "type": "number"
+        },
+        "preserved_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Preserved Refs",
+          "type": "array"
+        },
+        "reserved_output_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Reserved Output Tokens",
+          "type": "integer"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "used_input_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Used Input Tokens",
+          "type": "integer"
+        },
+        "used_tool_calls": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Used Tool Calls",
+          "type": "integer"
+        }
+      },
+      "title": "ContextBudget",
+      "type": "object"
+    },
+    "ContextBudgetBucket": {
+      "description": "Token budget and usage for one context source bucket.",
+      "properties": {
+        "max_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Max Tokens",
+          "type": "integer"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "overflow_policy": {
+          "default": "compact",
+          "title": "Overflow Policy",
+          "type": "string"
+        },
+        "priority": {
+          "default": 0,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "reserved_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Reserved Tokens",
+          "type": "integer"
+        },
+        "used_tokens": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Used Tokens",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ContextBudgetBucket",
+      "type": "object"
+    },
+    "PermissionDecision": {
+      "description": "Normalized permission and approval decision for a run action.",
+      "properties": {
+        "action": {
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "action_class": {
+          "default": "",
+          "title": "Action Class",
+          "type": "string"
+        },
+        "action_pattern": {
+          "default": "",
+          "title": "Action Pattern",
+          "type": "string"
+        },
+        "actor": {
+          "default": "agent",
+          "title": "Actor",
+          "type": "string"
+        },
+        "approval_mode": {
+          "default": "",
+          "title": "Approval Mode",
+          "type": "string"
+        },
+        "approval_required": {
+          "default": true,
+          "title": "Approval Required",
+          "type": "boolean"
+        },
+        "constraints": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "decision": {
+          "$ref": "#/$defs/PermissionDecisionStatus",
+          "default": "require_approval"
+        },
+        "decision_id": {
+          "title": "Decision Id",
+          "type": "string"
+        },
+        "matched_rules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Matched Rules",
+          "type": "array"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "permission_mode": {
+          "default": "",
+          "title": "Permission Mode",
+          "type": "string"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Request Id"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved At"
+        },
+        "resource": {
+          "default": "",
+          "title": "Resource",
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "task_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Task Id"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "PermissionDecision",
+      "type": "object"
+    },
+    "PermissionDecisionStatus": {
+      "enum": [
+        "allow",
+        "deny",
+        "require_approval",
+        "escalate"
+      ],
+      "title": "PermissionDecisionStatus",
+      "type": "string"
+    },
+    "SkillManifestExport": {
+      "description": "Flattened, JSON-exportable skill manifest shape.",
+      "properties": {
+        "allowed_tools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Tools",
+          "type": "array"
+        },
+        "content_hash": {
+          "default": "",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 1024,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "mtime": {
+          "default": 0.0,
+          "title": "Mtime",
+          "type": "number"
+        },
+        "name": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "negative_triggers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Negative Triggers",
+          "type": "array"
+        },
+        "path": {
+          "default": "",
+          "title": "Path",
+          "type": "string"
+        },
+        "required_tools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Tools",
+          "type": "array"
+        },
+        "safety_class": {
+          "default": "standard",
+          "title": "Safety Class",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "triggers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Triggers",
+          "type": "array"
+        },
+        "trust_level": {
+          "default": "local",
+          "title": "Trust Level",
+          "type": "string"
+        },
+        "version": {
+          "default": "0.1.0",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "description"
+      ],
+      "title": "SkillManifestExport",
+      "type": "object"
+    },
+    "TaskRun": {
+      "description": "Portable lifecycle record for one durable agent task.",
+      "properties": {
+        "agent_profile": {
+          "default": "",
+          "title": "Agent Profile",
+          "type": "string"
+        },
+        "artifact_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Artifact Refs",
+          "type": "array"
+        },
+        "checkpoints": {
+          "items": {
+            "$ref": "#/$defs/Checkpoint"
+          },
+          "title": "Checkpoints",
+          "type": "array"
+        },
+        "context_budget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContextBudget"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "cwd": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cwd"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ended At"
+        },
+        "engine": {
+          "$ref": "#/$defs/AgentRunEngine",
+          "default": "native"
+        },
+        "error": {
+          "default": "",
+          "title": "Error",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "goal": {
+          "minLength": 1,
+          "title": "Goal",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "model": {
+          "default": "",
+          "title": "Model",
+          "type": "string"
+        },
+        "parent_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Run Id"
+        },
+        "permission_decisions": {
+          "items": {
+            "$ref": "#/$defs/PermissionDecision"
+          },
+          "title": "Permission Decisions",
+          "type": "array"
+        },
+        "provider": {
+          "default": "",
+          "title": "Provider",
+          "type": "string"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "runner_kind": {
+          "$ref": "#/$defs/AgentRunnerKind",
+          "default": "agentic"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Id"
+        },
+        "skill_manifests": {
+          "items": {
+            "$ref": "#/$defs/SkillManifestExport"
+          },
+          "title": "Skill Manifests",
+          "type": "array"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Started At"
+        },
+        "status": {
+          "$ref": "#/$defs/AgentRunStatus",
+          "default": "queued"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "title": "Title",
+          "type": "string"
+        },
+        "trace_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Trace Id"
+        },
+        "updated_at": {
+          "title": "Updated At",
+          "type": "string"
+        },
+        "verification_plan": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VerificationPlan"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "verification_result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VerificationResultBridge"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "goal"
+      ],
+      "title": "TaskRun",
+      "type": "object"
+    },
+    "VerificationCheckResult": {
+      "description": "Result for one verification check.",
+      "properties": {
+        "details": {
+          "default": "",
+          "title": "Details",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "default": "unknown",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "VerificationCheckResult",
+      "type": "object"
+    },
+    "VerificationCheckSpec": {
+      "description": "One planned check that can prove or reject run output.",
+      "properties": {
+        "check_id": {
+          "title": "Check Id",
+          "type": "string"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Command"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "expected": {
+          "default": "",
+          "title": "Expected",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "VerificationCheckSpec",
+      "type": "object"
+    },
+    "VerificationPlan": {
+      "description": "Verification work the agent intends to run before completion.",
+      "properties": {
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/VerificationCheckSpec"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "decision_right": {
+          "default": "approve",
+          "title": "Decision Right",
+          "type": "string"
+        },
+        "goal": {
+          "default": "",
+          "title": "Goal",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "owner_role": {
+          "default": "verifier",
+          "title": "Owner Role",
+          "type": "string"
+        },
+        "plan_id": {
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "required_evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Evidence",
+          "type": "array"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "success_criteria": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Success Criteria",
+          "type": "array"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id"
+      ],
+      "title": "VerificationPlan",
+      "type": "object"
+    },
+    "VerificationResultBridge": {
+      "description": "Run-level bridge for institutional VerificationResult payloads.",
+      "properties": {
+        "blocked_claims": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Blocked Claims",
+          "type": "array"
+        },
+        "checks": {
+          "items": {
+            "$ref": "#/$defs/VerificationCheckResult"
+          },
+          "title": "Checks",
+          "type": "array"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completed At"
+        },
+        "decision_right": {
+          "default": "approve",
+          "title": "Decision Right",
+          "type": "string"
+        },
+        "final_confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Final Confidence",
+          "type": "number"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "owner_role": {
+          "default": "verifier",
+          "title": "Owner Role",
+          "type": "string"
+        },
+        "plan_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Plan Id"
+        },
+        "result_id": {
+          "title": "Result Id",
+          "type": "string"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run Id"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "source_model": {
+          "default": "",
+          "title": "Source Model",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/VerificationStatus",
+          "default": "unknown"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id"
+      ],
+      "title": "VerificationResultBridge",
+      "type": "object"
+    },
+    "VerificationStatus": {
+      "enum": [
+        "pass",
+        "conditional_pass",
+        "fail",
+        "skipped",
+        "unknown"
+      ],
+      "title": "VerificationStatus",
+      "type": "string"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/agent-run-trace.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Inspection and replay trace for a durable agent run.",
+  "properties": {
+    "checkpoints": {
+      "items": {
+        "$ref": "#/$defs/Checkpoint"
+      },
+      "title": "Checkpoints",
+      "type": "array"
+    },
+    "context_budget": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ContextBudget"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "events": {
+      "items": {
+        "$ref": "#/$defs/AgentRunTraceEvent"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "permission_decisions": {
+      "items": {
+        "$ref": "#/$defs/PermissionDecision"
+      },
+      "title": "Permission Decisions",
+      "type": "array"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "session_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Session Id"
+    },
+    "task_run": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TaskRun"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "trace_id": {
+      "title": "Trace Id",
+      "type": "string"
+    },
+    "updated_at": {
+      "title": "Updated At",
+      "type": "string"
+    },
+    "verification_plan": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VerificationPlan"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "verification_result": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VerificationResultBridge"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "AgentRunTrace Contract v1",
+  "type": "object"
+}

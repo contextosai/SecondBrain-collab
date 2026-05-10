@@ -1,0 +1,19 @@
+id: events_table
+title: Events Table
+layer: ANNOTATION
+description: Canonical runtime event log. Every tool call, answer, ingest, workflow
+  run, and system action writes a row here. Primary audit trail for SecondBrain.
+grain: one row per system event (event_id is UUID)
+source: sqlite://events
+caveats: Always filter by status='completed' for clean analyses. status='error' rows
+  have error details in outputs_json. Use json_extract() to query inputs_json/outputs_json
+  fields. ts is stored as SQLite datetime (UTC, no timezone suffix).
+keywords:
+- events
+- audit
+- tool_calls
+- event_type
+- status
+- actor
+- session_id
+updated_at: '2026-03-04T10:00:00Z'

@@ -1,0 +1,45 @@
+name: alert-triage
+description: API-triggered alert triage — correlate incoming alert with vault context and suggest a fix
+tags: [alerts, triage, api-trigger]
+model: claude-sonnet-4-6
+mcp_servers: [secondbrain]
+
+trigger:
+  type: api
+
+prompt: |
+  An alert has been triggered. The alert body is in the `text` field of the trigger payload.
+
+  Your job is to triage this alert using SecondBrain vault context.
+
+  Steps:
+  1. Parse the alert body from the trigger `text`. Extract:
+     - Service / component affected
+     - Error message or metric threshold
+     - Timestamp (if present)
+
+  2. Search the vault for relevant context:
+     - Use secondbrain_recall to find notes about the affected service
+     - Use secondbrain_ask to check if similar alerts have occurred before
+     - Look for runbooks: find /opt/SecondBrain/vault -name "*.md" | xargs grep -l "runbook\|oncall\|incident" 2>/dev/null | head -5
+
+  3. Correlate with recent decisions:
+     sb decisions records --namespace platform --json 2>/dev/null | head -20
+
+  4. Produce a triage report:
+     ### Alert Triage: <service> — <timestamp>
+
+     **Alert summary:** <one sentence>
+
+     **Vault context:**
+     - Prior incidents: <yes/no + brief>
+     - Related decisions: <list if found>
+     - Runbook found: <path or "none">
+
+     **Recommended actions:**
+     1. <immediate action>
+     2. <escalation path if needed>
+
+     **Confidence:** High / Medium / Low — reason
+
+  Keep the report to ≤ 200 words. Flag urgency clearly.

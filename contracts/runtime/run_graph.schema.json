@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/run_graph.schema.json",
+  "title": "SecondBrain Run Graph",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "mode", "nodes", "edges", "budget_scope"],
+  "properties": {
+    "run_graph_id": { "type": "string" },
+    "task_id": { "type": "string" },
+    "mode": { "type": "string", "enum": ["fast_path", "deliberative", "recursive"] },
+    "owner_role": { "type": "string" },
+    "approval_gate": { "type": ["string", "null"] },
+    "budget_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_depth", "max_tokens", "max_tool_calls", "max_wall_time_sec"],
+      "properties": {
+        "max_depth": { "type": "integer", "minimum": 0 },
+        "max_tokens": { "type": "integer", "minimum": 0 },
+        "max_tool_calls": { "type": "integer", "minimum": 0 },
+        "max_wall_time_sec": { "type": "integer", "minimum": 0 },
+        "memory_write_scope": { "type": "string" },
+        "allow_external_side_effects": { "type": "boolean" }
+      }
+    },
+    "evidence_refs": { "type": "array", "items": { "type": "string" } },
+    "challenge_refs": { "type": "array", "items": { "type": "string" } },
+    "verification_refs": { "type": "array", "items": { "type": "string" } },
+    "uncertainty": { "type": "array", "items": { "type": "string" } },
+    "contradictions": { "type": "array", "items": { "type": "string" } },
+    "reconciliation_status": {
+      "type": "string",
+      "enum": ["none", "pending", "reconciled", "escalated"]
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["node_id", "label", "kind", "owner_role", "status"],
+        "properties": {
+          "node_id": { "type": "string" },
+          "label": { "type": "string" },
+          "kind": { "type": "string", "enum": ["role", "step", "approval", "memory", "synthesis"] },
+          "owner_role": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "running", "completed", "blocked", "failed", "skipped"]
+          },
+          "detail": { "type": "object" }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "target", "relationship"],
+        "properties": {
+          "source": { "type": "string" },
+          "target": { "type": "string" },
+          "relationship": { "type": "string" }
+        }
+      }
+    }
+  }
+}

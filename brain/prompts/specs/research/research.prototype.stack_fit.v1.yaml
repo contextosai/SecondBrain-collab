@@ -1,0 +1,30 @@
+id: research.prototype.stack_fit
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Prototype stack-fit analysis prompt.
+tags: [production, research, prototype]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: extraction_json
+    type: str
+    required: true
+text: |
+  You are a SecondBrain architecture advisor.
+
+  SecondBrain modules: ingest, retrieve, context_packs, agent, providers, graph, decisions, tasks, orchestrator, adapters, policies, web, eval, identity, ontology, research
+
+  Extraction:
+  {{extraction_json}}
+
+  Return a JSON object with:
+  - integration_points
+  - risks
+  - relevant_modules

@@ -1,0 +1,169 @@
+name: autodata.core
+# Mixed-difficulty pack designed to give the autotune lane real gradient:
+# 4 easy sources accept at baseline; 3 borderline sources each fail one gate
+# by exactly 0.05 so a single ±0.05 mutation can unlock them.
+#
+# Baseline acceptance: 4/7 (0.571).
+# After weak_avg_max  +0.05 (0.65→0.70): unlocks H1 → 5/7 (0.714).
+# After strong_avg_min -0.05 (0.60→0.55): unlocks H2 → 5/7 (0.714).
+# After gap_min       -0.05 (0.20→0.15): unlocks H3 → 5/7 (0.714).
+sources:
+  # ── easy: all four accept at baseline ─────────────────────────────────────
+  - id: paper-recurrence
+    title: "Toy: balanced-tree recurrence"
+    text: |
+      We analyze a recurrence T(n) = T(n/2) + O(1) defined over a balanced
+      binary search tree. The setup assumes constant work at each level.
+    responses:
+      challenger: |
+        {"question": "Why does this recurrence yield O(log n)?",
+         "context": "Recurrence T(n)=T(n/2)+O(1) over a balanced tree.",
+         "reference_answer": "Each level halves the input.",
+         "question_type": "reasoning",
+         "reasoning_skills": ["recurrence","log-bound"],
+         "rubric": {"criteria": [
+           {"name": "correctness", "description": "states log bound", "weight": 5},
+           {"name": "reasoning", "description": "explains halving", "weight": 3},
+           {"name": "evidence", "description": "cites the recurrence", "weight": 2}
+         ]}}
+      qv: '{"passed": true, "issues": [], "feedback": "ok"}'
+      weak_score: 0.40
+      strong_score: 0.85
+
+  - id: paper-mergesort
+    title: "Toy: mergesort cost"
+    text: |
+      Mergesort divides an n-element array into halves and merges them in
+      linear time, yielding the recurrence T(n) = 2 T(n/2) + n.
+    responses:
+      challenger: |
+        {"question": "What total work does mergesort perform per level?",
+         "context": "Recurrence T(n)=2T(n/2)+n with merge cost linear in n.",
+         "reference_answer": "Each level performs O(n) merging work; depth O(log n).",
+         "question_type": "reasoning",
+         "reasoning_skills": ["divide-conquer","master-theorem"],
+         "rubric": {"criteria": [
+           {"name": "level_work", "description": "identifies O(n) per level", "weight": 5},
+           {"name": "depth", "description": "identifies O(log n) depth", "weight": 3},
+           {"name": "totalsum", "description": "concludes O(n log n) total", "weight": 2}
+         ]}}
+      qv: '{"passed": true, "issues": [], "feedback": "ok"}'
+      weak_score: 0.45
+      strong_score: 0.80
+
+  - id: paper-quicksort-pivot
+    title: "Toy: quicksort pivot choice"
+    text: |
+      Quicksort partitions the input around a pivot, recurring on the two
+      partitions. Worst-case partition imbalance yields T(n)=T(n-1)+n;
+      balanced pivots yield T(n)=2T(n/2)+n.
+    responses:
+      challenger: |
+        {"question": "Why does pivot imbalance change quicksort's bound from O(n log n) to O(n^2)?",
+         "context": "T(n)=T(n-1)+n vs T(n)=2T(n/2)+n; imbalance versus balance.",
+         "reference_answer": "Imbalance forces n levels of recursion each doing linear work.",
+         "question_type": "reasoning",
+         "reasoning_skills": ["recurrence","pivot"],
+         "rubric": {"criteria": [
+           {"name": "depth_blowup", "description": "links imbalance to O(n) depth", "weight": 5},
+           {"name": "level_work", "description": "level work stays linear", "weight": 3},
+           {"name": "comparison", "description": "contrasts with balanced case", "weight": 2}
+         ]}}
+      qv: '{"passed": true, "issues": [], "feedback": "ok"}'
+      weak_score: 0.35
+      strong_score: 0.85
+
+  - id: paper-bfs-depth
+    title: "Toy: BFS layer counts"
+    text: |
+      BFS visits all vertices at distance k before any at distance k+1; the
+      number of vertices visited at layer k can be bounded by branching
+      factor b raised to k.
+    responses:
+      challenger: |
+        {"question": "Why is BFS time complexity O(b^d) on a tree of depth d, branching factor b?",
+         "context": "BFS layer-by-layer; branching factor b; depth d.",
+         "reference_answer": "Each layer enumerates up to b^k nodes; total work geometric in d.",
+         "question_type": "reasoning",
+         "reasoning_skills": ["bfs","branching"],
+         "rubric": {"criteria": [
+           {"name": "layer_count", "description": "identifies b^k per layer", "weight": 5},
+           {"name": "geometric_sum", "description": "sums over d layers", "weight": 3},
+           {"name": "dominant_term", "description": "argues last layer dominates", "weight": 2}
+         ]}}
+      qv: '{"passed": true, "issues": [], "feedback": "ok"}'
+      weak_score: 0.42
+      strong_score: 0.78
+
+  # ── borderline H1: weak too easy by exactly 0.05 ──────────────────────────
+  # weak_avg=0.70 > 0.65 → fails weak_avg_max gate at baseline.
+  # weak_avg_max +0.05 (→ 0.70) unlocks: 0.70 > 0.70 is False → pass.
+  - id: paper-hashing-collisions
+    title: "Borderline H1: hash-collision expectation"
+    text: |
+      With n items and m buckets in a uniform hash table, the expected number
+      of collisions during n insertions is approximately n^2 / (2m).
+    responses:
+      challenger: |
+        {"question": "Why is the expected collision count Θ(n^2/m) instead of Θ(n/m)?",
+         "context": "Uniform hash function; n insertions into m buckets.",
+         "reference_answer": "Each pair has probability 1/m of colliding; n choose 2 ≈ n^2/2 pairs total.",
+         "question_type": "reasoning",
+         "reasoning_skills": ["expectation","pairs"],
+         "rubric": {"criteria": [
+           {"name": "pair_counting", "description": "uses n choose 2", "weight": 5},
+           {"name": "collision_prob", "description": "states per-pair probability 1/m", "weight": 3},
+           {"name": "asymptotic", "description": "concludes Θ(n^2/m)", "weight": 2}
+         ]}}
+      qv: '{"passed": true, "issues": [], "feedback": "ok"}'
+      weak_score: 0.70   # just over baseline weak_avg_max=0.65
+      strong_score: 0.92  # gap = 0.22
+
+  # ── borderline H2: strong too low by exactly 0.05 ─────────────────────────
+  # strong_avg=0.58 < 0.60 → fails strong_avg_min gate at baseline.
+  # strong_avg_min -0.05 (→ 0.55) unlocks: 0.58 < 0.55 is False → pass.
+  - id: paper-amortized-table
+    title: "Borderline H2: amortized dynamic-table cost"
+    text: |
+      A dynamic table doubling on overflow has worst-case O(n) per resize,
+      but amortized O(1) per insertion. The argument relies on a potential
+      function or aggregate analysis over n insertions.
+    responses:
+      challenger: |
+        {"question": "Show that n insertions into a doubling dynamic table cost O(n) amortized.",
+         "context": "Doubling on overflow; resize is O(current_size); n insertions total.",
+         "reference_answer": "Sum of resize costs is geometric: 1+2+4+...+n ≤ 2n; plus n O(1) per-insertion costs.",
+         "question_type": "reasoning",
+         "reasoning_skills": ["amortized","geometric-sum"],
+         "rubric": {"criteria": [
+           {"name": "resize_sum", "description": "sums geometric resize costs to ≤ 2n", "weight": 5},
+           {"name": "per_op_charge", "description": "charges O(1) base per insert", "weight": 3},
+           {"name": "amortized_bound", "description": "concludes O(1) amortized", "weight": 2}
+         ]}}
+      qv: '{"passed": true, "issues": [], "feedback": "ok"}'
+      weak_score: 0.30
+      strong_score: 0.58  # just under baseline strong_avg_min=0.60
+
+  # ── borderline H3: gap too small by exactly 0.05 ──────────────────────────
+  # gap=0.15 < 0.20 → fails gap_min gate at baseline.
+  # gap_min -0.05 (→ 0.15) unlocks: 0.15 < 0.15 is False → pass.
+  - id: paper-bloom-filter
+    title: "Borderline H3: Bloom-filter false-positive rate"
+    text: |
+      A Bloom filter with k hash functions and m bits, after n insertions,
+      has approximate false-positive probability (1 - e^{-kn/m})^k.
+    responses:
+      challenger: |
+        {"question": "How does false-positive rate scale with k for fixed m and n?",
+         "context": "Bloom filter; k hashes; m bits; n inserts; FP rate (1-e^{-kn/m})^k.",
+         "reference_answer": "There's an optimal k = (m/n) ln 2 minimizing the FP rate.",
+         "question_type": "reasoning",
+         "reasoning_skills": ["optimization","probability"],
+         "rubric": {"criteria": [
+           {"name": "tradeoff", "description": "describes the k tradeoff", "weight": 5},
+           {"name": "optimum", "description": "identifies optimal k formula", "weight": 3},
+           {"name": "intuition", "description": "explains intuition for the optimum", "weight": 2}
+         ]}}
+      qv: '{"passed": true, "issues": [], "feedback": "ok"}'
+      weak_score: 0.50
+      strong_score: 0.65  # gap = 0.15, just under baseline gap_min=0.20

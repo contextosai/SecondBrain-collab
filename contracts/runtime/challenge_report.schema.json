@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/challenge_report.schema.json",
+  "title": "SecondBrain Challenge Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "issues"],
+  "properties": {
+    "task_id": { "type": "string" },
+    "owner_role": { "type": "string" },
+    "decision_right": { "type": "string" },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "type", "description"],
+        "properties": {
+          "severity": { "type": "string" },
+          "type": { "type": "string" },
+          "description": { "type": "string" },
+          "affected_claims": { "type": "array", "items": { "type": "string" } },
+          "recommended_fix": { "type": "string" }
+        }
+      }
+    }
+  }
+}

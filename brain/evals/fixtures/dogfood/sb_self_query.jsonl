@@ -1,0 +1,25 @@
+{"id":"citation-density-gate","query":"What does the citation density gate do","relevant_substrings":["min_citations","insufficient_evidence","CitationEnforcementPlugin"]}
+{"id":"multi-tenancy-flag","query":"How does multi-tenancy gate behavior in SecondBrain","relevant_substrings":["SB_MULTI_TENANT","workspace_ctx","WorkspaceMiddleware"]}
+{"id":"memory-api-v1-routes","query":"What are the Memory API v1 public routes","relevant_substrings":["memory_api_v1.yaml","memory/recall","grounded/answer"]}
+{"id":"plugging-in-claude-code","query":"How do I plug Claude Code into the Memory API","relevant_substrings":["secondbrain","mcpServers","brain.mcp.cc_server"]}
+{"id":"ee-touch-access","query":"How do episodic events get their access counter incremented","relevant_substrings":["ee_touch_access","access_count","last_accessed_at"]}
+{"id":"entity-extraction","query":"How are entities extracted from chunks at ingest time","relevant_substrings":["extract_entities","entities_json","co_occurs_with"]}
+{"id":"chunk-hash-format","query":"What is the chunk_hash format used by the Memory API","relevant_substrings":["chunk_hash","16-hex","sha256"]}
+{"id":"memory-promotion","query":"How does memory promotion decide what to keep","relevant_substrings":["PromotionEngine","promote_to_episodic","promote_to_durable"]}
+{"id":"lancedb-default","query":"What is the default vector backend in SecondBrain","relevant_substrings":["lancedb","VECTOR_BACKEND_NAMES","default_backend_for_dir"]}
+{"id":"chroma-to-lancedb-migrate","query":"How do I migrate vectors from Chroma to LanceDB","relevant_substrings":["sb memory migrate","auto_migrate_chroma","DEFAULT_COLLECTION_LAYOUT"]}
+{"id":"forget-route","query":"How does the Memory API forget content over HTTP","relevant_substrings":["memory/forget","delete_by_path","forgotten_count"]}
+{"id":"trajectory-replay","query":"How can I replay a grounded answer trajectory","relevant_substrings":["trajectory_id","audit/event_log","GroundedEnvironment"]}
+{"id":"citation-envelope-shape","query":"What fields does the Citation envelope have","relevant_substrings":["chunk_hash","source_path","retrieved_at"]}
+{"id":"health-probes","query":"How does the /health endpoint actually probe downstream services","relevant_substrings":["run_health_checks","_check_knowledge_db","_check_lancedb"]}
+{"id":"trace-id-propagation","query":"How does trace_id propagate through async and thread boundaries","relevant_substrings":["trace_id","ContextVar","TraceIdMiddleware"]}
+{"id":"antahkarana-stack","query":"What is the Antahkarana cognitive stack","relevant_substrings":["antahkarana","chitta","manas"]}
+{"id":"prometheus-metrics","query":"What metrics does the Memory API expose to Prometheus","relevant_substrings":["secondbrain_citation_gate_total","prometheus","record_tool_call"]}
+{"id":"docker-quickstart","query":"How do I run SecondBrain with Docker","relevant_substrings":["quickstart-docker","Dockerfile","/data/state"]}
+{"id":"reranker-default","query":"How is the cross-encoder reranker enabled by default","relevant_substrings":["CrossEncoderReranker","SB_RERANKER_DEFAULT","enable_reranker_by_default"]}
+{"id":"near-dup-dedup","query":"How does near-duplicate detection work at ingest","relevant_substrings":["_find_near_duplicates","SB_NEAR_DUP_THRESHOLD","cosine"]}
+{"id":"workspace-token","query":"How is a workspace token validated","relevant_substrings":["WorkspaceRegistry","token_hash","SHA-256"]}
+{"id":"chunk-quality-scoring","query":"How is chunk quality scored at ingest","relevant_substrings":["score_chunk","quality_score","alpha_density"]}
+{"id":"grounded-answer-citations","query":"How does the grounded answer enforce minimum citations","relevant_substrings":["citations","min_citations","trajectory.metadata"]}
+{"id":"slow-test-marker","query":"How are slow tests marked and excluded from the fast loop","relevant_substrings":["pytest.mark.slow","_SLOW_PATH_FRAGMENTS","test-fast"]}
+{"id":"memory-api-eval-scorecard","query":"How is the Memory API quality scorecard generated","relevant_substrings":["to_memory_api_scorecard","RetrievalEvalRunner","make eval-memory-api"]}

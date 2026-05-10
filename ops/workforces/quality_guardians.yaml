@@ -1,0 +1,65 @@
+id: quality_guardians
+version: 1.0.0
+title: Quality Guardians
+description: Local-only workforce that reviews quality failures, replay-case candidates, eval health, autotune state, and regression risks.
+tags:
+  - local
+  - quality
+  - regression
+project_selector:
+  active: true
+  limit: 20
+schedule: "cron:0 11 * * 1"
+memory:
+  evergreen: true
+  task_registry: true
+  flow: true
+  lessons: true
+provider_policy:
+  primary: local
+  fallbacks: []
+roles:
+  - id: failure_triager
+    goal: Review recent failures and identify which should become replay-case or regression-risk proposals.
+    skills:
+      - workflow/open-loops
+    toolsets:
+      - workflow
+      - eval
+      - analytics
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: replay_case_reviewer
+    goal: Identify candidate failures that deserve offline replay coverage before related changes are promoted.
+    skills:
+      - workflow/extract-decisions
+    toolsets:
+      - workflow
+      - eval
+      - testing
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: autotune_guardrail_reviewer
+    goal: Summarize autotune health, blocked promotions, noisy metrics, and missing baseline risks.
+    skills:
+      - workflow/ask
+    toolsets:
+      - workflow
+      - analytics
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20

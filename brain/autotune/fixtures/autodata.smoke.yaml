@@ -1,0 +1,43 @@
+name: autodata.smoke
+sources:
+  - id: paper-recurrence
+    title: "Toy: balanced-tree recurrence"
+    text: |
+      We analyze a recurrence T(n) = T(n/2) + O(1) defined over a balanced
+      binary search tree. The setup assumes constant work at each level.
+    responses:
+      challenger: |
+        {"question": "Why does this recurrence yield O(log n)?",
+         "context": "Recurrence T(n)=T(n/2)+O(1) over a balanced tree.",
+         "reference_answer": "Each level halves the input.",
+         "question_type": "reasoning",
+         "reasoning_skills": ["recurrence","log-bound"],
+         "rubric": {"criteria": [
+           {"name": "correctness", "description": "states log bound", "weight": 5},
+           {"name": "reasoning", "description": "explains halving", "weight": 3},
+           {"name": "evidence", "description": "cites the recurrence", "weight": 2}
+         ]}}
+      qv: '{"passed": true, "issues": [], "feedback": "ok"}'
+      weak_score: 0.40
+      strong_score: 0.85
+
+  - id: paper-mergesort
+    title: "Toy: mergesort cost"
+    text: |
+      Mergesort divides an n-element array into halves and merges them in
+      linear time, yielding the recurrence T(n) = 2 T(n/2) + n.
+    responses:
+      challenger: |
+        {"question": "What total work does mergesort perform per level?",
+         "context": "Recurrence T(n)=2T(n/2)+n with merge cost linear in n.",
+         "reference_answer": "Each level performs O(n) merging work; depth O(log n).",
+         "question_type": "reasoning",
+         "reasoning_skills": ["divide-conquer","master-theorem"],
+         "rubric": {"criteria": [
+           {"name": "level_work", "description": "identifies O(n) per level", "weight": 5},
+           {"name": "depth", "description": "identifies O(log n) depth", "weight": 3},
+           {"name": "totalsum", "description": "concludes O(n log n) total", "weight": 2}
+         ]}}
+      qv: '{"passed": true, "issues": [], "feedback": "ok"}'
+      weak_score: 0.45
+      strong_score: 0.80

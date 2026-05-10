@@ -1,0 +1,153 @@
+{
+  "$defs": {
+    "CheckpointStatus": {
+      "enum": [
+        "pending",
+        "ready",
+        "superseded",
+        "failed"
+      ],
+      "title": "CheckpointStatus",
+      "type": "string"
+    },
+    "CheckpointType": {
+      "enum": [
+        "state",
+        "continuity",
+        "approval",
+        "tool",
+        "compaction",
+        "recovery",
+        "final"
+      ],
+      "title": "CheckpointType",
+      "type": "string"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/agent-checkpoint.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Branchable run checkpoint suitable for resume and recovery.",
+  "properties": {
+    "artifact_refs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Artifact Refs",
+      "type": "array"
+    },
+    "checkpoint_id": {
+      "title": "Checkpoint Id",
+      "type": "string"
+    },
+    "checkpoint_type": {
+      "$ref": "#/$defs/CheckpointType",
+      "default": "state"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "parent_checkpoint_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Checkpoint Id"
+    },
+    "permission_decision_refs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Permission Decision Refs",
+      "type": "array"
+    },
+    "resume_cursor": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Resume Cursor"
+    },
+    "run_id": {
+      "title": "Run Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "default": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "sequence": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "session_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Session Id"
+    },
+    "source_event_id": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Event Id"
+    },
+    "state": {
+      "additionalProperties": true,
+      "title": "State",
+      "type": "object"
+    },
+    "status": {
+      "$ref": "#/$defs/CheckpointStatus",
+      "default": "ready"
+    },
+    "summary": {
+      "default": "",
+      "title": "Summary",
+      "type": "string"
+    }
+  },
+  "required": [
+    "run_id"
+  ],
+  "title": "Agent Checkpoint Contract v1",
+  "type": "object"
+}

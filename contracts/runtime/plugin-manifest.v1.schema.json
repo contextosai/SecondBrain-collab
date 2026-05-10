@@ -1,0 +1,169 @@
+{
+  "$defs": {
+    "PluginCapability": {
+      "description": "One capability surfaced by a plugin manifest.",
+      "properties": {
+        "capability_id": {
+          "minLength": 1,
+          "title": "Capability Id",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "enabled_by_default": {
+          "default": true,
+          "title": "Enabled By Default",
+          "type": "boolean"
+        },
+        "kind": {
+          "$ref": "#/$defs/PluginCapabilityKind"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "requires_env": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Requires Env",
+          "type": "array"
+        },
+        "safety_class": {
+          "$ref": "#/$defs/SafetyClass",
+          "default": "read_only"
+        },
+        "side_effect": {
+          "$ref": "#/$defs/PluginSideEffect",
+          "default": "read_only"
+        },
+        "tool_id": {
+          "default": "",
+          "title": "Tool Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "capability_id",
+        "name",
+        "kind"
+      ],
+      "title": "PluginCapability",
+      "type": "object"
+    },
+    "PluginCapabilityKind": {
+      "description": "Capability kinds a plugin can contribute.",
+      "enum": [
+        "connector",
+        "kernel_tool",
+        "mcp_server",
+        "skill",
+        "resource"
+      ],
+      "title": "PluginCapabilityKind",
+      "type": "string"
+    },
+    "PluginSideEffect": {
+      "description": "Side-effect classification independent of kernel safety mapping.",
+      "enum": [
+        "read_only",
+        "local_write",
+        "network_read",
+        "external_write",
+        "destructive"
+      ],
+      "title": "PluginSideEffect",
+      "type": "string"
+    },
+    "SafetyClass": {
+      "description": "Risk level for a tool call.",
+      "enum": [
+        "read_only",
+        "local_write",
+        "network",
+        "destructive"
+      ],
+      "title": "SafetyClass",
+      "type": "string"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/plugin-manifest.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Declarative description of an installed or built-in plugin.",
+  "properties": {
+    "capabilities": {
+      "items": {
+        "$ref": "#/$defs/PluginCapability"
+      },
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "categories": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Categories",
+      "type": "array"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "enabled_by_default": {
+      "default": true,
+      "title": "Enabled By Default",
+      "type": "boolean"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "plugin_id": {
+      "minLength": 1,
+      "title": "Plugin Id",
+      "type": "string"
+    },
+    "provider": {
+      "default": "",
+      "title": "Provider",
+      "type": "string"
+    },
+    "setup_hint": {
+      "default": "",
+      "title": "Setup Hint",
+      "type": "string"
+    },
+    "source": {
+      "default": "builtin",
+      "title": "Source",
+      "type": "string"
+    },
+    "version": {
+      "default": "0.1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "plugin_id",
+    "name"
+  ],
+  "title": "Plugin Manifest Contract v1",
+  "type": "object"
+}

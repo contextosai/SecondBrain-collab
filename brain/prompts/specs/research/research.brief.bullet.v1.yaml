@@ -1,0 +1,40 @@
+id: research.brief.bullet
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Research brief bullet generation prompt.
+tags: [production, research]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: charters
+    type: str
+    required: true
+  - name: cluster_label
+    type: str
+    required: true
+  - name: excerpts
+    type: str
+    required: true
+text: |
+  You are a research analyst writing an executive brief bullet.
+
+  Charter topics: {{charters}}
+  Cluster label: {{cluster_label}}
+
+  Source excerpts:
+  {{excerpts}}
+
+  Write JSON with:
+  - headline: punchy headline (max 15 words)
+  - summary: 1-2 sentence summary
+  - so_what: one sentence on impact or what the reader should do
+  - confidence: 0.0-1.0 confidence in accuracy
+  - citations: list of source URLs/paths used
+  - charter_tags: which charter topics this relates to

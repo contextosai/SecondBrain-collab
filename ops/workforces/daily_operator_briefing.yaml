@@ -1,0 +1,65 @@
+id: daily_operator_briefing
+version: 1.0.0
+title: Daily Operator Briefing
+description: Local-only workforce that produces a daily brief from approvals, active sessions, Work Graph priorities, stale commitments, and pending workforce proposals.
+tags:
+  - briefing
+  - daily
+  - local
+project_selector:
+  active: true
+  limit: 20
+schedule: "cron:30 8 * * 1-5"
+memory:
+  evergreen: true
+  task_registry: true
+  flow: true
+  lessons: true
+provider_policy:
+  primary: local
+  fallbacks: []
+roles:
+  - id: briefing_editor
+    goal: Produce a concise operator brief covering active work, approvals, stale commitments, and pending workforce proposals.
+    skills:
+      - workflow/pack
+      - workflow/open-loops
+    toolsets:
+      - projects
+      - workflow
+      - research
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: priority_reviewer
+    goal: Rank the highest priority next actions and flag items that need human review today.
+    skills:
+      - workflow/open-loops
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: proposal_summarizer
+    goal: Summarize pending workforce proposals and lessons so the operator can review the queue quickly.
+    skills:
+      - workflow/extract-decisions
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/evidence_bundle.schema.json",
+  "title": "SecondBrain Evidence Bundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items",
+    "token_estimate"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_path", "anchor", "text", "score"],
+        "properties": {
+          "source_path": { "type": "string" },
+          "anchor": { "type": "string" },
+          "text": { "type": "string" },
+          "score": { "type": "number" }
+        }
+      }
+    },
+    "token_estimate": { "type": "integer", "minimum": 0 }
+  }
+}

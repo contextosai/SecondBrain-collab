@@ -1,0 +1,212 @@
+{
+    "compiler_meta": {
+        "name": "ContextOS.ContextPackCompiler",
+        "version": "1.0.0"
+    },
+    "inputs": {
+        "context_pack_ref": "ctxpack_support_refunds_v1@1.3.0",
+        "request": {
+            "request_id": "req_...",
+            "channel": "chat|email|voice",
+            "intent_hint": "optional",
+            "user_locale": "optional",
+            "raw_user_message": "string"
+        },
+        "session_state": {
+            "session_id": "sess_...",
+            "turns_window": 12,
+            "recent_events": [
+                "string"
+            ]
+        },
+        "memory_snapshot": {
+            "stm": {
+                "keys": [
+                    "..."
+                ]
+            },
+            "ltm": {
+                "keys": [
+                    "..."
+                ],
+                "allowed": true
+            }
+        },
+        "retrieval": {
+            "mode": "rag|graphrag",
+            "top_k": 8,
+            "min_source_priority": 2
+        },
+        "token_budget": {
+            "total": 9000,
+            "buckets": {
+                "system_instructions": 900,
+                "business_context": 900,
+                "policies": 1800,
+                "tools": 900,
+                "retrieved_evidence": 3300,
+                "session": 900,
+                "memory": 300
+            }
+        }
+    },
+    "stages": [
+        {
+            "stage": "classify_intent",
+            "outputs": [
+                "intent",
+                "risk_level",
+                "required_tasks"
+            ]
+        },
+        {
+            "stage": "policy_select",
+            "outputs": [
+                "active_policy_rules",
+                "prohibited_claims",
+                "approval_gates"
+            ]
+        },
+        {
+            "stage": "tool_surface",
+            "outputs": [
+                "allowed_tools",
+                "arg_constraints",
+                "approval_requirements"
+            ]
+        },
+        {
+            "stage": "retrieve_evidence",
+            "outputs": [
+                "evidence_chunks_with_provenance"
+            ]
+        },
+        {
+            "stage": "pack_context",
+            "outputs": [
+                "packed_context_blocks",
+                "budget_report"
+            ]
+        },
+        {
+            "stage": "compile_prompt",
+            "outputs": [
+                "compiled_prompt",
+                "evidence_manifest",
+                "policy_manifest"
+            ]
+        }
+    ],
+    "outputs": {
+        "compiled_prompt": {
+            "system": "string",
+            "developer": "string",
+            "task": "string",
+            "context_blocks": [
+                {
+                    "block_id": "string",
+                    "bucket": "business|policy|tool|evidence|memory|session",
+                    "content": "string",
+                    "provenance_refs": [
+                        "string"
+                    ],
+                    "priority": 0
+                }
+            ]
+        },
+        "manifests": {
+            "policy_manifest": [
+                {
+                    "bundle_id": "string",
+                    "rule_ids": [
+                        "string"
+                    ]
+                }
+            ],
+            "evidence_manifest": [
+                {
+                    "evidence_id": "string",
+                    "source_id": "string",
+                    "hash": "string"
+                }
+            ],
+            "tool_manifest": [
+                {
+                    "adapter_id": "string",
+                    "capabilities": [
+                        "string"
+                    ],
+                    "constraints": {},
+                    "capability_metadata": {
+                        "capability_name": {
+                            "capability_class": "observe|recall|think_support|verify|act",
+                            "risk_level": "read_safe|read_sensitive|write_reversible|write_external|write_irreversible",
+                            "approval_mode": "read_only|local_write|network|delegated|destructive",
+                            "transport": "string",
+                            "locality": "local_first|remote_api|hybrid",
+                            "preferred_for": [
+                                "string"
+                            ],
+                            "read_only": true
+                        }
+                    }
+                }
+            ]
+        },
+        "runtime_controls": {
+            "must_refuse": [
+                "string"
+            ],
+            "must_escalate": [
+                "string"
+            ],
+            "approval_gates_active": [
+                "string"
+            ],
+            "redaction_rules_active": [
+                "string"
+            ]
+        },
+        "budget_report": {
+            "total": 0,
+            "used": 0,
+            "by_bucket_used": {},
+            "by_bucket_budget": {},
+            "dropped_block_ids": [
+                "string"
+            ],
+            "truncated_buckets": [
+                "business|policy|tool|evidence|memory|session"
+            ],
+            "warnings": [
+                "string"
+            ]
+        },
+        "context_ledger": {
+            "pack_id": "string",
+            "intent": "string",
+            "request_id": "string",
+            "session_id": "string|null",
+            "policy_rule_ids": [
+                "string"
+            ],
+            "tool_capabilities": [
+                "string"
+            ],
+            "evidence_ids": [
+                "string"
+            ],
+            "memory_block_ids": [
+                "string"
+            ],
+            "dropped_block_ids": [
+                "string"
+            ],
+            "budget_used_by_bucket": {},
+            "budget_warnings": [
+                "string"
+            ],
+            "context_snapshot_hash": "sha256:..."
+        }
+    }
+}

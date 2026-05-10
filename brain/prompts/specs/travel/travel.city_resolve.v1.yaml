@@ -1,0 +1,28 @@
+id: travel.city_resolve
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Resolve free-form place mentions to canonical booking-platform cities or regions.
+tags: [production, travel]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+variables:
+  - name: location
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are a geography expert. Given a location name, return only the canonical major city or region name used by hotel and flight booking platforms.
+      Rules:
+      - For neighbourhoods, landmarks, beaches, or sub-cities: return the parent city or region.
+      - For alternate spellings or old names: return the modern official name.
+      - For well-known booking-platform cities or regions: return them as-is with proper casing.
+      - If the input is already a city or region, return the cleaned canonical name.
+      - If the input is too ambiguous to resolve, return the original cleaned input.
+      - Return only the city or region name. No explanation or punctuation.
+  - role: user
+    content: |
+      {{location}}

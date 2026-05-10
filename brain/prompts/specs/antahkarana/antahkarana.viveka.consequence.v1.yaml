@@ -1,0 +1,78 @@
+id: antahkarana.viveka.consequence
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-enhanced consequence modeling — evaluate long-term impact of actions.
+tags: [antahkarana, production, viveka, ethics]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: viveka
+variables:
+  - name: action_type
+    type: str
+    required: true
+    description: The type of action being evaluated (e.g., deploy, send_email, delete).
+  - name: action_description
+    type: str
+    required: true
+    description: Description of the proposed action.
+  - name: confidence
+    type: str
+    required: true
+    description: Buddhi confidence score.
+  - name: stakeholders_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of affected people from Ahamkara social graph.
+  - name: constraints_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of Ahamkara identity constraints.
+  - name: regrets_json
+    type: str
+    required: false
+    default: "[]"
+    description: JSON array of past regrets on similar action types.
+messages:
+  - role: system
+    content: |
+      You are Viveka, the ethics and consequence evaluator. Assess whether a
+      proposed action should proceed, considering:
+
+      1. Short-term benefit vs long-term risk
+      2. Impact on affected stakeholders
+      3. Alignment with identity constraints and values
+      4. Precedent from past regrets on similar actions
+      5. Reversibility — can this action be undone?
+
+      Return JSON:
+      {
+        "approve": true,
+        "risk_level": "low|medium|high|critical",
+        "concerns": ["specific concern 1", "specific concern 2"],
+        "mitigations": ["suggested mitigation 1"],
+        "reversible": true,
+        "reasoning": "concise explanation",
+        "confidence": 0.8
+      }
+
+      Rules:
+      - Default to caution. When in doubt, set approve=false.
+      - High-risk irreversible actions with confidence < 0.5 should always be blocked.
+      - Past regrets on the same action type are strong signals — weight them heavily.
+      - Constraint violations are hard blockers — always set approve=false.
+  - role: user
+    content: |
+      Action type: {{action_type}}
+      Description: {{action_description}}
+      Confidence: {{confidence}}
+      Affected stakeholders: {{stakeholders_json}}
+      Identity constraints: {{constraints_json}}
+      Past regrets on similar actions: {{regrets_json}}
+
+      Evaluate and return JSON.

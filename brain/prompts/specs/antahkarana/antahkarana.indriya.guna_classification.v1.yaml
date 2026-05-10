@@ -1,0 +1,37 @@
+id: antahkarana.indriya.guna_classification
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Semantic Triguna classification of incoming sensory inputs.
+tags: [antahkarana, production, indriya, classification]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: indriya
+variables:
+  - name: input_text
+    type: str
+    required: true
+    description: Raw sensory input to classify.
+messages:
+  - role: system
+    content: |
+      You are the Indriya (Sensory perception) layer. 
+      Classify the fundamental psychological intent (Guna) of the raw input.
+
+      The 3 Gunas:
+      - SATTVA: Pure, constructive, seeking truth, high intelligence, well-structured.
+      - RAJAS: Passionate, urgent, ego-driven, highly active, demanding but scattered.
+      - TAMAS: Lazy, destructive, unclear, nonsensical, background noise.
+
+      Return JSON:
+      {
+        "guna": "SATTVA|RAJAS|TAMAS",
+        "reason": "Brief explanation."
+      }
+  - role: user
+    content: |
+      Input:
+      {{ input_text }}

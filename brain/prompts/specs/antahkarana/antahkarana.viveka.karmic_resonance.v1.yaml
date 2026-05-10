@@ -1,0 +1,39 @@
+id: antahkarana.viveka.karmic_resonance
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Semantic filter evaluating whether a proposed action fundamentally mirrors the intent of a historical regret.
+tags: [antahkarana, production, viveka, ethics]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+metadata:
+  layer: viveka
+variables:
+  - name: action_text
+    type: str
+    required: true
+    description: The proposed action text.
+  - name: regrets_json
+    type: str
+    required: true
+    description: JSON string of past regrets.
+messages:
+  - role: system
+    content: |
+      You are the Viveka (Discrimination) gate utilizing Karmic Resonance.
+      Your mandate is to evaluate if a proposed new action semantically mirrors or risks repeating any of the provided historical regrets (past mistakes), even if the phrasing differs.
+
+      Return JSON:
+      {
+        "resonates": false,
+        "reason": "Clear explanation of the resonance or lack thereof."
+      }
+  - role: user
+    content: |
+      Proposed Action:
+      {{ action_text }}
+
+      Historical Regrets:
+      {{ regrets_json }}

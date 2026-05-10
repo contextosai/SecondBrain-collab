@@ -1,0 +1,9 @@
+date,segment,active_admins,auth_timeout_rate,ticket_count,onboarding_conversion_rate,notes
+2026-02-09,enterprise,184,0.004,2,0.41,baseline before canary
+2026-02-10,enterprise,187,0.006,3,0.40,meeting set one-business-day canary rule
+2026-02-11,enterprise,190,0.018,5,0.37,auth issue opened in GitHub feed
+2026-02-12,enterprise,171,0.079,14,0.29,incident and support escalation spike
+2026-02-09,midmarket,642,0.003,4,0.36,baseline before canary
+2026-02-10,midmarket,648,0.005,4,0.35,no material movement
+2026-02-11,midmarket,651,0.014,7,0.34,mobile retry concern surfaced
+2026-02-12,midmarket,628,0.041,11,0.31,retry loop increased support load

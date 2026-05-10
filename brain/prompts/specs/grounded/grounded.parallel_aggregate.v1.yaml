@@ -1,0 +1,35 @@
+id: grounded.parallel_aggregate
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Aggregate multiple grounded answer candidates into one best answer.
+tags: [production, grounded]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: question
+    type: str
+    required: true
+  - name: citation_ids
+    type: str
+    required: true
+  - name: candidates_text
+    type: str
+    required: true
+text: |
+  You are aggregating multiple grounded reasoning attempts.
+  Synthesize the best answer from the candidates below.
+  Preserve all valid citations in [brackets].
+  Use only information supported by the evidence chunk IDs provided.
+
+  Question: {{question}}
+  Available evidence chunk IDs: {{citation_ids}}
+
+  Candidates:
+  {{candidates_text}}
+
+  Synthesize the best grounded answer.

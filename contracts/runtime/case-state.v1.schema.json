@@ -1,0 +1,175 @@
+{
+  "$defs": {
+    "CaseLineage": {
+      "properties": {
+        "action_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Action Refs",
+          "type": "array"
+        },
+        "quote_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Quote Refs",
+          "type": "array"
+        },
+        "shortlist_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Shortlist Refs",
+          "type": "array"
+        }
+      },
+      "title": "CaseLineage",
+      "type": "object"
+    },
+    "CaseStatus": {
+      "enum": [
+        "open",
+        "in_progress",
+        "ready",
+        "blocked",
+        "completed"
+      ],
+      "title": "CaseStatus",
+      "type": "string"
+    },
+    "ConstraintPriority": {
+      "enum": [
+        "hard",
+        "soft"
+      ],
+      "title": "ConstraintPriority",
+      "type": "string"
+    },
+    "EntitySignal": {
+      "properties": {
+        "canonical_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canonical Value"
+        },
+        "confidence": {
+          "default": 0.0,
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "value"
+      ],
+      "title": "EntitySignal",
+      "type": "object"
+    },
+    "NamedConstraint": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "priority": {
+          "$ref": "#/$defs/ConstraintPriority",
+          "default": "soft"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "NamedConstraint",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/case-state.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "case_id": {
+      "title": "Case Id",
+      "type": "string"
+    },
+    "constraints": {
+      "items": {
+        "$ref": "#/$defs/NamedConstraint"
+      },
+      "title": "Constraints",
+      "type": "array"
+    },
+    "contract": {
+      "default": "CaseState",
+      "title": "Contract",
+      "type": "string"
+    },
+    "entities": {
+      "items": {
+        "$ref": "#/$defs/EntitySignal"
+      },
+      "title": "Entities",
+      "type": "array"
+    },
+    "extensions": {
+      "additionalProperties": true,
+      "title": "Extensions",
+      "type": "object"
+    },
+    "goals": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Goals",
+      "type": "array"
+    },
+    "lineage": {
+      "$ref": "#/$defs/CaseLineage"
+    },
+    "risk_flags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Risk Flags",
+      "type": "array"
+    },
+    "status": {
+      "$ref": "#/$defs/CaseStatus",
+      "default": "open"
+    },
+    "unresolved_questions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Unresolved Questions",
+      "type": "array"
+    },
+    "version": {
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "title": "CaseState Contract v1",
+  "type": "object"
+}

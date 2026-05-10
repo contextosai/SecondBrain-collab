@@ -1,0 +1,17 @@
+name: vault_retrieval_smoke
+metric: ndcg_at_5
+top_k: 5
+cases:
+  - id: atlas_rollout
+    query: Atlas rollout checklist owner
+    relevant:
+      project_atlas.md: 3
+      release_checklist.md: 1
+  - id: retention_policy
+    query: customer support transcript retention days
+    relevant:
+      compliance_policy.md: 3
+  - id: api_timeout
+    query: timeout budget for partner api requests
+    relevant:
+      partner_api_notes.md: 3

@@ -1,0 +1,59 @@
+# Template: Context Q&A
+# Copy to ops/workflows/ or an overlay workflow path, then run with:
+# sb workflow run context_qa_template --input question="..."
+id: context_qa_template
+spec_version: "1.0"
+version: "1.0.0"
+title: "Context Pyramid Q&A"
+description: |
+  Ask a question against the 6-layer Context Pyramid and produce a
+  grounded markdown answer with citations.
+tags: [context, qa]
+owner: ops
+
+inputs:
+  - name: question
+    type: string
+    required: true
+    description: "The question to answer from the knowledge base"
+  - name: top_k
+    type: int
+    required: false
+    default: 10
+    description: "Max context items to retrieve"
+
+steps:
+  - id: retrieve_context
+    type: retrieve_context
+    template:
+      query: "{question}"
+      top_k: "{top_k}"
+
+  - id: synthesize_answer
+    type: synthesize
+    template: |
+      Question: {question}
+
+      Context sources:
+      {retrieve_context.sources_markdown}
+
+      Write a precise answer grounded in the retrieved context. If the
+      retrieved context is insufficient, say what is missing.
+
+  - id: save_answer
+    type: write_artifact
+    template:
+      name: context_qa_answer
+      output_type: markdown
+      path: "context_qa_{run_date}.md"
+      content_from_step: synthesize_answer
+
+outputs:
+  - name: answer
+    type: markdown
+    path_template: "context_qa_{run_date}.md"
+    description: "Grounded answer artifact"
+
+tool_policy:
+  max_tool_calls: 5
+  max_runtime_seconds: 90

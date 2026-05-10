@@ -1,0 +1,48 @@
+coverage:
+  precision: 2
+  round: down
+  range: "60...100"
+
+  status:
+    project:
+      default:
+        target: 60%
+        threshold: 2%
+        if_ci_failed: error
+    patch:
+      default:
+        target: 70%
+        threshold: 5%
+        if_ci_failed: error
+
+ignore:
+  # Mirrors the high-churn or non-library surfaces omitted from
+  # pyproject.toml coverage settings.
+  - "brain/serve/dashboard.py"
+  - "brain/patterns/bench.py"
+  - "brain/cli/**"
+  - "brain/scripts/**"
+
+  # Generated/static/browser shell assets are validated by frontend-specific
+  # loops instead of Python coverage.
+  - "brain/serve/static/**"
+  - "serve-ui/**"
+  - "mac/**"
+
+  # Docs, examples, fixtures, and repo automation are not part of backend line
+  # coverage.
+  - "examples/**"
+  - "scripts/**"
+  - "docs/**"
+  - "templates/**"
+  - "demo_vault/**"
+  - "contracts/**"
+  - "ops/**"
+
+comment:
+  layout: "reach,diff,flags,files"
+  behavior: default
+  require_changes: true
+
+github_checks:
+  annotations: false

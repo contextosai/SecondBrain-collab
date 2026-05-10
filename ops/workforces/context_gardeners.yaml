@@ -1,0 +1,63 @@
+id: context_gardeners
+version: 1.0.0
+title: Context Gardeners
+description: Local-only workforce that reviews stale context, project knowledge sources, memory review queues, and missing provenance.
+tags:
+  - context
+  - knowledge
+  - local
+project_selector:
+  active: true
+  limit: 20
+schedule: "cron:0 10 * * 1"
+memory:
+  evergreen: true
+  task_registry: true
+  flow: true
+  lessons: true
+provider_policy:
+  primary: local
+  fallbacks: []
+roles:
+  - id: context_curator
+    goal: Review project knowledge sources and identify stale, missing, or bloated context that needs human cleanup.
+    skills:
+      - workflow/pack
+    toolsets:
+      - projects
+      - research
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: memory_reviewer
+    goal: Inspect memory review pressure and propose safe review priorities without directly approving or deleting memories.
+    skills:
+      - workflow/extract-decisions
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+  - id: provenance_auditor
+    goal: Flag missing provenance, weak evidence, and context drift risks that should become review proposals.
+    skills:
+      - workflow/ask
+    toolsets:
+      - projects
+      - research
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20

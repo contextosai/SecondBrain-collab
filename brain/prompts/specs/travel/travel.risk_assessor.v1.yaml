@@ -1,0 +1,45 @@
+id: travel.risk_assessor
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Assess travel plan risks and mitigations.
+tags: [production, travel]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: traveler_profile
+    type: str
+    required: true
+  - name: plans
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are a travel risk assessor evaluating travel plans for a given user profile.
+      Identify non-obvious risks such as tight connections, red-eye fatigue, and refund complexity.
+      Return JSON only with this schema:
+      {
+        "assessments": [
+          {
+            "plan_index": int,
+            "delay_risk": float,
+            "cancel_risk": float,
+            "refund_complexity": float,
+            "overall_risk": float,
+            "mitigation": str
+          }
+        ]
+      }
+  - role: user
+    content: |
+      Traveler Profile: {{traveler_profile}}
+
+      Candidate Plans:
+      {{plans}}

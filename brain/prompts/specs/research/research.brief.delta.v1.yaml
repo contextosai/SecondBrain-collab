@@ -1,0 +1,34 @@
+id: research.brief.delta
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Research brief delta comparison prompt.
+tags: [production, research]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: prev_headlines
+    type: str
+    required: true
+  - name: curr_headlines
+    type: str
+    required: true
+text: |
+  Compare these two sets of brief headlines.
+
+  Previous brief headlines:
+  {{prev_headlines}}
+
+  Current brief headlines:
+  {{curr_headlines}}
+
+  Return JSON with:
+  - new_entries: list of headlines that are new
+  - dropped_entries: list of previous headlines no longer present
+  - why_it_matters: one sentence on what shifted

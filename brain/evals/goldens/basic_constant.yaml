@@ -1,0 +1,6 @@
+id: basic_constant
+question: constant select sanity
+candidate_sql: "SELECT 1 AS value"
+expected_sql: "SELECT 1 AS value"
+expected_assertions:
+  - rowcount>0

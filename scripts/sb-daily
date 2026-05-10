@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# SecondBrain Daily Digest
+# Runs a daily review of your vault: open loops, health check
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SB="${SCRIPT_DIR}/sb"
+
+echo "=== SecondBrain Daily Digest ==="
+echo ""
+
+# Run doctor to verify health
+echo "--- System Health ---"
+"$SB" doctor
+echo ""
+
+# Show open loops and TODOs
+echo "--- Open Loops ---"
+"$SB" open-loops
+echo ""
+
+echo "=== Daily digest complete ==="

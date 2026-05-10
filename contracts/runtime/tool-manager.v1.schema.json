@@ -1,0 +1,183 @@
+{
+  "$defs": {
+    "ErrorEnvelope": {
+      "description": "Machine-actionable runtime error envelope.",
+      "properties": {
+        "code": {
+          "title": "Code",
+          "type": "string"
+        },
+        "details": {
+          "additionalProperties": true,
+          "title": "Details",
+          "type": "object"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "title": "ErrorEnvelope",
+      "type": "object"
+    },
+    "ToolManagerConstraints": {
+      "properties": {
+        "allow": {
+          "title": "Allow",
+          "type": "boolean"
+        },
+        "arg_schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Arg Schema"
+        },
+        "idempotency_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Idempotency Key"
+        },
+        "timeout_ms": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Timeout Ms"
+        }
+      },
+      "required": [
+        "allow"
+      ],
+      "title": "ToolManagerConstraints",
+      "type": "object"
+    },
+    "ToolManagerErrorEnvelope": {
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/ErrorEnvelope"
+        }
+      },
+      "required": [
+        "error"
+      ],
+      "title": "ToolManagerErrorEnvelope",
+      "type": "object"
+    },
+    "ToolManagerRequestEnvelope": {
+      "properties": {
+        "args": {
+          "additionalProperties": true,
+          "title": "Args",
+          "type": "object"
+        },
+        "constraints": {
+          "$ref": "#/$defs/ToolManagerConstraints"
+        },
+        "correlation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Correlation Id"
+        },
+        "tool_id": {
+          "title": "Tool Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool_id",
+        "constraints"
+      ],
+      "title": "ToolManagerRequestEnvelope",
+      "type": "object"
+    },
+    "ToolManagerSuccessEnvelope": {
+      "properties": {
+        "output": {
+          "additionalProperties": true,
+          "title": "Output",
+          "type": "object"
+        },
+        "status": {
+          "enum": [
+            "success",
+            "rejected",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "tool_id": {
+          "title": "Tool Id",
+          "type": "string"
+        },
+        "transcript_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Transcript Id"
+        }
+      },
+      "required": [
+        "tool_id",
+        "status"
+      ],
+      "title": "ToolManagerSuccessEnvelope",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/tool-manager.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ToolManagerRequestEnvelope"
+    },
+    {
+      "$ref": "#/$defs/ToolManagerSuccessEnvelope"
+    },
+    {
+      "$ref": "#/$defs/ToolManagerErrorEnvelope"
+    }
+  ],
+  "title": "Tool Manager Envelope Contract v1"
+}

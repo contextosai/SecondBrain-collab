@@ -1,0 +1,51 @@
+name: vault_retrieval
+metric: ndcg_at_5
+top_k: 5
+cases:
+  - id: atlas_rollout
+    query: Atlas rollout checklist owner
+    relevant:
+      project_atlas.md: 3
+      release_checklist.md: 1
+  - id: retention_policy
+    query: customer support transcript retention days
+    relevant:
+      compliance_policy.md: 3
+      incident_postmortem.md: 1
+  - id: oncall_handoff
+    query: handoff steps during payments incident
+    relevant:
+      incident_postmortem.md: 3
+      release_checklist.md: 1
+  - id: weekly_sync
+    query: roadmap sync agenda decisions
+    relevant:
+      roadmap_sync.md: 3
+      project_atlas.md: 1
+  - id: backup_window
+    query: backup restore drill saturday
+    relevant:
+      infra_runbook.md: 3
+  - id: api_timeout
+    query: timeout budget for partner api requests
+    relevant:
+      partner_api_notes.md: 3
+      infra_runbook.md: 1
+  - id: launch_copy
+    query: launch narrative for atlas pilot customers
+    relevant:
+      launch_brief.md: 3
+      project_atlas.md: 1
+  - id: security_review
+    query: vendor security questionnaire cadence
+    relevant:
+      compliance_policy.md: 3
+  - id: incident_comms
+    query: template for customer-facing incident update
+    relevant:
+      incident_postmortem.md: 2
+      launch_brief.md: 1
+  - id: migration_owner
+    query: who owns the partner api migration
+    relevant:
+      partner_api_notes.md: 3

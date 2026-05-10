@@ -1,0 +1,69 @@
+id: ingest.scorer.llm_rerank
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: LLM prompt for scoring and reranking candidate memory segments during ingest.
+tags: [production, ingest, scoring]
+variables:
+  - name: source_type
+    type: str
+    required: true
+    description: Type of the source document
+  - name: source_uri
+    type: str
+    required: true
+    description: URI of the source document
+  - name: title
+    type: str
+    required: true
+    description: Title of the source document
+  - name: segment_type
+    type: str
+    required: true
+    description: Type of the segment being scored
+  - name: heading_path
+    type: str
+    required: true
+    description: Heading path within the document
+  - name: text
+    type: str
+    required: true
+    description: Segment text content (truncated to 2000 chars)
+  - name: heuristic_json
+    type: str
+    required: true
+    description: JSON string of heuristic scoring summary
+text: |
+  You are scoring one candidate memory segment for promotion into SecondBrain.
+
+  Decide whether the heuristic score is underrating or overrating the segment.
+  Do not invent facts. Use only the given segment text and heuristic summary.
+
+  Source type: {{source_type}}
+  Source URI: {{source_uri}}
+  Title: {{title}}
+  Segment type: {{segment_type}}
+  Heading path: {{heading_path}}
+
+  Segment text:
+  {{text}}
+
+  Heuristic summary:
+  {{heuristic_json}}
+
+  Return valid JSON only with exactly these fields:
+  - "confidence": number from 0.0 to 1.0
+  - "utility_delta": number from -0.18 to 0.18
+  - "suggested_label": one of
+    ["discard","archive_only","index_for_search","promote_to_fact","promote_to_decision","promote_to_open_loop","promote_to_workflow_asset","promote_to_profile_memory"]
+    or empty string if no override
+  - "signals": short list of positive reasons
+  - "blockers": short list of negative reasons
+  - "rationale": short list of overall reasons
+
+  Guidelines:
+  - Increase utility when the segment contains durable project knowledge, reusable commands, explicit decisions, stable facts, or concrete workflows.
+  - Decrease utility when the segment is filler, ephemeral chatter, duplicated context, or too vague to reuse.
+  - Prefer conservative adjustments.
+  - Return JSON only, no markdown fences.

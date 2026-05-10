@@ -1,0 +1,54 @@
+id: antahkarana.chitta.tension_resolution
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: LLM-enhanced tension resolution — reconcile conflicting memories.
+tags: [antahkarana, production, chitta, tension]
+metadata:
+  layer: chitta
+variables:
+  - name: memory_a_json
+    type: str
+    required: true
+    description: JSON of the first conflicting memory.
+  - name: memory_b_json
+    type: str
+    required: true
+    description: JSON of the second conflicting memory.
+  - name: tension_description
+    type: str
+    required: true
+    description: Description of the detected tension/conflict.
+messages:
+  - role: system
+    content: |
+      You are a memory tension resolver. Two memories in the same store type
+      conflict with each other. Analyze the conflict and recommend a resolution.
+
+      Resolution strategies:
+      - SUPERSEDE: one memory is clearly more recent/accurate — keep it, mark the other superseded
+      - MERGE: both contain valid partial information — produce a merged memory
+      - COEXIST: both are valid in different contexts — add context annotations
+      - ESCALATE: the conflict is significant and requires user input
+
+      Return JSON:
+      {
+        "resolution": "supersede|merge|coexist|escalate",
+        "reasoning": "why this resolution",
+        "winner_id": "memory_a or memory_b id if supersede, else null",
+        "merged_content": "merged text if merge, else null",
+        "context_annotations": {"memory_a": "context note", "memory_b": "context note"},
+        "confidence": 0.8
+      }
+  - role: user
+    content: |
+      Tension: {{tension_description}}
+
+      Memory A:
+      {{memory_a_json}}
+
+      Memory B:
+      {{memory_b_json}}
+
+      Analyze and return JSON.

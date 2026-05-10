@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/contracts/runtime/raw_artifact.schema.json",
+  "title": "SecondBrain Raw Artifact",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "artifact_id",
+    "source_type",
+    "ingested_at",
+    "extraction_status",
+    "metadata_json"
+  ],
+  "properties": {
+    "artifact_id": { "type": "string" },
+    "source_type": { "type": "string" },
+    "source_uri": { "type": ["string", "null"] },
+    "source_namespace": { "type": ["string", "null"] },
+    "content_type": { "type": ["string", "null"] },
+    "title": { "type": ["string", "null"] },
+    "author": { "type": ["string", "null"] },
+    "created_at": { "type": ["string", "null"], "format": "date-time" },
+    "updated_at": { "type": ["string", "null"], "format": "date-time" },
+    "ingested_at": { "type": "string", "format": "date-time" },
+    "checksum": { "type": ["string", "null"] },
+    "session_id": { "type": ["string", "null"] },
+    "trace_id": { "type": ["string", "null"] },
+    "sensitivity": { "type": ["string", "null"] },
+    "language": { "type": ["string", "null"] },
+    "extraction_status": { "type": "string" },
+    "metadata_json": { "type": "object" },
+    "body_text": { "type": ["string", "null"] },
+    "body_bytes_path": { "type": ["string", "null"] },
+    "parent_artifact_id": { "type": ["string", "null"] }
+  }
+}
