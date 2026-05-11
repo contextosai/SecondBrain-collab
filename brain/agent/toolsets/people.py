@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from brain.graph import PeopleGraphService
 
@@ -15,7 +15,7 @@ def register_people_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["people_search"] = ToolSpec(
         name="people_search",
-        description="Search the canonical local people graph by name, email, alias, or linked task/project text.",
+        description="Search the canonical local people graph by name, email, alias, or linked task/project text.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -28,7 +28,7 @@ def register_people_tools(registry: "AgentToolRegistry") -> None:
     )
     registry.tools["people_get"] = ToolSpec(
         name="people_get",
-        description="Return one canonical person with aliases, emails, provenance, and linked artifacts.",
+        description="Return one canonical person with aliases, emails, provenance, and linked artifacts.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -53,7 +53,7 @@ def register_people_tools(registry: "AgentToolRegistry") -> None:
     )
     registry.tools["people_resolve_owner"] = ToolSpec(
         name="people_resolve_owner",
-        description="Resolve a free-form owner or assignee string to a canonical person_id with confidence.",
+        description="Resolve a free-form owner or assignee string to a canonical person_id with confidence.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -98,7 +98,7 @@ def register_people_tools(registry: "AgentToolRegistry") -> None:
     )
     registry.tools["people_candidates"] = ToolSpec(
         name="people_candidates",
-        description="Return open or filtered merge candidates from the typed people identity layer.",
+        description="Return open or filtered merge candidates from the typed people identity layer.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -128,7 +128,7 @@ def register_people_tools(registry: "AgentToolRegistry") -> None:
     )
     registry.tools["people_upsert"] = ToolSpec(
         name="people_upsert",
-        description="Create or correct a canonical person node with optional aliases, email, and phones.",
+        description="Create or correct a canonical person node with optional aliases, email, and phones.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {

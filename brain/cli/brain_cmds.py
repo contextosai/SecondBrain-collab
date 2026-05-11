@@ -308,7 +308,7 @@ def register(brain_app: typer.Typer) -> None:
 
         if feedback_type not in _VALID_FEEDBACK_TYPES:
             typer.echo(
-                f"Invalid feedback type '{feedback_type}'. Must be one of: {', '.join(sorted(_VALID_FEEDBACK_TYPES))}",
+                f"Invalid feedback type '{feedback_type}'. Must be one of: {', '.join(sorted(_VALID_FEEDBACK_TYPES))}",  # noqa: E501
                 err=True,
             )
             raise typer.Exit(1)

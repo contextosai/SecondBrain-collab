@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
-from typing import Callable, Any
+from typing import Any, Callable
 
 from brain.kernel.contracts import SafetyClass, ToolArgSchema, ToolSpec
 
@@ -210,18 +210,18 @@ def register_bootstrap_hook(hook: Callable[[ToolRegistry], None]) -> None:
 
 def _register_builtins(registry: ToolRegistry) -> None:
     """Register kernel built-in tools into *registry*."""
+    from brain.config import get_settings
+    from brain.context_packs.service import ContextPackService
+    from brain.contracts import FunctionToolSpec
+    from brain.kernel.tools.local_platform import LocalPlatformToolService
+    from brain.kernel.tools.platform_catalog import PLATFORM_TOOL_DEFINITIONS
+    from brain.kernel.tools.vision import vision_analyze
     from brain.runtime.service_factory import (
         get_event_log,
         get_memory_retriever,
         get_memory_store,
         get_retriever,
     )
-    from brain.config import get_settings
-    from brain.contracts import FunctionToolSpec
-    from brain.context_packs.service import ContextPackService
-    from brain.kernel.tools.platform_catalog import PLATFORM_TOOL_DEFINITIONS
-    from brain.kernel.tools.vision import vision_analyze
-    from brain.kernel.tools.local_platform import LocalPlatformToolService
 
     registry.register(
         ToolSpec(
@@ -331,13 +331,13 @@ def _refresh_optional_integrations(registry: ToolRegistry) -> None:
         from brain.config import get_settings
         from brain.integrations.dify.registry_bridge import (
             DifyRegistryBridge,
-            starter_app_specs,
             _is_dify_enabled,
+            starter_app_specs,
         )
         from brain.integrations.n8n.registry_bridge import (
             N8nRegistryBridge,
-            starter_workflow_specs,
             _is_n8n_enabled,
+            starter_workflow_specs,
         )
         from brain.integrations.teams.registry_bridge import (
             TeamsRegistryBridge,

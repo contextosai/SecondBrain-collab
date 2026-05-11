@@ -8,7 +8,6 @@ from typing import Any
 from brain.graph.models import GraphEdge, GraphNode
 from brain.graph.store import ContextGraphStore
 
-
 # ── Seed data ──────────────────────────────────────────────────────────
 
 _AIRPORTS = [
@@ -386,6 +385,7 @@ class TravelKnowledgeGraph:
         """Find direct flight routes between two airport codes."""
         import json as _json
         import sqlite3
+
         from brain.state.db import get_connection
 
         origin_id = f"airport:{origin}"

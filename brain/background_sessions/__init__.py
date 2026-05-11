@@ -1,5 +1,6 @@
 """Durable background agent session support."""
 
+from .agent_traces import background_session_trace_id
 from .automations import (
     BackgroundSessionAutomationRecord,
     BackgroundSessionAutomationRunner,
@@ -17,15 +18,6 @@ from .file_checkpoints import (
     FileCheckpointManifest,
     FileCheckpointRewindResult,
 )
-from .state_checkpoints import (
-    SQLiteRowTarget,
-    SQLiteTableTarget,
-    StateCheckpointDiff,
-    StateCheckpointManager,
-    StateCheckpointManifest,
-    StateCheckpointRewindResult,
-)
-from .agent_traces import background_session_trace_id
 from .models import (
     BackgroundSessionCheckpoint,
     BackgroundSessionRecord,
@@ -38,12 +30,20 @@ from .runtime import (
     run_background_session_once,
     spawn_session_worker,
 )
+from .state_checkpoints import (
+    SQLiteRowTarget,
+    SQLiteTableTarget,
+    StateCheckpointDiff,
+    StateCheckpointManager,
+    StateCheckpointManifest,
+    StateCheckpointRewindResult,
+)
 from .store import BackgroundSessionStore
 from .verification import (
     VerificationCheckResult,
     VerificationPlan,
-    VerificationRunResult,
     VerificationRunner,
+    VerificationRunResult,
 )
 
 __all__ = [

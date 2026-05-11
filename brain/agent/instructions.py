@@ -6,7 +6,6 @@ import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
-
 _BASE_NAME = "AGENTS.md"
 _OVERRIDE_NAME = "AGENTS.override.md"
 _CODIFIED_CONSTITUTION_PATH = Path("docs") / "contextos_codified_constitution.md"

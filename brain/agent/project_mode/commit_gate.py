@@ -23,7 +23,6 @@ from brain.agent.project_mode.bootstrap import (
     PROJECT_DIR_NAME,
 )
 
-
 SMOKE_SCRIPT_NAME = "smoke.sh"
 
 

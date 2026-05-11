@@ -32,7 +32,6 @@ from brain.mutation_checkpoints import create_mutation_checkpoint
 from brain.query_runtime import execute_duckdb_query
 from brain.tasks import AgentTask, AgentTaskStore, TaskUpdate
 
-
 ConflictMode = Literal["fail", "append", "overwrite", "merge_simple"]
 VaultWriteOperation = Literal[
     "create_markdown",
@@ -914,7 +913,7 @@ class LocalPlatformToolService:
                 file_writes = sum(1 for path, state in after.items() if before.get(path) != state)
                 if file_writes > request.max_file_writes:
                     raise ValueError(
-                        f"Command exceeded max_file_writes policy: {file_writes} > {request.max_file_writes}"
+                        f"Command exceeded max_file_writes policy: {file_writes} > {request.max_file_writes}"  # noqa: E501
                     )
             result = ShellExecResult(
                 command=argv,
@@ -1593,7 +1592,7 @@ class LocalPlatformToolService:
                 ).get("id")
                 if not notion_page_id:
                     raise ValueError(
-                        f"Failed to create Notion page for {note_path}: {create_result.get('error') or create_result.get('body') or 'unknown error'}"
+                        f"Failed to create Notion page for {note_path}: {create_result.get('error') or create_result.get('body') or 'unknown error'}"  # noqa: E501
                     )
                 page_payload["action"] = "create_page"
 
@@ -1606,7 +1605,7 @@ class LocalPlatformToolService:
             )
             if append_result.get("error") or (append_result.get("status_code", 200) >= 400):
                 raise ValueError(
-                    f"Failed to append Notion blocks for {note_path}: {append_result.get('error') or append_result.get('body') or 'unknown error'}"
+                    f"Failed to append Notion blocks for {note_path}: {append_result.get('error') or append_result.get('body') or 'unknown error'}"  # noqa: E501
                 )
 
             pages_map[str(note_path)] = {
@@ -2258,8 +2257,8 @@ def kernel_music_recommend(
     elif isinstance(request, dict):
         request = MusicRecommendRequest(**request)
 
-    from brain.integrations.music.store import MusicStore
     from brain.integrations.music.recommend import MusicRecommender
+    from brain.integrations.music.store import MusicStore
 
     store = MusicStore()
     recommender = MusicRecommender(store)

@@ -9,15 +9,15 @@ from typing import Optional
 import typer
 
 from brain.cli._factory import _ensure_initialized, console, get_artifact_store, get_capture_store
+from brain.db.topology import StateDatabase, resolve_db_path
+from brain.decisions import DecisionCatalog
 from brain.knowledge import EvidenceRepository, FactRepository, WorkflowRepository
 from brain.knowledge.assimilation_store import KnowledgeAssimilationStore
 from brain.knowledge.manan import build_manan_record, reflection_sections
-from brain.knowledge.nididhyasan import build_nididhyasan_record, implementation_sections
-from brain.knowledge.shravan import build_shravan_record, intake_sections
 from brain.knowledge.maturity import score_knowledge_maturity
+from brain.knowledge.nididhyasan import build_nididhyasan_record, implementation_sections
 from brain.knowledge.schemas import ImplementationType, SourceAuthority
-from brain.decisions import DecisionCatalog
-from brain.db.topology import StateDatabase, resolve_db_path
+from brain.knowledge.shravan import build_shravan_record, intake_sections
 
 
 def _emit_json(payload: object) -> None:
@@ -448,7 +448,7 @@ def register(app: typer.Typer) -> None:
                 f"- workflows: {summary.get('workflow_count', len(payload.get('workflows', [])))}"
             )
             console.print(
-                f"- open_loops: {summary.get('open_loop_count', len(payload.get('open_loops', [])))}"
+                f"- open_loops: {summary.get('open_loop_count', len(payload.get('open_loops', [])))}"  # noqa: E501
             )
             console.print(
                 f"- decisions: {summary.get('decision_count', len(payload.get('decisions', [])))}"

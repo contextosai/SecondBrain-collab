@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[2]
 STABILITY_DOC = ROOT / "docs" / "reference" / "sdk-stability.md"
 BUILDER_API_DOC = ROOT / "docs" / "reference" / "builder-apis.md"

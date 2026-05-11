@@ -51,7 +51,6 @@ from uuid import uuid4
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
-
 # ── ContextVar plumbing ─────────────────────────────────────────────────────
 
 _TRACE_ID: contextvars.ContextVar[str | None] = contextvars.ContextVar("sb_trace_id", default=None)

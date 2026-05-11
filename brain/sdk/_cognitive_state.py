@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, is_dataclass
 from datetime import date, datetime
-import json
 from pathlib import Path
 from typing import Any
 
 from brain.antahkarana.contracts import LayerID
 from brain.antahkarana.db import ensure_schema, get_connection
-
 
 COGNITIVE_LAYER_ORDER = [
     LayerID.PRANA.value,

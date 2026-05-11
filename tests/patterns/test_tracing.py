@@ -4,10 +4,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-
 from brain.patterns.base import BasePattern, PatternResult, Step
 from brain.patterns.tracing import TracedPattern, _NoopSpan, _NoopTracer, trace_pattern
-
 
 # ---------------------------------------------------------------------------
 # Helpers

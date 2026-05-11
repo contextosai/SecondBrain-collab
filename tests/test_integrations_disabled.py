@@ -85,9 +85,9 @@ def test_n8n_check_fn_false_when_disabled(monkeypatch):
     monkeypatch.setenv("SB_N8N_BASE_URL", "http://localhost:5678")
     monkeypatch.setenv("SB_N8N_API_KEY", "key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
-    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
     from brain.integrations.n8n.contracts import N8nWorkflowSpec, SideEffectLevel
+    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     bridge = N8nRegistryBridge(registry)
@@ -110,9 +110,9 @@ def test_dify_check_fn_false_when_disabled(monkeypatch):
     monkeypatch.setenv("SB_DIFY_BASE_URL", "http://localhost/v1")
     monkeypatch.setenv("SB_DIFY_API_KEY", "app-key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
-    from brain.integrations.dify.registry_bridge import DifyRegistryBridge
     from brain.integrations.dify.contracts import DifyAppSpec, DifyAppType
+    from brain.integrations.dify.registry_bridge import DifyRegistryBridge
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     bridge = DifyRegistryBridge(registry)

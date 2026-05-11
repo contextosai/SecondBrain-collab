@@ -124,7 +124,7 @@ def _render_snapshot(payload: dict[str, Any]) -> None:
         for commitment in context["stale_commitments"][:5]:
             console.print(
                 f"  • {commitment['title']} "
-                f"[dim](owner={commitment.get('owner') or '-'} due={commitment.get('due_date') or '-'} "
+                f"[dim](owner={commitment.get('owner') or '-'} due={commitment.get('due_date') or '-'} "  # noqa: E501
                 f"overdue={commitment.get('days_overdue')}d)[/dim]"
             )
 
@@ -137,7 +137,7 @@ def _render_snapshot(payload: dict[str, Any]) -> None:
                 else "no recent meeting"
             )
             console.print(
-                f"  • {project['name']} [dim](open_commitments={project.get('open_commitment_count', 0)} {lag})[/dim]"
+                f"  • {project['name']} [dim](open_commitments={project.get('open_commitment_count', 0)} {lag})[/dim]"  # noqa: E501
             )
 
     if context.get("decision_watchlist"):
@@ -209,7 +209,7 @@ def _render_snapshot(payload: dict[str, Any]) -> None:
         for row in work_graph["active_conversations"][:5]:
             console.print(
                 f"  • {row.get('title')} "
-                f"[dim]({row.get('waiting_state')} with {row.get('participant_display_name')})[/dim]"
+                f"[dim]({row.get('waiting_state')} with {row.get('participant_display_name')})[/dim]"  # noqa: E501
             )
             for item in list(row.get("derived_commitments") or [])[:2]:
                 due = f" due={item.get('due_hint')}" if item.get("due_hint") else ""
@@ -232,7 +232,7 @@ def _render_snapshot(payload: dict[str, Any]) -> None:
             console.print(
                 f"  • {row.get('display_name')} "
                 f"[dim](score={row.get('score')} commitments={row.get('open_commitment_count')} "
-                f"pending_actions={row.get('pending_action_count')} {row.get('reason_summary')})[/dim]"
+                f"pending_actions={row.get('pending_action_count')} {row.get('reason_summary')})[/dim]"  # noqa: E501
             )
 
     if recommendations:

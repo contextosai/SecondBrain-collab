@@ -9,8 +9,8 @@ from base64 import urlsafe_b64encode
 import pytest
 
 from brain.a2a import A2ABus, A2AListTasksRequest, A2APart, A2AProtocolMessage
-from brain.state import EventLog
 from brain.db.topology import StateDatabase, db_path_for
+from brain.state import EventLog
 
 
 def test_a2a_bus_roundtrip_ack(test_env):

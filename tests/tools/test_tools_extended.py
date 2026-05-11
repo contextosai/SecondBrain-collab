@@ -1,7 +1,6 @@
 """Tests for the extended browser/http/sandbox/connector/analytics/eval/extract/mcp tool sets."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sys
@@ -9,19 +8,20 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import pytest
 from typer.testing import CliRunner
 
+from brain.agent.tools import AgentToolRegistry
 from brain.agent.toolsets.browser import (
     _browser_allowed_domains,
     _confirmation_errors,
     _domain_error,
     _redact_browser_value,
 )
-from brain.mcp.models import AuthMeta, CanonicalCapability, CapabilityKind, CostMeta, SafetyMeta
-from brain.runtime.auth_http import AuthProfile, AuthProfileStore
-from brain.agent.tools import AgentToolRegistry
 from brain.cli import app
 from brain.config import get_settings
+from brain.mcp.models import AuthMeta, CanonicalCapability, CapabilityKind, CostMeta, SafetyMeta
+from brain.runtime.auth_http import AuthProfile, AuthProfileStore
 
 pytestmark = [pytest.mark.integration]
 
@@ -206,7 +206,7 @@ def test_sandbox_run_code_captures_artifact(test_env):
         "sandbox_run_code",
         {
             "language": "python",
-            "code": "from pathlib import Path\nPath('artifact.txt').write_text('ok', encoding='utf-8')\nprint('done')\n",
+            "code": "from pathlib import Path\nPath('artifact.txt').write_text('ok', encoding='utf-8')\nprint('done')\n",  # noqa: E501
             "artifact_paths": ["artifact.txt"],
         },
         confirm_write=True,

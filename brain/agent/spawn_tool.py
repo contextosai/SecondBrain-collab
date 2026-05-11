@@ -16,7 +16,6 @@ from typing import Any, Callable
 from brain.kernel.contracts import SafetyClass, ToolArgSchema, ToolSpec
 from brain.kernel.tooling.registry import ToolRegistry
 
-
 SPAWN_TOOL_ID = "agent.spawn"
 
 
@@ -34,14 +33,14 @@ def _make_spawn_fn() -> Callable[..., Any]:
             from brain.agent.harness import AgentHarness
             from brain.agent.subagent import SubAgentConfig, SubAgentRegistry
             from brain.agent.tools import AgentToolRegistry
+            from brain.config import get_settings
+            from brain.providers.router import ModelRouter
             from brain.runtime.service_factory import (
                 get_event_log,
                 get_file_hash_store,
                 get_retriever,
                 get_vector_store,
             )
-            from brain.config import get_settings
-            from brain.providers.router import ModelRouter
 
             settings = get_settings()
             provider = ModelRouter()

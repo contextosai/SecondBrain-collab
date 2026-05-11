@@ -12,10 +12,10 @@ Usage::
 
 from .agent import MeetingCopilotAgent, run_meeting_copilot
 from .models import (
-    MeetingInput,
     ActionItem,
-    MeetingRisk,
+    MeetingInput,
     MeetingOutput,
+    MeetingRisk,
     Priority,
     RiskLevel,
 )

@@ -18,7 +18,6 @@ from brain.agent_builder.agent import AgentBuilderAgent
 from brain.agent_builder.models import AgentManifest
 from brain.agent_builder.registry import AgentRegistry
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------

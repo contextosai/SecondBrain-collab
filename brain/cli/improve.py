@@ -114,7 +114,7 @@ def register(app: typer.Typer) -> None:
             console.print(
                 f"{route_run.route}: status={route_run.status} "
                 f"baseline={route_run.baseline_metric} candidate={route_run.candidate_metric} "
-                f"guard_regressed={route_run.guard_regressed} replay_regressed={route_run.replay_regressed}"
+                f"guard_regressed={route_run.guard_regressed} replay_regressed={route_run.replay_regressed}"  # noqa: E501
             )
         console.print(f"report: {report.artifacts_dir}/run_report.json")
 
@@ -173,7 +173,7 @@ def register(app: typer.Typer) -> None:
         if summary is not None:
             console.print(
                 f"route={summary.route} thresholds_met={summary.thresholds_met} "
-                f"baseline={summary.baseline_deterministic_score} best_iteration={summary.best_iteration}"
+                f"baseline={summary.baseline_deterministic_score} best_iteration={summary.best_iteration}"  # noqa: E501
             )
             if summary.best_iteration is not None:
                 best = next(
@@ -204,7 +204,7 @@ def register(app: typer.Typer) -> None:
             typer.echo(report.model_dump_json(indent=2))
             return
         console.print(
-            f"batch={report.batch_id} routes={len(report.route_runs)} cases={len(report.case_results)}"
+            f"batch={report.batch_id} routes={len(report.route_runs)} cases={len(report.case_results)}"  # noqa: E501
         )
         for result in report.case_results:
             console.print(

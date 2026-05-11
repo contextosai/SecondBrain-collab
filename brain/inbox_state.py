@@ -3,22 +3,22 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime
 from email.utils import parsedate_to_datetime
-import re
 from typing import Any
 
-from brain.chat.antahkarana import build_chat_antahkarana_context
-from brain.eval.prompt_runtime import generate_with_prompt
 from brain.actions import GovernedActionStore
+from brain.chat.antahkarana import build_chat_antahkarana_context
 from brain.drafts import DraftManager, DraftStatus
-from brain.prompts import PromptStore
-from brain.providers import make_provider
+from brain.eval.prompt_runtime import generate_with_prompt
 from brain.projects.followthrough import (
     conversation_commitments_ready_for_reminder,
     queue_commitment_reminder,
 )
 from brain.projects.store import ProjectStore
+from brain.prompts import PromptStore
+from brain.providers import make_provider
 from brain.work_graph.hooks import best_effort_sync_work_graph_context
 
 _PROMPT_STORE = PromptStore(allow_overrides=False)
@@ -68,7 +68,7 @@ _PROMISE_ACTION_HINT_RE = re.compile(
     re.IGNORECASE,
 )
 _DUE_HINT_RE = re.compile(
-    r"\b(?:by\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|eod|end of day|next week)|due\s*[:=]?\s*\d{4}-\d{2}-\d{2}|by\s+\d{4}-\d{2}-\d{2})\b",
+    r"\b(?:by\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|eod|end of day|next week)|due\s*[:=]?\s*\d{4}-\d{2}-\d{2}|by\s+\d{4}-\d{2}-\d{2})\b",  # noqa: E501
     re.IGNORECASE,
 )
 

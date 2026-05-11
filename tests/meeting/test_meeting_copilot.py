@@ -1,12 +1,13 @@
 """Tests for brain.meeting — MeetingCopilotAgent E2E + unit tests."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import uuid
 from concurrent.futures import Future
 from typing import Any
+
+import pytest
 
 import brain.eval.prompt_runtime as prompt_runtime
 from brain.meeting import (
@@ -40,7 +41,7 @@ Bob: I'll write the migration script and test it by Thursday.
 Carol: I'm worried about the timeline — it seems tight.
 Alice: Let's schedule a follow-up sync next Monday to review progress.
 Bob: Agreed. I'll send the meeting invite.
-"""
+"""  # noqa: E501
 
 SHORT_TRANSCRIPT = "Alice: I will fix the bug by tomorrow."
 

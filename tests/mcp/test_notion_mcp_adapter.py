@@ -5,24 +5,23 @@ from __future__ import annotations
 from typing import Any
 from unittest.mock import MagicMock
 
-from brain.config import get_settings
 from brain.adapters.mcp.models import MCPCallResult, MCPTool
 from brain.adapters.mcp.notion import (
-    NotionContext,
-    NotionDatabase,
-    NotionMCPClient,
-    NotionPage,
-    build_notion_mcp_client,
     _TOOL_LIST_USERS,
     _TOOL_QUERY_DATA_SOURCE,
     _TOOL_RETRIEVE_BLOCK_CHILDREN,
     _TOOL_RETRIEVE_DATA_SOURCE,
     _TOOL_RETRIEVE_PAGE,
     _TOOL_SEARCH,
+    NotionContext,
+    NotionDatabase,
+    NotionMCPClient,
+    NotionPage,
     _blocks_to_plain_text,
     _extract_page_title,
+    build_notion_mcp_client,
 )
-
+from brain.config import get_settings
 
 # ── Fixtures ──────────────────────────────────────────────────────────────────
 

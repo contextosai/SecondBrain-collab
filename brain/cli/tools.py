@@ -9,24 +9,24 @@ import typer
 from rich.json import JSON
 from rich.table import Table
 
-from brain.agent import AgentToolRegistry, SubAgentRegistry, LaneManager
-from brain.providers import list_provider_models
-from brain.web import ADKSearchClient
+from brain.agent import AgentToolRegistry, LaneManager, SubAgentRegistry
+from brain.cli._factory import (
+    _ensure_initialized,
+    console,
+    get_event_log,
+    get_file_hash_store,
+    get_retriever,
+    get_vector_store,
+)
 from brain.policies import (
     GuardrailPolicy,
     PolicyEngine,
     PolicyRule,
     resolve_execution_mode,
 )
+from brain.providers import list_provider_models
 from brain.skills import resolve_skill_roots
-from brain.cli._factory import (
-    console,
-    _ensure_initialized,
-    get_event_log,
-    get_retriever,
-    get_vector_store,
-    get_file_hash_store,
-)
+from brain.web import ADKSearchClient
 
 
 def _resolve_permission_mode_and_rules(
@@ -346,7 +346,7 @@ def register(app: typer.Typer) -> None:
 
         if catalog.provider == "openai" and not include_non_chat:
             console.print(
-                "[dim]Showing chat-capable OpenAI models only. Use --include-non-chat for full list.[/dim]"
+                "[dim]Showing chat-capable OpenAI models only. Use --include-non-chat for full list.[/dim]"  # noqa: E501
             )
 
     @app.command("tools-audit")
@@ -356,7 +356,7 @@ def register(app: typer.Typer) -> None:
         """Audit tool registry against the 7 canonical Data Agent primitives.
 
         Reports: primitive coverage, uncategorized tools, out-of-scope tool families, and overlap warnings.
-        """
+        """  # noqa: E501
         from brain.agent.tool_catalog import audit_tool_registry
 
         settings = _ensure_initialized()

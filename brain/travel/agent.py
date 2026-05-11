@@ -14,10 +14,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from brain.kernel import MemoryBundle, RunContext, RunBudget, SafetyMode
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.kernel import MemoryBundle, RunBudget, RunContext, SafetyMode
 from brain.travel.assistant import TravelPocketAssistant
-
 
 AGENT_NAME = "travel"
 AGENT_VERSION = "1.1.0"

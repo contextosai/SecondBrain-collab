@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 from brain.mcp.protocol import (
-    MCPInitializeAck,
     MCP_PROTOCOL_VERSION,
     MCP_PROTOCOL_VERSION_HEADER,
     MCP_SESSION_ID_HEADER,
     SUPPORTED_MCP_PROTOCOL_VERSIONS,
+    MCPInitializeAck,
     build_initialize_request,
     build_initialize_result,
     extract_mcp_session_id,

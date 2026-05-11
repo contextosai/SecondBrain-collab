@@ -96,7 +96,7 @@ class InstitutionalProtocolRegistry:
         proposal_rule = self.rule_for(proposal.owner_role, protocol_id=protocol_id)
         if proposal_rule is None or not proposal_rule.may_persist_memory:
             violations.append(
-                f"memory_write_proposal owner_role={proposal.owner_role.value} may not persist memory"
+                f"memory_write_proposal owner_role={proposal.owner_role.value} may not persist memory"  # noqa: E501
             )
 
         for item in proposal.items:

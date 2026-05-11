@@ -9,7 +9,6 @@ import pytest
 from brain.patterns.base import BasePattern, PatternResult, Step
 from brain.patterns.compose import PatternChain, PatternRouter
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------

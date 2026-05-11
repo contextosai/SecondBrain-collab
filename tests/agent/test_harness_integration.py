@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from brain.agent.harness import AgentHarness
-from brain.agent.callbacks import NullCallbacks
-from brain.agent_harness import AgentRunTraceStore
 from unittest.mock import MagicMock
 
-from brain.contracts import FunctionToolSpec as ToolSpec
+from brain.agent.callbacks import NullCallbacks
+from brain.agent.harness import AgentHarness
 from brain.agent.replay_control import ReplayControl
 from brain.agent.tool_scheduler import ToolScheduler
+from brain.agent_harness import AgentRunTraceStore
+from brain.contracts import FunctionToolSpec as ToolSpec
 from brain.policies import PermissionMode
 from brain.providers.base import ProviderResult, ToolCall
 from brain.runtime import ToolResult

@@ -10,18 +10,18 @@ from typing import Any, AsyncIterator
 
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.routing import APIRoute
 from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field, ValidationError
 
 from brain.a2a import (
-    A2ABus,
     A2AAgentCapabilities,
     A2AAgentCard,
     A2AAgentCardSigner,
     A2AAgentInterface,
     A2AAgentProvider,
     A2AAuthenticationInfo,
+    A2ABus,
     A2AGetTaskRequest,
     A2AListTasksRequest,
     A2ASendMessageRequest,
@@ -34,7 +34,6 @@ from brain.agent_builder.runtime import AgentRuntime, SendMessageResult
 
 from ..auth import require_auth
 from ..services import ServeServices
-
 
 _TERMINAL_TASK_STATES = {
     A2ATaskState.COMPLETED,

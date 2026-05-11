@@ -10,7 +10,6 @@ from typing import Any
 
 from brain.connectors.notion.models import IngestItem
 
-
 CONNECTOR_NAME = "notion"
 
 

@@ -14,7 +14,7 @@ import uuid
 
 from brain.antahkarana.atman import AtmanWitness
 from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.contracts import Impulse, Impression, LayerID
+from brain.antahkarana.contracts import Impression, Impulse, LayerID
 
 
 def _impulse(kind: str, payload: dict) -> Impulse:

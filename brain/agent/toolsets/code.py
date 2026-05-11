@@ -5,7 +5,7 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from brain.agent.toolsets._output_policy import (
     DEFAULT_LIST_CAP,
@@ -141,7 +141,7 @@ def register_code_tools(registry: "AgentToolRegistry") -> None:
                 "insert_line": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "Line number to insert new_string before (insert mode, requires empty old_string)",
+                    "description": "Line number to insert new_string before (insert mode, requires empty old_string)",  # noqa: E501
                 },
                 "bypass_syntax_check": {
                     "type": "boolean",
@@ -312,13 +312,13 @@ def register_code_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["codebase_working_set"] = ToolSpec(
         name="codebase_working_set",
-        description="Return the current run working set, optionally enriched from the codebase index.",
+        description="Return the current run working set, optionally enriched from the codebase index.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
                 "enrich": {
                     "type": "boolean",
-                    "description": "Join working-set entries against the codebase index (default true)",
+                    "description": "Join working-set entries against the codebase index (default true)",  # noqa: E501
                 },
                 "markdown": {
                     "type": "boolean",
@@ -421,12 +421,12 @@ def register_code_tools(registry: "AgentToolRegistry") -> None:
                 "path": {"type": "string", "description": "File or directory to review"},
                 "focus": {
                     "type": "string",
-                    "description": "Review focus area (e.g. 'security', 'performance', 'correctness')",
+                    "description": "Review focus area (e.g. 'security', 'performance', 'correctness')",  # noqa: E501
                 },
                 "provider": {
                     "type": "string",
                     "enum": ["claude", "codex"],
-                    "description": "Which CLI to use (default: worker policy, review defaults to Claude)",
+                    "description": "Which CLI to use (default: worker policy, review defaults to Claude)",  # noqa: E501
                 },
                 "context_topic": {
                     "type": "string",
@@ -502,7 +502,7 @@ def register_code_tools(registry: "AgentToolRegistry") -> None:
             "Delegate code generation to Claude Code or Codex CLI with vault context. "
             "Generate new files, tests, boilerplate, or documentation from natural language. "
             "USE THIS when the user says 'code this', 'build this', 'implement this', "
-            "'use claude code', 'using claude code', 'use codex', or asks you to write/generate code."
+            "'use claude code', 'using claude code', 'use codex', or asks you to write/generate code."  # noqa: E501
         ),
         parameters={
             "type": "object",
@@ -515,7 +515,7 @@ def register_code_tools(registry: "AgentToolRegistry") -> None:
                 "provider": {
                     "type": "string",
                     "enum": ["claude", "codex"],
-                    "description": "Which CLI to use (default: worker policy, implementation defaults to Codex)",
+                    "description": "Which CLI to use (default: worker policy, implementation defaults to Codex)",  # noqa: E501
                 },
                 "approval_mode": {
                     "type": "string",
@@ -535,13 +535,13 @@ def register_code_tools(registry: "AgentToolRegistry") -> None:
             "list_status": "mixed",
             "list_notes": {
                 "plan": (
-                    "Codex suggest is read-only; Claude plan is read-only; output_path writes are blocked"
+                    "Codex suggest is read-only; Claude plan is read-only; output_path writes are blocked"  # noqa: E501
                 ),
                 "ask": (
-                    "Default Codex suggest is read-only; Claude/default write modes and output_path writes require confirmation"
+                    "Default Codex suggest is read-only; Claude/default write modes and output_path writes require confirmation"  # noqa: E501
                 ),
                 "default": (
-                    "Worker policy defaults implementation to Codex suggest; explicit write modes and output_path can modify files"
+                    "Worker policy defaults implementation to Codex suggest; explicit write modes and output_path can modify files"  # noqa: E501
                 ),
             },
             "rules": [

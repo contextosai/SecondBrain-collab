@@ -24,7 +24,6 @@ from pathlib import Path
 from brain.background_sessions.models import BackgroundSessionRecord
 from brain.background_sessions.store import BackgroundSessionStore, process_is_alive
 
-
 # Defaults mirror the managed-agents umbrella doc:
 #   queued > 5 min → failed
 #   running + heartbeat > 2.5 h (150 min) → failed

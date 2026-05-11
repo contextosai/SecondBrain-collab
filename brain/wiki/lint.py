@@ -202,7 +202,7 @@ class WikiLinter:
                             kind="thin_community",
                             detail=(
                                 f"Community cluster contains only {len(slugs)} page(s): "
-                                f"{', '.join(labels)} — consider adding more related pages or merging."
+                                f"{', '.join(labels)} — consider adding more related pages or merging."  # noqa: E501
                             ),
                         )
                     )
@@ -216,7 +216,7 @@ class WikiLinter:
                                 severity="info",
                                 kind="isolated",
                                 page=slug,
-                                detail=f"'{label}' has no wikilinks, shared tags, or shared sources.",
+                                detail=f"'{label}' has no wikilinks, shared tags, or shared sources.",  # noqa: E501
                             )
                         )
         except Exception:

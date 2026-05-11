@@ -30,7 +30,7 @@ from typing import Any
 
 from brain.antahkarana.builder import build_stack
 from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.contracts import Impulse, Impression, LayerID
+from brain.antahkarana.contracts import Impression, Impulse, LayerID
 from brain.antahkarana.loop import CognitiveLoop, CognitiveResult
 from brain.antahkarana.stack import AntahkaranaStack
 

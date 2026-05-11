@@ -228,8 +228,8 @@ class SecondBrainRunner:
         if not self._track_costs:
             return
         try:
-            from brain.runtime.service_factory import ensure_runtime_initialized
             from brain.cli._factory import get_event_log
+            from brain.runtime.service_factory import ensure_runtime_initialized
 
             ensure_runtime_initialized()
             log = get_event_log()

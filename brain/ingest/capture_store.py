@@ -7,8 +7,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from brain.state.db import get_connection
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import get_connection
 
 from .models import (
     CaptureStatus,
@@ -193,7 +193,7 @@ class CaptureStore:
         with self._conn() as conn:
             conn.row_factory = _dict_factory
             row = conn.execute(
-                f"SELECT * FROM captures WHERE checksum = ? AND status != ?{extra_predicate} ORDER BY captured_at DESC LIMIT 1",
+                f"SELECT * FROM captures WHERE checksum = ? AND status != ?{extra_predicate} ORDER BY captured_at DESC LIMIT 1",  # noqa: E501
                 tuple(params),
             ).fetchone()
         return self._row_to_capture(row) if row else None
@@ -223,7 +223,7 @@ class CaptureStore:
         with self._conn() as conn:
             conn.row_factory = _dict_factory
             rows = conn.execute(
-                f"SELECT * FROM captures WHERE status IN ({placeholders}) ORDER BY captured_at DESC",
+                f"SELECT * FROM captures WHERE status IN ({placeholders}) ORDER BY captured_at DESC",  # noqa: E501
                 tuple(status.value for status in statuses),
             ).fetchall()
         return [self._row_to_capture(r) for r in rows]

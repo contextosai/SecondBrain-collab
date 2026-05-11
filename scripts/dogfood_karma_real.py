@@ -215,7 +215,7 @@ def main() -> int:
         print("  1. Triage candidates:   sb autotune benchmark triage <candidate_id>")
         print("  2. Enrich expectations: sb autotune benchmark enrich  <candidate_id>")
         print(
-            "  3. Promote to pack:     sb autotune benchmark promote <candidate_id> --pack recent_failures"
+            "  3. Promote to pack:     sb autotune benchmark promote <candidate_id> --pack recent_failures"  # noqa: E501
         )
         print("  4. Run autotune:        sb autotune run <lane> --pack recent_failures")
     else:

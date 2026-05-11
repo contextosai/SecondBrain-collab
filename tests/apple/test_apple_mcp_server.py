@@ -104,7 +104,7 @@ def test_list_mailboxes_script_is_null_safe_for_mail_collections() -> None:
 
 
 def test_mcp_server_search_mail_schema_includes_flagged_only() -> None:
-    """Regression: flagged_only must be in the search_mail tool schema so MCP clients can pass it."""
+    """Regression: flagged_only must be in the search_mail tool schema so MCP clients can pass it."""  # noqa: E501
     from brain.apple.mcp_server import TOOL_DEFS
 
     search_tool = next(t for t in TOOL_DEFS if t["name"] == "search_mail")

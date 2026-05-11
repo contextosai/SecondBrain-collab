@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from brain.providers.cost import estimate_cost_usd_cents, estimate_cost_usd, MODEL_PRICING
-from brain.providers.model_catalog import resolve_model, MODEL_ALIASES
-
+from brain.providers.cost import MODEL_PRICING, estimate_cost_usd, estimate_cost_usd_cents
+from brain.providers.model_catalog import MODEL_ALIASES, resolve_model
 
 # ---------------------------------------------------------------------------
 # estimate_cost_usd_cents

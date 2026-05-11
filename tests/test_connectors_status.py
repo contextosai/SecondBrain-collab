@@ -1,13 +1,13 @@
 """Tests for `sb connectors status` command."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import os
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
 from typer.testing import CliRunner
 
 pytestmark = [pytest.mark.integration]
@@ -70,8 +70,9 @@ def _make_settings(tmp_path: Path, monkeypatch=None):
 
 def test_status_gmail_not_configured(tmp_path):
     """Gmail: credentials.json missing → not configured."""
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)
@@ -94,8 +95,9 @@ def test_status_gmail_not_configured(tmp_path):
 
 def test_status_gmail_configured(tmp_path):
     """Gmail: credentials + token both exist → ok."""
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)
@@ -119,8 +121,9 @@ def test_status_gmail_configured(tmp_path):
 
 
 def test_status_slack_token_missing(tmp_path):
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)
@@ -141,8 +144,9 @@ def test_status_slack_token_missing(tmp_path):
 
 
 def test_status_slack_token_present(tmp_path, monkeypatch):
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)
@@ -161,8 +165,9 @@ def test_status_slack_token_present(tmp_path, monkeypatch):
 
 
 def test_status_discord_no_creds(tmp_path):
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)
@@ -183,8 +188,9 @@ def test_status_discord_no_creds(tmp_path):
 
 
 def test_status_obsidian_vault_missing(tmp_path):
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)
@@ -206,8 +212,9 @@ def test_status_obsidian_vault_missing(tmp_path):
 
 
 def test_status_obsidian_vault_found(tmp_path):
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)
@@ -230,8 +237,9 @@ def test_status_obsidian_vault_found(tmp_path):
 
 
 def test_status_linear_no_key(tmp_path):
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)
@@ -252,8 +260,9 @@ def test_status_linear_no_key(tmp_path):
 
 
 def test_status_teams_token_present(tmp_path, monkeypatch):
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)
@@ -273,8 +282,9 @@ def test_status_teams_token_present(tmp_path, monkeypatch):
 
 def test_status_returns_all_connectors(tmp_path):
     """Output should include all expected connectors."""
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)
@@ -307,8 +317,9 @@ def test_status_returns_all_connectors(tmp_path):
 
 def test_status_human_output(tmp_path):
     """Non-JSON output should have ✓/✗ markers."""
-    from brain.cli.connectors import register
     import typer
+
+    from brain.cli.connectors import register
 
     app = typer.Typer()
     register(app)

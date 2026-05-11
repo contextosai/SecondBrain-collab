@@ -56,7 +56,7 @@ class TestModelRouterOverride:
 
     def test_override_preserves_tier_model(self):
         """Provider override must not change the tier's model selection."""
-        from brain.providers.router import ModelRouter, ModelTier, _DEFAULTS
+        from brain.providers.router import _DEFAULTS, ModelRouter, ModelTier
 
         r = ModelRouter(override_provider="openai")
         with patch("brain.providers.router.make_provider_chain") as mock_chain:
@@ -66,7 +66,7 @@ class TestModelRouterOverride:
         assert call_kwargs["model"] == _DEFAULTS["fast"]["model"]
 
     def test_override_deep_tier_uses_deep_model(self):
-        from brain.providers.router import ModelRouter, ModelTier, _DEFAULTS
+        from brain.providers.router import _DEFAULTS, ModelRouter, ModelTier
 
         r = ModelRouter(override_provider="openai")
         with patch("brain.providers.router.make_provider_chain") as mock_chain:
@@ -76,7 +76,7 @@ class TestModelRouterOverride:
         assert call_kwargs["model"] == _DEFAULTS["deep"]["model"]
 
     def test_no_override_uses_default_chain(self):
-        from brain.providers.router import ModelRouter, ModelTier, _DEFAULTS
+        from brain.providers.router import _DEFAULTS, ModelRouter, ModelTier
 
         r = ModelRouter()
         with patch("brain.providers.router.make_provider_chain") as mock_chain:
@@ -87,7 +87,7 @@ class TestModelRouterOverride:
 
     def test_self_model_providers_receive_none_model(self):
         """ollama/hf/local overrides must not receive cloud tier model names."""
-        from brain.providers.router import ModelRouter, ModelTier, _SELF_MODEL_PROVIDERS
+        from brain.providers.router import _SELF_MODEL_PROVIDERS, ModelRouter, ModelTier
 
         for provider in _SELF_MODEL_PROVIDERS:
             r = ModelRouter(override_provider=provider)
@@ -102,7 +102,7 @@ class TestModelRouterOverride:
 
     def test_cloud_provider_override_keeps_tier_model(self):
         """openai/anthropic/gemini overrides must still receive the tier model."""
-        from brain.providers.router import ModelRouter, ModelTier, _DEFAULTS
+        from brain.providers.router import _DEFAULTS, ModelRouter, ModelTier
 
         for provider in ("openai", "anthropic", "gemini"):
             r = ModelRouter(override_provider=provider)
@@ -115,7 +115,7 @@ class TestModelRouterOverride:
             )
 
     def test_all_valid_providers_accepted(self):
-        from brain.providers.router import ModelRouter, _KNOWN_PROVIDERS
+        from brain.providers.router import _KNOWN_PROVIDERS, ModelRouter
 
         for p in _KNOWN_PROVIDERS:
             ModelRouter(override_provider=p)  # must not raise
@@ -193,7 +193,7 @@ class TestAgenticRuntimeProviderWiring:
 
     def test_runtime_passes_override_to_router(self):
         from brain.agent.agentic import AgenticRuntime
-        from brain.tasks.model import Plan, Critique
+        from brain.tasks.model import Critique, Plan
 
         plan = Plan(goal="g", steps=[], max_iterations=1)
         critique = Critique(plan_id=plan.plan_id, passed=True)
@@ -232,8 +232,9 @@ class TestAgenticRuntimeProviderWiring:
 class TestCLIProviderOption:
     def test_valid_provider_accepted(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
-        from brain.tasks.model import Plan, Critique, AgenticRunRecord
+        from brain.tasks.model import AgenticRunRecord, Critique, Plan
 
         plan = Plan(goal="g", steps=[])
         critique = Critique(plan_id=plan.plan_id, passed=True)
@@ -251,6 +252,7 @@ class TestCLIProviderOption:
 
     def test_invalid_provider_exits_nonzero(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -260,8 +262,9 @@ class TestCLIProviderOption:
 
     def test_no_provider_passes_none(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
-        from brain.tasks.model import Plan, Critique, AgenticRunRecord
+        from brain.tasks.model import AgenticRunRecord, Critique, Plan
 
         plan = Plan(goal="g", steps=[])
         critique = Critique(plan_id=plan.plan_id, passed=True)
@@ -279,9 +282,10 @@ class TestCLIProviderOption:
 
     def test_commit_gate_passes_session_gate_to_runtime(self, tmp_path):
         from typer.testing import CliRunner
+
         from brain.agent.project_mode import bootstrap_project
         from brain.cli import app
-        from brain.tasks.model import Plan, Critique, AgenticRunRecord
+        from brain.tasks.model import AgenticRunRecord, Critique, Plan
 
         bootstrap_project(tmp_path, name="demo", do_git_commit=False)
         plan = Plan(goal="g", steps=[])

@@ -87,7 +87,7 @@ def test_factual_outputs_pass_addresses_factual_query(factual_output):
     "abstract_output",
     [
         "You should consider checking your calendar for upcoming meetings.",
-        "I recommend that you look at your schedule. You might want to review the day. It would be helpful to identify priorities.",
+        "I recommend that you look at your schedule. You might want to review the day. It would be helpful to identify priorities.",  # noqa: E501
         "Perhaps you could think about what you need from this meeting.",
     ],
 )

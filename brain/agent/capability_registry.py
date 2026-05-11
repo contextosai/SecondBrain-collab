@@ -19,7 +19,6 @@ from brain.contracts.paths import registry_contract_path
 from brain.contracts.toolspecs import FunctionToolSpec
 from brain.mcp.models import CanonicalCapability, CapabilityKind
 
-
 _DEFAULT_REGISTRY_PATH = registry_contract_path("indriya_capabilities.yaml")
 
 _READ_SENSITIVE_TOKENS = (

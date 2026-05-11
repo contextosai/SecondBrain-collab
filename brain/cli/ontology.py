@@ -6,14 +6,14 @@ from typing import Optional
 import typer
 from rich.json import JSON
 
-from brain.ontology import ENTITY_SEEDS, RELATION_SEEDS, GLOSSARY_SEEDS
 from brain.cli._factory import (
     console,
-    get_ontology_registry,
     get_glossary_registry,
-    get_schema_registry,
+    get_ontology_registry,
     get_ontology_service,
+    get_schema_registry,
 )
+from brain.ontology import ENTITY_SEEDS, GLOSSARY_SEEDS, RELATION_SEEDS
 
 
 def register(ontology_app: typer.Typer, schema_app: typer.Typer) -> None:

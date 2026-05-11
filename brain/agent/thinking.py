@@ -42,7 +42,7 @@ class ThinkLevel(Enum):
             ThinkLevel.LOW: "Think briefly before responding. Consider the key aspects.",
             ThinkLevel.MEDIUM: "Wrap your reasoning in <think>...</think> before your answer.",
             ThinkLevel.HIGH: (
-                "Think deeply. Wrap all reasoning in <think>...</think>. Be thorough before answering."
+                "Think deeply. Wrap all reasoning in <think>...</think>. Be thorough before answering."  # noqa: E501
             ),
         }
         return prefixes[self]

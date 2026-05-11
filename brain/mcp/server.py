@@ -37,7 +37,6 @@ from brain.mcp.protocol import (
     supported_protocol_error,
 )
 
-
 _ToolHandler = Callable[[dict[str, Any]], dict[str, Any]]
 
 _LABELED_EXTRACTION_RE = re.compile(

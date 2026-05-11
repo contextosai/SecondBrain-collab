@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from urllib.parse import parse_qs, quote, urlparse
 from typing import Any
+from urllib.parse import parse_qs, quote, urlparse
 
 from brain.storage.context_db import ContextDB
 

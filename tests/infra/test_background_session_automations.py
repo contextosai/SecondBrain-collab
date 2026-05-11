@@ -1,18 +1,18 @@
 """CLI and runtime tests for recurring background-session automations."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.background_sessions.automations import BackgroundSessionAutomationStore
 from brain.background_sessions.store import BackgroundSessionStore
-from brain.cli._factory import _ensure_initialized
 from brain.cli import app
+from brain.cli._factory import _ensure_initialized
 
 pytestmark = [pytest.mark.integration]
 

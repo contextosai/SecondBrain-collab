@@ -1,11 +1,12 @@
 """Integration test: run examples/sdk_quickstart.py against fixture DB."""
 
 from __future__ import annotations
-import pytest
 
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 pytestmark = [pytest.mark.integration]
 
@@ -37,8 +38,9 @@ def test_quickstart_runs_against_fixture_db(test_env, tmp_path):
     )
 
     # Point to an initialised DB
-    from brain.state import run_migrations
     from pathlib import Path as P
+
+    from brain.state import run_migrations
 
     db = P(test_env["state"]) / "events.db"
     run_migrations(db)

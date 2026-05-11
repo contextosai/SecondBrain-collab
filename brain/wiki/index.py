@@ -78,7 +78,7 @@ class WikiIndex:
                 lines.append("")
 
         lines.append(
-            f"\n---\n*{len(pages)} total pages — last rebuilt {datetime.now(tz=timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}*\n"
+            f"\n---\n*{len(pages)} total pages — last rebuilt {datetime.now(tz=timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}*\n"  # noqa: E501
         )
         self.index_path.write_text("\n".join(lines), encoding="utf-8")
 

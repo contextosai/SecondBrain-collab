@@ -32,7 +32,6 @@ import yaml
 
 from brain.providers.base import LLMProvider, ProviderResult, StreamEvent
 
-
 # ──────────────────────────────────────────────────────────────────────────────
 # Stub provider
 

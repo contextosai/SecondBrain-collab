@@ -19,7 +19,16 @@ Usage::
     memory = MemoryBundle.create(trace_id=ctx.trace_id)
 """
 
-from .run_context import RunContext, RunBudget, SafetyMode, LocaleCode
+from .contracts import (
+    AgentCapabilities,
+    CompiledContextItem,
+    SafetyClass,
+    ToolArgSchema,
+    ToolErrorCode,
+    ToolProvenance,
+    ToolResult,
+    ToolSpec,
+)
 from .events import (
     AgentEvent,
     BudgetExhausted,
@@ -37,6 +46,7 @@ from .events import (
     ToolInvoked,
     ToolReturned,
 )
+from .hook_registry import HookRegistry, get_hook_registry
 from .hooks import (
     AuditLogHook,
     DestructiveCommandBlockerHook,
@@ -46,19 +56,9 @@ from .hooks import (
     RateLimitHook,
     SecretScanHook,
 )
-from .hook_registry import HookRegistry, get_hook_registry
-from .contracts import (
-    ToolSpec,
-    ToolResult,
-    ToolErrorCode,
-    ToolProvenance,
-    ToolArgSchema,
-    SafetyClass,
-    CompiledContextItem,
-    AgentCapabilities,
-)
-from .memory import WorkingMemory, EpisodicMemory, DurableMemory, MemoryBundle, MemoryEntry
-from .tooling import ToolRegistry, ToolExecutor, ToolPolicy, PolicyAction, register_bootstrap_hook
+from .memory import DurableMemory, EpisodicMemory, MemoryBundle, MemoryEntry, WorkingMemory
+from .run_context import LocaleCode, RunBudget, RunContext, SafetyMode
+from .tooling import PolicyAction, ToolExecutor, ToolPolicy, ToolRegistry, register_bootstrap_hook
 from .tooling.registry import get_default_registry
 
 __all__ = [

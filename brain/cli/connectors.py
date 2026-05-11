@@ -5,9 +5,9 @@ from typing import Optional
 
 import typer
 
-from brain.runtime.auth_http import AuthProfile, AuthProfileStore, http_request
+from brain.cli._factory import _ensure_initialized, console, get_event_log
 from brain.ingest import ReplayService
-from brain.cli._factory import console, get_event_log, _ensure_initialized
+from brain.runtime.auth_http import AuthProfile, AuthProfileStore, http_request
 
 
 def register(connectors_app: typer.Typer) -> None:
@@ -176,7 +176,7 @@ def register(connectors_app: typer.Typer) -> None:
             return
         for row in rows:
             console.print(
-                f"[cyan]{row['name']}[/cyan] provider={row.get('provider') or '-'} base_url={row.get('base_url') or '-'}"
+                f"[cyan]{row['name']}[/cyan] provider={row.get('provider') or '-'} base_url={row.get('base_url') or '-'}"  # noqa: E501
             )
 
     @connectors_app.command("auth-show")
@@ -291,7 +291,7 @@ def register(connectors_app: typer.Typer) -> None:
         token = os.environ.get(settings.connectors.notion.token_env, "")
         if not token:
             console.print(
-                f"[red]Set ${settings.connectors.notion.token_env} to your Notion integration token.[/red]"
+                f"[red]Set ${settings.connectors.notion.token_env} to your Notion integration token.[/red]"  # noqa: E501
             )
             raise typer.Exit(1)
 

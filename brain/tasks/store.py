@@ -11,9 +11,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
-from brain.state.db import get_connection
 from brain.db.topology import StateDatabase, resolve_db_path
-
+from brain.state.db import get_connection
 
 TaskStatus = Literal["open", "in_progress", "blocked", "done", "cancelled"]
 TaskPriority = Literal["low", "medium", "high", "critical"]

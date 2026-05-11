@@ -27,7 +27,7 @@ Status rules:
 Backwards compatibility: legacy callers that poll ``response["status"] == "ok"``
 keep working — ``ok`` is a strict subset of "all critical fine, no warnings".
 ``degraded`` is a new state that surfaces partial trouble without blocking.
-"""
+"""  # noqa: E501
 
 from __future__ import annotations
 

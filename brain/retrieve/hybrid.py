@@ -9,12 +9,12 @@ import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional
 
-from brain.state import VectorStore
 from brain.context_budget_hints import load_context_budget_rank_hints, rank_hint_for_source
 from brain.contracts.envelopes import compute_chunk_hash
 from brain.ingest.entities import extract_entities
+from brain.state import VectorStore
 
 if TYPE_CHECKING:
     from brain.ontology.service import OntologyService

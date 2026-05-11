@@ -21,7 +21,6 @@ from brain.a2a import A2APart, A2AProtocolMessage, A2ASendMessageRequest
 
 from .base import CommandContext, confirm_mutating_command
 
-
 # ---------------------------------------------------------------------------
 # Natural-language intent detection (used by REPL)
 # ---------------------------------------------------------------------------
@@ -367,7 +366,7 @@ class AgentCommand:
             ctx.console.print(
                 "[red]Usage:[/red] /agent run <name-or-id> [--message <text>] "
                 "[--payload-json <json>] [--context-id <id>] "
-                "[--task-id <task_id>] [--reference-task-id <task_id>] [--history-length <n>] [--wait]"
+                "[--task-id <task_id>] [--reference-task-id <task_id>] [--history-length <n>] [--wait]"  # noqa: E501
             )
             return
 
@@ -494,7 +493,7 @@ class AgentCommand:
         elif result.task is not None:
             lines.append("")
             lines.append(
-                "[dim]Use /a2a get-task <task_id> or /a2a subscribe <task_id> to follow progress.[/dim]"
+                "[dim]Use /a2a get-task <task_id> or /a2a subscribe <task_id> to follow progress.[/dim]"  # noqa: E501
             )
         ctx.console.print("\n".join(lines))
 
@@ -507,10 +506,11 @@ class AgentCommand:
             ctx.console.print("[red]Usage:[/red] /agent prompts <name-or-id>")
             return
 
+        from rich.markdown import Markdown
+
         from brain.agent_builder.prompt_pack import load_prompt_pack
         from brain.agent_builder.registry import AgentRegistry
         from brain.config import get_settings
-        from rich.markdown import Markdown
 
         settings = get_settings()
         registry = AgentRegistry.from_settings(settings)

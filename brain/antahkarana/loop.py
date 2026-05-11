@@ -18,12 +18,12 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.contracts import Guna, Impulse, Impression, LayerID
+from brain.antahkarana.contracts import Guna, Impression, Impulse, LayerID
 from brain.antahkarana.stack import AntahkaranaStack
 
 if TYPE_CHECKING:
-    from brain.antahkarana.autotune import TuneReport
     from brain.antahkarana.ahamkara.capability_tracker import CapabilityReport
+    from brain.antahkarana.autotune import TuneReport
     from brain.antahkarana.chitta.consolidation_pipeline import ConsolidationResult
     from brain.antahkarana.chitta.forgetting import ForgetReport
     from brain.antahkarana.chitta.pattern_detector import PatternReport
@@ -799,8 +799,8 @@ class CognitiveLoop:
             return None
 
         try:
-            from brain.antahkarana.gap_detector import KnowledgeGapDetector
             from brain.antahkarana.chitta.temporal import TemporalBeliefTracker
+            from brain.antahkarana.gap_detector import KnowledgeGapDetector
 
             # Optional: include unstable memories in gap analysis
             unstable: list[Any] = []

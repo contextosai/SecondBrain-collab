@@ -9,9 +9,9 @@ import typer
 from rich.json import JSON
 from rich.table import Table
 
-from brain.eval import ReleaseGateEvaluator
-from brain.config import get_settings
 from brain.cli._factory import console, get_trace_store
+from brain.config import get_settings
+from brain.eval import ReleaseGateEvaluator
 from brain.obs.institutional_audit import (
     build_institutional_summary_payload,
     build_trace_approval_rows,
@@ -30,6 +30,7 @@ from brain.obs.trace_render import (
 )
 from brain.obs.trace_text import (
     TRACE_APPROVALS_DECISION_HELP,
+    TRACE_CORRELATION_TRACE_ID_HELP,
     TRACE_DESC_APPROVALS,
     TRACE_DESC_CHALLENGES,
     TRACE_DESC_INSTITUTIONAL_SUMMARY,
@@ -39,14 +40,13 @@ from brain.obs.trace_text import (
     TRACE_DISCOVERY_GOVERNED_HELP,
     TRACE_DISCOVERY_MODE_HELP,
     TRACE_DISCOVERY_SESSION_HELP,
-    TRACE_CORRELATION_TRACE_ID_HELP,
     TRACE_INSTITUTIONAL_SUMMARY_OPTION_HELP,
-    TRACE_MEMORY_PROPOSALS_STATUS_HELP,
-    TRACE_POLICY_DECISIONS_STATUS_HELP,
     TRACE_LOOKUP_GOVERNED_HELP,
     TRACE_LOOKUP_MODE_HELP,
     TRACE_LOOKUP_SESSION_HELP,
     TRACE_LOOKUP_TRACE_ID_HELP,
+    TRACE_MEMORY_PROPOSALS_STATUS_HELP,
+    TRACE_POLICY_DECISIONS_STATUS_HELP,
 )
 
 
@@ -128,8 +128,8 @@ def register_trace_alias(app: typer.Typer) -> None:
 
         # First try agentic episodic memory (run records stored as agentic.<run_id>)
         try:
-            from brain.kernel.memory.episodic import EpisodicMemory
             from brain.config import get_settings
+            from brain.kernel.memory.episodic import EpisodicMemory
 
             settings = get_settings()
             episodic = EpisodicMemory(db_path=settings.paths.db_path)
@@ -218,9 +218,9 @@ def register(traces_app: typer.Typer) -> None:
         console.print(
             f"[bold]Trace Coverage[/bold]\n"
             f"events: total={events.get('total', 0)} with_trace={events.get('with_trace_id', 0)} "
-            f"without_trace={events.get('without_trace_id', 0)} coverage={events.get('coverage_pct', 0)}%\n"
+            f"without_trace={events.get('without_trace_id', 0)} coverage={events.get('coverage_pct', 0)}%\n"  # noqa: E501
             f"tool_calls: total={tools.get('total', 0)} with_trace={tools.get('with_trace_id', 0)} "
-            f"without_trace={tools.get('without_trace_id', 0)} coverage={tools.get('coverage_pct', 0)}%"
+            f"without_trace={tools.get('without_trace_id', 0)} coverage={tools.get('coverage_pct', 0)}%"  # noqa: E501
         )
         rows = (
             events.get("by_event_type", []) if isinstance(events.get("by_event_type"), list) else []
@@ -749,9 +749,9 @@ def register(traces_app: typer.Typer) -> None:
         if institutional:
             console.print(
                 f"[bold]Institutional mode:[/bold] {institutional.get('mode', '')}\n"
-                f"[bold]Run graph nodes:[/bold] {len(institutional.get('run_graph', {}).get('nodes', []))}\n"
-                f"[bold]Challenges:[/bold] {len(institutional.get('challenge_report', {}).get('issues', []))}\n"
-                f"[bold]Memory proposals:[/bold] {len(institutional.get('memory_write_proposal', {}).get('items', []))}"
+                f"[bold]Run graph nodes:[/bold] {len(institutional.get('run_graph', {}).get('nodes', []))}\n"  # noqa: E501
+                f"[bold]Challenges:[/bold] {len(institutional.get('challenge_report', {}).get('issues', []))}\n"  # noqa: E501
+                f"[bold]Memory proposals:[/bold] {len(institutional.get('memory_write_proposal', {}).get('items', []))}"  # noqa: E501
             )
         console.print(
             JSON.from_data(

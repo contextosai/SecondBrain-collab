@@ -4,13 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 from brain.skills.loader import (
-    parse_frontmatter,
-    scan_skill_roots,
-    load_skill_body,
     _content_hash,
     _extract_body,
+    load_skill_body,
+    parse_frontmatter,
+    scan_skill_roots,
 )
 
 

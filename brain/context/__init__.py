@@ -1,5 +1,6 @@
 """Context management for SecondBrain agent sessions."""
 
+from brain.context.codified_context import CodifiedContextService
 from brain.context.compaction import (
     CompactionConfig,
     CompactionResult,
@@ -7,14 +8,13 @@ from brain.context.compaction import (
     estimate_messages_tokens,
     estimate_tokens,
 )
-from brain.context.codified_context import CodifiedContextService
 from brain.context.compiler import ContextCompiler
 from brain.context.drift_detector import ContextDriftDetector
 from brain.context.models import (
     AgentSuggestion,
+    ContextHit,
     ContextItem,
     ContextLayer,
-    ContextHit,
     ContextPyramidResult,
     DriftReport,
     DriftSubsystem,
@@ -22,12 +22,12 @@ from brain.context.models import (
     SubsystemMatch,
     SubsystemSpec,
 )
-from brain.context.retriever import ContextRetriever
 from brain.context.registry_loader import (
     ContextRegistryError,
     load_context_subsystem_registry,
     load_subsystems,
 )
+from brain.context.retriever import ContextRetriever
 
 __all__ = [
     "AgentSuggestion",

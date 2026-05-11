@@ -26,14 +26,13 @@ from brain.decisions.record import DecisionActorType, DecisionStatus, RuntimeDec
 from brain.eval.prompt_runtime import generate_with_prompt
 from brain.kernel import (
     MemoryBundle,
-    RunContext,
     RunBudget,
+    RunContext,
     SafetyMode,
     ToolExecutor,
     ToolPolicy,
     ToolRegistry,
 )
-from brain.prompts import PromptStore
 from brain.meeting.models import (
     ActionItem,
     MeetingFollowUp,
@@ -49,7 +48,7 @@ from brain.meeting.tools import (
     TOOL_SCHEMA_NAME_MAP,
     TOOL_SPECS,
 )
-
+from brain.prompts import PromptStore
 
 # ---------------------------------------------------------------------------
 # Agent declaration

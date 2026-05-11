@@ -8,7 +8,7 @@ from typing import Any
 from uuid import uuid4
 
 from brain.config import get_settings
-from brain.intelligence import Dreamer, InsightStore, Insight
+from brain.intelligence import Dreamer, Insight, InsightStore
 from brain.memory import MemoryStore, content_hash
 from brain.memory.models import Episode, EpisodicEvent
 from brain.state import EventLog, run_migrations
@@ -316,7 +316,7 @@ def test_dream_detects_recurring_gap_signals(test_env):
                 seq_no=0,
                 event_type="user_message",
                 actor="user",
-                summary="Still blocked on oauth verification; need to investigate callback mismatch.",
+                summary="Still blocked on oauth verification; need to investigate callback mismatch.",  # noqa: E501
                 entities=["oauth", "release"],
                 session_id=f"sess_gap_{i}",
             )
@@ -343,7 +343,7 @@ def test_insight_store_search_returns_relevant_matches(test_env):
             title="Deployment rollback pattern",
             content="Production deployment rollbacks cluster around schema drift incidents.",
             content_hash=content_hash(
-                "Deployment rollback pattern: Production deployment rollbacks cluster around schema drift incidents."
+                "Deployment rollback pattern: Production deployment rollbacks cluster around schema drift incidents."  # noqa: E501
             ),
             importance=0.40,
         )

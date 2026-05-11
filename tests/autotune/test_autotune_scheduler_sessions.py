@@ -1,9 +1,10 @@
 from __future__ import annotations
-import pytest
 
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
+
+import pytest
 
 from brain.autotune.health import LaneHealthManager
 from brain.autotune.registry import LaneRegistry

@@ -9,14 +9,13 @@ from typing import Literal
 
 from brain.agent_runtime import PermissionPolicy
 from brain.config import get_settings
+from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
 from brain.gateway.config import GatewayConfig, default_gateway_config_path, load_gateway_config
 from brain.gateway.inbound_dedupe import InboundDedupeStore
 from brain.gateway.outbound_queue import OutboundDeliveryQueue
 from brain.gateway.schedule import is_valid_heartbeat_schedule
 from brain.state import Migrator, run_migrations
 from brain.state.db import get_connection, get_write_queue
-from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
-
 
 CheckLevel = Literal["ok", "warn", "error"]
 
@@ -142,7 +141,7 @@ def run_gateway_doctor(config_path: Path | None = None) -> GatewayDoctorReport:
         checks.append(
             GatewayDoctorCheck(
                 level="warn",
-                message=f"Outbound queue has {sending} rows in sending state (check for stale deliveries).",
+                message=f"Outbound queue has {sending} rows in sending state (check for stale deliveries).",  # noqa: E501
             )
         )
     if stale_sending > 0:
@@ -192,7 +191,7 @@ def run_gateway_doctor(config_path: Path | None = None) -> GatewayDoctorReport:
                 level="warn",
                 message=(
                     f"SQLite write queue diagnostics: depth={queue_depth}, "
-                    f"lock_retries={lock_retries}, avg_latency_ms={int(write_queue.get('avg_latency_ms') or 0)}."
+                    f"lock_retries={lock_retries}, avg_latency_ms={int(write_queue.get('avg_latency_ms') or 0)}."  # noqa: E501
                 ),
             )
         )
@@ -335,7 +334,7 @@ def _check_execution_mode(cfg: GatewayConfig) -> list[GatewayDoctorCheck]:
             GatewayDoctorCheck(
                 level="error",
                 message=(
-                    "approval_mode=full allows non-dangerous commands to run without interactive approvals; "
+                    "approval_mode=full allows non-dangerous commands to run without interactive approvals; "  # noqa: E501
                     "use only in trusted environments."
                 ),
             )
@@ -363,7 +362,7 @@ def _check_session_scope(cfg: GatewayConfig) -> list[GatewayDoctorCheck]:
             GatewayDoctorCheck(
                 level="error",
                 message=(
-                    "session_scope=main_only merges all channel/peer traffic into one transcript per agent; "
+                    "session_scope=main_only merges all channel/peer traffic into one transcript per agent; "  # noqa: E501
                     "use only for trusted single-user deployments."
                 ),
             )
@@ -435,7 +434,7 @@ def _check_http(cfg: GatewayConfig) -> list[GatewayDoctorCheck]:
             checks.append(
                 GatewayDoctorCheck(
                     level="warn",
-                    message="HTTP auth is disabled (loopback host). Consider token auth for local hardening.",
+                    message="HTTP auth is disabled (loopback host). Consider token auth for local hardening.",  # noqa: E501
                 )
             )
         else:
@@ -474,7 +473,7 @@ def _check_http(cfg: GatewayConfig) -> list[GatewayDoctorCheck]:
         checks.append(
             GatewayDoctorCheck(
                 level="warn",
-                message="HTTP rate limiting is disabled on non-loopback host; set channels.http.rate_limit_per_minute.",
+                message="HTTP rate limiting is disabled on non-loopback host; set channels.http.rate_limit_per_minute.",  # noqa: E501
             )
         )
     elif rate_limit > 0:
@@ -503,7 +502,7 @@ def _check_http(cfg: GatewayConfig) -> list[GatewayDoctorCheck]:
             checks.append(
                 GatewayDoctorCheck(
                     level="error",
-                    message="Telegram is enabled without allowed_peer_ids or unsafe_allow_all_peers.",
+                    message="Telegram is enabled without allowed_peer_ids or unsafe_allow_all_peers.",  # noqa: E501
                 )
             )
     return checks
@@ -531,14 +530,14 @@ def _check_heartbeats(cfg: GatewayConfig) -> list[GatewayDoctorCheck]:
             checks.append(
                 GatewayDoctorCheck(
                     level="error",
-                    message=f"Heartbeat '{heartbeat.id}' references unknown agent '{heartbeat.agent_id}'.",
+                    message=f"Heartbeat '{heartbeat.id}' references unknown agent '{heartbeat.agent_id}'.",  # noqa: E501
                 )
             )
         else:
             checks.append(
                 GatewayDoctorCheck(
                     level="ok",
-                    message=f"Heartbeat '{heartbeat.id}' agent target is valid ({heartbeat.agent_id}).",
+                    message=f"Heartbeat '{heartbeat.id}' agent target is valid ({heartbeat.agent_id}).",  # noqa: E501
                 )
             )
         if is_valid_heartbeat_schedule(heartbeat.schedule):
@@ -552,7 +551,7 @@ def _check_heartbeats(cfg: GatewayConfig) -> list[GatewayDoctorCheck]:
             checks.append(
                 GatewayDoctorCheck(
                     level="error",
-                    message=f"Heartbeat '{heartbeat.id}' schedule is invalid ({heartbeat.schedule}).",
+                    message=f"Heartbeat '{heartbeat.id}' schedule is invalid ({heartbeat.schedule}).",  # noqa: E501
                 )
             )
     return checks

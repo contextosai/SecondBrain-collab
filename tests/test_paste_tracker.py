@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from brain.chat.io import PasteTracker, PastedBlock
-
+from brain.chat.io import PastedBlock, PasteTracker
 
 # ---------------------------------------------------------------------------
 # PasteTracker unit tests

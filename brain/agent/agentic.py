@@ -42,10 +42,10 @@ from brain.agent.context_channels import (
     build_initial_agentic_context_channels,
 )
 from brain.config import get_settings
+from brain.eval.prompt_runtime import generate_with_prompt
 from brain.institutional import InstitutionalMemoryStore
 from brain.institutional.models import DecisionRight
 from brain.institutional.protocols import load_role_protocols
-from brain.eval.prompt_runtime import generate_with_prompt
 from brain.institutional.runtime import build_agentic_artifacts, merge_institutional_metadata
 from brain.kernel.run_context import RunContext
 from brain.memory.review_queue import MemoryReviewQueueStore
@@ -228,8 +228,8 @@ class AgenticRuntime:
         max_iterations: int | None = None,
     ) -> AgenticRunRecord:
         """Execute the full Planner→Execute→Critique loop for *goal*."""
-        from brain.tasks.llm_planner import LLMPlanner
         from brain.providers.router import ModelRouter
+        from brain.tasks.llm_planner import LLMPlanner
 
         dry_run = bool(ctx.metadata.get(_DRY_RUN_KEY, False))
         router = ModelRouter(override_provider=self._provider_override)
@@ -337,7 +337,7 @@ class AgenticRuntime:
             final_answer = _synthesize(goal, artifacts)
             episode_summary = (
                 f"agentic run: goal={goal[:80]!r} steps={len(plan.steps)} "
-                f"ok={sum(1 for a in artifacts if a.ok)} passed={best_critique.passed if best_critique else False}"
+                f"ok={sum(1 for a in artifacts if a.ok)} passed={best_critique.passed if best_critique else False}"  # noqa: E501
             )
 
             total_tokens = planner.total_tokens + critic.total_tokens
@@ -833,6 +833,7 @@ def _execute_plan(
 ) -> tuple[list[StepArtifact], int]:
     """Returns (artifacts, parallel_step_count)."""
     from concurrent.futures import ThreadPoolExecutor, as_completed
+
     from brain.kernel.tooling.executor import ToolExecutor
 
     def _emit_step(step: PlanStep, status: str, wave_idx: int) -> None:
@@ -1031,6 +1032,7 @@ def _store_episode(record: AgenticRunRecord, ctx: RunContext) -> None:
     # ── File-based persistence (enables cross-session replay) ──────────────
     try:
         import json as _json
+
         from brain.config import get_settings
 
         runs_dir = get_settings().paths.runs_dir

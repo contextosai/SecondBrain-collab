@@ -7,10 +7,10 @@ from typing import Any
 import pytest
 
 from brain.agent.callbacks import (
-    PreToolResult,
-    NullCallbacks,
     CompositeCallbacks,
     LoggingCallbacks,
+    NullCallbacks,
+    PreToolResult,
 )
 
 

@@ -8,8 +8,8 @@ from brain.chat.modes import (
     ConversationMode,
     build_plan_artifact,
     render_plan_artifact_text,
-    resolve_codex_cli_aliases,
     resolve_chat_mode,
+    resolve_codex_cli_aliases,
 )
 from brain.chat.plan_context import build_plan_grounding_context
 from brain.cli import app

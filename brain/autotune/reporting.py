@@ -80,7 +80,7 @@ def build_lane_report(
 def render_lane_report(report: LaneReport) -> str:
     lines = [
         f"lane={report.lane}",
-        f"baseline={_fmt_metric(report.baseline_primary_value)} best={_fmt_metric(report.best_primary_value)}",
+        f"baseline={_fmt_metric(report.baseline_primary_value)} best={_fmt_metric(report.best_primary_value)}",  # noqa: E501
         f"best_run_id={report.best_run_id or '-'} best_commit={report.best_commit or '-'}",
         f"kept={report.kept_count} reverted={report.reverted_count} failed={report.failed_count}",
         f"avg_duration_sec={report.average_duration_sec:.3f}",
@@ -120,7 +120,7 @@ def render_lane_report(report: LaneReport) -> str:
         lines.append("recent:")
         for run in report.recent_runs:
             lines.append(
-                f"- {run.run_id} status={run.status} metric={_fmt_metric(run.primary_metric_value)} "
+                f"- {run.run_id} status={run.status} metric={_fmt_metric(run.primary_metric_value)} "  # noqa: E501
                 f"gain={_fmt_metric(run.effective_primary_gain)} files={len(run.files_touched)} "
                 f"confirmed={_confirmation_label(run)}"
             )
@@ -145,7 +145,7 @@ def render_health_report(health_rows: list[LaneHealth]) -> str:
     for row in health_rows:
         lines.append(
             f"{row.lane} status={row.status} streak={row.failure_streak} "
-            f"recent_failure_rate={row.recent_failure_rate:.3f} active_worktrees={row.active_worktrees}"
+            f"recent_failure_rate={row.recent_failure_rate:.3f} active_worktrees={row.active_worktrees}"  # noqa: E501
         )
     return "\n".join(lines)
 
@@ -155,7 +155,7 @@ def render_promotion(bundle: PromotionBundle) -> str:
         [
             f"promotion={bundle.promotion_id}",
             f"lane={bundle.lane} run_id={bundle.run_id}",
-            f"review_state={bundle.review_state} confirmation={bundle.confirmation_status or '-'} priority={bundle.review_priority:.2f}",
+            f"review_state={bundle.review_state} confirmation={bundle.confirmation_status or '-'} priority={bundle.review_priority:.2f}",  # noqa: E501
             f"commit={bundle.best_commit} parent={bundle.parent_commit}",
             f"metrics_before={bundle.metrics_before}",
             f"metrics_after={bundle.metrics_after}",

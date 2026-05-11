@@ -11,7 +11,6 @@ from brain.tasks import TaskPlanner
 
 from .helpers import initialized_settings, runner
 
-
 pytestmark = pytest.mark.integration
 
 
@@ -155,7 +154,7 @@ def test_chat_registry_rollout_slash_command(test_env, tmp_path):
             "--session",
             "registry_rollout_1",
         ],
-        input=f"/registry-rollout task_templates --file {payload} --snapshot canary --promote --yes\n/exit\n",
+        input=f"/registry-rollout task_templates --file {payload} --snapshot canary --promote --yes\n/exit\n",  # noqa: E501
     )
     assert result.exit_code == 0
     assert "Registry rollout applied: scope=task_templates, snapshot=canary" in result.stdout
@@ -206,7 +205,7 @@ def test_chat_delegate_flow_plans_delegation(test_env):
     result = runner.invoke(
         app,
         ["chat", "--provider", "local", "--session", "delegate_flow_1"],
-        input="/delegate-flow investigate flaky parser --to-agent researcher --delegate-step s2\n/exit\n",
+        input="/delegate-flow investigate flaky parser --to-agent researcher --delegate-step s2\n/exit\n",  # noqa: E501
     )
     assert result.exit_code == 0
     assert "Delegate flow task graph:" in result.stdout

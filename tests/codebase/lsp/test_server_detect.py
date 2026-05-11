@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from brain.codebase.lsp import available_servers, best_server_for
-from brain.codebase.lsp import server_detect
+from brain.codebase.lsp import available_servers, best_server_for, server_detect
 
 
 def test_available_servers_returns_list_filtered_by_what_is_on_path(monkeypatch):

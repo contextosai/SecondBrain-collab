@@ -165,8 +165,8 @@ class PromptAdapter(ContextManager):
 def _default_prompt_store() -> Any:
     """Build the default PromptStore lazily; swallow import errors for tests."""
     try:
-        from brain.prompts import PromptStore
         from brain.config import get_settings
+        from brain.prompts import PromptStore
 
         settings = get_settings()
         return PromptStore.from_settings(settings)

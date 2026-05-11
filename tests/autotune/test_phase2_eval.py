@@ -25,7 +25,6 @@ from __future__ import annotations
 import json
 from unittest.mock import MagicMock
 
-
 # ---------------------------------------------------------------------------
 # 1. EvalScore dataclass
 # ---------------------------------------------------------------------------
@@ -49,8 +48,9 @@ def test_eval_score_fields():
 
 
 def test_eval_score_is_frozen():
-    from brain.eval.llm_eval import EvalScore
     import pytest
+
+    from brain.eval.llm_eval import EvalScore
 
     score = EvalScore("x", "y", 0.5, "z")
     with pytest.raises((AttributeError, TypeError)):
@@ -63,8 +63,8 @@ def test_eval_score_is_frozen():
 
 
 def test_retrieval_quality_high():
-    from brain.eval.llm_eval import evaluate_retrieval_quality
     from brain.context_packs.schema import RelevantFact
+    from brain.eval.llm_eval import evaluate_retrieval_quality
 
     facts = [
         RelevantFact("Paris is the capital.", "geo.md", relevance_score=0.9),
@@ -79,8 +79,8 @@ def test_retrieval_quality_high():
 
 
 def test_retrieval_quality_low():
-    from brain.eval.llm_eval import evaluate_retrieval_quality
     from brain.context_packs.schema import RelevantFact
+    from brain.eval.llm_eval import evaluate_retrieval_quality
 
     facts = [RelevantFact("Unrelated content.", "other.md", relevance_score=0.1)]
     score = evaluate_retrieval_quality("capital of France", facts)
@@ -281,7 +281,7 @@ def test_scorecard_builder_aggregates_eval_events():
 
 
 def test_scorecard_markdown_includes_eval_section(tmp_path):
-    from brain.eval.scorecard import ScorecardBuilder, Scorecard
+    from brain.eval.scorecard import Scorecard, ScorecardBuilder
 
     sc = Scorecard(
         total_events=5,
@@ -305,7 +305,7 @@ def test_scorecard_markdown_includes_eval_section(tmp_path):
 
 
 def test_scorecard_markdown_omits_eval_section_when_empty(tmp_path):
-    from brain.eval.scorecard import ScorecardBuilder, Scorecard
+    from brain.eval.scorecard import Scorecard, ScorecardBuilder
 
     sc = Scorecard(
         total_events=3,

@@ -9,7 +9,6 @@ import typer
 
 from brain.cli._factory import console
 
-
 DEVICE_LOGIN_HINT = "set TEAMS_GRAPH_CLIENT_ID, then run `sb teams device-login`"
 
 

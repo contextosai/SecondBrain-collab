@@ -20,7 +20,6 @@ from brain.kernel.events import EventBus, TaskReturned, TaskSpawned
 from brain.kernel.tooling.registry import ToolRegistry
 from brain.runtime.session_env import InMemorySessionEnv
 
-
 # ---------------------------------------------------------------------------
 # Fakes
 # ---------------------------------------------------------------------------

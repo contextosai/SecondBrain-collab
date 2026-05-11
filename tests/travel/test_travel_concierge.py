@@ -17,10 +17,13 @@ from concurrent.futures import Future
 from unittest.mock import MagicMock
 
 import pytest
+
 import brain.eval.prompt_runtime as prompt_runtime
+from brain.travel.concierge.memory_agent import ConciergeMemoryAgent, _normalise_time
+from brain.travel.concierge.policy_checker import TripPolicyChecker
+from brain.travel.concierge.replanner import TripReplanner, parse_disruption
 
 # ── Module imports ─────────────────────────────────────────────────────────────
-
 from brain.travel.concierge.schemas import (
     ConciergePreferences,
     ConciergeSession,
@@ -30,12 +33,9 @@ from brain.travel.concierge.schemas import (
     PolicyViolation,
     ReplanResult,
 )
-from brain.travel.concierge.memory_agent import ConciergeMemoryAgent, _normalise_time
-from brain.travel.concierge.policy_checker import TripPolicyChecker
-from brain.travel.concierge.trip_pack import TripPackBuilder
-from brain.travel.concierge.replanner import TripReplanner, parse_disruption
-from brain.travel.concierge.session_store import ConciergeSessionStore
 from brain.travel.concierge.service import TravelConciergeService, _enrich_query
+from brain.travel.concierge.session_store import ConciergeSessionStore
+from brain.travel.concierge.trip_pack import TripPackBuilder
 
 
 class _ImmediateExecutor:
@@ -760,11 +760,11 @@ class TestEnrichQuery:
 
 class TestTravelConciergeService:
     def _make_service(self, tmp_path) -> TravelConciergeService:
-        from brain.travel.concierge.session_store import ConciergeSessionStore
         from brain.travel.concierge.memory_agent import ConciergeMemoryAgent
         from brain.travel.concierge.policy_checker import TripPolicyChecker
-        from brain.travel.concierge.trip_pack import TripPackBuilder
         from brain.travel.concierge.replanner import TripReplanner
+        from brain.travel.concierge.session_store import ConciergeSessionStore
+        from brain.travel.concierge.trip_pack import TripPackBuilder
 
         # Stub assistant
         assistant = MagicMock()
@@ -964,6 +964,7 @@ class TestLLMHappyPath:
     def test_parse_disruption_uses_llm_result(self):
         """When the LLM returns valid JSON, that classification is used."""
         import json as _json
+
         import brain.travel.concierge.replanner as replanner_mod
 
         original_llm = replanner_mod._llm

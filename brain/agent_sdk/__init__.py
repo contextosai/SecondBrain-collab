@@ -27,16 +27,38 @@ to compose them with their own tooling:
   agent-run events for dashboards, journals, and audit consumers.
 """
 
-from .runner import SecondBrainRunner, SecondBrainRunResult
-from .configs import readonly_config, research_config, coding_config
-from .hooks import (
-    content_safety_hook,
-    default_hook_matchers,
-    event_log_hook,
-    merge_hooks,
-    vault_audit_hook,
+from brain.agent.task_tool import (
+    TASK_TOOL_ID,
+    TaskDelegationError,
+    TaskDelegator,
+    TaskExecutor,
+    TaskRequest,
+    TaskResult,
+    register_task_tool,
 )
-from .agents import load_claude_md_agents
+from brain.kernel import (
+    AgentEvent,
+    BudgetExhausted,
+    CompactionTriggered,
+    EventBus,
+    PlanRevised,
+    RunCompleted,
+    RunFailed,
+    RunStarted,
+    Subscription,
+    TaskReturned,
+    TaskSpawned,
+    ThinkingEnded,
+    ThinkingStarted,
+    ToolInvoked,
+    ToolReturned,
+)
+from brain.providers import (
+    ProviderOverride,
+    ProviderOverrides,
+    ResolvedProviderSettings,
+    resolve_provider_settings,
+)
 
 # Runtime building blocks (re-exported for SDK ergonomics).
 from brain.runtime import (
@@ -66,38 +88,17 @@ from brain.runtime import (
     make_local_env,
     with_compaction_retry,
 )
-from brain.agent.task_tool import (
-    TASK_TOOL_ID,
-    TaskDelegationError,
-    TaskDelegator,
-    TaskExecutor,
-    TaskRequest,
-    TaskResult,
-    register_task_tool,
+
+from .agents import load_claude_md_agents
+from .configs import coding_config, readonly_config, research_config
+from .hooks import (
+    content_safety_hook,
+    default_hook_matchers,
+    event_log_hook,
+    merge_hooks,
+    vault_audit_hook,
 )
-from brain.providers import (
-    ProviderOverride,
-    ProviderOverrides,
-    ResolvedProviderSettings,
-    resolve_provider_settings,
-)
-from brain.kernel import (
-    AgentEvent,
-    BudgetExhausted,
-    CompactionTriggered,
-    EventBus,
-    PlanRevised,
-    RunCompleted,
-    RunFailed,
-    RunStarted,
-    Subscription,
-    TaskReturned,
-    TaskSpawned,
-    ThinkingEnded,
-    ThinkingStarted,
-    ToolInvoked,
-    ToolReturned,
-)
+from .runner import SecondBrainRunner, SecondBrainRunResult
 
 __all__ = [
     # Runner

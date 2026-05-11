@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from brain.db.topology import StateDatabase, resolve_db_path
 
@@ -44,15 +44,15 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
                 },
                 "preferences": {
                     "type": "object",
-                    "description": "Travel preferences (e.g. direct_flights_only, min_hotel_stars, refundable_only, seat_class)",
+                    "description": "Travel preferences (e.g. direct_flights_only, min_hotel_stars, refundable_only, seat_class)",  # noqa: E501
                 },
                 "constraints": {
                     "type": "object",
-                    "description": "Hard constraints (e.g. max_layover_hours, max_flight_duration_minutes)",
+                    "description": "Hard constraints (e.g. max_layover_hours, max_flight_duration_minutes)",  # noqa: E501
                 },
                 "metadata": {
                     "type": "object",
-                    "description": "Optional provenance metadata (e.g. session_id, provider, model, prompt)",
+                    "description": "Optional provenance metadata (e.g. session_id, provider, model, prompt)",  # noqa: E501
                 },
             },
             "required": ["destination"],
@@ -65,7 +65,7 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
         name="travel_generate_plans",
         description=(
             "Generate and score candidate travel plans for a goal. Searches flights and hotels, "
-            "filters by constraints, scores by multi-objective criteria, and persists top candidates. "
+            "filters by constraints, scores by multi-objective criteria, and persists top candidates. "  # noqa: E501
             "Transitions goal to 'optimizing' state."
         ),
         parameters={
@@ -123,7 +123,7 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
     registry.tools["travel_book"] = ToolSpec(
         name="travel_book",
         description=(
-            "Book a travel plan (mock). Transitions goal through confirming -> booked -> monitoring. "
+            "Book a travel plan (mock). Transitions goal through confirming -> booked -> monitoring. "  # noqa: E501
             "This is a significant action that confirms travel arrangements."
         ),
         parameters={
@@ -150,7 +150,7 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
             "properties": {
                 "status": {
                     "type": "string",
-                    "description": "Filter by status (planning|searching|optimizing|confirming|booked|monitoring|completed|cancelled)",
+                    "description": "Filter by status (planning|searching|optimizing|confirming|booked|monitoring|completed|cancelled)",  # noqa: E501
                 },
             },
         },
@@ -196,14 +196,14 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["travel_monitor"] = ToolSpec(
         name="travel_monitor",
-        description="Check all active (monitoring state) trips for disruptions like delays, cancellations, or weather alerts.",
+        description="Check all active (monitoring state) trips for disruptions like delays, cancellations, or weather alerts.",  # noqa: E501
         parameters={"type": "object", "properties": {}},
         fn=lambda args: _monitor(registry, args),
     )
 
     registry.tools["travel_list_preferences"] = ToolSpec(
         name="travel_list_preferences",
-        description="List stored travel preferences for the user, optionally filtered by category (flight|hotel|dining|activity|general).",
+        description="List stored travel preferences for the user, optionally filtered by category (flight|hotel|dining|activity|general).",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -215,7 +215,7 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["travel_kg_seed"] = ToolSpec(
         name="travel_kg_seed",
-        description="Seed the travel knowledge graph with airports, flight routes, and hotels. Idempotent.",
+        description="Seed the travel knowledge graph with airports, flight routes, and hotels. Idempotent.",  # noqa: E501
         parameters={"type": "object", "properties": {}},
         fn=lambda args: _kg_seed(registry, args),
     )
@@ -276,10 +276,10 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
     registry.tools["travel_answer_query"] = ToolSpec(
         name="travel_answer_query",
         description=(
-            "Retrieve cached travel recommendations from the local knowledge base for natural language requests. "
+            "Retrieve cached travel recommendations from the local knowledge base for natural language requests. "  # noqa: E501
             "Returns ranked recommendations with rationale, confidence, and follow-up questions. "
             "IMPORTANT: When recommendation_count is 0 or recommendations list is empty, "
-            "you MUST immediately call flights_mcp_search (for flights) or hotels_mcp_search (for hotels) "
+            "you MUST immediately call flights_mcp_search (for flights) or hotels_mcp_search (for hotels) "  # noqa: E501
             "to fetch live data — do NOT generate a response from this empty result alone."
         ),
         parameters={
@@ -360,7 +360,7 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
         description=(
             "Search real flights via MCP server by route, date, and passengers. "
             "Returns live flight results from the flights booking platform. "
-            "Call this when the user asks for flights and travel_answer_query returned 0 recommendations, "
+            "Call this when the user asks for flights and travel_answer_query returned 0 recommendations, "  # noqa: E501
             "or when the user wants live/current pricing. "
             "Build intent as 'ORIGIN-DEST-YYYYMMDD' (e.g. 'DEL-BOM-20260222')."
         ),
@@ -369,7 +369,7 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
             "properties": {
                 "user_query": {
                     "type": "string",
-                    "description": "Natural language search query (e.g. 'Delhi to Mumbai tomorrow')",
+                    "description": "Natural language search query (e.g. 'Delhi to Mumbai tomorrow')",  # noqa: E501
                 },
                 "intent": {
                     "type": "string",
@@ -674,7 +674,7 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
                 },
                 "cognitive_deadline_s": {
                     "type": "number",
-                    "description": "Optional internal deadline for cognitive planning before returning best-so-far result",
+                    "description": "Optional internal deadline for cognitive planning before returning best-so-far result",  # noqa: E501
                     "default": 25,
                 },
             },
@@ -779,7 +779,7 @@ def register_travel_tools(registry: "AgentToolRegistry") -> None:
                 "activities": {
                     "type": "array",
                     "items": {"type": "string"},
-                    "description": "Planned activities (e.g. 'hiking', 'beach', 'business meetings')",
+                    "description": "Planned activities (e.g. 'hiking', 'beach', 'business meetings')",  # noqa: E501
                 },
                 "season": {
                     "type": "string",
@@ -1510,7 +1510,7 @@ def _optimize_itinerary(registry: "AgentToolRegistry", arguments: dict[str, Any]
 
     if len(cities) < 3:
         return {
-            "error": "Need at least 3 cities to optimize. Provide cities list or a goal_id with plans."
+            "error": "Need at least 3 cities to optimize. Provide cities list or a goal_id with plans."  # noqa: E501
         }
 
     n = len(cities)
@@ -1680,7 +1680,7 @@ def _visa_requirements(arguments: dict[str, Any]) -> dict[str, Any]:
         "nationality": nationality,
         "purpose": purpose,
         "visa_required": None,
-        "note": f"No data for {nationality} -> {destination}. Check official embassy/consulate for requirements.",
+        "note": f"No data for {nationality} -> {destination}. Check official embassy/consulate for requirements.",  # noqa: E501
         "general_documents": [
             "valid_passport",
             "passport_photos",
@@ -1732,7 +1732,7 @@ def _loyalty_tracker(registry: "AgentToolRegistry", arguments: dict[str, Any]) -
             if not program:
                 return {"error": "program name is required"}
             conn.execute(
-                "INSERT OR REPLACE INTO loyalty_programs (program, member_id, tier, points) VALUES (?, ?, ?, ?)",
+                "INSERT OR REPLACE INTO loyalty_programs (program, member_id, tier, points) VALUES (?, ?, ?, ?)",  # noqa: E501
                 (
                     program,
                     arguments.get("member_id", ""),
@@ -1749,7 +1749,7 @@ def _loyalty_tracker(registry: "AgentToolRegistry", arguments: dict[str, Any]) -
             if not program:
                 return {"error": "program name is required"}
             conn.execute(
-                "UPDATE loyalty_programs SET points = points + ?, updated_at = datetime('now') WHERE program = ?",
+                "UPDATE loyalty_programs SET points = points + ?, updated_at = datetime('now') WHERE program = ?",  # noqa: E501
                 (points, program),
             )
             conn.commit()

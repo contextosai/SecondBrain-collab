@@ -1,12 +1,12 @@
 """Tests for the built-in advisory agent catalog."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.a2a.models import A2AMessage
@@ -21,12 +21,12 @@ from brain.agent_builder import (
     iter_builtin_agent_definitions,
     validate_agent_registration,
 )
+from brain.agent_builder._catalog_tools import READ_ONLY_TOOL_POLICIES
 from brain.agent_builder.catalog import (
     ADVISORY_READ_ONLY_BLOCKED_TOOLS,
     ADVISORY_READ_ONLY_TAG,
     CAPABILITY_CATALOG_TAG,
 )
-from brain.agent_builder._catalog_tools import READ_ONLY_TOOL_POLICIES
 from brain.agent_builder.executor import LocalA2AAgentExecutor
 from brain.agent_builder.registry import AgentRegistry
 from brain.cli import app

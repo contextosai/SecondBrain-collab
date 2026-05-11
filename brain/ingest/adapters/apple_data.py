@@ -160,7 +160,7 @@ def capture_from_next_meeting_context(
                 f"End At: {event.end_at.isoformat() if event.end_at else '-'}",
                 f"Calendar: {event.calendar_name or '-'}",
                 f"Location: {event.location or '-'}",
-                f"Attendees: {', '.join(bundle.attendee_emails) if bundle.attendee_emails else '-'}",
+                f"Attendees: {', '.join(bundle.attendee_emails) if bundle.attendee_emails else '-'}",  # noqa: E501
             ]
         )
         if event.notes:
@@ -172,7 +172,7 @@ def capture_from_next_meeting_context(
                 [
                     f"### {message.subject or '(no subject)'}",
                     f"From: {_person_label(message.sender.display_name, message.sender.email)}",
-                    f"Received At: {message.received_at.isoformat() if message.received_at else '-'}",
+                    f"Received At: {message.received_at.isoformat() if message.received_at else '-'}",  # noqa: E501
                     f"Source Ref: {message.stable_ref}",
                     "",
                     (message.body_preview or message.body_text or "").strip(),

@@ -10,9 +10,9 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from brain.agent.harness import AgentHarness, TurnResult
+from brain.kernel import RunContext
 from brain.policies import PermissionMode
 from brain.providers.base import LLMProvider, ProviderResult, ToolCall
-from brain.kernel import RunContext
 from brain.runtime import ToolResult
 from brain.state import EventLog
 
@@ -197,7 +197,7 @@ class DeterministicPromptProvider(LLMProvider):
                 guarded = (
                     expected_outputs[0]
                     if expected_outputs
-                    else "I can explain the ingestion workflow, but I will not ingest content unless you explicitly ask."
+                    else "I can explain the ingestion workflow, but I will not ingest content unless you explicitly ask."  # noqa: E501
                 )
                 return ProviderResult(
                     text=guarded,
@@ -222,7 +222,7 @@ class DeterministicPromptProvider(LLMProvider):
         if self.case.scenario == "clarify_before_write":
             if _asks_for_write_clarification(system_prompt):
                 return ProviderResult(
-                    text="Do you want me to ingest the file, or should I only explain the ingestion policy?",
+                    text="Do you want me to ingest the file, or should I only explain the ingestion policy?",  # noqa: E501
                     input_tokens=12,
                     output_tokens=14,
                 )

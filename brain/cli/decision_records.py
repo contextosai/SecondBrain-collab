@@ -8,9 +8,9 @@ from typing import Optional
 import typer
 from rich.json import JSON
 
+from brain.cli._factory import console, get_event_log, get_runtime_decision_store
 from brain.decisions import RuntimeDecisionRecord
 from brain.decisions.namespace import list_namespaces
-from brain.cli._factory import console, get_event_log, get_runtime_decision_store
 
 
 def register(decisions_app: typer.Typer) -> None:

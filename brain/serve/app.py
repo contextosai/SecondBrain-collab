@@ -20,28 +20,28 @@ from .routers import (
     core,
     diagnostics,
     improvement,
-    integrations,
     inbound,
-    memory,
+    integrations,
     mcp,
+    memory,
+    memory_api_v1,
     n8n,
     notifications,
     ops,
     quality,
     runs,
+    sdk_agents,
     search,
     session_automations,
     sessions,
-    sdk_agents,
     snapshot,
-    memory_api_v1,
     superpowers,
     trust,
     webhooks_github,
-    work,
-    workforces,
-    workflow_automations,
     wiki,
+    work,
+    workflow_automations,
+    workforces,
     ws,
 )
 from .services import build_services
@@ -123,9 +123,9 @@ def create_serve_app(
     # default behavior is byte-identical to single-tenant today.
     if os.environ.get("SB_MULTI_TENANT", "").strip().lower() in {"1", "true", "yes", "on"}:
         try:
+            from brain.config import _base_state_dir
             from brain.workspaces.middleware import WorkspaceMiddleware
             from brain.workspaces.registry import WorkspaceRegistry
-            from brain.config import _base_state_dir
 
             registry_path = _base_state_dir() / "_registry.db"
             ws_registry = WorkspaceRegistry(registry_path)
@@ -163,7 +163,7 @@ def create_serve_app(
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
             "script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; "  # noqa: E501
             "font-src 'self' https://fonts.gstatic.com; "
             "img-src 'self' data: https:; "
             "connect-src 'self' ws: wss:"

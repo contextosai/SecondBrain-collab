@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
-import re
 from typing import Any
-
 
 _BUDGET_RE = re.compile(
     r"(?:₹|inr\s*)\s*([0-9][0-9,]{2,})"

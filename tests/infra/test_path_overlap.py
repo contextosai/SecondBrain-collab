@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 from brain.agent.agentic import (
     _extract_file_paths,
     _paths_overlap,

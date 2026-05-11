@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from brain.adapters.mcp import MCPHost
 from brain.config import Settings
 from brain.mcp import MCPClient
-from brain.adapters.mcp import MCPHost
 
 
 def test_mcp_protocol_mismatch_marks_incompatible_and_blocks_call():

@@ -11,9 +11,8 @@ from brain.travel.knowledge_graph import TravelKnowledgeGraph
 from brain.travel.mock_search import MockFlightSearch, MockHotelSearch
 from brain.travel.trip_spec import TravelTripSpec
 
-
 _POLICY_FACTS = {
-    "refundability_preferred": "Refundability should be checked before booking because fare-family rules vary.",
+    "refundability_preferred": "Refundability should be checked before booking because fare-family rules vary.",  # noqa: E501
     "refundable_only": "Only refundable inventory should be shortlisted for this request.",
     "no_early_morning_departure": "Avoid departures before 08:00 local time.",
 }

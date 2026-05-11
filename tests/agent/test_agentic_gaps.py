@@ -352,6 +352,7 @@ class TestStoreEpisodeFix:
 class TestReplayCLI:
     def test_history_shows_no_runs_message_when_empty(self, tmp_path):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         mock_settings = MagicMock()
@@ -370,6 +371,7 @@ class TestReplayCLI:
 
     def test_history_lists_stored_runs(self, tmp_path):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runs_dir = tmp_path / "runs"
@@ -391,6 +393,7 @@ class TestReplayCLI:
 
     def test_replay_not_found_exits_nonzero(self, tmp_path):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         mock_settings = MagicMock()
@@ -404,6 +407,7 @@ class TestReplayCLI:
 
     def test_replay_renders_stored_run(self, tmp_path):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runs_dir = tmp_path / "runs"
@@ -426,6 +430,7 @@ class TestReplayCLI:
 
     def test_replay_json_output(self, tmp_path):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runs_dir = tmp_path / "runs"

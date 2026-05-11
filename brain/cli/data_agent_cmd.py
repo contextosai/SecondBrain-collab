@@ -228,8 +228,8 @@ def register(app: typer.Typer) -> None:
 
         Displays intent classification, matched subsystems, and runtime-context preview.
         """
-        from brain.config import get_settings
         from brain.cli._factory import get_event_log
+        from brain.config import get_settings
         from brain.data_agent import DataAgent, classify_query
 
         settings = get_settings()
@@ -266,8 +266,8 @@ def register(app: typer.Typer) -> None:
 
         console.print("\n[bold]Steps that would execute:[/bold]")
         steps = [
-            "1. Resolve semantic frame (analysis type, metrics, dimensions, time window, candidate datasets)",
-            "2. Fetch compiled runtime context (promoted knowledge first, offline-index/evidence backfill as needed)",
+            "1. Resolve semantic frame (analysis type, metrics, dimensions, time window, candidate datasets)",  # noqa: E501
+            "2. Fetch compiled runtime context (promoted knowledge first, offline-index/evidence backfill as needed)",  # noqa: E501
         ]
         if classified.intent.value == "sql":
             steps.append(

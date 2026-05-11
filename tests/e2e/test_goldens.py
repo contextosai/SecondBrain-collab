@@ -6,9 +6,9 @@ import sqlite3
 from pathlib import Path
 
 from brain.config import get_settings
+from brain.db.topology import StateDatabase, db_path_for
 from brain.evals import EvalHarnessRunner
 from brain.state import run_migrations
-from brain.db.topology import StateDatabase, db_path_for
 
 
 def test_golden_eval_runner_persists_results(test_env) -> None:

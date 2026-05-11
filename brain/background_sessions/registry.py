@@ -11,7 +11,6 @@ from typing import Callable
 
 from .bridges import ClaudeSessionAdapter, CodexSessionAdapter, ExternalBridgeAdapter
 
-
 AdapterFactory = Callable[[], ExternalBridgeAdapter]
 
 

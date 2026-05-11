@@ -486,7 +486,7 @@ class TripPackBuilder:
         stop_label = "direct" if stops == 0 else f"{stops} stop(s)"
         return (
             f"{airline} | {origin} → {dest} | {dep[:10] if dep else '?'} "
-            f"| Dep {dep[11:16] if len(dep) > 11 else dep} → Arr {arr[11:16] if len(arr) > 11 else arr} "
+            f"| Dep {dep[11:16] if len(dep) > 11 else dep} → Arr {arr[11:16] if len(arr) > 11 else arr} "  # noqa: E501
             f"| {stop_label} | ₹{price:,.0f}"
         )
 

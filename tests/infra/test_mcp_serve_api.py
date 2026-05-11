@@ -1,11 +1,11 @@
 """Focused MCP serve API coverage."""
 
 from __future__ import annotations
-import pytest
 
 import asyncio
 from threading import Event, Thread
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.serve import create_serve_app

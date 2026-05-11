@@ -79,7 +79,7 @@ class _FakeProvider:
                 '{"summary":"LLM-guided schema contract",'
                 '"section":"schema_contract",'
                 '"operation":"replace_or_add",'
-                '"bullet":"- Return exactly the requested JSON object shape with no wrapper prose.",'
+                '"bullet":"- Return exactly the requested JSON object shape with no wrapper prose.",'  # noqa: E501
                 '"match_terms":["schema","json","format"],'
                 '"target_failure_types":["schema_violation"]}'
             )
@@ -211,7 +211,7 @@ def test_prompt_runtime_core_pack_improves_with_follow_up_prompt_rule(temp_dir) 
     evaluator = PromptEvaluator()
     prompt_path = workspace / spec.mutable_paths[0]
     baseline_text = prompt_path.read_text(encoding="utf-8").replace(
-        "  - In follow-up questions in the same session, carry forward the key entity from the prior turn and answer the new part explicitly instead of replying with a fragment.\n",
+        "  - In follow-up questions in the same session, carry forward the key entity from the prior turn and answer the new part explicitly instead of replying with a fragment.\n",  # noqa: E501
         "",
     )
     prompt_path.write_text(baseline_text, encoding="utf-8")
@@ -235,8 +235,8 @@ def test_prompt_runtime_core_pack_improves_with_follow_up_prompt_rule(temp_dir) 
             "text: |\n"
             "  You are SecondBrain's local-first assistant.\n"
             "  - Prefer local_search/get_context_pack before web_search.\n"
-            "  - When the user requests a schema or JSON object, return exactly that format and avoid extra wrapper text.\n"
-            "  - In follow-up questions in the same session, carry forward the key entity from the prior turn and answer the new part explicitly instead of replying with a fragment.\n"
+            "  - When the user requests a schema or JSON object, return exactly that format and avoid extra wrapper text.\n"  # noqa: E501
+            "  - In follow-up questions in the same session, carry forward the key entity from the prior turn and answer the new part explicitly instead of replying with a fragment.\n"  # noqa: E501
             "  - Keep responses concise.\n"
         ),
         encoding="utf-8",

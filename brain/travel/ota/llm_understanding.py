@@ -6,9 +6,9 @@ configured (or disabled by flag), the caller can fall back to heuristic routing.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import os
+from dataclasses import dataclass
 from typing import Any
 
 from brain.config import get_settings
@@ -221,13 +221,13 @@ class TravelLLMUnderstandingEngine:
         system = (
             "You are SecondBrain OTA semantic parser. "
             "Classify travel request into journey stage, multi-intent LOBs/actions, and key slots. "
-            "Be literal, avoid over-triggering cancel/refund/support unless user explicitly requests post-booking changes. "
+            "Be literal, avoid over-triggering cancel/refund/support unless user explicitly requests post-booking changes. "  # noqa: E501
             "Output strict JSON only."
         )
         user = (
             "Return JSON with schema:\n"
             "{\n"
-            '  "stage": one of ["inspiration_planning","shopping_compare","booking_payment","post_booking_management","support_disruption_refunds"],\n'
+            '  "stage": one of ["inspiration_planning","shopping_compare","booking_payment","post_booking_management","support_disruption_refunds"],\n'  # noqa: E501
             '  "intents": [{"lob": str, "action": str, "confidence": 0..1, "reason": str}],\n'
             '  "confidence": 0..1,\n'
             '  "clarification_questions": [str],\n'
@@ -244,7 +244,7 @@ class TravelLLMUnderstandingEngine:
             "}\n"
             "Rules:\n"
             "- Mention multiple intents when user asks for multiple LOBs.\n"
-            "- For shopping phrases like 'free cancellation' or 'refundable', stay in shopping unless explicit 'cancel/change/status'.\n"
+            "- For shopping phrases like 'free cancellation' or 'refundable', stay in shopping unless explicit 'cancel/change/status'.\n"  # noqa: E501
             "- If route/date are absent, keep slots null and add concise clarification questions.\n"
             "- Use locale/timezone for date interpretation only when explicit date exists.\n\n"
             f"Locale: {locale}\n"

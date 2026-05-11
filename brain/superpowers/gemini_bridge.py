@@ -19,8 +19,8 @@ from pathlib import Path
 from typing import Optional
 
 from brain.superpowers.claude_bridge import (
-    BridgeResult,
     _MAX_CONTEXT_CHARS,
+    BridgeResult,
     _normalize_cli_path,
     _resolve_target_path,
 )

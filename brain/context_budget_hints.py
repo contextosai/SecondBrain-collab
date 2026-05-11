@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from brain.config import get_state_dir
 from brain.utils.atomic_write import atomic_write_json
-
 
 SCHEMA_VERSION = "1.0"
 DEFAULT_HINT_WEIGHT = 0.55

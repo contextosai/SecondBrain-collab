@@ -1,10 +1,10 @@
 """Coverage for sb serve work cockpit API surface."""
 
 from __future__ import annotations
-import pytest
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.decisions.catalog import DecisionCatalog

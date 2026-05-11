@@ -3,12 +3,12 @@
 import frontmatter
 import pytest
 
+from brain.db.migrator import run_migrations
 from brain.ingest.artifact_store import ArtifactStore
 from brain.ingest.capture_store import CaptureStore
 from brain.ingest.models import CaptureStatus, RawCapture, SourceType, UserIntent
-from brain.memory import MemoryStore
 from brain.ingest.pipeline import persist_capture, process_capture
-from brain.db.migrator import run_migrations
+from brain.memory import MemoryStore
 
 
 @pytest.fixture

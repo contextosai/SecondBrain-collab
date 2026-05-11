@@ -9,12 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from brain.datasets.loader import load_dataset
-from brain.datasets.profiler import profile_dataset, _infer_dtype
-from brain.datasets.joiner import check_join
 from brain.datasets.cleaner import clean_dataset
-from brain.datasets.sqlite_loader import load_into_sqlite, load_file_into_sqlite
-
+from brain.datasets.joiner import check_join
+from brain.datasets.loader import load_dataset
+from brain.datasets.profiler import _infer_dtype, profile_dataset
+from brain.datasets.sqlite_loader import load_file_into_sqlite, load_into_sqlite
 
 # ---------------------------------------------------------------------------
 # Fixtures

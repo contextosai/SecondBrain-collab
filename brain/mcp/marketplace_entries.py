@@ -8,7 +8,6 @@ from .marketplace_types import (
     stdio_config_template,
 )
 
-
 REGISTRY: list[MarketplaceEntry] = [
     MarketplaceEntry(
         id="github",

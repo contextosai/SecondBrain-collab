@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from brain.state.db import get_connection
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import get_connection
 
 
 @dataclass(frozen=True)

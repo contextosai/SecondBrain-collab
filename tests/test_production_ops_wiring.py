@@ -15,7 +15,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-
 # ── 1. ToolExecutor → record_tool_call ─────────────────────────────────────
 
 
@@ -128,13 +127,13 @@ def test_event_log_reads_trace_id_from_context_var_when_caller_omits_it(tmp_path
     """A caller deep in the Memory API call tree calls ``log_event``
     without an explicit trace_id. The middleware-set ContextVar should
     flow through automatically."""
+    from brain.db.migrator import Migrator
+    from brain.db.topology import StateDatabase, domain_migrations_dir
     from brain.serve.logging_setup import (
         reset_trace_id,
         set_trace_id,
     )
     from brain.state.event_log import EventLog
-    from brain.db.topology import StateDatabase, domain_migrations_dir
-    from brain.db.migrator import Migrator
 
     db_path = tmp_path / "runtime.db"
     Migrator(db_path, migrations_dir=domain_migrations_dir(StateDatabase.RUNTIME)).migrate()
@@ -166,10 +165,10 @@ def test_event_log_reads_trace_id_from_context_var_when_caller_omits_it(tmp_path
 def test_event_log_explicit_trace_id_wins_over_context_var(tmp_path):
     """Explicit ``trace_id`` argument wins over the ContextVar — callers
     that want to attribute an event to a different request must be able to."""
+    from brain.db.migrator import Migrator
+    from brain.db.topology import StateDatabase, domain_migrations_dir
     from brain.serve.logging_setup import reset_trace_id, set_trace_id
     from brain.state.event_log import EventLog
-    from brain.db.topology import StateDatabase, domain_migrations_dir
-    from brain.db.migrator import Migrator
 
     db_path = tmp_path / "runtime.db"
     Migrator(db_path, migrations_dir=domain_migrations_dir(StateDatabase.RUNTIME)).migrate()
@@ -198,9 +197,9 @@ def test_event_log_outside_request_context_records_empty_trace_id(tmp_path):
     """When no trace_id is set anywhere (CLI / background task), the
     event still logs successfully with an empty trace_id rather than
     blowing up."""
-    from brain.state.event_log import EventLog
-    from brain.db.topology import StateDatabase, domain_migrations_dir
     from brain.db.migrator import Migrator
+    from brain.db.topology import StateDatabase, domain_migrations_dir
+    from brain.state.event_log import EventLog
 
     db_path = tmp_path / "runtime.db"
     Migrator(db_path, migrations_dir=domain_migrations_dir(StateDatabase.RUNTIME)).migrate()

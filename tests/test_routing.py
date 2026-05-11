@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import json
 
-
+from brain.routing.dispatcher import DISPATCH_THRESHOLD, dispatch_query
 from brain.routing.scorer import CommandEntry, CommandScorer, RouteResult
-from brain.routing.dispatcher import dispatch_query, DISPATCH_THRESHOLD
-
 
 # ---------------------------------------------------------------------------
 # Helpers

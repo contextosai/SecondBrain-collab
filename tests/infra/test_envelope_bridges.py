@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from brain.contracts.envelopes import ContextEnvelope
-
+from brain.marketing.context_packs import ContentPack, ContextPack
+from brain.marketing.envelope_bridge import to_context_envelope as mkt_to_envelope
+from brain.travel.context_compiler.envelope_bridge import (
+    to_context_envelope as travel_to_envelope,
+)
 from brain.travel.context_compiler.schemas import (
     CompiledContextPack,
     ContextPolicy,
@@ -13,13 +17,6 @@ from brain.travel.context_compiler.schemas import (
     SessionContext,
     UserContext,
 )
-from brain.travel.context_compiler.envelope_bridge import (
-    to_context_envelope as travel_to_envelope,
-)
-
-from brain.marketing.context_packs import ContentPack, ContextPack
-from brain.marketing.envelope_bridge import to_context_envelope as mkt_to_envelope
-
 
 # ── Travel Bridge ────────────────────────────────────────────────────────────
 

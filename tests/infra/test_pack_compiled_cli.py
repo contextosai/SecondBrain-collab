@@ -1,8 +1,8 @@
 """CLI tests for compiled context pack output."""
 
 from __future__ import annotations
-import pytest
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

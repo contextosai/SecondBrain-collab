@@ -97,6 +97,22 @@ capabilities:
     preferred_for: [memory]
 
   - match:
+      tool_prefix: checklist_
+    capability_class: think_support
+    risk_level: read_safe
+    transport: toolset
+    locality: local_first
+    preferred_for: [planning, progress]
+
+  - match:
+      tool_name: checklist_update
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [planning, progress]
+
+  - match:
       tool_prefix: apple_mail_
     capability_class: observe
     risk_level: read_sensitive
@@ -135,6 +151,62 @@ capabilities:
     transport: platform
     locality: local_first
     preferred_for: [vault, markdown]
+
+  - match:
+      tool_prefix: workspace_
+    capability_class: observe
+    risk_level: read_safe
+    transport: toolset
+    locality: local_first
+    preferred_for: [filesystem, code, workspace]
+
+  - match:
+      tool_name: workspace_write
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [filesystem, code, workspace]
+
+  - match:
+      tool_name: workspace_edit
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [filesystem, code, workspace]
+
+  - match:
+      tool_prefix: worker_
+    capability_class: observe
+    risk_level: read_safe
+    transport: toolset
+    locality: local_first
+    preferred_for: [background_sessions, workers]
+
+  - match:
+      tool_name: worker_start
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [background_sessions, workers]
+
+  - match:
+      tool_name: worker_update
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [background_sessions, workers]
+
+  - match:
+      tool_name: worker_cancel
+    capability_class: act
+    risk_level: write_reversible
+    transport: toolset
+    locality: local_first
+    preferred_for: [background_sessions, workers]
 
   - match:
       tool_name: run_query

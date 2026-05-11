@@ -1,22 +1,22 @@
 """Tests for meeting-to-decisions extraction flow."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
 from brain.config import get_settings
 from brain.connectors.gcal import CalendarEvent
 from brain.connectors.gmail import GmailMessage
+from brain.db.topology import StateDatabase, db_path_for
 from brain.decisions.meeting import MeetingNotesExtractor
 from brain.projects.store import ProjectStore
-from brain.db.topology import StateDatabase, db_path_for
 
 pytestmark = [pytest.mark.integration]
 

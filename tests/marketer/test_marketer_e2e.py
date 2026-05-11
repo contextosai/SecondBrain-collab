@@ -25,9 +25,8 @@ from pathlib import Path
 
 import pytest
 
-from brain.marketing.orchestrator import run_marketer
 from brain.marketing.models import Channel
-
+from brain.marketing.orchestrator import run_marketer
 
 # ── Demo Briefs ───────────────────────────────────────────────────────────────
 

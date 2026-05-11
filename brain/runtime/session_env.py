@@ -34,7 +34,6 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Protocol, runtime_checkable
 
-
 __all__ = [
     "EnvStat",
     "ExecResult",

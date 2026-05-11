@@ -27,15 +27,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from brain.agent.lanes import LaneManager, LaneConfig, LanePriority
-from brain.agent.thinking import ThinkLevel, ThinkingManager, ThinkingConfig
+from brain.agent.lanes import LaneConfig, LaneManager, LanePriority
+from brain.agent.thinking import ThinkingConfig, ThinkingManager, ThinkLevel
 from brain.obs.metrics import GLOBAL_METRICS
 from brain.obs.tracing import span
 from brain.travel.agents import (
+    TRAVEL_SUB_AGENTS,
     SubAgentContext,
     SubAgentOutput,
     TravelSubAgent,
-    TRAVEL_SUB_AGENTS,
 )
 
 logger = logging.getLogger(__name__)
@@ -453,10 +453,10 @@ class CognitiveTravelCoordinator:
         if db_path is not None:
             try:
                 from brain.config import get_settings
-                from brain.memory.store import MemoryStore
-                from brain.memory.retriever import MemoryRetriever
                 from brain.memory.extractor import MemoryExtractor
                 from brain.memory.policy import MemoryPolicy
+                from brain.memory.retriever import MemoryRetriever
+                from brain.memory.store import MemoryStore
 
                 settings = get_settings()
                 if not settings.memory.enabled:
@@ -596,7 +596,7 @@ class CognitiveTravelCoordinator:
                 elapsed = time.perf_counter() - loop_start
                 if elapsed >= deadline_s:
                     logger.warning(
-                        "travel.cognitive: deadline exceeded (%.1fs / %.1fs) after %d iteration(s) — "
+                        "travel.cognitive: deadline exceeded (%.1fs / %.1fs) after %d iteration(s) — "  # noqa: E501
                         "returning best result so far",
                         elapsed,
                         deadline_s,
@@ -1495,7 +1495,7 @@ class CognitiveTravelCoordinator:
         lock = threading.Lock()
 
         def _is_ready(output_key: str, task: SubAgentTask, done_keys: frozenset) -> bool:
-            """True when all deps are satisfied (done in this plan or absent = already in prior_results)."""
+            """True when all deps are satisfied (done in this plan or absent = already in prior_results)."""  # noqa: E501
             for dep_name in task.depends_on:
                 # Any task in this plan matching dep_name (direct or leg-based)
                 matching = [

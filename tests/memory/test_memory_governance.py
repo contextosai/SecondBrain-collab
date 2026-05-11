@@ -11,7 +11,6 @@ from brain.memory import (
     evaluate_memory_governance,
 )
 from brain.memory.models import MemoryLink
-
 from tests.memory.helpers import initialized_settings, memory_policy, memory_store
 
 

@@ -83,7 +83,7 @@ def register(app: typer.Typer) -> None:
 
         if not force and not can_generate_drafts(level):
             console.print(
-                f"[yellow]Proactivity level '{level.value}' doesn't allow sending messages.[/yellow]\n"
+                f"[yellow]Proactivity level '{level.value}' doesn't allow sending messages.[/yellow]\n"  # noqa: E501
                 "Use --force or run: sb proactivity set assistant"
             )
             raise typer.Exit(1)
@@ -176,6 +176,7 @@ def register(app: typer.Typer) -> None:
             sb slack channels
         """
         from rich.table import Table
+
         from brain.connectors.slack import SlackConnector
 
         settings = get_settings()
@@ -208,15 +209,15 @@ def register(app: typer.Typer) -> None:
 def _ask(question: str, settings) -> str:
     """Route a question through the SecondBrain ask pipeline."""
     try:
-        from brain.retrieve.hybrid import HybridRetriever
         from brain.cli._helpers import _get_provider
+        from brain.retrieve.hybrid import HybridRetriever
 
         retriever = HybridRetriever(settings)
         results = retriever.retrieve(question, top_k=5)
         context = "\n\n".join(r.content[:500] for r in results) if results else ""
 
         provider = _get_provider(settings)
-        prompt = f"Answer this question using the context below.\n\nContext:\n{context}\n\nQuestion: {question}"
+        prompt = f"Answer this question using the context below.\n\nContext:\n{context}\n\nQuestion: {question}"  # noqa: E501
         resp = provider.generate([{"role": "user", "content": prompt}])
         return resp.text.strip()
     except Exception as exc:
@@ -226,9 +227,10 @@ def _ask(question: str, settings) -> str:
 def _get_briefing() -> str:
     """Generate a short daily briefing for Slack."""
     try:
+        from datetime import date
+
         from brain.config import get_vault_dir
         from brain.daily.log import DailyLog
-        from datetime import date
 
         vault_root = get_vault_dir()
         log = DailyLog(vault_root)

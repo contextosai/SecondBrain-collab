@@ -9,14 +9,22 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from brain.automation_tokens import generate_automation_invoke_token
 from brain.automations.schedules import (
     is_valid_schedule as _is_valid_schedule,
+)
+from brain.automations.schedules import (
     next_schedule_time as _next_schedule_time,
+)
+from brain.automations.schedules import (
     parse_ts as _parse_ts,
+)
+from brain.automations.schedules import (
     utc_iso as _utc_iso,
+)
+from brain.automations.schedules import (
     utc_now as _utc_now,
 )
-from brain.automation_tokens import generate_automation_invoke_token
 from brain.background_sessions.models import BackgroundSessionStartRequest
 from brain.background_sessions.runtime import run_background_session_once, start_background_session
 from brain.projects.store import ProjectStore
@@ -665,16 +673,16 @@ class BackgroundSessionAutomationRunner:
                         f"- workflow_id: {workflow_preview.get('workflow_id', '')}",
                         f"- title: {workflow_preview.get('title', '')}",
                         f"- description: {workflow_preview.get('description', '') or ''}",
-                        f"- inputs_json: {json.dumps(workflow_preview.get('inputs') or {}, sort_keys=True, ensure_ascii=True)}",
+                        f"- inputs_json: {json.dumps(workflow_preview.get('inputs') or {}, sort_keys=True, ensure_ascii=True)}",  # noqa: E501
                     ]
                 )
             )
         goal_parts.append(
             (
                 "Run a governed sleep-time pass. Convert raw history into reusable future "
-                "context, propose durable memory updates for review, and avoid external side effects."
+                "context, propose durable memory updates for review, and avoid external side effects."  # noqa: E501
                 if _normalize_scout_kind(record.scout_kind) == "sleep_time"
-                else "Operate as a recurring scout agent. Capture findings, risks, and concrete next actions."
+                else "Operate as a recurring scout agent. Capture findings, risks, and concrete next actions."  # noqa: E501
             )
         )
         metadata = {

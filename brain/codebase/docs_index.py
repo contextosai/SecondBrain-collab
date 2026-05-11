@@ -17,7 +17,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Sequence
 
-
 _DEFAULT_EXCLUDE_DIRS: tuple[str, ...] = ("archive",)
 _INDEX_FILE_NAME = "pages-index.md"
 _MAX_SUMMARY_CHARS = 140

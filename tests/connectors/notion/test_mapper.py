@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-
 from brain.connectors.notion.mapper import (
-    extract_page_title,
+    _rich_text_to_str,
     extract_database_title,
+    extract_page_title,
     extract_property_value,
     page_to_ingest_item,
-    _rich_text_to_str,
 )
 
 

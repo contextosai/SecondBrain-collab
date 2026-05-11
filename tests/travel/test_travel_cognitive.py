@@ -5,10 +5,13 @@ from __future__ import annotations
 import json
 from typing import Any
 
+import pytest
+
 from brain.config import get_settings
 from brain.providers import ProviderResult
 from brain.state import EventLog, run_migrations
 from brain.travel.agents import (
+    TRAVEL_SUB_AGENTS,
     BudgetOptimizerAgent,
     DisruptionRecoveryAgent,
     FlightResearchAgent,
@@ -21,16 +24,13 @@ from brain.travel.agents import (
     RouteResearchAgent,
     SubAgentContext,
     SubAgentOutput,
-    TRAVEL_SUB_AGENTS,
-)
-from brain.travel.cognitive import (
-    CognitiveTravelCoordinator,
-    CognitiveResult,
-    CognitiveTrace,
 )
 from brain.travel.assistant import TravelPocketAssistant
-
-import pytest
+from brain.travel.cognitive import (
+    CognitiveResult,
+    CognitiveTrace,
+    CognitiveTravelCoordinator,
+)
 
 pytestmark = pytest.mark.skip(reason="Hotel MCP server unavailable + known behavior drift")
 
@@ -974,8 +974,9 @@ class TestTravelCognitiveCommand:
     def test_cognitive_command_renders(self):
         """Smoke-test that the /travel cognitive handler executes without error."""
         from unittest.mock import MagicMock
-        from brain.chat.commands.travel import TravelCommand
+
         from brain.chat.commands.base import CommandContext
+        from brain.chat.commands.travel import TravelCommand
 
         settings = get_settings()
         run_migrations(settings.paths.db_path)
@@ -1016,8 +1017,9 @@ class TestTravelCognitiveCommand:
 
     def test_cognitive_command_with_trace_flag(self):
         from unittest.mock import MagicMock
-        from brain.chat.commands.travel import TravelCommand
+
         from brain.chat.commands.base import CommandContext
+        from brain.chat.commands.travel import TravelCommand
 
         settings = get_settings()
         run_migrations(settings.paths.db_path)
@@ -1046,8 +1048,9 @@ class TestTravelCognitiveCommand:
 
     def test_cognitive_command_debug_view_enables_runtime_diagnostics(self):
         from unittest.mock import MagicMock, patch
-        from brain.chat.commands.travel import TravelCommand
+
         from brain.chat.commands.base import CommandContext
+        from brain.chat.commands.travel import TravelCommand
 
         settings = get_settings()
         run_migrations(settings.paths.db_path)
@@ -1089,8 +1092,9 @@ class TestTravelCognitiveCommand:
 
     def test_cognitive_command_empty_query_shows_usage(self):
         from unittest.mock import MagicMock
-        from brain.chat.commands.travel import TravelCommand
+
         from brain.chat.commands.base import CommandContext
+        from brain.chat.commands.travel import TravelCommand
 
         mock_console = MagicMock()
         ctx = CommandContext(
@@ -1111,9 +1115,11 @@ class TestTravelCognitiveCommand:
 
     def test_cognitive_command_flight_recommendations_render_flights_table(self):
         from unittest.mock import MagicMock, patch
+
         from rich.table import Table
-        from brain.chat.commands.travel import TravelCommand
+
         from brain.chat.commands.base import CommandContext
+        from brain.chat.commands.travel import TravelCommand
 
         settings = get_settings()
         run_migrations(settings.paths.db_path)

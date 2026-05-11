@@ -17,7 +17,7 @@ from .meeting import (
     MeetingExtraction,
     MeetingQuestion,
 )
-from .meeting_agents import AgentReport, AgenticMeetingResult
+from .meeting_agents import AgenticMeetingResult, AgentReport
 
 
 class _DecisionModel(BaseModel):
@@ -98,7 +98,9 @@ def adk_runtime_available() -> tuple[bool, str | None]:
         from google.adk.agents import LlmAgent as _LlmAgent  # noqa: F401
         from google.adk.agents import SequentialAgent as _SequentialAgent  # noqa: F401
         from google.adk.runners import Runner as _Runner  # noqa: F401
-        from google.adk.sessions import InMemorySessionService as _InMemorySessionService  # noqa: F401
+        from google.adk.sessions import (
+            InMemorySessionService as _InMemorySessionService,  # noqa: F401
+        )
         from google.genai import types as _types  # noqa: F401
     except Exception as exc:
         return False, f"ADK runtime unavailable: {exc}"
@@ -256,7 +258,7 @@ class ADKMeetingAgentOrchestrator:
                 decision_key="myra.meeting.extractor",
                 summary=(
                     f"ADK extractor parsed {len(extractor_out.decisions)} decisions, "
-                    f"{len(extractor_out.actions)} actions, {len(extractor_out.questions)} questions."
+                    f"{len(extractor_out.actions)} actions, {len(extractor_out.questions)} questions."  # noqa: E501
                 ),
                 confidence=0.86,
                 metadata={

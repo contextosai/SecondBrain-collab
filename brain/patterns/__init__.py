@@ -51,6 +51,7 @@ Quick start
 >>> print(result.approved_steps, result.rejected_steps)
 """
 
+from .agent import Agent
 from .async_patterns import (
     AsyncBasePattern,
     AsyncPatternChain,
@@ -62,8 +63,26 @@ from .async_patterns import (
     run_concurrent,
 )
 from .base import BasePattern, PatternResult, Step, Tool
-from .agent import Agent
-from .prompts import PromptTemplate, PromptRegistry, PromptEntry, registry, prompt, render
+from .compose import ChainStepRecord, PatternChain, PatternRouter, RouteFn, TransformFn
+from .human_in_loop import (
+    HITLAgent,
+    HITLResult,
+    HITLStep,
+    ReviewFn,
+    Verdict,
+    VerdictKind,
+    allow_all,
+    block_all,
+    block_tools,
+)
+from .memory import ConversationMemory, MemoryEntry
+from .multi_agent import MultiAgentOrchestrator, SubTask
+from .plan_execute import PlanAndExecuteAgent
+from .prompts import PromptEntry, PromptRegistry, PromptTemplate, prompt, registry, render
+from .rag import RAGAgent, Retriever
+from .react import ReActAgent
+from .reflexion import ReflexionAgent
+from .streaming import EventKind, PatternEvent, StreamingReActAgent
 from .testing import (
     AgentHarness,
     MockProvider,
@@ -76,25 +95,6 @@ from .testing import (
     capture_events,
 )
 from .tools import ToolSpec, tool, tools_to_dict, tools_to_openai_schemas
-from .compose import ChainStepRecord, PatternChain, PatternRouter, RouteFn, TransformFn
-from .memory import ConversationMemory, MemoryEntry
-from .human_in_loop import (
-    HITLAgent,
-    HITLResult,
-    HITLStep,
-    ReviewFn,
-    Verdict,
-    VerdictKind,
-    allow_all,
-    block_all,
-    block_tools,
-)
-from .multi_agent import MultiAgentOrchestrator, SubTask
-from .plan_execute import PlanAndExecuteAgent
-from .rag import RAGAgent, Retriever
-from .react import ReActAgent
-from .reflexion import ReflexionAgent
-from .streaming import EventKind, PatternEvent, StreamingReActAgent
 from .tracing import TracedPattern, trace_pattern
 
 __all__ = [

@@ -30,11 +30,11 @@ Usage::
 from brain.secrets.keyring_store import (
     KeyringSecretStore,
     KeyringUnavailableError,
-    get_secret,
-    set_secret,
     delete_secret,
-    list_secret_keys,
+    get_secret,
     inject_into_env,
+    list_secret_keys,
+    set_secret,
 )
 
 __all__ = [

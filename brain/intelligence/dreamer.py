@@ -374,7 +374,7 @@ class Dreamer:
                 diagnostics={
                     "episodes_scanned": len(episodes),
                     "summaries_scanned": 0,
-                    "reason": "No episode summaries available in lookback window for LLM synthesis.",
+                    "reason": "No episode summaries available in lookback window for LLM synthesis.",  # noqa: E501
                 },
             )
 
@@ -476,7 +476,7 @@ class Dreamer:
                                 )
                             except Exception as e:
                                 logger.debug(
-                                    f"Failed to link insight {stored.insight_id} to LTM {mem.memory_id}: {e}"
+                                    f"Failed to link insight {stored.insight_id} to LTM {mem.memory_id}: {e}"  # noqa: E501
                                 )
 
                     if stored.importance >= self.auto_promote_threshold:

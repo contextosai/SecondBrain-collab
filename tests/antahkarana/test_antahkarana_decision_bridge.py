@@ -18,7 +18,6 @@ from brain.antahkarana.loop import CognitiveResult
 from brain.decisions.namespace import DECISION_NAMESPACES, validate_decision_key
 from brain.decisions.store import RuntimeDecisionStore
 
-
 # ---------------------------------------------------------------------------
 # fixtures
 # ---------------------------------------------------------------------------

@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 from brain.cli import app
-
 from tests.mcp.helpers import runner
 
 

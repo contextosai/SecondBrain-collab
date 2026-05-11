@@ -7,8 +7,8 @@ from datetime import datetime
 
 from brain.apple.models import (
     LocalCalendarEvent,
-    LocalMailMessage,
     LocalMailbox,
+    LocalMailMessage,
     LocalReminder,
     ProviderHealth,
 )

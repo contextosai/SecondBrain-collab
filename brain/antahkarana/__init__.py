@@ -20,12 +20,12 @@ The stack coordinates twelve layers:
 
 Data flows as Impulses between layers and leaves Impressions (residues).
 The canonical loop is: Prana → Indriya → Dhyana → Manas → Ahamkara → Sankalpa → Buddhi → Viveka → Sabha → Karma → Chitta → Atman.
-"""
+"""  # noqa: E501
 
 from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.contracts import (
-    Impulse,
     Impression,
+    Impulse,
     LayerHandler,
     LayerID,
 )

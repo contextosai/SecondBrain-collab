@@ -17,14 +17,14 @@ from __future__ import annotations
 
 import json
 
-from brain.providers import LocalEchoProvider
 from brain.patterns import (
     ReActAgent,
-    tool,
     ToolSpec,
+    tool,
     tools_to_dict,
     tools_to_openai_schemas,
 )
+from brain.providers import LocalEchoProvider
 
 provider = LocalEchoProvider()
 

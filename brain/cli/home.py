@@ -349,7 +349,7 @@ def launch_home(*, interactive: bool) -> None:
 
     if readiness.get("first_run"):
         console.print(
-            "[dim]Choose: 1 onboard, 2 doctor, 3 capture note, 4 today, 5 inbox brief, 6 meeting prep, 0 exit[/dim]"
+            "[dim]Choose: 1 onboard, 2 doctor, 3 capture note, 4 today, 5 inbox brief, 6 meeting prep, 0 exit[/dim]"  # noqa: E501
         )
         choice = _prompt_choice("Action", {"0", "1", "2", "3", "4", "5", "6"}, default="1")
         if choice == "0":
@@ -374,7 +374,7 @@ def launch_home(*, interactive: bool) -> None:
         raise typer.Exit(_run_cli(["meeting", "prep"]))
 
     console.print(
-        "[dim]Choose: 1 today, 2 capture note, 3 inbox brief, 4 meeting prep, 5 projects brief, 6 pending approvals, 7 resume chat, 8 ask, 0 exit[/dim]"
+        "[dim]Choose: 1 today, 2 capture note, 3 inbox brief, 4 meeting prep, 5 projects brief, 6 pending approvals, 7 resume chat, 8 ask, 0 exit[/dim]"  # noqa: E501
     )
     choice = _prompt_choice("Action", {"0", "1", "2", "3", "4", "5", "6", "7", "8"}, default="1")
     if choice == "0":

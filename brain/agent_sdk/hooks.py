@@ -26,8 +26,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 def _safe_event_log_append(event_type: str, payload: dict[str, Any]) -> None:
     try:
-        from brain.runtime.service_factory import ensure_runtime_initialized
         from brain.cli._factory import get_event_log
+        from brain.runtime.service_factory import ensure_runtime_initialized
 
         ensure_runtime_initialized()
         get_event_log().append(event_type, payload)

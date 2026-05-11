@@ -1,14 +1,14 @@
 from __future__ import annotations
-import pytest
 
 import json
 
+import pytest
 from typer.testing import CliRunner
 
+from brain.agent_runtime.policy import PermissionPolicy
 from brain.background_sessions.models import BackgroundSessionCheckpoint, BackgroundSessionRecord
 from brain.background_sessions.store import BackgroundSessionStore
 from brain.chat.session_store import SessionStore
-from brain.agent_runtime.policy import PermissionPolicy
 from brain.cli import app
 from brain.config import get_settings
 from brain.institutional import MemoryWriteItem, MemoryWriteProposal

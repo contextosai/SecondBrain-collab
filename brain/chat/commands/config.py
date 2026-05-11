@@ -8,18 +8,19 @@ from typing import Any
 
 from rich.table import Table
 
-from brain.providers.provider_registry import get_provider_spec
-from brain.providers.setup_hints import provider_preflight_messages
+from brain.agent.thinking import ThinkLevel
 from brain.chat.provider_capabilities import (
     capability_summary,
+    print_state_provider_warnings,
     provider_capability,
     provider_capability_rows,
     provider_detail_panel,
-    print_state_provider_warnings,
 )
-from .base import CommandContext
-from brain.agent.thinking import ThinkLevel
 from brain.policies import PermissionMode, approval_mode_for_permission, parse_mode_token
+from brain.providers.provider_registry import get_provider_spec
+from brain.providers.setup_hints import provider_preflight_messages
+
+from .base import CommandContext
 
 
 class WebCommand:
@@ -339,7 +340,7 @@ class ModelCommand:
             elif catalog.models and model_name not in set(catalog.models):
                 suggestions = difflib.get_close_matches(model_name, catalog.models, n=3, cutoff=0.6)
                 ctx.console.print(
-                    f"[red]Model '{model_name}' is not in discovered {state.provider_name} models.[/red]"
+                    f"[red]Model '{model_name}' is not in discovered {state.provider_name} models.[/red]"  # noqa: E501
                 )
                 if suggestions:
                     ctx.console.print(f"[dim]Did you mean:[/dim] {', '.join(suggestions)}")
@@ -607,7 +608,7 @@ def _render_model_catalog(
     ctx.console.print(f"[bold]Source:[/bold] {source}")
     row = provider_capability(provider)
     ctx.console.print(
-        f"[bold]Capabilities:[/bold] {row.get('family', 'unknown')} · {row.get('default_model') or '-'}"
+        f"[bold]Capabilities:[/bold] {row.get('family', 'unknown')} · {row.get('default_model') or '-'}"  # noqa: E501
     )
     if error:
         ctx.console.print(f"[yellow]Model discovery warning:[/yellow] {error}")
@@ -799,7 +800,7 @@ class SettingsCommand:
 
         ctx.console.print(Panel(table, title="Session Settings", border_style="cyan"))
         ctx.console.print(
-            "[dim]Change settings: /mode /web /topk /think /provider /model /vim /theme /directory[/dim]"
+            "[dim]Change settings: /mode /web /topk /think /provider /model /vim /theme /directory[/dim]"  # noqa: E501
         )
         return False
 

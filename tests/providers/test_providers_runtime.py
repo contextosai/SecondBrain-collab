@@ -1,14 +1,15 @@
 """Provider runtime tests for Gemini and Anthropic adapters."""
 
 from __future__ import annotations
-import pytest
 
 import json
 
+import pytest
+
 from brain.providers import make_provider
 from brain.providers.anthropic_messages import AnthropicMessagesProvider
-from brain.providers.gemini_rest import GeminiProvider
 from brain.providers.base import ToolCall
+from brain.providers.gemini_rest import GeminiProvider
 
 pytestmark = [pytest.mark.integration]
 

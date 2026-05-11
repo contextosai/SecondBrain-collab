@@ -21,7 +21,6 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-
 A2A_PROTOCOL_VERSION = "1.0"
 LOCAL_A2A_BINDING = "SECOND_BRAIN_LOCAL"
 LOCAL_A2A_BINDING_VERSION = "local-queue"
@@ -283,7 +282,7 @@ class A2AStreamResponse(A2ABaseModel):
         )
         if populated != 1:
             raise ValueError(
-                "A2AStreamResponse requires exactly one of task, message, statusUpdate, or artifactUpdate."
+                "A2AStreamResponse requires exactly one of task, message, statusUpdate, or artifactUpdate."  # noqa: E501
             )
         return self
 

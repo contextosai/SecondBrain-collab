@@ -1,25 +1,25 @@
 from __future__ import annotations
-import pytest
 
 import json
-import subprocess
 import mailbox
+import subprocess
 from email.message import Message
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import pytest
+
 from brain.agent.harness import AgentHarness
-from brain.agent.tools import AgentToolRegistry
 from brain.agent.tool_catalog import audit_tool_registry
+from brain.agent.tools import AgentToolRegistry
 from brain.background_sessions.file_checkpoints import FileCheckpointManager
 from brain.cli._factory import get_event_log
 from brain.config import get_settings
-from brain.contracts import FunctionToolSpec
 from brain.context_packs.service import ContextPackService
+from brain.contracts import FunctionToolSpec
 from brain.decisions import RuntimeDecisionStore
-from brain.policies import PermissionMode
-from brain.kernel.tools.platform_catalog import PLATFORM_TOOL_DEFINITIONS
+from brain.ingest.refinery import ContextRefineryService
 from brain.kernel.tooling.registry import get_default_registry
 from brain.kernel.tools.local_platform import (
     CalendarQueryRequest,
@@ -40,6 +40,7 @@ from brain.kernel.tools.local_platform import (
     VaultWriteRequest,
     WebFetchRequest,
 )
+from brain.kernel.tools.platform_catalog import PLATFORM_TOOL_DEFINITIONS
 from brain.memory import (
     LongTermMemory,
     MemoryPolicy,
@@ -48,7 +49,7 @@ from brain.memory import (
     MemoryStore,
     content_hash,
 )
-from brain.ingest.refinery import ContextRefineryService
+from brain.policies import PermissionMode
 from brain.state import EventLog, run_migrations
 from brain.tasks import AgentTaskStore
 

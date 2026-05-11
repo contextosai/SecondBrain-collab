@@ -26,6 +26,7 @@ from brain.agent_runtime import (
 from brain.agent_runtime.runner import IntelligenceContext
 from brain.chat.session_store import SessionStore
 from brain.config import get_settings
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.gateway.config import GatewayConfig, HeartbeatConfig, load_gateway_config
 from brain.gateway.envelope import MessageEnvelope
 from brain.gateway.inbound_dedupe import (
@@ -45,7 +46,6 @@ from brain.retrieve import HybridRetriever
 from brain.security import redact_text
 from brain.state import EventLog, VectorStore, assert_split_ready, run_migrations
 from brain.state.db import get_connection, get_write_queue
-from brain.db.topology import StateDatabase, resolve_db_path
 from brain.web.adk_search import ADKSearchClient
 
 try:  # pragma: no cover - optional dependency path
@@ -140,7 +140,7 @@ class GatewayRuntime:
 
         self.runners: dict[str, AgentRunner] = {}
         LOGGER.info(
-            "Gateway execution mode initialized: approval_mode=%s permission_mode=%s source=%s bypass=%s",
+            "Gateway execution mode initialized: approval_mode=%s permission_mode=%s source=%s bypass=%s",  # noqa: E501
             self.execution_mode.approval_mode.value,
             self.execution_mode.permission_mode.value,
             self.execution_mode.source,
@@ -791,7 +791,7 @@ class GatewayRuntime:
             lines.append(f"Pending IDs: {', '.join(pending_ids[:3])}")
 
         lines.append(
-            "Integrations: total={total}, active={active}, failing={failing}, stale_24h={stale}".format(
+            "Integrations: total={total}, active={active}, failing={failing}, stale_24h={stale}".format(  # noqa: E501
                 total=len(integrations),
                 active=len(active_integrations),
                 failing=len(failing_integrations),
@@ -1526,14 +1526,14 @@ class GatewayRuntime:
     def format_prometheus_metrics(metrics: dict[str, int]) -> str:
         help_map = {
             "messages_total": "Total inbound gateway messages processed.",
-            "messages_errors_total": "Total inbound gateway messages that failed with runtime errors.",
-            "idempotency_conflicts_total": "Total idempotency key conflicts where payloads differed.",
+            "messages_errors_total": "Total inbound gateway messages that failed with runtime errors.",  # noqa: E501
+            "idempotency_conflicts_total": "Total idempotency key conflicts where payloads differed.",  # noqa: E501
             "approval_requests_total": "Total approval requests emitted by runtime.",
             "approval_grants_total": "Total approval grants applied.",
             "approval_denies_total": "Total approval denies applied.",
-            "approval_rejects_total": "Total rejected approval actions (not found, mismatched identity, or unresolved).",
+            "approval_rejects_total": "Total rejected approval actions (not found, mismatched identity, or unresolved).",  # noqa: E501
             "approval_pending": "Current count of pending approval requests.",
-            "approval_pending_stale_24h": "Current count of pending approval requests older than 24 hours.",
+            "approval_pending_stale_24h": "Current count of pending approval requests older than 24 hours.",  # noqa: E501
             "execution_mode_approval_read_only": "1 when gateway approval_mode is read_only.",
             "execution_mode_approval_safe": "1 when gateway approval_mode is safe.",
             "execution_mode_approval_full": "1 when gateway approval_mode is full.",
@@ -1544,15 +1544,15 @@ class GatewayRuntime:
             "execution_mode_bypass_enabled": "1 when execution mode bypass is enabled.",
             "outbound_retries_total": "Total outbound delivery retry transitions.",
             "outbound_failures_total": "Total outbound delivery failure transitions.",
-            "outbound_oldest_pending_age_s": "Age in seconds of the oldest pending outbound delivery.",
-            "outbound_stale_sending": "Current count of stale outbound deliveries stuck in sending state.",
+            "outbound_oldest_pending_age_s": "Age in seconds of the oldest pending outbound delivery.",  # noqa: E501
+            "outbound_stale_sending": "Current count of stale outbound deliveries stuck in sending state.",  # noqa: E501
             "inbound_dedupe_pending": "Current count of pending inbound dedupe reservations.",
             "inbound_dedupe_completed": "Current count of completed inbound dedupe rows.",
             "write_queue_depth": "Current SQLite write queue depth.",
             "write_queue_inflight": "Current number of SQLite write tasks in flight.",
             "write_queue_lock_retries": "Total SQLite lock retries observed by the write queue.",
-            "write_queue_last_latency_ms": "Latency in milliseconds for the last completed SQLite write task.",
-            "write_queue_avg_latency_ms": "Average latency in milliseconds for completed SQLite write tasks.",
+            "write_queue_last_latency_ms": "Latency in milliseconds for the last completed SQLite write task.",  # noqa: E501
+            "write_queue_avg_latency_ms": "Average latency in milliseconds for completed SQLite write tasks.",  # noqa: E501
             "heartbeats_run_total": "Total heartbeat runs completed successfully.",
             "heartbeats_errors_total": "Total heartbeat run errors.",
         }
@@ -1575,8 +1575,8 @@ class GatewayRuntime:
 
     async def run(self) -> None:
         from brain.channels.http import HTTPChannelAdapter
-        from brain.channels.telegram import TelegramChannelAdapter
         from brain.channels.teams import TeamsChannelAdapter
+        from brain.channels.telegram import TelegramChannelAdapter
 
         self.validate_startup_config()
         self._start_scheduler()

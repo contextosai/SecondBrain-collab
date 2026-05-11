@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 ADVISORY_READ_ONLY_BLOCKED_TOOLS: frozenset[str] = frozenset(
     {
         "memory_store",

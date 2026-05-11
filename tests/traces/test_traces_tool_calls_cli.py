@@ -1,8 +1,8 @@
 """CLI tests for `sb traces tool-calls` inspection."""
 
 from __future__ import annotations
-import pytest
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

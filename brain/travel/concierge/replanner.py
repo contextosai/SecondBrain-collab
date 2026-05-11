@@ -27,13 +27,13 @@ from typing import Any, Callable
 from brain.eval.prompt_runtime import generate_with_prompt
 from brain.prompts import PromptStore
 
+from .policy_checker import TripPolicyChecker
 from .schemas import (
     ConciergeSession,
     DisruptionEvent,
     PolicyViolation,
     ReplanResult,
 )
-from .policy_checker import TripPolicyChecker
 from .trip_pack import TripPackBuilder
 
 logger = logging.getLogger(__name__)

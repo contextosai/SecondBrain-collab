@@ -26,7 +26,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-
 from brain.autotune.ensemble import evaluate_ensemble
 from brain.autotune.evaluators.autodata import AutoDataEvaluator
 from brain.autotune.registry import LaneRegistry

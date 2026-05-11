@@ -7,10 +7,10 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from brain.skills.loader import scan_skill_roots, skill_bundle_mtime
-from brain.skills.models import SkillManifest
 from brain.db.migrator import run_migrations
 from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
+from brain.skills.loader import scan_skill_roots, skill_bundle_mtime
+from brain.skills.models import SkillManifest
 
 
 class SkillRegistry:

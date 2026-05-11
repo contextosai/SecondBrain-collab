@@ -25,7 +25,6 @@ from brain.skills.discovery import resolve_skill_roots
 from brain.skills.loader import load_skill_body
 from brain.skills.registry import SkillRegistry
 
-
 _PROVIDER_SKILL_SUBPATHS: dict[str, str] = {
     "claude": ".claude/skills",
     "codex": ".codex/skills",

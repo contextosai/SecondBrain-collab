@@ -1,11 +1,11 @@
 """CLI tests for `sb traces correlation` unified trace view."""
 
 from __future__ import annotations
-import pytest
 
-from datetime import datetime, timedelta, timezone
 import json
+from datetime import datetime, timedelta, timezone
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

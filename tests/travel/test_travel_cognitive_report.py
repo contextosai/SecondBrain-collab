@@ -6,13 +6,11 @@ from dataclasses import dataclass, field
 from typing import Any
 from unittest.mock import MagicMock, patch
 
-
+from brain.agent.turn_report_adapter import wrap_agent_response
 from brain.travel.turn_report import (
     CompositionBlock,
     TurnReport,
 )
-from brain.agent.turn_report_adapter import wrap_agent_response
-
 
 # ── Minimal CognitiveResult / CognitiveTrace stubs ────────────────────
 

@@ -31,9 +31,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from brain.autotune.self_improve import ImprovementTarget, SelfImprovementPlanner
 from brain.autotune.meta import MetaLearner
 from brain.autotune.replay_bridge import ReplayBridge
+from brain.autotune.self_improve import ImprovementTarget, SelfImprovementPlanner
 
 log = logging.getLogger(__name__)
 
@@ -297,7 +297,7 @@ class SelfImprovementOrchestrator:
         lines = []
         for t in targets[:6]:
             lines.append(
-                f"- signal={t.signal_type} domain={t.domain} priority={t.priority:.2f} :: {t.rationale}"
+                f"- signal={t.signal_type} domain={t.domain} priority={t.priority:.2f} :: {t.rationale}"  # noqa: E501
             )
         return "\n".join(lines)
 

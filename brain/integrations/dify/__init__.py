@@ -19,9 +19,9 @@ Quick start:
   sb dify workflow --app-id <id> --input '{"query": "..."}'
 """
 
-from .contracts import DifyAppSpec, DifyResult, DifyAppType
 from .client import DifyClient
-from .registry_bridge import DifyRegistryBridge, starter_app_specs, dify_status_snapshot
+from .contracts import DifyAppSpec, DifyAppType, DifyResult
+from .registry_bridge import DifyRegistryBridge, dify_status_snapshot, starter_app_specs
 
 __all__ = [
     "DifyAppSpec",

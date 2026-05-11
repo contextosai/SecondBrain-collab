@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
+
 from brain.security.content_safety import apply as _cs_apply
 from brain.security.sanitize import strip_dangerous_unicode
 
@@ -40,13 +41,13 @@ mcp = FastMCP(
 
 
 def _factory():
-    from brain.runtime.service_factory import ensure_runtime_initialized
     from brain.cli._factory import (
+        get_event_log,
+        get_file_hash_store,
         get_retriever,
         get_vector_store,
-        get_file_hash_store,
-        get_event_log,
     )
+    from brain.runtime.service_factory import ensure_runtime_initialized
 
     settings = ensure_runtime_initialized()
     return settings, get_retriever(), get_vector_store(), get_file_hash_store(), get_event_log()
@@ -143,7 +144,7 @@ def secondbrain_ingest(path: str) -> str:
     """
     try:
         settings, _, vector_store, file_hash_store, event_log = _factory()
-        from brain.ingest import IngestService, IngestOptions
+        from brain.ingest import IngestOptions, IngestService
 
         service = IngestService(vector_store, file_hash_store, event_log)
         target = Path(path).expanduser()

@@ -1,20 +1,20 @@
 """Research and competitive intelligence module."""
 
+from .brief import BriefBuilder
 from .models import (
-    BriefItem,
     BriefCluster,
+    BriefItem,
     CompetitiveDelta,
     DailyBrief,
-    PrototypeExtraction,
-    StackFitAnalysis,
-    SpikePlan,
-    SpikeMilestone,
     PrototypeArtifact,
+    PrototypeExtraction,
     SourceItem,
+    SpikeMilestone,
+    SpikePlan,
+    StackFitAnalysis,
 )
-from .sources import SourceFetcher, normalize_items, deduplicate_items
-from .brief import BriefBuilder
 from .prototype import PrototypeBuilder
+from .sources import SourceFetcher, deduplicate_items, normalize_items
 
 __all__ = [
     "BriefItem",

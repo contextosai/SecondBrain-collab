@@ -57,7 +57,7 @@ class MCPApprovalMemoryStore:
                     metadata_json, created_at, expires_at
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     memory_id,
                     request.server_id,
@@ -186,7 +186,7 @@ class MCPApprovalMemoryStore:
                 FROM mcp_approval_memory
                 {where}
                 ORDER BY created_at DESC
-                """,
+                """,  # noqa: E501
                 tuple(params),
             ).fetchall()
         records: list[ApprovalMemoryRecord] = []

@@ -14,7 +14,7 @@ from .parsing import FlagSpec, parse_flags
 class TravelCommand:
     name = "travel"
     aliases: tuple[str, ...] = ()
-    help_text = "/travel <cognitive|flights|hotels|intents|decisions|semantic|ask|plan|midway|goals|goal|simulate|recommend|book|monitor|preferences|kg-seed|kg-query|view>"
+    help_text = "/travel <cognitive|flights|hotels|intents|decisions|semantic|ask|plan|midway|goals|goal|simulate|recommend|book|monitor|preferences|kg-seed|kg-query|view>"  # noqa: E501
 
     def __init__(self, ctx: CommandContext) -> None:
         _ = ctx
@@ -134,10 +134,10 @@ class TravelCommand:
             _Panel(
                 "\n".join(
                     [
-                        "[bold cyan]★ /travel cognitive[/bold cyan] <query> — Multi-agent AI planner (Think→Plan→Act→Reflect)",
+                        "[bold cyan]★ /travel cognitive[/bold cyan] <query> — Multi-agent AI planner (Think→Plan→Act→Reflect)",  # noqa: E501
                         "  /travel ask <query> — Single-intent holistic planner",
                         "  /travel flights <search|calendar|review|status> — Live flights via MCP",
-                        "  /travel hotels <search|detail|reviews|highlights|status> — Live hotels via MCP",
+                        "  /travel hotels <search|detail|reviews|highlights|status> — Live hotels via MCP",  # noqa: E501
                         "",
                         "[dim]Planning & Booking[/dim]",
                         "  /travel plan <dest> [--origin] [--dates] [--budget]",
@@ -170,8 +170,9 @@ class TravelCommand:
 
     def _cognitive(self, args: list[str], state: Any, ctx: CommandContext) -> bool:
         from rich.panel import Panel as _Panel
-        from brain.travel.turn_report import resolve_view
+
         from brain.travel.renderer import render_turn
+        from brain.travel.turn_report import resolve_view
 
         specs = [
             FlagSpec("--origin", True, str, ""),
@@ -321,7 +322,7 @@ class TravelCommand:
                     table.add_row(
                         str(row.get("stop_city", "")),
                         str(row.get("hotel_name", "")),
-                        f"{row.get('drive_hours_from_origin', '?')}h+{row.get('drive_hours_to_destination', '?')}h",
+                        f"{row.get('drive_hours_from_origin', '?')}h+{row.get('drive_hours_to_destination', '?')}h",  # noqa: E501
                         f"₹{float(row.get('price_total', 0)):,.0f}",
                         f"{float(row.get('overall_score', 0)):.3f}",
                     )
@@ -563,14 +564,15 @@ class TravelCommand:
     # ── view control ────────────────────────────────────────────────────
 
     def _view(self, args: list[str], state: Any, ctx: CommandContext) -> bool:
-        from brain.travel.turn_report import ViewSpec, resolve_view, PRESETS
         from dataclasses import replace as _dc_replace
+
+        from brain.travel.turn_report import PRESETS, ViewSpec, resolve_view
 
         current: ViewSpec = getattr(state, "travel_view_spec", None) or ViewSpec()
 
         if not args or args[0] == "status":
             ctx.console.print(
-                f"[dim]Current travel view:[/dim] sections={set(current.sections)}, redact={current.redact}"
+                f"[dim]Current travel view:[/dim] sections={set(current.sections)}, redact={current.redact}"  # noqa: E501
             )
             return False
 
@@ -696,8 +698,9 @@ class TravelCommand:
             + f", {adults} adult{'s' if adults > 1 else ''}, {cabin_name}"
         )
 
-        from brain.travel.flights_mcp import FlightsMCPClient
         import uuid as _uuid
+
+        from brain.travel.flights_mcp import FlightsMCPClient
 
         ctx.console.print(f"[dim]Searching: {user_query}[/dim]")
         client = FlightsMCPClient.from_config()
@@ -865,7 +868,7 @@ class TravelCommand:
         if not args or args[0] in {"help", "-h", "--help"}:
             ctx.console.print(
                 "[bold]Usage:[/bold]\n"
-                "  /travel hotels search <city> [--check-in YYYY-MM-DD] [--check-out YYYY-MM-DD] [--guests N]\n"
+                "  /travel hotels search <city> [--check-in YYYY-MM-DD] [--check-out YYYY-MM-DD] [--guests N]\n"  # noqa: E501
                 "  /travel hotels detail <hotel_id> [--city <city>]\n"
                 "  /travel hotels reviews <hotel_id>\n"
                 "  /travel hotels highlights <city|hotel_id>\n"
@@ -1215,7 +1218,7 @@ class TravelCommand:
         query = " ".join(positional).strip()
         if not query:
             ctx.console.print(
-                "[red]Usage:[/red] /travel semantic <query> [--origin <city>] [--destination <city>] "
+                "[red]Usage:[/red] /travel semantic <query> [--origin <city>] [--destination <city>] "  # noqa: E501
                 "[--dates <start,end>] [--budget <amount>] [--max-results <n>]"
             )
             return False
@@ -1266,22 +1269,22 @@ class TravelCommand:
         table.add_row(
             "context",
             "ok" if context else "missing",
-            f"confidence={context.get('quality', {}).get('confidence', '-') if isinstance(context, dict) else '-'}",
+            f"confidence={context.get('quality', {}).get('confidence', '-') if isinstance(context, dict) else '-'}",  # noqa: E501
         )
         table.add_row(
             "composition",
             "ok" if composition else "missing",
             (
-                f"steps={len(composition.get('plan', {}).get('steps', [])) if isinstance(composition, dict) else 0}, "
-                f"status={composition.get('execution_preview', {}).get('status', '-') if isinstance(composition, dict) else '-'}"
+                f"steps={len(composition.get('plan', {}).get('steps', [])) if isinstance(composition, dict) else 0}, "  # noqa: E501
+                f"status={composition.get('execution_preview', {}).get('status', '-') if isinstance(composition, dict) else '-'}"  # noqa: E501
             ),
         )
         table.add_row(
             "consideration",
             "ok" if consideration else "missing",
             (
-                f"decision_id={consideration.get('decision_id', '-') if isinstance(consideration, dict) else '-'}, "
-                f"chosen={len(consideration.get('chosen', [])) if isinstance(consideration, dict) else 0}"
+                f"decision_id={consideration.get('decision_id', '-') if isinstance(consideration, dict) else '-'}, "  # noqa: E501
+                f"chosen={len(consideration.get('chosen', [])) if isinstance(consideration, dict) else 0}"  # noqa: E501
             ),
         )
         ctx.console.print(table)
@@ -1443,7 +1446,7 @@ class TravelCommand:
                     table.add_row(
                         str(row.get("stop_city", "")),
                         str(row.get("hotel_name", "")),
-                        f"{row.get('drive_hours_from_origin', '?')}h + {row.get('drive_hours_to_destination', '?')}h",
+                        f"{row.get('drive_hours_from_origin', '?')}h + {row.get('drive_hours_to_destination', '?')}h",  # noqa: E501
                         f"{row.get('currency', 'INR')} {float(row.get('price_total', 0)):.0f}",
                         f"{float(row.get('overall_score', 0)):.3f}",
                     )
@@ -1472,7 +1475,7 @@ class TravelCommand:
                 for row in recommendations:
                     table.add_row(
                         str(row.get("hotel_name", row.get("name", "")))[:28],
-                        f"{row.get('currency', 'INR')} {float(row.get('total_price', row.get('price_total', 0))):.0f}",
+                        f"{row.get('currency', 'INR')} {float(row.get('total_price', row.get('price_total', 0))):.0f}",  # noqa: E501
                         f"{float(row.get('overall_score', row.get('score', 0))):.3f}",
                     )
                 ctx.console.print(table)
@@ -1554,7 +1557,7 @@ class TravelCommand:
             table.add_row(
                 str(row.get("stop_city", "")),
                 str(row.get("hotel_name", "")),
-                f"{row.get('drive_hours_from_origin', '?')}h + {row.get('drive_hours_to_destination', '?')}h",
+                f"{row.get('drive_hours_from_origin', '?')}h + {row.get('drive_hours_to_destination', '?')}h",  # noqa: E501
                 f"{row.get('currency', 'INR')} {float(row.get('price_total', 0)):.0f}",
                 str(row.get("stars", "")),
                 f"{float(row.get('overall_score', 0)):.3f}",
@@ -1904,6 +1907,6 @@ class TravelCommand:
             return False
         for node in results:
             ctx.console.print(
-                f"  [{node.get('node_type', '?')}] {node.get('name', '?')} ({node.get('node_id', '')})"
+                f"  [{node.get('node_type', '?')}] {node.get('name', '?')} ({node.get('node_id', '')})"  # noqa: E501
             )
         return False

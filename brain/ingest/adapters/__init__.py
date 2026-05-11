@@ -1,22 +1,22 @@
 """Input source adapters for the capture pipeline."""
 
-from .cli_text import capture_from_file as capture_from_text_file
-from .cli_text import capture_from_stdin, capture_from_text
-from .clipboard import capture_from_clipboard
-from .file_import import capture_from_file, collect_files
-from .meeting import capture_from_meeting
-from .browser_clip import capture_from_browser_clip
 from .apple_data import (
     capture_from_apple_calendar_event,
     capture_from_apple_mail,
     capture_from_next_meeting_context,
 )
+from .browser_clip import capture_from_browser_clip
+from .cli_text import capture_from_file as capture_from_text_file
+from .cli_text import capture_from_stdin, capture_from_text
+from .clipboard import capture_from_clipboard
+from .file_import import capture_from_file, collect_files
 from .media import capture_from_screenshot, capture_from_voice_note
+from .meeting import capture_from_meeting
 from .reminder_data import capture_from_apple_reminder
 from .watch_folder import (
     archive_processed_file,
-    collect_watch_manifests,
     collect_watch_files,
+    collect_watch_manifests,
     infer_file_path_from_manifest,
     load_watch_manifest,
     move_watch_file,

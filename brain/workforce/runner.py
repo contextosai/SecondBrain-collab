@@ -7,13 +7,13 @@ import json
 from pathlib import Path
 from typing import Any
 
+from brain.agent.subagent import normalize_subagent_output
 from brain.background_sessions.automations import BackgroundSessionAutomationStore
 from brain.background_sessions.models import (
     BackgroundSessionHealthPolicy,
     BackgroundSessionStartRequest,
 )
 from brain.background_sessions.runtime import run_background_session_once, start_background_session
-from brain.agent.subagent import normalize_subagent_output
 from brain.projects.store import ProjectStore
 from brain.work_graph import WorkGraphService
 from brain.workforce.artifacts import WorkforceArtifactService
@@ -460,7 +460,7 @@ class WorkforceRunner:
                     if prerequisite_handoffs
                     else "- none"
                 ),
-                "Operate locally and review-first. Do not send, publish, delete, or call external systems.",
+                "Operate locally and review-first. Do not send, publish, delete, or call external systems.",  # noqa: E501
             ]
         )
         provider = role.provider or spec.provider_policy.primary
@@ -588,7 +588,7 @@ class WorkforceRunner:
         lines.extend(
             [
                 "- coordination:",
-                "  - Stay inside ownership_scope and report blockers instead of broadening the role.",
+                "  - Stay inside ownership_scope and report blockers instead of broadening the role.",  # noqa: E501
                 "  - Do not overwrite user or sibling-agent changes.",
                 "  - Return compact findings with sources and verification status for review.",
             ]
@@ -631,7 +631,7 @@ class WorkforceRunner:
             kind = self._proposal_kind_for_role(role_id)
             body_parts = [
                 f"Review the output from role `{role_id}` before taking action.",
-                "This proposal is review-only and must not be treated as approval to send, publish, delete, or call external systems.",
+                "This proposal is review-only and must not be treated as approval to send, publish, delete, or call external systems.",  # noqa: E501
             ]
             preview = str(metadata.get("last_output_preview") or "").strip()
             if preview:

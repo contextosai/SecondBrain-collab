@@ -1,8 +1,8 @@
 """Tests for SecondBrainRunner extensions: hooks, agents, fork_session."""
 
 from __future__ import annotations
-import pytest
 
+import pytest
 from claude_agent_sdk.types import AgentDefinition, ClaudeAgentOptions, HookMatcher
 
 from brain.agent_sdk import SecondBrainRunner

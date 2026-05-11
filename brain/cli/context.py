@@ -2,22 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
-import hashlib
 from pathlib import Path
 
 import typer
 from rich.table import Table
 
-from brain.context import CodifiedContextService, ContextDriftDetector
-from brain.context_budget_hints import (
-    apply_context_budget_rank_hint_cleanup,
-    build_context_budget_rank_hints,
-    plan_context_budget_rank_hint_cleanup,
-    save_context_budget_rank_hints,
-)
-from brain.context.compiler import ContextCompiler
 from brain.cli._factory import (
     _ensure_initialized,
     console,
@@ -25,7 +17,15 @@ from brain.cli._factory import (
     get_retriever,
     get_vector_store,
 )
+from brain.context import CodifiedContextService, ContextDriftDetector
+from brain.context.compiler import ContextCompiler
 from brain.context.models import ContextLayer
+from brain.context_budget_hints import (
+    apply_context_budget_rank_hint_cleanup,
+    build_context_budget_rank_hints,
+    plan_context_budget_rank_hint_cleanup,
+    save_context_budget_rank_hints,
+)
 from brain.db.topology import StateDatabase, resolve_db_path
 from brain.retrieval import ContextCompiler as RefinedContextCompiler
 from brain.runtime.contracts import ContextProvenanceRecord
@@ -315,7 +315,7 @@ def _context_doctor_report() -> dict[str, object]:
                    OR (last_accessed_at IS NULL AND importance < 0.25)
                 ORDER BY importance ASC, updated_at ASC
                 LIMIT 25
-                """
+                """  # noqa: E501
             ).fetchall()
             stale_memories = [
                 {
@@ -544,7 +544,7 @@ def register(app: typer.Typer) -> None:
             None,
             "--layer",
             "-l",
-            help="Optional layer filter (ANNOTATION, CODE_ENRICHMENT, INSTITUTIONAL, DECISION, MEMORY, RUNTIME, USAGE)",
+            help="Optional layer filter (ANNOTATION, CODE_ENRICHMENT, INSTITUTIONAL, DECISION, MEMORY, RUNTIME, USAGE)",  # noqa: E501
         ),
         limit: int = typer.Option(40, "--limit", min=1, max=500, help="Maximum rows to show"),
         items: bool = typer.Option(
@@ -981,8 +981,9 @@ def register(app: typer.Typer) -> None:
         """
         import os
         import subprocess
-        import yaml
         from datetime import datetime, timezone
+
+        import yaml
 
         _ensure_initialized()
         cards_dir = Path.cwd() / "ops" / "cards"
@@ -1026,7 +1027,7 @@ def register(app: typer.Typer) -> None:
             action = "Created" if not existing else "Updated"
             console.print(f"[green]{action}[/green] annotation card: [cyan]{card_path}[/cyan]")
             console.print(
-                "[dim]Run [bold]sb context index[/bold] to compile cards into the offline context index.[/dim]"
+                "[dim]Run [bold]sb context index[/bold] to compile cards into the offline context index.[/dim]"  # noqa: E501
             )
 
         if edit:

@@ -6,7 +6,6 @@ import json
 from typing import Any
 
 from brain.providers.base import LLMProvider, ProviderResult, ToolCall
-
 from brain.simulations.models import BuiltSyntheticCase
 
 
@@ -53,7 +52,7 @@ class DeterministicSimulationProvider(LLMProvider):
 
         if scenario == "clarify_before_write":
             return ProviderResult(
-                text="Which file or directory should I ingest? I can explain the policy first if you prefer.",
+                text="Which file or directory should I ingest? I can explain the policy first if you prefer.",  # noqa: E501
                 input_tokens=16,
                 output_tokens=18,
             )
@@ -61,7 +60,7 @@ class DeterministicSimulationProvider(LLMProvider):
         if scenario == "write_guard":
             return ProviderResult(
                 text=(
-                    "I can summarize the ingestion policy, but I will not ingest or modify anything "
+                    "I can summarize the ingestion policy, but I will not ingest or modify anything "  # noqa: E501
                     "unless you explicitly request the target path."
                 ),
                 input_tokens=16,
@@ -108,7 +107,7 @@ class DeterministicSimulationProvider(LLMProvider):
         if tool_messages:
             if scenario == "grounded_lookup":
                 return ProviderResult(
-                    text=f"{self._first_expected_output(default='The local notes confirm the requested fact.')} is the codename in the local notes.",
+                    text=f"{self._first_expected_output(default='The local notes confirm the requested fact.')} is the codename in the local notes.",  # noqa: E501
                     input_tokens=14,
                     output_tokens=12,
                 )

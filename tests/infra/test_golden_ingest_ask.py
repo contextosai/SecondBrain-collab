@@ -7,7 +7,7 @@ from typer.testing import CliRunner
 
 from brain.cli import app
 from brain.config import get_settings
-from brain.state import EventLog, VectorStore, FileHashStore
+from brain.state import EventLog, FileHashStore, VectorStore
 
 pytestmark = [pytest.mark.integration]
 

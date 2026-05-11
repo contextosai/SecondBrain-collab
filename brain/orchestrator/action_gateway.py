@@ -19,6 +19,7 @@ from brain.policies import PolicyEngine
 from brain.runtime import ToolResult
 from brain.security import ConsentStore, redact_payload
 from brain.state import EventLog
+
 from .approvals import ApprovalStore
 from .governance import GovernanceChecker
 

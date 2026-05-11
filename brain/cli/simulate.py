@@ -65,7 +65,7 @@ def register(simulate_app: typer.Typer) -> None:
         console.print(f"pack={report.pack} surfaces={','.join(report.surfaces)}")
         for surface_report in report.surface_reports:
             console.print(
-                f"{surface_report.surface}: {surface_report.passed_cases}/{surface_report.total_cases} "
+                f"{surface_report.surface}: {surface_report.passed_cases}/{surface_report.total_cases} "  # noqa: E501
                 f"passed ({surface_report.pass_rate:.2%})"
             )
         console.print(f"report: {Path(report.reports_dir) / 'latest.json'}")

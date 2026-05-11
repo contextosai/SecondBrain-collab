@@ -39,7 +39,7 @@ class OfferAndEligibilityAgent:
                 eligibility_rules=self._base_eligibility(spec),
                 truthfulness_constraints=[
                     "No offer stated; do not invent one.",
-                    "Do not use hold/booking guarantee language; inventory_hold_tool did not confirm.",
+                    "Do not use hold/booking guarantee language; inventory_hold_tool did not confirm.",  # noqa: E501
                 ],
                 hold_confirmed=None,
             )

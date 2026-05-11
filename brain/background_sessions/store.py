@@ -10,9 +10,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from brain.state.db import get_connection
 from brain.db.migrator import run_migrations
 from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
+from brain.state.db import get_connection
 
 from .models import (
     BackgroundSessionArtifact,
@@ -64,7 +64,7 @@ class BackgroundSessionStore:
                     started_at, ended_at
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     stored.session_id,
                     stored.engine,

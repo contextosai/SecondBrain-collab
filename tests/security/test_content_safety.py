@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 import pytest
 
 from brain.security.content_safety import (
@@ -11,7 +10,6 @@ from brain.security.content_safety import (
     apply,
     scan,
 )
-
 
 # ── scan() ────────────────────────────────────────────────────────────────────
 

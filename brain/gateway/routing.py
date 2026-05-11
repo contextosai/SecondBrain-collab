@@ -8,10 +8,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.gateway.config import AgentConfig, GatewayConfig
 from brain.gateway.envelope import MessageEnvelope
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
 
 
 def _utc_now() -> str:
@@ -80,7 +80,7 @@ class IdentityRouter:
                         ON CONFLICT(channel, external_peer_id) DO UPDATE SET
                             person_id = excluded.person_id,
                             verified = 1
-                        """,
+                        """,  # noqa: E501
                         (person, channel, external_peer_id, _utc_now()),
                     )
                     return person

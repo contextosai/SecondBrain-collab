@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import time
 
-
 from brain.kernel.memory import (
     DurableMemory,
     EpisodicMemory,
@@ -12,7 +11,6 @@ from brain.kernel.memory import (
     MemoryEntry,
     WorkingMemory,
 )
-
 
 # ---------------------------------------------------------------------------
 # WorkingMemory

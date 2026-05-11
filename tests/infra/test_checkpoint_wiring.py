@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from brain.chat.checkpoints import CheckpointStore
 from brain.agent.tools import AgentToolRegistry
+from brain.chat.checkpoints import CheckpointStore
 
 
 class TestCheckpointStore:

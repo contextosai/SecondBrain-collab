@@ -8,9 +8,8 @@ import json
 from io import BytesIO
 from unittest.mock import MagicMock
 
-
-from brain.connectors.notion.webhook_server import NotionWebhookServer
 from brain.connectors.notion.store import NotionSyncStore
+from brain.connectors.notion.webhook_server import NotionWebhookServer
 
 
 def _make_server(

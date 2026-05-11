@@ -14,10 +14,10 @@ from pathlib import Path
 from typing import Any
 
 from brain.agent.project_mode.bootstrap import (
+    FEATURES_FILE_NAME,
     INIT_SCRIPT_NAME,
     PROGRESS_FILE_NAME,
     PROJECT_DIR_NAME,
-    FEATURES_FILE_NAME,
 )
 from brain.agent.project_mode.features import Feature, FeatureStore
 

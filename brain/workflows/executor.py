@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-
 DENIED_COMMANDS: tuple[str, ...] = (
     "rm -rf",
     "dd ",

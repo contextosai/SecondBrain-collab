@@ -8,7 +8,6 @@ import pytest
 
 from brain.cli._error_hints import _classify, emit_json_error, error_envelope
 
-
 # ── _classify ─────────────────────────────────────────────────────────────────
 
 

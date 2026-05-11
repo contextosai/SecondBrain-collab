@@ -715,7 +715,7 @@ class RuntimeObservationStore:
                 GROUP BY event_type
                 ORDER BY total_count DESC, event_type ASC
                 LIMIT ?
-                """,
+                """,  # noqa: E501
                 (max(1, int(limit_event_types)),),
             ).fetchall()
         tool_calls = self._list_logical_tool_calls_from_observations(

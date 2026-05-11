@@ -10,10 +10,10 @@ from pathlib import Path
 from typing import Any
 
 from brain.context.models import ContextItem, ContextLayer, ContextPyramidResult, RetrievalQuery
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.memory import MemoryRetriever
 from brain.state import VectorStore
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
 
 _TOKEN_PATTERN = re.compile(r"[a-zA-Z0-9_]{2,}")
 
@@ -124,7 +124,7 @@ class ContextRetriever:
                 SELECT id, type, title, body, metadata_json, layer, source_uri, hash, created_at, updated_at
                 FROM context_items
                 ORDER BY layer ASC, id ASC
-                """
+                """  # noqa: E501
             ).fetchall()
 
         out: dict[str, ContextItem] = {}
@@ -269,7 +269,7 @@ class ContextRetriever:
         params: list[Any] = []
         for tok in tokens[:8]:  # cap to avoid overly long queries
             like_clauses.append(
-                "(decision_key LIKE ? OR rationale_json LIKE ? OR output_json LIKE ? OR tags_json LIKE ? OR strategy LIKE ?)"
+                "(decision_key LIKE ? OR rationale_json LIKE ? OR output_json LIKE ? OR tags_json LIKE ? OR strategy LIKE ?)"  # noqa: E501
             )
             pattern = f"%{tok}%"
             params.extend([pattern] * 5)
@@ -297,7 +297,7 @@ class ContextRetriever:
         token_set = set(tokens)
 
         for row in rows:
-            haystack = f"{row['decision_key']} {row['rationale_json']} {row['tags_json']} {row['strategy']}".lower()
+            haystack = f"{row['decision_key']} {row['rationale_json']} {row['tags_json']} {row['strategy']}".lower()  # noqa: E501
             hits = sum(1 for tok in token_set if tok in haystack)
             if hits == 0:
                 continue

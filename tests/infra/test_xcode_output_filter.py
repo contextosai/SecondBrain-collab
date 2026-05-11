@@ -3,7 +3,6 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MODULE_PATH = REPO_ROOT / "scripts" / "ui" / "filter_xcode_output.py"
 
@@ -36,7 +35,7 @@ Command line invocation:
     /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild build
 
 ** BUILD SUCCEEDED **
-"""
+"""  # noqa: E501
 
     filtered = "".join(module.filter_xcode_output(sample.splitlines(keepends=True)))
 

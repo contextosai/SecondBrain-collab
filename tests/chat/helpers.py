@@ -11,7 +11,6 @@ from brain.obs import DecisionTraceStore
 from brain.providers.base import ProviderResult
 from brain.state import EventLog
 
-
 runner = CliRunner()
 
 

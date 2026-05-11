@@ -13,7 +13,6 @@ from typing import Any, Protocol, runtime_checkable
 
 from brain.decisions.spec import FilterSpec
 
-
 # ── Protocol ─────────────────────────────────────────────────────────────────
 
 

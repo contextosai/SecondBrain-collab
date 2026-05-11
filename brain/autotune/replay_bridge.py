@@ -55,8 +55,8 @@ _HYPOTHESIS_TEMPLATES: dict[str, str] = {
 }
 
 _EFFECT_TEMPLATES: dict[str, str] = {
-    "retrieval": "Improve avg_score for '{family}' from {score:.3f} toward 0.7+ within 3 autotune runs.",
-    "prompt": "Improve avg_score for '{family}' from {score:.3f} toward 0.65+ within 3 autotune runs.",
+    "retrieval": "Improve avg_score for '{family}' from {score:.3f} toward 0.7+ within 3 autotune runs.",  # noqa: E501
+    "prompt": "Improve avg_score for '{family}' from {score:.3f} toward 0.65+ within 3 autotune runs.",  # noqa: E501
 }
 
 

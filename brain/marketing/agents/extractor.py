@@ -27,9 +27,9 @@ from brain.marketing.models import (
     TriggerSpec,
 )
 from brain.marketing.normalize import (
+    normalize_geo,
     normalize_kpi,
     normalize_lob,
-    normalize_geo,
 )
 
 AGENT_ID = "agent.marketer.extractor"
@@ -301,7 +301,7 @@ class BriefExtractorAgent:
 
             # Price range criteria
             price_match = re.search(
-                r"(?:price|fare|amount)\s*(?:below|above|under|over|less than|more than)\s*[₹$€]?\s*(\d[\d,]*)",
+                r"(?:price|fare|amount)\s*(?:below|above|under|over|less than|more than)\s*[₹$€]?\s*(\d[\d,]*)",  # noqa: E501
                 brief_lower,
             )
             if price_match:

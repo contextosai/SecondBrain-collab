@@ -1,22 +1,22 @@
 """Marketing agent package — sb marketer end-to-end campaign planning."""
 
-from .models import (
-    CampaignSpec,
-    ExtractionMeta,
-    AudienceSpec,
-    ChannelSpec,
-    OfferSpec,
-    ContentSpec,
-    MeasurementSpec,
-    GuardrailSpec,
-    TriggerSpec,
-    ContextPackRequirements,
-    VariationSpec,
-    GuardrailType,
-    Channel,
-)
 from .agent import MarketerAgent
-from .orchestrator import run_marketer, MarketingRunResult
+from .models import (
+    AudienceSpec,
+    CampaignSpec,
+    Channel,
+    ChannelSpec,
+    ContentSpec,
+    ContextPackRequirements,
+    ExtractionMeta,
+    GuardrailSpec,
+    GuardrailType,
+    MeasurementSpec,
+    OfferSpec,
+    TriggerSpec,
+    VariationSpec,
+)
+from .orchestrator import MarketingRunResult, run_marketer
 
 __all__ = [
     "CampaignSpec",

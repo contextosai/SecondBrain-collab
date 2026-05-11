@@ -24,7 +24,7 @@ from brain.cli._factory import (
     get_event_log,
     get_runtime_decision_store,
 )
-from brain.cli._input import resolve_input, InputResolutionError
+from brain.cli._input import InputResolutionError, resolve_input
 from brain.config import get_settings
 from brain.decisions.meeting_workflow import (
     MeetingWorkflowRequest,
@@ -355,7 +355,7 @@ def _render_meeting_prep(payload: dict[str, Any]) -> None:
             project_context.get("open_commitments") or project_context.get("open_tasks") or []
         )[:3]:
             console.print(
-                f"  • Commitment: {row['title']} [dim]owner={row.get('owner') or '-'} due={row.get('due_date') or '-'}[/dim]"
+                f"  • Commitment: {row['title']} [dim]owner={row.get('owner') or '-'} due={row.get('due_date') or '-'}[/dim]"  # noqa: E501
             )
         for row in (project_context.get("recent_decisions") or [])[:3]:
             console.print(f"  • Decision: {row['title']}")
@@ -404,7 +404,7 @@ def _meeting_close_payload(result: object) -> dict[str, object]:
 def _render_meeting_close_result(result: object) -> None:
     console.print(
         f"[green]Closed meeting:[/green] {result.meeting_title} "
-        f"({result.decisions_count} decisions, {result.actions_count} commitments, {result.questions_count} open questions)"
+        f"({result.decisions_count} decisions, {result.actions_count} commitments, {result.questions_count} open questions)"  # noqa: E501
     )
     console.print(f"[cyan]Decision artifact:[/cyan] {result.decision_artifact}")
     console.print(f"[cyan]Follow-ups artifact:[/cyan] {result.followups_artifact}")
@@ -657,7 +657,7 @@ def register(app: typer.Typer) -> None:
     def meeting_prep(
         selector: Optional[str] = typer.Argument(
             None,
-            help="Optional event id or summary/person selector; defaults to the next upcoming event.",
+            help="Optional event id or summary/person selector; defaults to the next upcoming event.",  # noqa: E501
         ),
         project: Optional[str] = typer.Option(
             None, "--project", help="Optional project label for continuity context"

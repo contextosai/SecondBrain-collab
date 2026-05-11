@@ -7,11 +7,11 @@ import logging
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from brain.state.db import get_connection
 from brain.db.migrator import run_migrations
 from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
+from brain.state.db import get_connection
 
 from .models import GraphEdge, GraphNode
 
@@ -52,7 +52,7 @@ class ContextGraphStore:
                     source_path=excluded.source_path,
                     metadata_json=excluded.metadata_json,
                     updated_at=excluded.updated_at
-                """,
+                """,  # noqa: E501
                 (
                     node.node_id,
                     node.node_type,

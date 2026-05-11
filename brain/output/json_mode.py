@@ -145,6 +145,7 @@ def print_result(
             _console.print(Pretty(obj.model_dump()))
         elif hasattr(obj, "__dataclass_fields__"):
             import dataclasses
+
             from rich.pretty import Pretty
 
             _console.print(Pretty(dataclasses.asdict(obj)))

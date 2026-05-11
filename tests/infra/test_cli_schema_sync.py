@@ -1,12 +1,12 @@
 """Guardrails that keep UI CLI schema synchronized with Typer help output."""
 
 from __future__ import annotations
-import pytest
 
 import hashlib
 import json
 from copy import deepcopy
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

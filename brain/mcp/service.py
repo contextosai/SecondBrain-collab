@@ -11,12 +11,12 @@ from brain.config import Settings
 from brain.ingest import IngestService
 from brain.orchestrator.approvals import ApprovalStore
 
-from .client import stdio_launch_error
 from .approval_memory import MCPApprovalMemoryStore
-from .auth import auth_readiness
 from .approvals import MCPApprovalManager
-from .context_compiler import MCPContextCompiler
+from .auth import auth_readiness
+from .client import stdio_launch_error
 from .context import MCPContextIngestor, resource_payload_to_text
+from .context_compiler import MCPContextCompiler
 from .discovery import MCPDiscoveryService
 from .evals import MCPEvalRunner, load_scenarios
 from .executor import MCPExecutor
@@ -33,9 +33,9 @@ from .models import (
     PromptTemplateResult,
     ResourceReadResult,
 )
+from .registry import MCPServerRegistry
 from .reports import MCPReportService
 from .router import MCPCapabilityRouter
-from .registry import MCPServerRegistry
 from .scoring import MCPScoringService
 from .stats import MCPStatsService
 from .traces import MCPTracer

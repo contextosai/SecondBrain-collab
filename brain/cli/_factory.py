@@ -10,33 +10,25 @@ from brain.kernel.tooling.registry import register_bootstrap_hook
 from brain.providers import make_provider
 from brain.runtime.service_factory import (
     ensure_runtime_initialized as _ensure_initialized,
+)
+from brain.runtime.service_factory import (
     get_event_log,
     get_file_hash_store,
-    get_memory_retriever as _get_memory_retriever,
     get_memory_store,
     get_retriever,
     get_vector_store,
 )
+from brain.runtime.service_factory import (
+    get_memory_retriever as _get_memory_retriever,
+)
 
 if TYPE_CHECKING:
     from brain.ontology.service import OntologyService
-from brain.state import EventLog, RegistrySnapshotStore
-from brain.retrieve import HybridRetriever
-from brain.graph import ContextGraphStore, PeopleGraphService
-from brain.decisions import DecisionCatalog, DecisionPolicyCatalog, RuntimeDecisionStore
-from brain.identity import EntityRegistry, LineageStore
-from brain.ontology import GlossaryRegistry, OntologyRegistry, SchemaRegistry
-from brain.security import ConsentStore
-from brain.orchestrator import ApprovalStore
-from brain.adapters.mcp import MCPHost
-from brain.mcp import MCPService, build_mcp_host
 from brain.a2a import A2ABus, AgentCardRegistry
-from brain.obs import DecisionTraceStore
-from brain.memory import (
-    MemoryConsolidator,
-    MemoryExtractor,
-    MemoryPolicy,
-)
+from brain.adapters.mcp import MCPHost
+from brain.decisions import DecisionCatalog, DecisionPolicyCatalog, RuntimeDecisionStore
+from brain.graph import ContextGraphStore, PeopleGraphService
+from brain.identity import EntityRegistry, LineageStore
 from brain.intelligence import (
     AutonomousResearchLearner,
     ChiefOfStaff,
@@ -47,6 +39,18 @@ from brain.intelligence import (
     MetaCognition,
     ResearchQueueStore,
 )
+from brain.mcp import MCPService, build_mcp_host
+from brain.memory import (
+    MemoryConsolidator,
+    MemoryExtractor,
+    MemoryPolicy,
+)
+from brain.obs import DecisionTraceStore
+from brain.ontology import GlossaryRegistry, OntologyRegistry, SchemaRegistry
+from brain.orchestrator import ApprovalStore
+from brain.retrieve import HybridRetriever
+from brain.security import ConsentStore
+from brain.state import EventLog, RegistrySnapshotStore
 
 console = Console()
 logger = logging.getLogger(__name__)

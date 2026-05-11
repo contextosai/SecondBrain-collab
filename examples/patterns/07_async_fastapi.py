@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import asyncio
 
-from brain.patterns import AsyncReActAgent, AsyncRAGAgent, run_concurrent
+from brain.patterns import AsyncRAGAgent, AsyncReActAgent, run_concurrent
 
 # All examples work offline without any API key.
 from brain.providers import LocalEchoProvider
@@ -54,8 +54,8 @@ rag_agent = AsyncRAGAgent(
 # ---------------------------------------------------------------------------
 
 try:
-    from fastapi import FastAPI
     import uvicorn
+    from fastapi import FastAPI
 
     app = FastAPI(title="SecondBrain Async Patterns Demo")
 

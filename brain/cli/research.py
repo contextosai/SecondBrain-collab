@@ -8,7 +8,7 @@ from typing import Optional
 import typer
 from rich.json import JSON
 
-from brain.cli._factory import console, _ensure_initialized, get_event_log, get_retriever
+from brain.cli._factory import _ensure_initialized, console, get_event_log, get_retriever
 from brain.cli._helpers import _get_provider, _load_previous_brief
 from brain.eval import generate_with_prompt
 from brain.kernel.tools.local_platform import LocalPlatformToolService, WebFetchRequest
@@ -39,7 +39,7 @@ def register(research_app: typer.Typer) -> None:
             return
         if not query:
             console.print(
-                '[yellow]Usage: sb research --query "<query>" or sb research summarize/compare/brief/prototype[/yellow]'
+                '[yellow]Usage: sb research --query "<query>" or sb research summarize/compare/brief/prototype[/yellow]'  # noqa: E501
             )
             raise typer.Exit(0)
         settings = _ensure_initialized()
@@ -158,7 +158,7 @@ def register(research_app: typer.Typer) -> None:
         src_list = [s.strip() for s in sources.split(",") if s.strip()] if sources else rc.sources
         if not src_list:
             console.print(
-                "[red]Error:[/red] No sources configured. Pass --sources or set research.sources in config."
+                "[red]Error:[/red] No sources configured. Pass --sources or set research.sources in config."  # noqa: E501
             )
             raise typer.Exit(1)
 

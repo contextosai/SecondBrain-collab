@@ -9,15 +9,15 @@ import typer
 from rich.json import JSON
 from rich.table import Table
 
-from brain.a2a import A2AAgentCard, ADKA2ATransport, A2ATaskState
-from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
+from brain.a2a import A2AAgentCard, A2ATaskState, ADKA2ATransport
 from brain.cli._factory import (
-    console,
     _ensure_initialized,
+    console,
     get_a2a_bus,
     get_agent_card_registry,
 )
+from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import get_connection
 
 
 def register(a2a_app: typer.Typer) -> None:
@@ -132,7 +132,7 @@ def register(a2a_app: typer.Typer) -> None:
                 console.print("[green]ADK relay:[/green] delivered")
             else:
                 console.print(
-                    f"[yellow]ADK relay failed:[/yellow] {adk_dispatch.get('error', 'unknown error')}"
+                    f"[yellow]ADK relay failed:[/yellow] {adk_dispatch.get('error', 'unknown error')}"  # noqa: E501
                 )
 
     @a2a_app.command("consume")

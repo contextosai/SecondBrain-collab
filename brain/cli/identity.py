@@ -7,13 +7,6 @@ import typer
 from rich.json import JSON
 from rich.table import Table
 
-from brain.config import get_settings
-from brain.identity import (
-    RegistryRecord,
-    generate_semantic_id,
-    is_valid_semantic_id,
-    parse_semantic_id,
-)
 from brain.apple.index_store import AppleMailIndexStore
 from brain.cli._factory import (
     console,
@@ -22,9 +15,16 @@ from brain.cli._factory import (
     get_lineage_store,
     get_people_graph_service,
 )
+from brain.config import get_settings
+from brain.db.topology import StateDatabase, resolve_db_path
+from brain.identity import (
+    RegistryRecord,
+    generate_semantic_id,
+    is_valid_semantic_id,
+    parse_semantic_id,
+)
 from brain.projects.models import ScheduledTask
 from brain.projects.store import ProjectStore
-from brain.db.topology import StateDatabase, resolve_db_path
 from brain.tasks import AgentTaskStore
 
 
@@ -280,7 +280,7 @@ def register(identity_app: typer.Typer) -> None:
         if applied_aliases:
             suffix = f" aliases={', '.join(applied_aliases)}"
         console.print(
-            f"[green]Candidate updated:[/green] {payload['candidate_id']} -> {payload['status']}{suffix}"
+            f"[green]Candidate updated:[/green] {payload['candidate_id']} -> {payload['status']}{suffix}"  # noqa: E501
         )
 
     @identity_app.command("unresolved-owners")
@@ -392,7 +392,7 @@ def register(identity_app: typer.Typer) -> None:
             console.print(JSON.from_data(payload))
             return
         console.print(
-            f"[green]People reconciliation complete:[/green] scanned={payload['scanned']} reconciled={payload['reconciled']}"
+            f"[green]People reconciliation complete:[/green] scanned={payload['scanned']} reconciled={payload['reconciled']}"  # noqa: E501
         )
 
     @identity_app.command("people-prune")

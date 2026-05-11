@@ -23,8 +23,8 @@ def register(app: typer.Typer) -> None:
 
             sb profile show
         """
-        from brain.profile import load_profile
         from brain.config import get_vault_dir
+        from brain.profile import load_profile
 
         profile = load_profile(get_vault_dir())
 

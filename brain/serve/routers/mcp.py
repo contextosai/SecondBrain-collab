@@ -622,7 +622,7 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
                 content=jsonrpc_error(
                     None,
                     MCP_SERVER_NOT_INITIALIZED,
-                    "Client must send notifications/initialized before opening the MCP event stream.",
+                    "Client must send notifications/initialized before opening the MCP event stream.",  # noqa: E501
                 ),
             )
         last_event_id = request.headers.get("Last-Event-ID")

@@ -44,7 +44,6 @@ from brain.contracts.turn_runtime import (
 )
 from brain.plugins import PluginManifest
 
-
 JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 RUNTIME_SCHEMA_ID_BASE = "https://secondbrain.local/contracts/runtime"
 

@@ -8,15 +8,16 @@ from typing import Any
 
 from rich.table import Table
 
-from .base import CommandContext, confirm_mutating_command
-from brain.policies import PermissionMode
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.policies import PermissionMode
+
+from .base import CommandContext, confirm_mutating_command
 
 
 class TasksCommand:
     name = "tasks"
     aliases: tuple[str, ...] = ()
-    help_text = "/tasks <classify|templates|plan|approve|run|resume|status|policy|explain|gate-approve|gate-list> ..."
+    help_text = "/tasks <classify|templates|plan|approve|run|resume|status|policy|explain|gate-approve|gate-list> ..."  # noqa: E501
 
     def __init__(self, ctx: CommandContext) -> None:
         pass
@@ -56,7 +57,7 @@ class TasksCommand:
         if len(tokens) < 2:
             ctx.console.print(
                 "[red]Usage:[/red] /tasks "
-                "<classify|templates|plan|approve|run|resume|status|policy|explain|gate-approve|gate-list> ..."
+                "<classify|templates|plan|approve|run|resume|status|policy|explain|gate-approve|gate-list> ..."  # noqa: E501
             )
             return False
 
@@ -79,7 +80,7 @@ class TasksCommand:
         if handler is None:
             ctx.console.print(
                 "[red]Unknown /tasks subcommand.[/red] "
-                "Use /tasks classify|templates|plan|approve|run|resume|status|policy|explain|gate-approve|gate-list"
+                "Use /tasks classify|templates|plan|approve|run|resume|status|policy|explain|gate-approve|gate-list"  # noqa: E501
             )
             return False
 
@@ -197,7 +198,7 @@ class TasksCommand:
         goal = " ".join(goal_parts).strip()
         if not goal:
             ctx.console.print(
-                "[red]Usage:[/red] /tasks plan <goal> [--delegate-step <id>] [--a2a-to-agent <agent>] ..."
+                "[red]Usage:[/red] /tasks plan <goal> [--delegate-step <id>] [--a2a-to-agent <agent>] ..."  # noqa: E501
             )
             return
 
@@ -269,7 +270,7 @@ class TasksCommand:
             f"[green]Task graph:[/green] {graph.task_graph_id} (risk={graph.risk_level})"
         )
         ctx.console.print(
-            f"[dim]Plan artifact:[/dim] id={graph.task_graph_id} status={artifact.get('status', 'planned')}"
+            f"[dim]Plan artifact:[/dim] id={graph.task_graph_id} status={artifact.get('status', 'planned')}"  # noqa: E501
         )
         for step in graph.steps:
             deps = f" deps={','.join(step.dependencies)}" if step.dependencies else ""
@@ -309,7 +310,7 @@ class TasksCommand:
         if artifact:
             ctx.console.print(
                 f"[bold]Plan artifact:[/bold] {artifact.get('status')} "
-                f"(approved_at={artifact.get('approved_at')}, executed_at={artifact.get('executed_at')})"
+                f"(approved_at={artifact.get('approved_at')}, executed_at={artifact.get('executed_at')})"  # noqa: E501
             )
         table = Table(title="Task Steps")
         table.add_column("Step", style="cyan")
@@ -323,8 +324,8 @@ class TasksCommand:
         ctx.console.print(table)
 
     def _policy(self, tokens: list[str], state: Any, ctx: CommandContext) -> None:
-        from brain.tasks import TaskPlanner
         from brain.context_packs import load_active_policy_bundles
+        from brain.tasks import TaskPlanner
 
         if len(tokens) != 3:
             ctx.console.print("[red]Usage:[/red] /tasks policy <task_graph_id>")
@@ -399,7 +400,6 @@ class TasksCommand:
         ctx.console.print(table)
 
     def _explain(self, tokens: list[str], state: Any, ctx: CommandContext) -> None:
-        from brain.tasks import TaskPlanner
         from brain.context_packs import load_active_policy_bundles
         from brain.orchestrator import ApprovalStore, OrchestratorRuntime
         from brain.policies import (
@@ -407,6 +407,7 @@ class TasksCommand:
             PolicyBundleEvaluator,
             PolicyEngine,
         )
+        from brain.tasks import TaskPlanner
 
         if len(tokens) < 3:
             ctx.console.print(
@@ -829,7 +830,7 @@ def _resolve_permission_mode_and_rules(
         mode = PermissionMode(mode_value)
     except ValueError:
         ctx.console.print(
-            f"[red]Invalid permission mode:[/red] {mode_value}. Use ask, plan, auto_edit, or bypass."
+            f"[red]Invalid permission mode:[/red] {mode_value}. Use ask, plan, auto_edit, or bypass."  # noqa: E501
         )
         mode = PermissionMode.ASK
     merged_rules = tuple(guardrail_policy.rules) + tuple(

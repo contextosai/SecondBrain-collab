@@ -321,7 +321,7 @@ def register(harness_app: typer.Typer) -> None:
             console.print("  npm install -g @openai/codex")
         else:
             console.print(
-                f"\n[dim]Auto-routing active — {len(available_implemented)} harness(es) available[/dim]"
+                f"\n[dim]Auto-routing active — {len(available_implemented)} harness(es) available[/dim]"  # noqa: E501
             )
 
     @harness_app.command("check")

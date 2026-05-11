@@ -11,15 +11,15 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.chitta.store import ChittaStore
-from brain.antahkarana.chitta.tension_tracker import TensionTracker
 from brain.antahkarana.chitta.evals import (
     ChittaEvalHarness,
     ChittaEvalResult,
-    RecallGolden,
     QAPair,
+    RecallGolden,
 )
+from brain.antahkarana.chitta.store import ChittaStore
+from brain.antahkarana.chitta.tension_tracker import TensionTracker
+from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.db import ensure_schema, get_connection
 
 
@@ -53,7 +53,7 @@ def _age_memory(db_path: str, memory_id: str, days: int):
     old = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
     with get_connection(db_path) as conn:
         conn.execute(
-            "UPDATE chitta_memories SET last_accessed = ?, created_at = ?, strength = 0.05 WHERE id = ?",
+            "UPDATE chitta_memories SET last_accessed = ?, created_at = ?, strength = 0.05 WHERE id = ?",  # noqa: E501
             (old, old, memory_id),
         )
         conn.commit()
@@ -66,7 +66,7 @@ def _insert_tension(
     with get_connection(db_path) as conn:
         conn.execute(
             """INSERT INTO chitta_tensions (id, memory_a_id, memory_b_id, description, severity, resolved)
-               VALUES (?, ?, ?, ?, ?, ?)""",
+               VALUES (?, ?, ?, ?, ?, ?)""",  # noqa: E501
             (tid, mem_a, mem_b, "test tension", severity, int(resolved)),
         )
         conn.commit()

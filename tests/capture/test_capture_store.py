@@ -2,6 +2,7 @@
 
 import pytest
 
+from brain.db.migrator import run_migrations
 from brain.ingest.capture_store import CaptureStore
 from brain.ingest.models import (
     CaptureStatus,
@@ -11,7 +12,6 @@ from brain.ingest.models import (
     SourceType,
     UserIntent,
 )
-from brain.db.migrator import run_migrations
 
 
 @pytest.fixture

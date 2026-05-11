@@ -2,6 +2,6 @@
 
 from __future__ import annotations
 
-from .autotune_bridge import AutoTuneOptimizer, AutoTuneObjective
+from .autotune_bridge import AutoTuneObjective, AutoTuneOptimizer
 
 __all__ = ["AutoTuneOptimizer", "AutoTuneObjective"]

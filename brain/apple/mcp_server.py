@@ -16,7 +16,6 @@ from typing import Any
 from brain.apple.providers.native import NativeAppleDataProvider
 from brain.mcp.protocol import jsonrpc_error, jsonrpc_success
 
-
 # ---------------------------------------------------------------------------
 # Tool definitions exposed via tools/list
 # ---------------------------------------------------------------------------

@@ -16,9 +16,9 @@ from brain.cli._factory import (
     get_file_hash_store,
     get_vector_store,
 )
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.integrations import IntegrationService, IntegrationStore
 from brain.kernel import RunContext
-from brain.db.topology import StateDatabase, resolve_db_path
 
 
 def _parse_iso_ts(value: str | None) -> datetime | None:
@@ -539,7 +539,7 @@ def register(automations_app: typer.Typer) -> None:
                 )
             for failure in payload["errors"]:
                 console.print(
-                    f"[red]test error:[/red] {failure.get('name')} ({failure.get('integration_id')}) "
+                    f"[red]test error:[/red] {failure.get('name')} ({failure.get('integration_id')}) "  # noqa: E501
                     f"{failure.get('error')}"
                 )
             if int(payload["failure_count"]) > 0:
@@ -573,7 +573,7 @@ def register(automations_app: typer.Typer) -> None:
 
         integration = payload.get("integration") or {}
         console.print(
-            f"[bold]Automation test:[/bold] {integration.get('name')} ({integration.get('integration_id')}) "
+            f"[bold]Automation test:[/bold] {integration.get('name')} ({integration.get('integration_id')}) "  # noqa: E501
             f"type={integration.get('integration_type')}"
         )
         for item in payload.get("checks", []):
@@ -736,7 +736,7 @@ def register(automations_app: typer.Typer) -> None:
         if dry_run:
             console.print(
                 f"[green]Removal preview:[/green] {integration.get('name')} "
-                f"({integration.get('integration_id')}) runs={result.get('run_count_before_delete')}"
+                f"({integration.get('integration_id')}) runs={result.get('run_count_before_delete')}"  # noqa: E501
             )
             return
         console.print(
@@ -909,7 +909,7 @@ def register(automations_app: typer.Typer) -> None:
             )
             return
         console.print(
-            f"[green]Automation paused:[/green] {integration.get('name')} ({integration.get('integration_id')})"
+            f"[green]Automation paused:[/green] {integration.get('name')} ({integration.get('integration_id')})"  # noqa: E501
         )
 
     @automations_app.command("resume")
@@ -1449,7 +1449,7 @@ def register(automations_app: typer.Typer) -> None:
         write_sync: bool = typer.Option(
             False,
             "--write-sync",
-            help="When used with --apply, run sync actions with write mode (default is dry-run sync).",
+            help="When used with --apply, run sync actions with write mode (default is dry-run sync).",  # noqa: E501
         ),
         force: bool = typer.Option(
             False, "--force", help="Pass through force flag to sync/test operations."
@@ -1724,7 +1724,7 @@ def register(automations_app: typer.Typer) -> None:
 
         console.print(
             f"[green]Automations fix completed:[/green] targets={plan.get('target_count')} "
-            f"executed_actions={payload.get('executed_action_count')} failures={payload.get('failure_count')}"
+            f"executed_actions={payload.get('executed_action_count')} failures={payload.get('failure_count')}"  # noqa: E501
         )
         if bool(payload.get("budget_exhausted")):
             console.print(

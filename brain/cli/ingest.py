@@ -10,22 +10,22 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
+from brain.cli._factory import (
+    console,
+    get_context_refinery_service,
+    get_event_log,
+    get_file_hash_store,
+    get_ingest_source_store,
+    get_vector_store,
+)
 from brain.config import get_settings
 from brain.ingest import (
+    GitIngestOptions,
+    IngestFileResult,
     IngestOptions,
     IngestService,
     IngestSummary,
-    IngestFileResult,
     clone_and_ingest,
-    GitIngestOptions,
-)
-from brain.cli._factory import (
-    console,
-    get_event_log,
-    get_vector_store,
-    get_file_hash_store,
-    get_context_refinery_service,
-    get_ingest_source_store,
 )
 
 
@@ -250,10 +250,10 @@ def _run_repo_capture_ingest(
     from brain.ingest.adapters.file_import import capture_from_file
     from brain.ingest.git_ingest import _clone_repo, _filter_by_globs, _validate_repo
     from brain.ingest.models import CaptureStatus, UserIntent
+    from brain.ingest.pipeline import process_capture
     from brain.ingest.service import IngestFileResult
     from brain.ingest.service import IngestOptions as LegacyIngestOptions
     from brain.ingest.service import IngestService as LegacyIngestService
-    from brain.ingest.pipeline import process_capture
 
     _validate_repo(repo)
     settings = get_settings()
@@ -456,7 +456,7 @@ def register(app: typer.Typer) -> None:
         legacy_index: bool = typer.Option(
             False,
             "--legacy-index",
-            help="Use the old parse -> chunk -> embed flow instead of the promotion-aware capture pipeline.",
+            help="Use the old parse -> chunk -> embed flow instead of the promotion-aware capture pipeline.",  # noqa: E501
         ),
     ):
         """Ingest markdown/pdf/text files into the local knowledge store."""
@@ -508,7 +508,7 @@ def register(app: typer.Typer) -> None:
 
         console.print(table)
         console.print(
-            f"\n[green]Total:[/green] {summary.indexed_count} files indexed, {summary.total_chunks} chunks"
+            f"\n[green]Total:[/green] {summary.indexed_count} files indexed, {summary.total_chunks} chunks"  # noqa: E501
         )
         if summary.routing_counts:
             routing_bits = ", ".join(
@@ -517,7 +517,7 @@ def register(app: typer.Typer) -> None:
             console.print(f"[dim]Routing:[/dim] {routing_bits}")
         if summary.skipped_unchanged > 0:
             console.print(
-                f"[dim]Skipped {summary.skipped_unchanged} unchanged files (use --force to re-ingest)[/dim]"
+                f"[dim]Skipped {summary.skipped_unchanged} unchanged files (use --force to re-ingest)[/dim]"  # noqa: E501
             )
 
         # Auto-register as a source for future refresh
@@ -542,7 +542,7 @@ def register(app: typer.Typer) -> None:
 
         if normalize:
             console.print(
-                "[dim]Note: --normalize is now redundant; the capture pipeline is the default.[/dim]"
+                "[dim]Note: --normalize is now redundant; the capture pipeline is the default.[/dim]"  # noqa: E501
             )
         if legacy_index:
             console.print(
@@ -715,7 +715,7 @@ def register(app: typer.Typer) -> None:
             _emit_json(payload)
             return
         console.print(
-            f"[green]Pipeline complete[/green] added={payload['added_count']} deduped={payload['deduped_count']}"
+            f"[green]Pipeline complete[/green] added={payload['added_count']} deduped={payload['deduped_count']}"  # noqa: E501
         )
         for key in payload["normalized_segments"]:
             console.print(
@@ -976,7 +976,7 @@ def register(app: typer.Typer) -> None:
 
         console.print(table)
         console.print(
-            f"\n[green]Total:[/green] {summary.indexed_count} files indexed, {summary.total_chunks} chunks"
+            f"\n[green]Total:[/green] {summary.indexed_count} files indexed, {summary.total_chunks} chunks"  # noqa: E501
         )
         if summary.routing_counts:
             routing_bits = ", ".join(
@@ -985,7 +985,7 @@ def register(app: typer.Typer) -> None:
             console.print(f"[dim]Routing:[/dim] {routing_bits}")
         if summary.skipped_unchanged > 0:
             console.print(
-                f"[dim]Skipped {summary.skipped_unchanged} unchanged files (use --force to re-ingest)[/dim]"
+                f"[dim]Skipped {summary.skipped_unchanged} unchanged files (use --force to re-ingest)[/dim]"  # noqa: E501
             )
 
         # Auto-register the effective on-disk path as a source
@@ -1007,7 +1007,7 @@ def register(app: typer.Typer) -> None:
             console.print(f"[dim]Source registered: {source_path} (interval: {interval}m)[/dim]")
         if legacy_index:
             console.print(
-                "[dim]Legacy repo ingest used. Prefer default ingest-repo for promotion-aware memory.[/dim]"
+                "[dim]Legacy repo ingest used. Prefer default ingest-repo for promotion-aware memory.[/dim]"  # noqa: E501
             )
 
     @app.command(name="ingest-sources")
@@ -1078,7 +1078,7 @@ def register(app: typer.Typer) -> None:
         legacy_index: bool = typer.Option(
             False,
             "--legacy-index",
-            help="Use the old parse -> chunk -> embed refresh path instead of the capture/promotion pipeline.",
+            help="Use the old parse -> chunk -> embed refresh path instead of the capture/promotion pipeline.",  # noqa: E501
         ),
         json_out: bool = typer.Option(False, "--json", help="Output JSON summary"),
     ):
@@ -1155,11 +1155,11 @@ def register(app: typer.Typer) -> None:
             total_indexed = sum(r.get("indexed", 0) for r in results)
             total_chunks = sum(r.get("chunks", 0) for r in results)
             console.print(
-                f"[bold green]Done.[/bold green] {total_indexed} files indexed, {total_chunks} chunks across {len(results)} source(s)."
+                f"[bold green]Done.[/bold green] {total_indexed} files indexed, {total_chunks} chunks across {len(results)} source(s)."  # noqa: E501
             )
             if legacy_index:
                 console.print(
-                    "[dim]Legacy refresh mode used. Prefer default refresh for promotion-aware ingest.[/dim]"
+                    "[dim]Legacy refresh mode used. Prefer default refresh for promotion-aware ingest.[/dim]"  # noqa: E501
                 )
 
     @app.command(name="ingest-source-remove")

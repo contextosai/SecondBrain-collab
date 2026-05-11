@@ -303,7 +303,7 @@ def test_agentic_trace_persists_institutional_precedents(tmp_path: Path) -> None
             StepArtifact(
                 step_id="exec_1",
                 ok=False,
-                error="institutional protocol denied execution: role=planner lacks decision_right=execute",
+                error="institutional protocol denied execution: role=planner lacks decision_right=execute",  # noqa: E501
                 owner_role=AgentRole.PLANNER,
             )
         ],
@@ -389,7 +389,7 @@ def test_agentic_trace_enriches_decision_log_with_prior_precedents(tmp_path: Pat
             StepArtifact(
                 step_id="exec_1",
                 ok=False,
-                error="institutional protocol denied execution: role=planner lacks decision_right=execute",
+                error="institutional protocol denied execution: role=planner lacks decision_right=execute",  # noqa: E501
                 owner_role=AgentRole.PLANNER,
             )
         ],
@@ -438,7 +438,7 @@ def test_agentic_trace_persists_protocol_execution_denial_as_blocked(tmp_path: P
             StepArtifact(
                 step_id="exec_1",
                 ok=False,
-                error="institutional protocol denied execution: role=planner lacks decision_right=execute",
+                error="institutional protocol denied execution: role=planner lacks decision_right=execute",  # noqa: E501
                 owner_role=AgentRole.PLANNER,
             )
         ],

@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import json
 import re
-from typing import Any, TYPE_CHECKING
+from datetime import datetime, timezone
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from brain.agent.tools import AgentToolRegistry
@@ -16,7 +16,7 @@ def register_eval_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["eval_regression_suite"] = ToolSpec(
         name="eval_regression_suite",
-        description="Score a prompt/tool replay suite against golden expectations, latency, and token costs.",
+        description="Score a prompt/tool replay suite against golden expectations, latency, and token costs.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -24,7 +24,7 @@ def register_eval_tools(registry: "AgentToolRegistry") -> None:
                 "cases": {
                     "type": "array",
                     "items": {"type": "object"},
-                    "description": "Each case may include expected_contains, expected_regex, latency_ms, input_tokens, output_tokens.",
+                    "description": "Each case may include expected_contains, expected_regex, latency_ms, input_tokens, output_tokens.",  # noqa: E501
                 },
                 "cost_per_1k_input_tokens": {"type": "number"},
                 "cost_per_1k_output_tokens": {"type": "number"},

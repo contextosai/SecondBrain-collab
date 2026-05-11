@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import Optional
 
 import typer
-from rich.panel import Panel
 from rich.json import JSON
+from rich.panel import Panel
 from rich.table import Table
 
 from brain.cli._factory import _ensure_initialized, console
@@ -17,9 +17,9 @@ from brain.registry.agents_skills import (
     build_skill_registry_payload_for_roots,
 )
 from brain.skills import discover_skills, resolve_skill_roots
-from brain.skills.validator import validate_skill_folder, SkillValidationSeverity
-from brain.skills.loader import scan_skill_roots, load_skill_body
+from brain.skills.loader import load_skill_body, scan_skill_roots
 from brain.skills.reference_docs import DEFAULT_SKILLS_REFERENCE, write_skills_reference
+from brain.skills.validator import SkillValidationSeverity, validate_skill_folder
 
 
 def register(skills_app: typer.Typer) -> None:

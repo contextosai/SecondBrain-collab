@@ -8,7 +8,6 @@ from typing import Any
 from brain.projects.models import Project
 from brain.projects.store import ProjectStore
 
-
 LOCAL_OWNER_IDS = {"", "local_ui", "local_cli", "cli", "serve"}
 VIEW_ROLES = {"can_use", "can_edit", "owner"}
 EDIT_ROLES = {"can_edit", "owner"}

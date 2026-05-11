@@ -10,9 +10,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from brain.state.db import get_connection
 from brain.db.topology import StateDatabase, resolve_db_path
-
+from brain.state.db import get_connection
 
 DECISION_LINE_RE = re.compile(
     r"^(?:[-*+]\s+)?(?:\*\*)?DECISION(?:\s*\[[^\]]+\])?(?:\*\*)?\s*:?\s*(.+)$",

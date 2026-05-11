@@ -6,7 +6,6 @@ from brain.config import get_settings
 from brain.mcp import MCPService
 from brain.state import EventLog, run_migrations
 
-
 runner = CliRunner()
 
 

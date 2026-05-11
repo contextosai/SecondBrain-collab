@@ -40,20 +40,20 @@ try:
 except ImportError:  # pragma: no cover
     _HAS_PROMPT_TOOLKIT = False
 
+from brain.a2a import A2ABus, ADKA2ATransport
+from brain.adapters.mcp import MCPHost
 from brain.agent.callbacks import CompositeCallbacks, NullCallbacks, TerminalCallbacks
 from brain.agent.harness import AgentHarness
 from brain.agent.tools import AgentToolRegistry
-from brain.chat.checkpoints import CheckpointStore
+from brain.agent_builder.runtime import AgentRuntime
+from brain.agent_runtime.policy import PermissionPolicy
 from brain.chat.antahkarana import (
     build_chat_antahkarana_context,
     infer_antahkarana_priority,
     render_antahkarana_context,
     summarize_antahkarana_result,
 )
-from brain.a2a import ADKA2ATransport, A2ABus
-from brain.adapters.mcp import MCPHost
-from brain.agent_builder.runtime import AgentRuntime
-from brain.agent_runtime.policy import PermissionPolicy
+from brain.chat.checkpoints import CheckpointStore
 from brain.chat.commands import CommandContext, build_default_registry
 from brain.chat.commands.base import tokenize_slash
 from brain.chat.health_policy import ChatHealthMonitor, ChatHealthPolicy, default_chat_health_policy
@@ -67,40 +67,40 @@ from brain.chat.modes import (
     resolve_chat_mode,
 )
 from brain.chat.plan_context import build_plan_grounding_context
-from brain.chat.session_store import (
-    SessionStore,
-    load_from_jsonl,
-    save_to_jsonl,
-)
-from brain.providers.setup_hints import provider_setup_hint
 from brain.chat.provider_capabilities import (
     capability_summary,
     print_state_provider_warnings,
     provider_capability,
 )
+from brain.chat.session_store import (
+    SessionStore,
+    load_from_jsonl,
+    save_to_jsonl,
+)
+from brain.chat.toolbar import context_label as _toolbar_context_label
 from brain.config import Settings
 from brain.context.compaction import (
-    ContextCompactor,
     CompactionConfig,
+    ContextCompactor,
     estimate_messages_tokens,
 )
-from brain.orchestrator.approvals import ApprovalStore
-from brain.policies import PermissionMode, approval_mode_for_permission
-from brain.providers import list_provider_models, make_provider
-from brain.state import EventLog
-from brain.travel.turn_report import ViewSpec
-from brain.readiness_guidance import offline_index_guidance, promoted_knowledge_guidance
-from brain.chat.toolbar import context_label as _toolbar_context_label
 from brain.errors import (
     AllProvidersFailedError,
     ProviderUnavailableError,
     RateLimitError,
     TokenBudgetExceededError,
 )
-from brain.web.adk_search import WebSearchUnavailableError
+from brain.orchestrator.approvals import ApprovalStore
+from brain.policies import PermissionMode, approval_mode_for_permission
+from brain.providers import list_provider_models, make_provider
+from brain.providers.setup_hints import provider_setup_hint
+from brain.readiness_guidance import offline_index_guidance, promoted_knowledge_guidance
 from brain.skills.registry import SkillRegistry
 from brain.skills.router import SkillRouter
 from brain.skills.runtime import format_skill_context, load_selected
+from brain.state import EventLog
+from brain.travel.turn_report import ViewSpec
+from brain.web.adk_search import WebSearchUnavailableError
 
 # ---------------------------------------------------------------------------
 # Module-level re-exports.
@@ -591,7 +591,7 @@ class ChatRepl:
             model_context_window=None,
         )
         self.auto_compact = settings.context.auto_compact
-        # Keep harness context warnings and auto-compaction aligned with REPL compactor + model window.
+        # Keep harness context warnings and auto-compaction aligned with REPL compactor + model window.  # noqa: E501
         harness._context_windows = dict(settings.models.context_windows)
         if settings.context.auto_compact and hasattr(harness, "_compactor"):
             harness._compactor = self.compactor
@@ -823,7 +823,7 @@ class ChatRepl:
                 else:
                     latest = recent[0].metadata.session_id
                     self.console.print(
-                        f"[dim]Recent chats available. Use /session latest, /session list, or restart with sb chat --resume (latest: {latest}).[/dim]"
+                        f"[dim]Recent chats available. Use /session latest, /session list, or restart with sb chat --resume (latest: {latest}).[/dim]"  # noqa: E501
                     )
         except Exception:
             pass
@@ -919,7 +919,7 @@ class ChatRepl:
                         if result.was_compacted:
                             history_for_turn = result.messages
                             self.console.print(
-                                f"[dim]Context compacted: {result.original_count} → {result.compacted_count} messages "
+                                f"[dim]Context compacted: {result.original_count} → {result.compacted_count} messages "  # noqa: E501
                                 f"({result.tokens_saved} tokens saved)[/dim]"
                             )
 
@@ -959,7 +959,7 @@ class ChatRepl:
 
                 if skill_context_text and state.skills_debug:
                     self.console.print(
-                        f"[dim]Skills selected: {', '.join(state.last_skill_explain.get('selected', []))}[/dim]"
+                        f"[dim]Skills selected: {', '.join(state.last_skill_explain.get('selected', []))}[/dim]"  # noqa: E501
                     )
 
                 context_parts = [
@@ -1020,7 +1020,7 @@ class ChatRepl:
                     setup_hint = provider_setup_hint(failed_provider or state.provider_name)
                     if setup_hint:
                         self.console.print(
-                            f"[dim]Check credentials with `{setup_hint}`, switch via /provider <name>, or run sb doctor.[/dim]"
+                            f"[dim]Check credentials with `{setup_hint}`, switch via /provider <name>, or run sb doctor.[/dim]"  # noqa: E501
                         )
                     else:
                         self.console.print(
@@ -1048,7 +1048,7 @@ class ChatRepl:
                         if result.was_compacted:
                             state.history = list(result.messages)
                             self.console.print(
-                                f"[dim]Compacted: {result.original_count} -> {result.compacted_count} messages[/dim]"
+                                f"[dim]Compacted: {result.original_count} -> {result.compacted_count} messages[/dim]"  # noqa: E501
                             )
                     continue
                 except Exception as exc:
@@ -1062,11 +1062,11 @@ class ChatRepl:
                             if result.was_compacted:
                                 state.history = list(result.messages)
                                 self.console.print(
-                                    f"[dim]Compacted: {result.original_count} -> {result.compacted_count} messages[/dim]"
+                                    f"[dim]Compacted: {result.original_count} -> {result.compacted_count} messages[/dim]"  # noqa: E501
                                 )
                             else:
                                 self.console.print(
-                                    "[dim]Nothing to compact. Start a fresh session with --session new-id.[/dim]"
+                                    "[dim]Nothing to compact. Start a fresh session with --session new-id.[/dim]"  # noqa: E501
                                 )
                         continue
                     self.console.print(f"[red]Error:[/red] {exc}")
@@ -1089,7 +1089,7 @@ class ChatRepl:
                 if getattr(turn, "permission_denials", None):
                     denied_str = ", ".join(turn.permission_denials)
                     self.console.print(
-                        f"[yellow]plan mode: {len(turn.permission_denials)} tool(s) denied: {denied_str}[/yellow]"
+                        f"[yellow]plan mode: {len(turn.permission_denials)} tool(s) denied: {denied_str}[/yellow]"  # noqa: E501
                     )
 
                 # Token usage display — include cache hit rate and timing
@@ -1129,7 +1129,7 @@ class ChatRepl:
                     max_calls = snap.get("max_tool_calls")
                     if remaining is not None and max_calls and remaining < max_calls * 0.2:
                         self.console.print(
-                            f"[dim]Kernel budget: {remaining}/{max_calls} tool calls remaining[/dim]"
+                            f"[dim]Kernel budget: {remaining}/{max_calls} tool calls remaining[/dim]"  # noqa: E501
                         )
                 for rendered_path in turn.rendered_content_paths:
                     self.console.print(
@@ -1387,7 +1387,7 @@ class ChatRepl:
             )
             if plan is None:
                 self.console.print(
-                    f"[yellow]Plan not found: {state.pending_apply_plan_id}. Continuing without apply context.[/yellow]"
+                    f"[yellow]Plan not found: {state.pending_apply_plan_id}. Continuing without apply context.[/yellow]"  # noqa: E501
                 )
                 state.pending_apply_plan_id = None
         mode_context = mode_instruction_context(
@@ -1536,7 +1536,7 @@ class ChatRepl:
 
         Returns the (potentially enriched) user_input string.
         """
-        from brain.chat.file_handler import detect_file_drop, process_file, build_enriched_message
+        from brain.chat.file_handler import build_enriched_message, detect_file_drop, process_file
 
         stripped = user_input.strip()
         # Only attempt detection for short, single-line inputs without spaces or with
@@ -1893,7 +1893,7 @@ class ChatRepl:
         action_line = (
             f"Approval required: {request_id}. Run /health approve or approve it in the UI."
             if self._health_monitor.status == "awaiting_approval"
-            else "Paused. Run /health resume to continue once, or /health observe to disable enforcement."
+            else "Paused. Run /health resume to continue once, or /health observe to disable enforcement."  # noqa: E501
         )
         self.console.print(
             Panel(

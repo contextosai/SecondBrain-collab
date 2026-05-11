@@ -6,13 +6,12 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
 
-
+from brain.chat.commands.base import CommandContext
+from brain.chat.commands.skills import SkillsCommand
 from brain.skills.models import SkillFrontmatter, SkillManifest
 from brain.skills.registry import SkillRegistry
 from brain.skills.router import SkillRouter
 from brain.skills.runtime import format_skill_context, load_selected
-from brain.chat.commands.skills import SkillsCommand
-from brain.chat.commands.base import CommandContext
 
 
 def _write_skill(skill_dir: Path, fm_yaml: str, body: str = "# Body") -> Path:

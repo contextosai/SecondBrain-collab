@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import warnings
 import textwrap
+import warnings
 
 from brain.prompts import PromptStore
 from brain.prompts.compatibility import legacy_prompt_template

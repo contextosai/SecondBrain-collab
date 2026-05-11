@@ -104,7 +104,7 @@ def register(indriya_app: typer.Typer) -> None:
             return
         for item in results:
             console.print(
-                f"{item['source_id']}: status={item['status']} seen={item['items_seen']} ingested={item['items_ingested']}"
+                f"{item['source_id']}: status={item['status']} seen={item['items_seen']} ingested={item['items_ingested']}"  # noqa: E501
             )
 
     @indriya_app.command("watch")
@@ -132,7 +132,7 @@ def register(indriya_app: typer.Typer) -> None:
             typer.echo(json.dumps(payload, indent=2))
             return
         console.print(
-            f"[bold]Indriya:[/bold] enabled={payload['enabled']} sources={payload['source_count']} enabled_sources={payload['enabled_count']}"
+            f"[bold]Indriya:[/bold] enabled={payload['enabled']} sources={payload['source_count']} enabled_sources={payload['enabled_count']}"  # noqa: E501
         )
 
     @indriya_app.command("doctor")
@@ -168,7 +168,7 @@ def register(indriya_app: typer.Typer) -> None:
             typer.echo(json.dumps(payload, indent=2))
             return
         console.print(
-            f"[bold]Recent:[/bold] captures={payload['capture_count']} window={payload['window_hours']}h"
+            f"[bold]Recent:[/bold] captures={payload['capture_count']} window={payload['window_hours']}h"  # noqa: E501
         )
         for item in payload["items"]:
             captured_at = datetime.fromisoformat(str(item["captured_at"]).replace("Z", "+00:00"))

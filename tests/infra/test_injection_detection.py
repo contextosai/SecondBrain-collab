@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-
 from brain.policies.injection import (
     scan_context_files,
     scan_for_injection,
     strip_invisible_chars,
 )
-
 
 # ---------------------------------------------------------------------------
 # Regex pattern detection

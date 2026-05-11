@@ -10,7 +10,6 @@ import hashlib
 from dataclasses import dataclass
 from typing import Any
 
-
 # ── Tool result types ─────────────────────────────────────────────────────────
 
 
@@ -151,6 +150,7 @@ def campaign_store_tool(
     """Persist campaign artifacts to SQLite/memory store."""
     import json
     import sqlite3
+
     from brain.config import get_settings
 
     if db_path is None:

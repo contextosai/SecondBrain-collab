@@ -6,7 +6,7 @@ from typing import Any
 
 from brain.adapters.mcp import MCPPrompt, MCPResource, MCPTool
 
-from .models import CapabilityKind, CanonicalCapability, RegisteredMCPServer
+from .models import CanonicalCapability, CapabilityKind, RegisteredMCPServer
 from .policy import auth_meta, cost_meta, prompt_safety, resource_safety, tool_safety
 
 

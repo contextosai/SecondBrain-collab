@@ -18,8 +18,8 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+from brain.patterns import ConversationMemory, RAGAgent, ReActAgent
 from brain.providers import LocalEchoProvider
-from brain.patterns import ReActAgent, RAGAgent, ConversationMemory
 
 provider = LocalEchoProvider()
 

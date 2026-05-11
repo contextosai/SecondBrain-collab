@@ -102,13 +102,13 @@ class RolloutStore:
             conn.row_factory = sqlite3.Row
             if task_family:
                 rows = conn.execute(
-                    "SELECT trajectory_id, prompt, task_family, score, termination_reason, step_count, search_count "
-                    "FROM grounded_trajectories WHERE task_family = ? ORDER BY started_at DESC LIMIT ? OFFSET ?",
+                    "SELECT trajectory_id, prompt, task_family, score, termination_reason, step_count, search_count "  # noqa: E501
+                    "FROM grounded_trajectories WHERE task_family = ? ORDER BY started_at DESC LIMIT ? OFFSET ?",  # noqa: E501
                     (task_family, limit, offset),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT trajectory_id, prompt, task_family, score, termination_reason, step_count, search_count "
+                    "SELECT trajectory_id, prompt, task_family, score, termination_reason, step_count, search_count "  # noqa: E501
                     "FROM grounded_trajectories ORDER BY started_at DESC LIMIT ? OFFSET ?",
                     (limit, offset),
                 ).fetchall()

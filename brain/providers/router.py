@@ -18,8 +18,8 @@ from typing import Any
 
 from brain.config import get_settings
 
-from .base import LLMProvider
 from . import LocalEchoProvider, make_provider_chain
+from .base import LLMProvider
 from .provider_registry import provider_names, self_model_provider_names
 
 logger = logging.getLogger(__name__)
@@ -140,7 +140,7 @@ class ModelRouter:
             tier = ModelTier.DEEP
 
         logger.info(
-            "ModelRouter: task route task_type=%s context=%s requires_tools=%s depth=%s latency_sensitive=%s tier=%s",
+            "ModelRouter: task route task_type=%s context=%s requires_tools=%s depth=%s latency_sensitive=%s tier=%s",  # noqa: E501
             task_type,
             estimated_context_tokens,
             requires_tools,

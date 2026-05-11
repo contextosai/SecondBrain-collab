@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections import Counter
 import json
 import logging
 import queue
 import threading
 import time
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -239,7 +239,7 @@ class IndriyaService:
         highlights = [self._highlight_line(item) for item in items[:5]]
         summary_bits = []
         summary_bits.append(
-            f"{recent['capture_count']} recent capture(s) across {len(source_counts)} source type(s) in the last {recent['window_hours']}h."
+            f"{recent['capture_count']} recent capture(s) across {len(source_counts)} source type(s) in the last {recent['window_hours']}h."  # noqa: E501
         )
         if source_counts:
             top_sources = ", ".join(

@@ -15,11 +15,12 @@ Covers:
 """
 
 from __future__ import annotations
-import pytest
 
 import time
 from typing import Any
 from unittest.mock import MagicMock
+
+import pytest
 
 pytestmark = [pytest.mark.slow]
 
@@ -125,7 +126,7 @@ class TestDeadlineToken:
         assert tok.remaining_s() == 0.0
 
     def test_from_budget(self):
-        from brain.agent.turn_budget import TurnBudget, DeadlineToken
+        from brain.agent.turn_budget import DeadlineToken, TurnBudget
 
         b = TurnBudget.create(timeout_s=60)
         tok = DeadlineToken.from_budget(b, cap_s=5)
@@ -140,8 +141,8 @@ class TestDeadlineToken:
 
 class TestTurnRuntimeState:
     def _make_state(self, timeout_s: float = 60):
-        from brain.agent.turn_state import TurnRuntimeState
         from brain.agent.turn_budget import TurnBudget
+        from brain.agent.turn_state import TurnRuntimeState
 
         return TurnRuntimeState(
             session_id="sess-test",
@@ -210,8 +211,9 @@ class TestTurnRuntimeState:
 
 class TestToolOutcomes:
     def test_execution_result_model_content(self):
-        from brain.agent.tool_outcomes import ToolExecutionResult, outcome_to_model_content
         import json
+
+        from brain.agent.tool_outcomes import ToolExecutionResult, outcome_to_model_content
 
         r = ToolExecutionResult(call_id="c1", tool_name="search", output={"x": 1}, elapsed_ms=100)
         content = outcome_to_model_content(r)
@@ -219,8 +221,9 @@ class TestToolOutcomes:
         assert parsed["x"] == 1
 
     def test_timeout_model_content(self):
-        from brain.agent.tool_outcomes import ToolTimeout, outcome_to_model_content
         import json
+
+        from brain.agent.tool_outcomes import ToolTimeout, outcome_to_model_content
 
         t = ToolTimeout(
             call_id="c2", tool_name="slow", deadline_s=5.0, elapsed_ms=5100, retryable=True
@@ -230,8 +233,9 @@ class TestToolOutcomes:
         assert content["retryable"] is True
 
     def test_failure_model_content(self):
-        from brain.agent.tool_outcomes import ToolFailure, outcome_to_model_content
         import json
+
+        from brain.agent.tool_outcomes import ToolFailure, outcome_to_model_content
 
         f = ToolFailure(
             call_id="c3", tool_name="boom", error="oops", retryable=False, elapsed_ms=50
@@ -240,8 +244,9 @@ class TestToolOutcomes:
         assert "oops" in content.get("error", "")
 
     def test_denied_model_content(self):
-        from brain.agent.tool_outcomes import ToolDenied, outcome_to_model_content
         import json
+
+        from brain.agent.tool_outcomes import ToolDenied, outcome_to_model_content
 
         d = ToolDenied(call_id="c4", tool_name="rm", reason="deadline", details="expired")
         content = json.loads(outcome_to_model_content(d))
@@ -249,10 +254,10 @@ class TestToolOutcomes:
 
     def test_outcome_is_error(self):
         from brain.agent.tool_outcomes import (
-            ToolExecutionResult,
-            ToolTimeout,
-            ToolFailure,
             ToolDenied,
+            ToolExecutionResult,
+            ToolFailure,
+            ToolTimeout,
             outcome_is_error,
         )
 
@@ -282,9 +287,9 @@ class TestToolOutcomes:
 
     def test_outcome_is_retryable(self):
         from brain.agent.tool_outcomes import (
-            ToolTimeout,
-            ToolFailure,
             ToolDenied,
+            ToolFailure,
+            ToolTimeout,
             outcome_is_retryable,
         )
 
@@ -778,10 +783,11 @@ class TestTurnPreparer:
 
 class TestBoundedToolExecutor:
     def _make_executor(self, *, tools_registry=None, artifact_store=None):
-        from brain.agent.tool_executor_v2 import BoundedToolExecutor
-        from brain.agent.artifact_store import ArtifactStore
-        import tempfile
         import pathlib
+        import tempfile
+
+        from brain.agent.artifact_store import ArtifactStore
+        from brain.agent.tool_executor_v2 import BoundedToolExecutor
 
         if tools_registry is None:
             tools_registry = MagicMock()
@@ -801,8 +807,8 @@ class TestBoundedToolExecutor:
         )
 
     def _make_state(self, timeout_s: float = 60):
-        from brain.agent.turn_state import TurnRuntimeState
         from brain.agent.turn_budget import TurnBudget
+        from brain.agent.turn_state import TurnRuntimeState
 
         return TurnRuntimeState(
             session_id="exec-sess",
@@ -945,14 +951,14 @@ class TestBoundedToolExecutor:
         assert isinstance(result, ToolTimeout)
 
     def test_oversized_output_returns_artifact_reference(self, tmp_path):
-        from brain.agent.tool_outcomes import ToolArtifactReference
         from brain.agent.artifact_store import ArtifactStore
+        from brain.agent.tool_outcomes import ToolArtifactReference
 
         artifact_store = ArtifactStore(base_dir=tmp_path / "arts")
 
         tools = MagicMock()
         tools.permission_mode = MagicMock(value="normal")
-        # Use entries list with 201 items each ~80 chars → after compaction ~200*80=16000 chars > 12k
+        # Use entries list with 201 items each ~80 chars → after compaction ~200*80=16000 chars > 12k  # noqa: E501
         big_entries = [{"id": i, "text": "a" * 60} for i in range(201)]
         tool_result = MagicMock()
         tool_result.status = "ok"
@@ -987,7 +993,7 @@ class TestBoundedToolExecutor:
 class TestReflectionEngine:
     def _make_engine(self, provider=None):
         from brain.agent.reflection_engine import ReflectionEngine
-        from brain.agent.thinking import ThinkingManager, ThinkingConfig, ThinkLevel
+        from brain.agent.thinking import ThinkingConfig, ThinkingManager, ThinkLevel
 
         if provider is None:
             provider = MagicMock()

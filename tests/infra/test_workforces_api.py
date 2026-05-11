@@ -1,6 +1,6 @@
 from __future__ import annotations
-import pytest
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.projects.store import ProjectStore

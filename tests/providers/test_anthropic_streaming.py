@@ -1,12 +1,12 @@
 """Tests for Anthropic SSE streaming (Phase 3)."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
+import pytest
 
 from brain.providers.anthropic_messages import AnthropicMessagesProvider
 
@@ -95,15 +95,15 @@ def test_generate_stream_tool_call():
     events_raw: list[bytes] = []
     # content_block_start with tool_use
     events_raw.append(
-        f"data: {json.dumps({'type': 'content_block_start', 'content_block': {'type': 'tool_use', 'id': 'toolu_01', 'name': 'calculator'}})}\n".encode()
+        f"data: {json.dumps({'type': 'content_block_start', 'content_block': {'type': 'tool_use', 'id': 'toolu_01', 'name': 'calculator'}})}\n".encode()  # noqa: E501
     )
     # input_json_delta parts
     _pj1 = '{"x":'
     events_raw.append(
-        f"data: {json.dumps({'type': 'content_block_delta', 'delta': {'type': 'input_json_delta', 'partial_json': _pj1}})}\n".encode()
+        f"data: {json.dumps({'type': 'content_block_delta', 'delta': {'type': 'input_json_delta', 'partial_json': _pj1}})}\n".encode()  # noqa: E501
     )
     events_raw.append(
-        f"data: {json.dumps({'type': 'content_block_delta', 'delta': {'type': 'input_json_delta', 'partial_json': '42}'}})}\n".encode()
+        f"data: {json.dumps({'type': 'content_block_delta', 'delta': {'type': 'input_json_delta', 'partial_json': '42}'}})}\n".encode()  # noqa: E501
     )
     # content_block_stop
     events_raw.append(f"data: {json.dumps({'type': 'content_block_stop'})}\n".encode())

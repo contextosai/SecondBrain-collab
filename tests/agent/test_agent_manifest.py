@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 import pytest
 
 from brain.agent_builder.models import (
@@ -19,7 +18,6 @@ from brain.agent_builder.models import (
     ToolsSpec,
     _slug,
 )
-
 
 # ---------------------------------------------------------------------------
 # _slug helper

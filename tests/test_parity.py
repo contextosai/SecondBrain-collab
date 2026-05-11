@@ -7,15 +7,14 @@ from pathlib import Path
 
 import pytest
 
+from brain.parity.audit import ParityReport, run_parity_audit
 from brain.parity.catalog import (
+    CapabilityCatalog,
     CapabilityEntry,
     CapabilityStatus,
-    CapabilityCatalog,
     load_catalog,
     save_catalog,
 )
-from brain.parity.audit import run_parity_audit, ParityReport
-
 
 # ---------------------------------------------------------------------------
 # CapabilityEntry

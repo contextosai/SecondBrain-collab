@@ -1,11 +1,11 @@
 """CLI coverage for agent-harness operator commands."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.agent_harness import AgentRunTraceStore

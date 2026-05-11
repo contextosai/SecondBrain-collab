@@ -38,7 +38,7 @@ def test_synthesis_agent_uses_prompt_runtime_and_logs_judges(monkeypatch) -> Non
     event_log = _EventLogRecorder()
     provider = _SequenceProvider(
         [
-            "Keep the Goa plan under INR 60,000 and prioritize the direct flight plus the best-value beach hotel.",
+            "Keep the Goa plan under INR 60,000 and prioritize the direct flight plus the best-value beach hotel.",  # noqa: E501
             "relevant\nThe summary addresses the traveler request.",
             "faithful\nThe summary is supported by the agent findings.",
         ]

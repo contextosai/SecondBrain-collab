@@ -13,7 +13,6 @@ from typing import Any
 
 from .services import init_settings, utc_now
 
-
 AUTH_FILE_NAME = "serve_auth.json"
 GENERATED_AUTH_TOKEN_BYTES = 32
 MIN_MANAGED_AUTH_TOKEN_LENGTH = 32

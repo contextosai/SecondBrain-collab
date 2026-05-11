@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
+from .audit import ParityReport, run_parity_audit
 from .catalog import (
+    CapabilityCatalog,
     CapabilityEntry,
     CapabilityStatus,
-    CapabilityCatalog,
     load_catalog,
     save_catalog,
 )
-from .audit import ParityReport, run_parity_audit
 
 __all__ = [
     # catalog

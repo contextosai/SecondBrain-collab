@@ -11,10 +11,10 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.policies.approval_mode import ApprovalMode, parse_approval_mode
 from brain.security import redact_payload
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
 
 
 def _utc_now() -> str:
@@ -311,7 +311,7 @@ class PermissionPolicy:
                     """
                     INSERT INTO command_approvals (command_pattern, decision, scope, scope_id, created_at)
                     VALUES (?, ?, ?, ?, ?)
-                    """,
+                    """,  # noqa: E501
                     (pattern, decision, scope, scope_id, created_at),
                 )
 
@@ -328,7 +328,7 @@ class PermissionPolicy:
                 FROM approval_requests
                 WHERE request_id = ?
                 LIMIT 1
-                """,
+                """,  # noqa: E501
                 (request_id,),
             ).fetchone()
             if row is None:
@@ -367,7 +367,7 @@ class PermissionPolicy:
                     WHERE status = ?
                     ORDER BY created_at DESC
                     LIMIT ?
-                    """,
+                    """,  # noqa: E501
                     (status_value, safe_limit),
                 ).fetchall()
             else:
@@ -377,7 +377,7 @@ class PermissionPolicy:
                     FROM approval_requests
                     ORDER BY created_at DESC
                     LIMIT ?
-                    """,
+                    """,  # noqa: E501
                     (safe_limit,),
                 ).fetchall()
         out: list[dict[str, Any]] = []
@@ -590,7 +590,7 @@ class PermissionPolicy:
                 """
                 INSERT INTO command_approvals (command_pattern, decision, scope, scope_id, created_at)
                 VALUES (?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (normalized_pattern, decision, scope_value, scope_id, created_at),
             )
 

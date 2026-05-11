@@ -8,7 +8,6 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-
 ROOT_ASSET_NAMES = {"favicon.png", "secondbrain-logo-256.png"}
 
 

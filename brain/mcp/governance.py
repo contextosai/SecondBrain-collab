@@ -42,7 +42,7 @@ class MCPGovernanceStore:
                     override_id, target_type, target_id, action, value_json, rationale, created_at, created_by
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     record_id,
                     target_type,
@@ -110,7 +110,7 @@ class MCPGovernanceStore:
                 FROM mcp_governance_overrides
                 WHERE {" AND ".join(clauses)}
                 ORDER BY created_at DESC
-                """,
+                """,  # noqa: E501
                 tuple(params),
             ).fetchall()
         return [

@@ -10,14 +10,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.contracts import Impulse, Impression, LayerID
 from brain.antahkarana.chitta.decay import ForgettingCurve
 from brain.antahkarana.chitta.importance import ImportanceWeighter
 from brain.antahkarana.chitta.models import ChittaMemory
-from brain.antahkarana.prompting import complete_json_prompt
 from brain.antahkarana.chitta.reconsolidation import Reconsolidator
+from brain.antahkarana.config import AntahkaranaConfig
+from brain.antahkarana.contracts import Impression, Impulse, LayerID
 from brain.antahkarana.db import ensure_schema, get_connection
+from brain.antahkarana.prompting import complete_json_prompt
 
 log = logging.getLogger(__name__)
 
@@ -265,7 +265,7 @@ class ChittaStore:
         """
         with get_connection(self.db_path) as conn:
             # Fetch memories that have "SATTVA" in metadata
-            query = 'SELECT * FROM chitta_memories WHERE metadata_json LIKE \'%"guna": "SATTVA"%\' ORDER BY created_at DESC LIMIT ?'
+            query = 'SELECT * FROM chitta_memories WHERE metadata_json LIKE \'%"guna": "SATTVA"%\' ORDER BY created_at DESC LIMIT ?'  # noqa: E501
             rows = conn.execute(query, (top_k,)).fetchall()
 
         memories = [_row_to_memory(row) for row in rows]

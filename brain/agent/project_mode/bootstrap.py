@@ -14,7 +14,6 @@ from typing import Sequence
 
 from brain.agent.project_mode.features import Feature, FeatureStore
 
-
 PROJECT_DIR_NAME = ".sb"
 INIT_SCRIPT_NAME = "init.sh"
 FEATURES_FILE_NAME = "features.json"

@@ -7,7 +7,6 @@ from typing import Iterable
 
 from .schemas import KnowledgeSource, ShravanRecord, SourceAuthority
 
-
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+|\n+")
 
 
@@ -77,7 +76,7 @@ def build_shravan_record(
         why_it_matters=(
             why_it_matters.strip()
             if why_it_matters and why_it_matters.strip()
-            else "This intake is preserved with provenance so it can be reflected on before it becomes durable memory."
+            else "This intake is preserved with provenance so it can be reflected on before it becomes durable memory."  # noqa: E501
         ),
         open_questions=supplied_questions or default_open_questions(text),
     )

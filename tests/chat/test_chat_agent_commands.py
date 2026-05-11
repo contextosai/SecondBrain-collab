@@ -13,7 +13,6 @@ from brain.tasks import TaskPlanner
 
 from .helpers import decision_trace_store, initialized_settings, runner
 
-
 pytestmark = pytest.mark.integration
 
 
@@ -254,7 +253,7 @@ def test_chat_a2a_task_and_push_config_commands(monkeypatch, test_env):
             "/a2a list-tasks --status submitted\n"
             "/a2a cancel-task task_a2a_task_1 --yes\n"
             "/a2a subscribe task_a2a_task_1\n"
-            "/a2a push-config-create task_a2a_task_1 --url https://client.example.com/a2a/webhook --yes\n"
+            "/a2a push-config-create task_a2a_task_1 --url https://client.example.com/a2a/webhook --yes\n"  # noqa: E501
             "/a2a push-config-get task_a2a_task_1 push_1\n"
             "/a2a push-configs task_a2a_task_1\n"
             "/a2a push-config-delete task_a2a_task_1 push_1 --yes\n"

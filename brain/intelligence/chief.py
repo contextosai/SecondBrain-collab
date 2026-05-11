@@ -9,13 +9,12 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from brain.db.topology import StateDatabase, resolve_db_path
+from brain.intelligence.autonomous import ResearchQueueStore
 from brain.open_loops import scan_open_loops
 from brain.state.db import get_connection
 from brain.state.event_log import EventLog
-from brain.db.topology import StateDatabase, resolve_db_path
 from brain.workflows.scheduler import Scheduler
-
-from brain.intelligence.autonomous import ResearchQueueStore
 
 
 def _utc_now() -> str:
@@ -122,7 +121,7 @@ class ChiefOfStaffStore:
                 FROM chief_of_staff_notes
                 WHERE note_id = ?
                 LIMIT 1
-                """,
+                """,  # noqa: E501
                 (note_id,),
             ).fetchone()
         if row is None:
@@ -148,7 +147,7 @@ class ChiefOfStaffStore:
                 {where}
                 ORDER BY priority DESC, created_at DESC
                 LIMIT ?
-                """,
+                """,  # noqa: E501
                 tuple(params),
             ).fetchall()
         return [_row_to_note(row) for row in rows]
@@ -261,7 +260,7 @@ class ChiefOfStaff:
             notes.append(
                 self._note(
                     title="No urgent proactive actions",
-                    content="No due scheduled tasks, open loops, or pending research backlog were found.",
+                    content="No due scheduled tasks, open loops, or pending research backlog were found.",  # noqa: E501
                     priority=0.2,
                     source={"status": "clear"},
                 )

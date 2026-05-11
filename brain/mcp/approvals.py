@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from rich.console import Console
 from rich.panel import Panel
@@ -155,7 +155,7 @@ class MCPApprovalManager:
         )
         choice = prompt_text(
             console=console,
-            prompt="Approve? y=once m=session c=capability s=server p=profile n=deny x=deny-capability",
+            prompt="Approve? y=once m=session c=capability s=server p=profile n=deny x=deny-capability",  # noqa: E501
             required=True,
             history_name="mcp_approval",
             validator=lambda value: (

@@ -8,7 +8,7 @@ from typing import Optional
 
 import typer
 
-from brain.cli._factory import console, _ensure_initialized
+from brain.cli._factory import _ensure_initialized, console
 
 
 def register(notion_app: typer.Typer) -> None:

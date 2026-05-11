@@ -9,7 +9,6 @@ import subprocess
 from pathlib import Path
 from typing import Iterable
 
-
 MAX_PLAN_CONTEXT_CHARS = 10_000
 MAX_CONTEXT_FILES = 28
 
@@ -88,8 +87,8 @@ def build_plan_grounding_context(
 
     lines: list[str] = [
         "[Read-only repository context for plan mode]",
-        "Use this gathered context before writing the plan. Cite actual files and commands from this block. Do not guess paths; say unknown when context is missing.",
-        "This context is independent of the active LLM provider; do not assume local-provider mode unless the prompt or session state explicitly says so.",
+        "Use this gathered context before writing the plan. Cite actual files and commands from this block. Do not guess paths; say unknown when context is missing.",  # noqa: E501
+        "This context is independent of the active LLM provider; do not assume local-provider mode unless the prompt or session state explicitly says so.",  # noqa: E501
         f"Repository root: {root}",
     ]
 
@@ -112,15 +111,15 @@ def build_plan_grounding_context(
             "",
             "Plan/Apply safety checks to consider when relevant:",
             "- Plan mode must resolve to permission_mode=plan and approval_mode=read_only.",
-            "- Plan mode must hide write-only tools and constrain mixed tools to read-only/suggest behavior.",
-            "- Apply/Execute must use a saved apply_plan_id when requested and default to supervised ask/safe execution.",
-            "- `/apply [plan_id]` must execute the latest or selected saved plan; missing plan ids must not silently mutate as an implicit plan.",
-            "- Plan artifacts should include plan_id, goal, summary, steps, expected_changes, workers, verification, risks, and assumptions.",
-            "- Text, JSON, stream-json, and codex-json outputs should expose plan artifacts consistently enough for automation.",
-            "- Chat stream events must stay in sync across backend contracts, /stream-events, reduceStreamEvent, and ChatPage rendering.",
-            "- Codex/Claude parity checks should cover the mode banner, artifact rendering, Apply affordance, JSON events, resume behavior, and approval gates.",
-            "- Worker usage during Apply must follow brain/superpowers/worker_policy.yaml and report status, write_status, changed_files, approval mode, and bridge events.",
-            "- If main already matches origin/main, avoid `git diff origin/main` for reviewing this change; use `git show --stat --oneline HEAD` or `git diff HEAD~1 HEAD -- <files>` instead.",
+            "- Plan mode must hide write-only tools and constrain mixed tools to read-only/suggest behavior.",  # noqa: E501
+            "- Apply/Execute must use a saved apply_plan_id when requested and default to supervised ask/safe execution.",  # noqa: E501
+            "- `/apply [plan_id]` must execute the latest or selected saved plan; missing plan ids must not silently mutate as an implicit plan.",  # noqa: E501
+            "- Plan artifacts should include plan_id, goal, summary, steps, expected_changes, workers, verification, risks, and assumptions.",  # noqa: E501
+            "- Text, JSON, stream-json, and codex-json outputs should expose plan artifacts consistently enough for automation.",  # noqa: E501
+            "- Chat stream events must stay in sync across backend contracts, /stream-events, reduceStreamEvent, and ChatPage rendering.",  # noqa: E501
+            "- Codex/Claude parity checks should cover the mode banner, artifact rendering, Apply affordance, JSON events, resume behavior, and approval gates.",  # noqa: E501
+            "- Worker usage during Apply must follow brain/superpowers/worker_policy.yaml and report status, write_status, changed_files, approval mode, and bridge events.",  # noqa: E501
+            "- If main already matches origin/main, avoid `git diff origin/main` for reviewing this change; use `git show --stat --oneline HEAD` or `git diff HEAD~1 HEAD -- <files>` instead.",  # noqa: E501
         )
     )
 

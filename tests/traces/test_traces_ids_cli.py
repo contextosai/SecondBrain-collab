@@ -1,10 +1,10 @@
 """CLI tests for `sb traces ids` trace-id index."""
 
 from __future__ import annotations
-import pytest
 
 from datetime import datetime, timezone
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

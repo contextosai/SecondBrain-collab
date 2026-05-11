@@ -13,7 +13,6 @@ from brain.memory.promotion import (
     should_promote_working,
 )
 
-
 # ── Pure rule tests ─────────────────────────────────────────────────────────
 
 

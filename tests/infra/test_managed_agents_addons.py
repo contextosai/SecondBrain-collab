@@ -22,9 +22,9 @@ from brain.decisions.record import DecisionActorType, RuntimeDecisionRecord
 from brain.decisions.store import RuntimeDecisionStore
 from brain.superpowers import workspace_context as wc
 from brain.superpowers.harness_router import (
-    HarnessInfo,
     PROBE_ONLY_REGISTRY,
     REGISTRY,
+    HarnessInfo,
     all_known_specs,
     probe_extended,
 )
@@ -105,9 +105,9 @@ class TestProbeExtended:
 
 class TestHarnessListCLI:
     def test_cli_list_extended_json(self):
-        from brain.cli import harness_cmd
-
         import typer
+
+        from brain.cli import harness_cmd
 
         app = typer.Typer()
         harness_cmd.register(app)

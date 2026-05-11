@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from brain.agent.tools import AgentToolRegistry
@@ -268,7 +268,7 @@ def _run_tests(arguments: dict[str, Any]) -> dict[str, Any]:
     detected = _detect_framework(project_root)
     if detected is None:
         return {
-            "error": f"No test framework detected in {project_root}. Looked for: pyproject.toml, package.json, Cargo.toml, go.mod"
+            "error": f"No test framework detected in {project_root}. Looked for: pyproject.toml, package.json, Cargo.toml, go.mod"  # noqa: E501
         }
 
     framework, base_cmd = detected

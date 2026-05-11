@@ -5,7 +5,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-
 _LOW_SIGNAL_LINE = re.compile(
     r"^\s*(ok|okay|thanks|thank you|done|noted|sgtm|cool|sure|yes|no|sounds good)[.!]?\s*$",
     re.IGNORECASE,

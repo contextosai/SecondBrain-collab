@@ -6,10 +6,10 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from brain.integrations.music.store import MusicStore
 from brain.integrations.music.providers.spotify import SpotifyProvider
-from brain.integrations.music.sync import MusicSyncService
 from brain.integrations.music.recommend import MusicRecommender
+from brain.integrations.music.store import MusicStore
+from brain.integrations.music.sync import MusicSyncService
 
 app = typer.Typer(help="Manage local-first music preferences and listening history.")
 console = Console()
@@ -29,7 +29,7 @@ def _get_provider(
         account = store.get_provider_account(provider_name)
         if not account:
             raise typer.Exit(
-                f"Provider {provider_name} not connected. Run `sb music connect {provider_name}` first."
+                f"Provider {provider_name} not connected. Run `sb music connect {provider_name}` first."  # noqa: E501
             )
         config = account["config"]
 
@@ -58,7 +58,7 @@ def connect_provider(
 
     url = spotify.get_auth_url()
     console.print(
-        "\n[yellow]Please open the following URL in your browser, authorize, and paste the code from the redirect URL.[/yellow]"
+        "\n[yellow]Please open the following URL in your browser, authorize, and paste the code from the redirect URL.[/yellow]"  # noqa: E501
     )
     console.print(f"\n[link={url}]{url}[/link]\n")
 
@@ -91,7 +91,7 @@ def sync_data(
     graph_db_path = None
     if person_id:
         try:
-            from brain.db.topology import resolve_db_path, StateDatabase
+            from brain.db.topology import StateDatabase, resolve_db_path
 
             graph_db_path = resolve_db_path(None, StateDatabase.KNOWLEDGE)
         except Exception:
@@ -132,7 +132,7 @@ def sync_data(
             console.print(f"  - Saved episodes fetched: {stats.get('saved_episodes_fetched', 0)}")
             if stats.get("podcast_error"):
                 console.print(
-                    "  - [yellow]Podcasts skipped (re-authorize with `sb music connect spotify` for podcast access)[/yellow]"
+                    "  - [yellow]Podcasts skipped (re-authorize with `sb music connect spotify` for podcast access)[/yellow]"  # noqa: E501
                 )
             console.print(f"  - Profile derived: {stats.get('profile_derived')}")
             if stats.get("people_graph_linked"):
@@ -244,7 +244,7 @@ def link_person(
         raise typer.Exit(1)
 
     try:
-        from brain.db.topology import resolve_db_path, StateDatabase
+        from brain.db.topology import StateDatabase, resolve_db_path
         from brain.graph.people import PeopleGraphService
 
         graph_db = resolve_db_path(None, StateDatabase.KNOWLEDGE)
@@ -385,8 +385,9 @@ def debug_profile(provider: str = typer.Argument("spotify")):
         console.print(f"[red]No profile found for {provider}. Run `sb music sync` first.[/red]")
         return
 
-    from rich.json import JSON
     import json
+
+    from rich.json import JSON
 
     console.print(JSON(json.dumps(profile)))
 

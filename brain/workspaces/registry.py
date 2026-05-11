@@ -32,7 +32,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator, Optional
 
-
 DEFAULT_WORKSPACE_ID = "default"
 TOKEN_PREFIX = "ws_"
 TOKEN_RANDOM_BYTES = 32

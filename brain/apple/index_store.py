@@ -9,9 +9,9 @@ from pathlib import Path
 from typing import Any
 
 from brain.apple.models import LocalMailMessage, LocalPerson
-from brain.state.db import get_connection
 from brain.db.migrator import run_migrations
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import get_connection
 
 
 def _utc_now() -> str:
@@ -171,7 +171,7 @@ class AppleMailIndexStore:
                 fallback_params = [param for idx, param in enumerate(params) if idx != 0]
                 fallback_clauses.insert(
                     0,
-                    "(LOWER(c.subject) LIKE ? OR LOWER(c.sender_email) LIKE ? OR LOWER(COALESCE(c.body_preview, '')) LIKE ? OR LOWER(COALESCE(c.body_text, '')) LIKE ?)",
+                    "(LOWER(c.subject) LIKE ? OR LOWER(c.sender_email) LIKE ? OR LOWER(COALESCE(c.body_preview, '')) LIKE ? OR LOWER(COALESCE(c.body_text, '')) LIKE ?)",  # noqa: E501
                 )
                 needle = f"%{query.strip().lower()}%"
                 fallback_where = f"WHERE {' AND '.join(fallback_clauses)}"

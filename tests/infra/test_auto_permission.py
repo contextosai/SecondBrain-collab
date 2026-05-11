@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from brain.policies.engine import PermissionMode
 from brain.policies.approval_mode import (
     ApprovalMode,
     approval_mode_for_permission,
     parse_mode_token,
     parse_permission_mode,
 )
+from brain.policies.engine import PermissionMode
 
 
 class TestAutoPermissionEnum:
@@ -38,6 +38,7 @@ class TestAutoModeToolClassification:
 
     def _make_registry(self):
         from unittest.mock import MagicMock
+
         from brain.agent.tools import AgentToolRegistry
         from brain.contracts import FunctionToolSpec as ToolSpec
 

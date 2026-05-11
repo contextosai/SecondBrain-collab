@@ -161,7 +161,7 @@ def register(app: typer.Typer) -> None:
             )
         else:
             typer.echo(
-                f"\nrun {store.run_id}: {sum(1 for r in results if r.accepted)}/{len(results)} accepted"
+                f"\nrun {store.run_id}: {sum(1 for r in results if r.accepted)}/{len(results)} accepted"  # noqa: E501
             )
             typer.echo(f"results: {store.run_dir}")
 
@@ -189,7 +189,6 @@ def register(app: typer.Typer) -> None:
         """
 
         from brain.autodata import AutoDataConfig, AutoDataLoop, MetaOptimizer
-        from brain.autodata.meta import HarnessVariant, make_validation_evaluator
         from brain.autodata.agents import (
             ChallengerAgent,
             JudgeAgent,
@@ -197,6 +196,7 @@ def register(app: typer.Typer) -> None:
             StrongSolverAgent,
             WeakSolverAgent,
         )
+        from brain.autodata.meta import HarnessVariant, make_validation_evaluator
         from brain.providers import make_provider
 
         settings = get_settings()
@@ -293,6 +293,7 @@ def register(app: typer.Typer) -> None:
         """
 
         import subprocess
+
         from brain.autodata.proposer import (
             apply_variant,
             propose_with_meta_optimizer,
@@ -582,7 +583,7 @@ def register(app: typer.Typer) -> None:
             typer.echo(f"  {len(sources)} sources discovered:")
             for s in sources:
                 typer.echo(
-                    f"    {s.id:30s}  {s.path.relative_to(root_path) if s.path.is_relative_to(root_path) else s.path}"
+                    f"    {s.id:30s}  {s.path.relative_to(root_path) if s.path.is_relative_to(root_path) else s.path}"  # noqa: E501
                 )
             typer.echo("")
             typer.echo("Next step: sb autotune run autodata --pack " + str(written))

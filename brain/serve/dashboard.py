@@ -152,7 +152,7 @@ def _provider_rows(settings: Any) -> str:
 
 def _event_rows(events: list[dict]) -> str:
     if not events:
-        return '<tr><td colspan="5" class="empty">No events yet — run sb ingest or sb ask to start.</td></tr>'
+        return '<tr><td colspan="5" class="empty">No events yet — run sb ingest or sb ask to start.</td></tr>'  # noqa: E501
     rows = []
     for ev in events:
         ts = _short_ts(ev.get("ts") or ev.get("timestamp"))

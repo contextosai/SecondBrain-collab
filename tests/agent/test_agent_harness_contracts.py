@@ -24,11 +24,14 @@ from brain.agent_harness.contracts import (
 from brain.contracts.schema_exports import canonical_runtime_schemas
 from brain.institutional.models import (
     VerificationCheck as InstitutionalVerificationCheck,
+)
+from brain.institutional.models import (
     VerificationResult as InstitutionalVerificationResult,
+)
+from brain.institutional.models import (
     VerificationStatus as InstitutionalVerificationStatus,
 )
 from brain.skills.models import SkillFrontmatter, SkillManifest
-
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 CONTRACTS_DIR = REPO_ROOT / "contracts" / "runtime"

@@ -19,10 +19,10 @@ import json
 import time
 
 import typer
+from rich import box
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
-from rich import box
 
 from brain.cli._factory import get_settings
 
@@ -46,8 +46,8 @@ def _resolve_antahkarana_llm() -> object | None:
     provider surface as the rest of the CLI instead of silently staying in
     deterministic mode.
     """
-    from brain.providers.setup_hints import provider_requirement_status
     from brain.providers import make_provider
+    from brain.providers.setup_hints import provider_requirement_status
 
     settings = get_settings()
     preferred = str(getattr(settings.chat, "default_provider", "") or "").strip().lower()
@@ -151,8 +151,8 @@ def _llm_hypotheses(provider: object | None, query: str) -> list[str]:
         words = query.split()
         topic = " ".join(words[:4]) if len(words) >= 4 else query
         return [
-            f"Adopt a phased approach: start with a pilot for {topic}, measure outcomes, then expand",
-            f"Defer: {topic} requires prerequisite work (risk assessment, stakeholder buy-in) before acting",
+            f"Adopt a phased approach: start with a pilot for {topic}, measure outcomes, then expand",  # noqa: E501
+            f"Defer: {topic} requires prerequisite work (risk assessment, stakeholder buy-in) before acting",  # noqa: E501
             f"Reject the premise: the underlying problem behind '{topic}' has a simpler solution",
         ]
     prompt = (
@@ -182,7 +182,7 @@ def _llm_answer(provider: object | None, query: str, buddhi_plan: dict) -> str:
         strategy = buddhi_plan.get("strategy", "direct_answer")
         action = buddhi_plan.get("best_next_action", "")
         if strategy == "search_more":
-            return "Insufficient context — more information is needed before a reliable answer can be formed."
+            return "Insufficient context — more information is needed before a reliable answer can be formed."  # noqa: E501
         return (
             action
             or "No substantive answer without vault context. Ingest relevant documents first."
@@ -193,7 +193,7 @@ def _llm_answer(provider: object | None, query: str, buddhi_plan: dict) -> str:
     memo = str(buddhi_plan.get("decision_memo") or "")[:200]
 
     prompt = (
-        f"You are SecondBrain, a personal knowledge system. Answer this question concisely and directly:\n"
+        f"You are SecondBrain, a personal knowledge system. Answer this question concisely and directly:\n"  # noqa: E501
         f'"{query}"\n\n'
         f"Internal reasoning context:\n"
         f"- Cognitive confidence: {conf:.2f}/1.0\n"
@@ -207,10 +207,10 @@ def _llm_answer(provider: object | None, query: str, buddhi_plan: dict) -> str:
 
 def _superhuman_process(query: str, priority: float) -> None:
     """Run a query through the full superhuman cognitive pipeline with Rich output."""
-    from brain.antahkarana.builder import build_stack
-    from brain.antahkarana.loop import CognitiveLoop
-    from brain.antahkarana.contracts import LayerID
     from brain.antahkarana.buddhi.multi_hypothesis import HypothesisArena
+    from brain.antahkarana.builder import build_stack
+    from brain.antahkarana.contracts import LayerID
+    from brain.antahkarana.loop import CognitiveLoop
     from brain.providers import make_provider
 
     config = _build_superhuman_config()
@@ -266,7 +266,7 @@ def _superhuman_process(query: str, priority: float) -> None:
     else:
         _rc.print("[yellow]No LLM provider available — using deterministic reasoning mode[/yellow]")
         _rc.print(
-            "[dim](Set ANTHROPIC_API_KEY / GOOGLE_API_KEY / OPENAI_API_KEY or run Ollama for full LLM power)[/dim]"
+            "[dim](Set ANTHROPIC_API_KEY / GOOGLE_API_KEY / OPENAI_API_KEY or run Ollama for full LLM power)[/dim]"  # noqa: E501
         )
     _rc.print()
 
@@ -426,7 +426,7 @@ def _superhuman_process(query: str, priority: float) -> None:
                 "gaps": residue.get("gaps", []),
                 "risks": residue.get("risks", []),
             }
-            key_out = f"strategy={residue.get('decision', '')}  action={str(residue.get('best_next_action', ''))[:30]}"
+            key_out = f"strategy={residue.get('decision', '')}  action={str(residue.get('best_next_action', ''))[:30]}"  # noqa: E501
         elif layer_name == "manas":
             key_out = f"salience={residue.get('salience', residue.get('score', '?'))}"
         elif layer_name == "atman":
@@ -512,11 +512,11 @@ def _superhuman_process(query: str, priority: float) -> None:
                 _rc.print(f"  Root cause: [dim]{chain.root_cause}[/dim]")
             if chain.total_confidence_drop > 0.05:
                 _rc.print(
-                    f"  Confidence drop across chain: [yellow]{chain.total_confidence_drop:.3f}[/yellow]"
+                    f"  Confidence drop across chain: [yellow]{chain.total_confidence_drop:.3f}[/yellow]"  # noqa: E501
                 )
         else:
             _rc.print(
-                "  [dim]Trace persists after second run — the DB builds a causal graph over time[/dim]"
+                "  [dim]Trace persists after second run — the DB builds a causal graph over time[/dim]"  # noqa: E501
             )
     except Exception as e:
         _rc.print(f"  [dim]Trace unavailable: {e}[/dim]")
@@ -524,7 +524,7 @@ def _superhuman_process(query: str, priority: float) -> None:
 
     # ── 5. MEMORY OPERATIONS ────────────────────────────────────────────
     _rc.print(
-        "[bold]5/7  Memory Operations[/bold]  [dim](Consolidation · Forgetting · Karma Replay)[/dim]"
+        "[bold]5/7  Memory Operations[/bold]  [dim](Consolidation · Forgetting · Karma Replay)[/dim]"  # noqa: E501
     )
     chitta = stack.get_handler(LayerID.CHITTA)
     chitta_stats: dict = {}
@@ -561,7 +561,7 @@ def _superhuman_process(query: str, priority: float) -> None:
         color = "yellow" if forget_report.forgotten_count > 0 else "green"
         mem_tbl.add_row(
             "Adaptive forgetting",
-            f"[{color}]{forget_report.forgotten_count} pruned · {forget_report.retained_count} retained[/{color}]",
+            f"[{color}]{forget_report.forgotten_count} pruned · {forget_report.retained_count} retained[/{color}]",  # noqa: E501
         )
     else:
         mem_tbl.add_row("Adaptive forgetting", "[dim]enabled — age-decay pruning active[/dim]")
@@ -617,7 +617,7 @@ def _superhuman_process(query: str, priority: float) -> None:
         )
     else:
         _rc.print(
-            "  [dim]No significant gaps — coverage grows as you ingest documents into the vault[/dim]"
+            "  [dim]No significant gaps — coverage grows as you ingest documents into the vault[/dim]"  # noqa: E501
         )
     _rc.print()
 
@@ -872,7 +872,7 @@ def register(app: typer.Typer) -> None:
             else:
                 for m in results:
                     typer.echo(
-                        f"  [{m.store_type:11s}] str={m.strength:.2f} imp={m.importance:.2f}  {m.content[:80]}"
+                        f"  [{m.store_type:11s}] str={m.strength:.2f} imp={m.importance:.2f}  {m.content[:80]}"  # noqa: E501
                     )
         else:
             stats = handler.stats()
@@ -899,6 +899,7 @@ def register(app: typer.Typer) -> None:
             raise typer.Exit(1)
         if add:
             import uuid
+
             from brain.antahkarana.sankalpa import Goal
 
             goal = Goal(id=uuid.uuid4().hex[:12], title=add, priority=priority)
@@ -973,7 +974,7 @@ def register(app: typer.Typer) -> None:
                     return
                 stats = handler.action_stats()
                 typer.echo(
-                    f"Pending: {stats['pending']}  Done: {stats['done']}  Dismissed: {stats['dismissed']}"
+                    f"Pending: {stats['pending']}  Done: {stats['done']}  Dismissed: {stats['dismissed']}"  # noqa: E501
                 )
                 typer.echo("")
                 for a in pending:
@@ -1010,7 +1011,7 @@ def register(app: typer.Typer) -> None:
             for e in entries:
                 marker = "⚠" if e.regret else "•"
                 typer.echo(
-                    f"  {marker} {e.action_id[:8]}  {e.action_type:<12s}  {e.outcome:<10s}  {e.input_summary[:60]}"
+                    f"  {marker} {e.action_id[:8]}  {e.action_type:<12s}  {e.outcome:<10s}  {e.input_summary[:60]}"  # noqa: E501
                 )
                 if e.lesson:
                     typer.echo(f"    lesson: {e.lesson}")
@@ -1086,7 +1087,7 @@ def register(app: typer.Typer) -> None:
                 typer.echo(f"Themes:  {', '.join(model.current_themes) or '(none)'}")
                 typer.echo(f"Values:  {', '.join(model.values) or '(none)'}")
                 typer.echo(
-                    f"Projects: {', '.join(f'{k}({v})' for k, v in model.project_ownership.items()) or '(none)'}"
+                    f"Projects: {', '.join(f'{k}({v})' for k, v in model.project_ownership.items()) or '(none)'}"  # noqa: E501
                 )
 
     @app.command("chitta-eval")
@@ -1095,9 +1096,9 @@ def register(app: typer.Typer) -> None:
         json_out: bool = typer.Option(False, "--json", help="JSON output"),
     ) -> None:
         """Run Chitta memory quality evals (staleness, contradictions)."""
-        from brain.antahkarana.contracts import LayerID
         from brain.antahkarana.chitta.evals import ChittaEvalHarness
         from brain.antahkarana.chitta.tension_tracker import TensionTracker
+        from brain.antahkarana.contracts import LayerID
 
         stack = _build_stack()
         handler = stack.get_handler(LayerID.CHITTA)
@@ -1125,7 +1126,7 @@ def register(app: typer.Typer) -> None:
             if result.contradiction:
                 c = result.contradiction
                 typer.echo(
-                    f"  Contradictions: {c.unresolved_tensions} unresolved / {c.resolved_tensions} resolved"
+                    f"  Contradictions: {c.unresolved_tensions} unresolved / {c.resolved_tensions} resolved"  # noqa: E501
                 )
                 typer.echo(f"  Rate:           {c.contradiction_rate:.3f}")
                 if c.top_tensions:

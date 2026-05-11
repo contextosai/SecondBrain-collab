@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 import brain.config as config
-
 from brain.web.adk_search import ADKSearchClient, _safe_json_dumps
 
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import textwrap
 
-
 from brain.agent.toolsets.code import _edit_file
 from brain.code.analyzer import analyze_file, analyze_python_file, list_directory
 

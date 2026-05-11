@@ -23,7 +23,6 @@ from brain.autotune.self_improve import ImprovementTarget, SelfImprovementPlanne
 from brain.autotune.store import AutotuneStore
 from brain.state import run_migrations
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -565,7 +564,7 @@ class TestSelfImprovementOrchestrator:
         assert result.cycle_id
 
     def test_cycle_returns_cycle_result(self, tmp_path):
-        from brain.autotune.orchestrator import SelfImprovementOrchestrator, CycleResult
+        from brain.autotune.orchestrator import CycleResult, SelfImprovementOrchestrator
 
         db = _make_antahkarana_db(tmp_path)
         runner = self._make_runner(["repl_prompt"])

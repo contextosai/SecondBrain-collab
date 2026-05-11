@@ -226,7 +226,7 @@ class LocalA2AAgentExecutor:
                 lines.append(f"URL: {part.url}")
             elif part.raw is not None:
                 lines.append(
-                    f"Binary attachment: {part.filename or 'attachment'} ({part.media_type or 'application/octet-stream'})"
+                    f"Binary attachment: {part.filename or 'attachment'} ({part.media_type or 'application/octet-stream'})"  # noqa: E501
                 )
         return "\n\n".join(line for line in lines if line.strip())
 
@@ -281,7 +281,7 @@ class LocalA2AAgentExecutor:
             if callable(instance) and not inspect.isclass(instance):
                 return self._invoke_callable(instance, resolved_manifest, message)
             raise ValueError(
-                f"Entrypoint {manifest.entrypoint} does not expose execute_a2a, handle_a2a, or a callable."
+                f"Entrypoint {manifest.entrypoint} does not expose execute_a2a, handle_a2a, or a callable."  # noqa: E501
             )
 
         return _runner

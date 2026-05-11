@@ -13,7 +13,7 @@ All tools are gated on ``settings.integrations.notion_enabled`` via
 
 from __future__ import annotations
 
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from brain.agent.tools import AgentToolRegistry
@@ -278,14 +278,14 @@ def _notion_push_page(registry: "AgentToolRegistry", arguments: dict[str, Any]) 
 
     if not getattr(registry.settings.integrations, "notion_write_enabled", False):
         return {
-            "error": "Notion write access is disabled. Enable integrations.notion_write_enabled in settings."
+            "error": "Notion write access is disabled. Enable integrations.notion_write_enabled in settings."  # noqa: E501
         }
 
     try:
         from brain.connectors.notion.auth import NotionAuth
         from brain.connectors.notion.client import NotionRESTClient
-        from brain.connectors.notion.projector import NotionProjector
         from brain.connectors.notion.policy import NotionSyncPolicy
+        from brain.connectors.notion.projector import NotionProjector
 
         auth = NotionAuth.from_env()
         client = NotionRESTClient(auth)
@@ -307,7 +307,7 @@ def _notion_add_comment(registry: "AgentToolRegistry", arguments: dict[str, Any]
 
     if not getattr(registry.settings.integrations, "notion_write_enabled", False):
         return {
-            "error": "Notion write access is disabled. Enable integrations.notion_write_enabled in settings."
+            "error": "Notion write access is disabled. Enable integrations.notion_write_enabled in settings."  # noqa: E501
         }
 
     try:

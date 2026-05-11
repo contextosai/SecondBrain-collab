@@ -20,7 +20,6 @@ These tests cover:
 
 from __future__ import annotations
 
-
 import pytest
 
 from brain.serve import cognitive_uplift_store as mod

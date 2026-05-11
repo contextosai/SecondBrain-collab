@@ -551,6 +551,7 @@ def test_cli_autodata_help_runs():
     """`sb autodata --help` must produce help text including the three commands."""
 
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     runner = CliRunner()

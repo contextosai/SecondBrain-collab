@@ -20,11 +20,11 @@ Covers:
 """
 
 from __future__ import annotations
-import pytest
 
 import json
 import textwrap
 
+import pytest
 from typer.testing import CliRunner
 
 pytestmark = [pytest.mark.integration]
@@ -123,8 +123,9 @@ def test_resolve_by_tag_success():
 
 
 def test_resolve_by_tag_raises_lookup_error_when_tag_absent():
-    from brain.prompts.store import PromptStore
     import pytest
+
+    from brain.prompts.store import PromptStore
 
     store = PromptStore(allow_overrides=False)
     with pytest.raises(LookupError, match="does not carry tag"):
@@ -132,8 +133,9 @@ def test_resolve_by_tag_raises_lookup_error_when_tag_absent():
 
 
 def test_resolve_by_tag_raises_key_error_for_unknown_prompt():
-    from brain.prompts.store import PromptStore
     import pytest
+
+    from brain.prompts.store import PromptStore
 
     store = PromptStore(allow_overrides=False)
     with pytest.raises(KeyError):
@@ -146,8 +148,8 @@ def test_resolve_by_tag_raises_key_error_for_unknown_prompt():
 
 
 def test_list_prompts_returns_one_row_per_prompt():
-    from brain.prompts.store import PromptStore
     from brain.prompts.defaults import DEFAULT_PROMPTS
+    from brain.prompts.store import PromptStore
 
     store = PromptStore(allow_overrides=False)
     rows = store.list_prompts()
@@ -413,6 +415,7 @@ def test_cli_prompts_app_registered():
 def test_agent_harness_accepts_prompt_tags():
     """AgentHarness should not raise when prompt_tags is supplied."""
     from unittest.mock import MagicMock
+
     from brain.agent.harness import AgentHarness
 
     provider = MagicMock()

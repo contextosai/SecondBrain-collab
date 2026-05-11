@@ -28,7 +28,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 from brain.antahkarana.builder import build_stack
 from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.contracts import Impulse, Impression, LayerID
+from brain.antahkarana.contracts import Impression, Impulse, LayerID
 from brain.antahkarana.loop import CognitiveLoop, CognitiveResult
 from brain.antahkarana.stack import AntahkaranaStack
 from brain.context_packs import ContextPackService

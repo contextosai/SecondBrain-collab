@@ -1,10 +1,10 @@
 """CLI tests for tool visibility command."""
 
 from __future__ import annotations
-import pytest
 
 import json
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
@@ -101,6 +101,57 @@ def test_tools_command_can_filter_tool_sets(test_env):
     tool_rows = {row["name"]: row for row in payload["tools"]}
     assert tool_rows["codebase_index"]["status"] == "confirm"
     assert tool_rows["codebase_promote"]["status"] == "confirm"
+
+
+def test_tools_command_can_filter_checklist_tool_set(test_env):
+    _ = test_env
+    result = runner.invoke(
+        app,
+        ["tools", "--tool-set", "checklist", "--permission-mode", "ask", "--json"],
+    )
+    assert result.exit_code == 0
+    payload = _load_json(result.stdout)
+    assert payload["enabled_tool_sets"] == ["checklist"]
+    tool_rows = {row["name"]: row for row in payload["tools"]}
+    assert tool_rows["checklist_read"]["status"] == "enabled"
+    assert tool_rows["checklist_update"]["status"] == "confirm"
+    assert "read_file" not in tool_rows
+
+
+def test_tools_command_can_filter_workspace_tool_set(test_env):
+    _ = test_env
+    result = runner.invoke(
+        app,
+        ["tools", "--tool-set", "workspace", "--permission-mode", "ask", "--json"],
+    )
+    assert result.exit_code == 0
+    payload = _load_json(result.stdout)
+    assert payload["enabled_tool_sets"] == ["workspace"]
+    tool_rows = {row["name"]: row for row in payload["tools"]}
+    assert tool_rows["workspace_read"]["status"] == "enabled"
+    assert tool_rows["workspace_list"]["status"] == "enabled"
+    assert tool_rows["workspace_search"]["status"] == "enabled"
+    assert tool_rows["workspace_write"]["status"] == "confirm"
+    assert tool_rows["workspace_edit"]["status"] == "confirm"
+    assert "read_file" not in tool_rows
+
+
+def test_tools_command_can_filter_workers_tool_set(test_env):
+    _ = test_env
+    result = runner.invoke(
+        app,
+        ["tools", "--tool-set", "workers", "--permission-mode", "ask", "--json"],
+    )
+    assert result.exit_code == 0
+    payload = _load_json(result.stdout)
+    assert payload["enabled_tool_sets"] == ["workers"]
+    tool_rows = {row["name"]: row for row in payload["tools"]}
+    assert tool_rows["worker_check"]["status"] == "enabled"
+    assert tool_rows["worker_list"]["status"] == "enabled"
+    assert tool_rows["worker_start"]["status"] == "confirm"
+    assert tool_rows["worker_update"]["status"] == "confirm"
+    assert tool_rows["worker_cancel"]["status"] == "confirm"
+    assert "read_file" not in tool_rows
 
 
 def test_tools_command_json_includes_capability_metadata(test_env):

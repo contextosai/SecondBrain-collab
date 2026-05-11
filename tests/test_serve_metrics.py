@@ -1,8 +1,8 @@
 """Prometheus /metrics endpoint and Memory API-specific counters."""
 
 from __future__ import annotations
-import pytest
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.serve import create_serve_app
@@ -66,6 +66,7 @@ def test_metrics_includes_route_level_counters(test_env):
 
 def test_record_citation_gate_increments_counter():
     from prometheus_client import generate_latest
+
     from brain.serve.metrics import (
         get_memory_api_registry,
         record_citation_gate,
@@ -97,6 +98,7 @@ def test_record_citation_gate_increments_counter():
 
 def test_record_memory_promotion_increments_per_action():
     from prometheus_client import generate_latest
+
     from brain.serve.metrics import (
         get_memory_api_registry,
         record_memory_promotion,
@@ -118,6 +120,7 @@ def test_record_memory_promotion_increments_per_action():
 
 def test_record_vector_search_records_histogram():
     from prometheus_client import generate_latest
+
     from brain.serve.metrics import (
         get_memory_api_registry,
         record_vector_search,
@@ -139,6 +142,7 @@ def test_record_vector_search_records_histogram():
 
 def test_record_chitta_synthesis_increments_per_category():
     from prometheus_client import generate_latest
+
     from brain.serve.metrics import (
         get_memory_api_registry,
         record_chitta_synthesis,
@@ -163,6 +167,7 @@ def test_record_chitta_synthesis_increments_per_category():
 
 def test_record_manas_preload_buckets_outcomes():
     from prometheus_client import generate_latest
+
     from brain.serve.metrics import (
         get_memory_api_registry,
         record_manas_preload,
@@ -184,6 +189,7 @@ def test_record_manas_preload_buckets_outcomes():
 
 def test_record_viveka_block_records_reason():
     from prometheus_client import generate_latest
+
     from brain.serve.metrics import get_memory_api_registry, record_viveka_block
 
     record_viveka_block("overbroad")
@@ -201,6 +207,7 @@ def test_record_viveka_block_records_reason():
 
 def test_record_karma_outcome_records_outcome():
     from prometheus_client import generate_latest
+
     from brain.serve.metrics import get_memory_api_registry, record_karma_outcome
 
     record_karma_outcome("positive")
@@ -219,6 +226,7 @@ def test_record_karma_outcome_records_outcome():
 
 def test_record_autotune_mutation_records_lifecycle():
     from prometheus_client import generate_latest
+
     from brain.serve.metrics import (
         get_memory_api_registry,
         record_autotune_mutation,

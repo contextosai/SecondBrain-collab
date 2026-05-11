@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 
-
 from brain.mcp import cc_server
 
 

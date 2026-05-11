@@ -1,6 +1,5 @@
 """Integration registry and automation sync services."""
 
-from .store import IntegrationRecord, IntegrationRunRecord, IntegrationStore
 from .service import (
     IntegrationService,
     IntegrationSyncResult,
@@ -8,6 +7,7 @@ from .service import (
     get_mcp_integration_preset,
     list_mcp_integration_presets,
 )
+from .store import IntegrationRecord, IntegrationRunRecord, IntegrationStore
 
 __all__ = [
     "IntegrationRecord",

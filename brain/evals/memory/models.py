@@ -8,7 +8,6 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-
 MemorySuite = Literal["synthetic", "locomo", "longmemeval", "beam"]
 JudgePolicy = Literal["deterministic", "provider"]
 

@@ -1,13 +1,12 @@
 from __future__ import annotations
-import pytest
 
 import sqlite3
 from types import SimpleNamespace
 
+import pytest
 from typer.testing import CliRunner
 
-from brain.cli import app
-from brain.cli import vault_cmd
+from brain.cli import app, vault_cmd
 from brain.config import get_settings
 from brain.graph import PeopleGraphService
 from brain.state import run_migrations

@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from brain.research.brief import BriefBuilder, render_brief_markdown
 from brain.research.models import (
     BriefCluster,
     BriefItem,
@@ -20,13 +21,12 @@ from brain.research.models import (
     SpikePlan,
     StackFitAnalysis,
 )
+from brain.research.prototype import PrototypeBuilder
 from brain.research.sources import (
     SourceFetcher,
     deduplicate_items,
     normalize_items,
 )
-from brain.research.brief import BriefBuilder, render_brief_markdown
-from brain.research.prototype import PrototypeBuilder
 
 pytestmark = [pytest.mark.integration]
 
@@ -463,6 +463,7 @@ class TestScaffoldGeneration:
 class TestCLI:
     def test_research_brief_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -472,6 +473,7 @@ class TestCLI:
 
     def test_research_prototype_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -482,6 +484,7 @@ class TestCLI:
     def test_brief_no_sources_error(self):
         """Brief with no sources configured should error."""
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()

@@ -391,7 +391,7 @@ class WikiGraph:
                                 f"How does '{label}' connect to "
                                 f"{len(other_comms)} different topic cluster(s) in your wiki?"
                             ),
-                            "why": f"Betweenness {score:.3f} — bridges {len(other_comms)} communities.",
+                            "why": f"Betweenness {score:.3f} — bridges {len(other_comms)} communities.",  # noqa: E501
                         }
                     )
 
@@ -401,7 +401,7 @@ class WikiGraph:
                 {
                     "type": "god_node",
                     "question": (
-                        f"What is the central role of '{gn['title']}' across your entire knowledge base?"
+                        f"What is the central role of '{gn['title']}' across your entire knowledge base?"  # noqa: E501
                     ),
                     "why": f"God node — {gn['connections']} connections.",
                 }
@@ -415,7 +415,7 @@ class WikiGraph:
                 {
                     "type": "isolated",
                     "question": (
-                        f"How do {', '.join(repr(label) for label in labels)} relate to the rest of your wiki?"
+                        f"How do {', '.join(repr(label) for label in labels)} relate to the rest of your wiki?"  # noqa: E501
                     ),
                     "why": f"{len(isolated)} page(s) with no connections — missing wikilinks?",
                 }
@@ -430,7 +430,7 @@ class WikiGraph:
                         f"What is the full relationship between "
                         f"'{conn['source_title']}' and '{conn['target_title']}'?"
                     ),
-                    "why": "Cross-community wikilink — conceptually distant pages explicitly linked.",
+                    "why": "Cross-community wikilink — conceptually distant pages explicitly linked.",  # noqa: E501
                 }
             )
 

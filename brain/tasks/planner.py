@@ -9,10 +9,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from brain.institutional import InstitutionalMemoryStore
-from brain.state.db import get_connection
 from brain.db.migrator import run_migrations
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.institutional import InstitutionalMemoryStore
+from brain.state.db import get_connection
 
 from .catalog import template_constraints
 from .intent_risk import IntentRiskClassifier
@@ -365,7 +365,7 @@ class TaskPlanner:
                 """
                 INSERT OR REPLACE INTO task_graphs (task_graph_id, goal, risk_level, status, metadata_json, created_at)
                 VALUES (?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     graph.task_graph_id,
                     graph.goal,

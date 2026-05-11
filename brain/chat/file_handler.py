@@ -147,14 +147,14 @@ def build_enriched_message(user_input: str, attachment: FileAttachment) -> str:
 
 def _process_data_file(path: Path) -> FileAttachment:
     try:
-        from brain.datasets.profiler import profile_dataset
         from brain.datasets.loader import load_dataset
+        from brain.datasets.profiler import profile_dataset
 
         profile = profile_dataset(path)
         rows, _ = load_dataset(path)
 
         lines = [
-            f"[File attached: {path.name} — {profile.rows:,} rows × {profile.cols} columns ({profile.format.upper()})]",
+            f"[File attached: {path.name} — {profile.rows:,} rows × {profile.cols} columns ({profile.format.upper()})]",  # noqa: E501
             "",
             "**Dataset Profile:**",
         ]
@@ -185,7 +185,7 @@ def _process_data_file(path: Path) -> FileAttachment:
                 lines.append(f"- {cav}")
 
         context_text = "\n".join(lines)
-        summary = f"Attached {path.name}: {profile.rows:,} rows × {profile.cols} cols ({profile.format.upper()})"
+        summary = f"Attached {path.name}: {profile.rows:,} rows × {profile.cols} cols ({profile.format.upper()})"  # noqa: E501
 
         return FileAttachment(
             path=path, kind="data", context_text=context_text, summary_line=summary
@@ -226,7 +226,7 @@ def _process_image_file(path: Path, question: str) -> FileAttachment:
         context_text = (
             f"[Image attached: {path.name}] "
             f"({path.suffix.lstrip('.').upper()}, {stat.st_size // 1024} KB)\n"
-            f"Note: vision analysis unavailable ({exc}). Describe what you'd like to know about this image."
+            f"Note: vision analysis unavailable ({exc}). Describe what you'd like to know about this image."  # noqa: E501
         )
         return FileAttachment(
             path=path,

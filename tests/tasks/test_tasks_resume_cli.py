@@ -1,11 +1,11 @@
 """CLI tests for resume behavior (skip already completed steps)."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
@@ -114,7 +114,7 @@ def test_tasks_resume_skips_completed_steps(test_env) -> None:
             """
             INSERT INTO policy_bundles (bundle_id, version, priority, status, definition_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-            """,
+            """,  # noqa: E501
             ("bundle_resume_gate_decision_lookup", 1, 60, "active", json.dumps(definition)),
         )
         conn.commit()

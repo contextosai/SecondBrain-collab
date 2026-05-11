@@ -20,10 +20,12 @@ import logging
 import re
 from typing import Any
 
-from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.chitta.models import ChittaMemory
+from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.utils.text_clustering import (
     cluster as _tc_cluster,
+)
+from brain.antahkarana.utils.text_clustering import (
     keywords as _keyword_set,
 )
 
@@ -255,8 +257,9 @@ class CompoundMemorySynthesizer:
         llm_provider: Any,
     ) -> str:
         """Call LLM to synthesize a higher-order insight from the cluster."""
-        from brain.antahkarana.prompting import complete_json_prompt
         import json
+
+        from brain.antahkarana.prompting import complete_json_prompt
 
         invocation = complete_json_prompt(
             "antahkarana.chitta.synthesis",

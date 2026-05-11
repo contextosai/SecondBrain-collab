@@ -8,15 +8,15 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from brain.background_sessions.models import BackgroundSessionRecord
-from brain.background_sessions.store import BackgroundSessionStore
-from brain.background_sessions.automations import BackgroundSessionAutomationStore
 from brain.agent.subagent_store import SubAgentStore
 from brain.agent_runtime.policy import PermissionPolicy
+from brain.background_sessions.automations import BackgroundSessionAutomationStore
+from brain.background_sessions.models import BackgroundSessionRecord
+from brain.background_sessions.store import BackgroundSessionStore
 from brain.chat.session_store import SessionStore
-from brain.runtime.quota import QuotaLedger, QuotaManager, QuotaPolicy
 from brain.memory.review_queue import MemoryReviewQueueStore
 from brain.open_loops import scan_open_loops
+from brain.runtime.quota import QuotaLedger, QuotaManager, QuotaPolicy
 from brain.workflows.automations import WorkflowAutomationStore
 
 from .services import (
@@ -1281,7 +1281,7 @@ def agent_health_snapshot_payload(
                 "no_evidence_progress",
                 "No evidence progress",
                 "warning",
-                "Many runtime events were recorded without checkpoints, artifacts, or completed tools.",
+                "Many runtime events were recorded without checkpoints, artifacts, or completed tools.",  # noqa: E501
             )
         )
     if (
@@ -1294,7 +1294,7 @@ def agent_health_snapshot_payload(
                 "no_progress_retry",
                 "Retry without progress",
                 "warning",
-                f"Attempt {background_session.attempt_count} has no checkpoint, artifact, or completed tool evidence.",
+                f"Attempt {background_session.attempt_count} has no checkpoint, artifact, or completed tool evidence.",  # noqa: E501
             )
         )
     if (
@@ -1309,7 +1309,7 @@ def agent_health_snapshot_payload(
                 "context_growth_without_evidence",
                 "Context growth without evidence",
                 "warning",
-                "Context usage is growing without linked checkpoints, artifacts, or completed tools.",
+                "Context usage is growing without linked checkpoints, artifacts, or completed tools.",  # noqa: E501
             )
         )
     memory_events = [
@@ -2093,8 +2093,8 @@ def session_detail_payload(services: ServeServices, session_id: str) -> dict[str
 
 
 def ui_bootstrap_payload(services: ServeServices, auth_token: str | None) -> dict[str, Any]:
-    from brain.runtime.readiness import collect_cli_readiness
     from brain.runtime.provider_diagnostics import provider_matrix_payload
+    from brain.runtime.readiness import collect_cli_readiness
 
     readiness = collect_cli_readiness()
     schema_hash = hashlib.sha256(

@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-
 from brain.connectors.notion.markdown import (
+    _rich_text,
     blocks_to_markdown,
     markdown_to_blocks,
-    _rich_text,
 )
-
 
 # ── blocks_to_markdown ────────────────────────────────────────────────────────
 

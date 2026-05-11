@@ -78,6 +78,8 @@ def _resolve_note_capture(
 ) -> RawCapture:
     from brain.ingest.adapters.cli_text import (
         capture_from_file as _capture_from_text_file,
+    )
+    from brain.ingest.adapters.cli_text import (
         capture_from_stdin,
         capture_from_text,
     )
@@ -640,7 +642,7 @@ def register(app: typer.Typer) -> None:
                 if status == CaptureStatus.FAILED.value:
                     if result["quarantined_to"]:
                         console.print(
-                            f"[red]fail[/red] {file_name}: {result['error']} [dim](quarantined)[/dim]"
+                            f"[red]fail[/red] {file_name}: {result['error']} [dim](quarantined)[/dim]"  # noqa: E501
                         )
                     else:
                         console.print(f"[red]fail[/red] {file_name}: {result['error']}")
@@ -1046,13 +1048,13 @@ def register(app: typer.Typer) -> None:
                         1 for result in results if result["status"] == CaptureStatus.FAILED.value
                     )
                     console.print(
-                        f"[green]cycle {cycles}[/green] processed {len(results) - cycle_failed}, failed {cycle_failed}"
+                        f"[green]cycle {cycles}[/green] processed {len(results) - cycle_failed}, failed {cycle_failed}"  # noqa: E501
                     )
                 time.sleep(max(interval_seconds, 1))
         except KeyboardInterrupt:
             if not json_out:
                 console.print(
-                    f"\n[dim]Stopped worker after {cycles} cycle(s), {total_processed} processed, {total_failed} failed.[/dim]"
+                    f"\n[dim]Stopped worker after {cycles} cycle(s), {total_processed} processed, {total_failed} failed.[/dim]"  # noqa: E501
                 )
 
     @capture_app.command("quarantine-list")

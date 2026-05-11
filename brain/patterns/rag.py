@@ -35,7 +35,7 @@ Usage::
     # from brain.retrieve.vector_store import VectorStore
     # vs = VectorStore.load("brain/state/vectors")
     # agent = RAGAgent(retriever=lambda q, k=5: [c.text for c in vs.search(q, top_k=k)])
-"""
+"""  # noqa: E501
 
 from __future__ import annotations
 
@@ -54,12 +54,12 @@ _SYSTEM_PROMPT = """\
 You are a grounded question-answering agent. Answer the question using ONLY the provided context.
 If the context does not contain enough information to answer, say "I don't know based on the provided context."
 Always be concise. When you quote or paraphrase the context, indicate which passage supports it.
-"""
+"""  # noqa: E501
 
 _NO_CONTEXT_SYSTEM = """\
 You are a helpful assistant. The retrieval step returned no relevant documents.
 Answer as best you can from general knowledge, but clearly note that no retrieved context was available.
-"""
+"""  # noqa: E501
 
 
 def _format_context(chunks: list[str]) -> str:

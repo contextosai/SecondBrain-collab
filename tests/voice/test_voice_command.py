@@ -1,12 +1,12 @@
 """Tests for the /voice slash command."""
 
 from __future__ import annotations
-import pytest
 
 from dataclasses import dataclass, field
 from typing import Any
 from unittest.mock import MagicMock, patch
 
+import pytest
 
 from brain.chat.commands.base import CommandContext
 from brain.chat.commands.voice import VoiceCommand, _swap_io

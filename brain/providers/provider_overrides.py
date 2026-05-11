@@ -36,7 +36,6 @@ from typing import Mapping
 
 from .provider_registry import ProviderSpec, get_provider_spec
 
-
 __all__ = [
     "ProviderOverride",
     "ProviderOverrides",

@@ -6,107 +6,107 @@ from .registry import CommandRegistry
 
 def build_default_registry(ctx: CommandContext) -> CommandRegistry:
     """Create a fully-populated command registry."""
-    from .core import (
-        HelpCommand,
-        AntahkaranaCommand,
-        PackCommand,
-        OpenLoopsCommand,
-        AgentsCommand,
-        TeamCommand,
-        IngestCommand,
-        ToolsCommand,
-        StatusCommand,
-        InstructionsCommand,
-        SourcesCommand,
-        DiffCommand,
-        ReviewCommand,
-        CompactCommand,
-        CostCommand,
-        ContextCommand,
-        SessionCommand,
-        HistoryCommand,
-        SaveCommand,
-        UndoCommand,
-        ExitCommand,
-        PermissionsCommand,
-        NameCommand,
-        PasteCommand,
-    )
-    from .config import (
-        WebCommand,
-        ModeCommand,
-        TopkCommand,
-        ThinkCommand,
-        VerboseCommand,
-        ProviderCommand,
-        ModelsCommand,
-        ModelCommand,
-        AgentProfileCommand,
-        VimCommand,
-        ThemeCommand,
-        SettingsCommand,
-        DirectoryCommand,
-    )
-    from .providers import ProvidersCommand
-    from .work import WorkCommand
-    from .workforce import WorkforceCommand
-    from .tasks import TasksCommand
-    from .meeting_flow import MeetingFlowCommand
     from .a2a import A2ACommand
-    from .mcp import MCPCommand
-    from .decisions import DecisionsCommand
-    from .traces import TracesCommand
-    from .brief import BriefCommand, PrototypeCommand
-    from .reindex import ReindexCommand
-    from .flow import (
-        BuildAdkCommand,
-        RegistryCommand,
-        ReleaseFlowCommand,
-        RegistryRolloutCommand,
-        IncidentFlowCommand,
-        FailedRunFixCommand,
-        DelegateFlowCommand,
-        WeeklyOpsFlowCommand,
-    )
-    from .integrations import (
-        IntegrationsCommand,
-        IntegrationSyncCommand,
-        IntegrationTestCommand,
-        IntegrationSyncAllCommand,
-        AutomationRunsCommand,
-        AutomationFailuresCommand,
-        AutomationPauseCommand,
-        AutomationResumeCommand,
-        AutomationRemoveCommand,
-        AutomationCleanupCommand,
-        AutomationDoctorCommand,
-        AutomationFixCommand,
-        AutomationFixesCommand,
-        AutomationStatusCommand,
-        AutomationsCommand,
-    )
-    from .memory import MemoryCommand
-    from .workflow_automations import WorkflowAutomationsCommand
-    from .travel import TravelCommand
-    from .brain import BrainCommand
     from .agent_builder import AgentCommand
     from .agentic_cmds import (
-        PlanCommand,
         ApplyCommand,
-        RunCommand,
-        WhyCommand,
         ContextInspectCommand,
-        TraceInspectCommand,
         EvalCommand,
+        PlanCommand,
+        RunCommand,
+        TraceInspectCommand,
+        WhyCommand,
     )
-    from .skills import SkillsCommand
-    from .voice import VoiceCommand
-    from .file_cmd import FileCommand
+    from .brain import BrainCommand
+    from .brief import BriefCommand, PrototypeCommand
+    from .config import (
+        AgentProfileCommand,
+        DirectoryCommand,
+        ModeCommand,
+        ModelCommand,
+        ModelsCommand,
+        ProviderCommand,
+        SettingsCommand,
+        ThemeCommand,
+        ThinkCommand,
+        TopkCommand,
+        VerboseCommand,
+        VimCommand,
+        WebCommand,
+    )
+    from .core import (
+        AgentsCommand,
+        AntahkaranaCommand,
+        CompactCommand,
+        ContextCommand,
+        CopyCommand,
+        CostCommand,
+        DiffCommand,
+        ExitCommand,
+        HelpCommand,
+        HistoryCommand,
+        IngestCommand,
+        InstructionsCommand,
+        NameCommand,
+        OpenLoopsCommand,
+        PackCommand,
+        PasteCommand,
+        PermissionsCommand,
+        ReviewCommand,
+        SaveCommand,
+        SessionCommand,
+        SourcesCommand,
+        StatusCommand,
+        TeamCommand,
+        ToolsCommand,
+        UndoCommand,
+    )
+    from .decisions import DecisionsCommand
     from .diag import DiagCommand
+    from .file_cmd import FileCommand
+    from .flow import (
+        BuildAdkCommand,
+        DelegateFlowCommand,
+        FailedRunFixCommand,
+        IncidentFlowCommand,
+        RegistryCommand,
+        RegistryRolloutCommand,
+        ReleaseFlowCommand,
+        WeeklyOpsFlowCommand,
+    )
     from .health import HealthCommand
-    from .user_commands import load_user_commands
     from .init_cmd import InitCommand
-    from .core import CopyCommand
+    from .integrations import (
+        AutomationCleanupCommand,
+        AutomationDoctorCommand,
+        AutomationFailuresCommand,
+        AutomationFixCommand,
+        AutomationFixesCommand,
+        AutomationPauseCommand,
+        AutomationRemoveCommand,
+        AutomationResumeCommand,
+        AutomationRunsCommand,
+        AutomationsCommand,
+        AutomationStatusCommand,
+        IntegrationsCommand,
+        IntegrationSyncAllCommand,
+        IntegrationSyncCommand,
+        IntegrationTestCommand,
+    )
+    from .mcp import MCPCommand
+    from .meeting_flow import MeetingFlowCommand
+    from .memory import MemoryCommand
+    from .providers import ProvidersCommand
+    from .reindex import ReindexCommand
+    from .skills import SkillsCommand
+    from .tasks import TasksCommand
+    from .traces import TracesCommand
+    from .travel import TravelCommand
+    from .user_commands import load_user_commands
+    from .voice import VoiceCommand
+    from .work import WorkCommand
+    from .workflow_automations import WorkflowAutomationsCommand
+    from .workforce import WorkforceCommand
 
     registry = CommandRegistry()
     for cmd_class in (

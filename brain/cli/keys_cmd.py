@@ -44,7 +44,7 @@ def register(keys_app: typer.Typer) -> None:
             sb keys set ANTHROPIC_API_KEY
             sb keys set OPENAI_API_KEY sk-...
         """
-        from brain.secrets import KeyringUnavailableError, KeyringSecretStore
+        from brain.secrets import KeyringSecretStore, KeyringUnavailableError
 
         if value is None:
             value = typer.prompt(f"Value for {name}", hide_input=True)
@@ -91,7 +91,7 @@ def register(keys_app: typer.Typer) -> None:
         Example:
             sb keys delete ANTHROPIC_API_KEY
         """
-        from brain.secrets import KeyringUnavailableError, KeyringSecretStore
+        from brain.secrets import KeyringSecretStore, KeyringUnavailableError
 
         if not yes:
             typer.confirm(f"Remove {name} from keychain?", abort=True)
@@ -114,8 +114,9 @@ def register(keys_app: typer.Typer) -> None:
         Example:
             sb keys list
         """
-        from brain.secrets import list_secret_keys
         import json
+
+        from brain.secrets import list_secret_keys
 
         keys = list_secret_keys()
         if json_out:
@@ -141,8 +142,9 @@ def register(keys_app: typer.Typer) -> None:
         Example:
             sb keys status
         """
-        from brain.secrets import KeyringSecretStore
         import json
+
+        from brain.secrets import KeyringSecretStore
 
         store = KeyringSecretStore()
         rows = store.status()

@@ -8,8 +8,8 @@ import pytest
 
 from brain.patterns import (
     MultiAgentOrchestrator,
-    PlanAndExecuteAgent,
     PatternResult,
+    PlanAndExecuteAgent,
     RAGAgent,
     ReActAgent,
     ReflexionAgent,
@@ -18,7 +18,6 @@ from brain.patterns import (
 )
 from brain.patterns.base import BasePattern
 from brain.providers.base import LLMProvider, ProviderResult
-
 
 # ---------------------------------------------------------------------------
 # Fixtures

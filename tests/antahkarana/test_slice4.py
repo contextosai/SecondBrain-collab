@@ -21,7 +21,6 @@ from brain.antahkarana.chitta.consolidation_pipeline import (
 from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.tracer import CausalChain, CausalChainTracer
 
-
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 

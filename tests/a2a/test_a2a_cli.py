@@ -1,12 +1,12 @@
 """CLI smoke tests for A2A queue and agent-card operations."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

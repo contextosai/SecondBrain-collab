@@ -1,9 +1,9 @@
 from __future__ import annotations
-import pytest
 
 import json
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.agent_runtime.policy import PermissionPolicy
@@ -43,7 +43,7 @@ def test_model_developer_diagnostics_routes(test_env, monkeypatch) -> None:
                 id, type, title, body, metadata_json, layer, source_uri, hash, created_at, updated_at
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
+            """,  # noqa: E501
             (
                 "diag_context_item",
                 "memory",

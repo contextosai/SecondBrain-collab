@@ -9,21 +9,21 @@ from typing import Any
 import typer
 
 from brain.autotune.benchmarks import BenchmarkManager
-from brain.autotune.exports import export_status_json
 from brain.autotune.experience import HarnessExperienceStore
+from brain.autotune.exports import export_status_json
 from brain.autotune.ideas import IdeaMemory
 from brain.autotune.meta import MetaLearner, build_meta_report
 from brain.autotune.orchestrator import SelfImprovementOrchestrator
 from brain.autotune.registry import LaneRegistry
-from brain.autotune.self_improve import SelfImprovementPlanner
-from brain.autotune.review import build_review_artifacts
 from brain.autotune.reporting import (
     render_health_report,
     render_lane_report,
     render_promotion,
     render_session_report,
 )
+from brain.autotune.review import build_review_artifacts
 from brain.autotune.runner import AutotuneRunner
+from brain.autotune.self_improve import SelfImprovementPlanner
 from brain.autotune.sessions import SessionManager
 from brain.autotune.store import AutotuneStore
 from brain.cli._factory import _ensure_initialized, console
@@ -401,7 +401,7 @@ def register(autotune_app: typer.Typer) -> None:
         ),
         json_out: bool = typer.Option(False, "--json", help="Output JSON"),
     ) -> None:
-        """Run a named research session until its budget is exhausted (legacy compatibility surface)."""
+        """Run a named research session until its budget is exhausted (legacy compatibility surface)."""  # noqa: E501
         session = _session_manager().run(session_id=session_id, runner=_runner(), dry_run=dry_run)
         payload = session.model_dump(mode="json")
         if json_out:
@@ -988,11 +988,11 @@ def register(autotune_app: typer.Typer) -> None:
             return
         if not patterns:
             console.print(
-                "[yellow]No strategy patterns found yet — run more autotune experiments first.[/yellow]"
+                "[yellow]No strategy patterns found yet — run more autotune experiments first.[/yellow]"  # noqa: E501
             )
             return
         console.print(
-            f"[bold]Learned {len(patterns)} strategy pattern(s)[/bold] (wrote {written} Chitta memories):"
+            f"[bold]Learned {len(patterns)} strategy pattern(s)[/bold] (wrote {written} Chitta memories):"  # noqa: E501
         )
         for p in patterns:
             console.print(

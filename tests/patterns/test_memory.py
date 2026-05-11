@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import time
 
-
 from brain.patterns.memory import ConversationMemory, MemoryEntry
-
 
 # ---------------------------------------------------------------------------
 # MemoryEntry

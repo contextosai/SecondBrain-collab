@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import shlex
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from brain.agent.tools import AgentToolRegistry
@@ -290,8 +290,9 @@ class _GitExecutor:
     def execute(
         self, command: "str | list[str]", cwd: Path | None = None, timeout_s: int | None = None
     ):
-        from brain.workflows.executor import ExecutionResult
         import subprocess
+
+        from brain.workflows.executor import ExecutionResult
 
         cmd_str = " ".join(command) if isinstance(command, list) else command
         if self._BLOCKED.search(cmd_str):

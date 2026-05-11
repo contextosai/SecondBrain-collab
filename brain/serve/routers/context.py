@@ -1,5 +1,7 @@
+from typing import Any, Dict, List
+
 from fastapi import APIRouter, Depends, Query
-from typing import List, Dict, Any
+
 from brain.storage.context_db import ContextDB
 
 router = APIRouter(prefix="/context", tags=["context"])

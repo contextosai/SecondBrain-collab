@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
+
 import pytest
 
 pytestmark = [pytest.mark.slow]
@@ -15,7 +16,7 @@ def _make_connector(api_key: str = "lin_api_test") -> "object":
 
 
 def test_missing_key_raises_auth_error():
-    from brain.connectors.linear import LinearConnector, LinearAuthError
+    from brain.connectors.linear import LinearAuthError, LinearConnector
 
     connector = LinearConnector(api_key="")
     with pytest.raises(LinearAuthError, match="API key missing"):

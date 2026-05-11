@@ -9,8 +9,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from brain.state.db import get_connection
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import get_connection
 
 
 class ActionCache:

@@ -9,7 +9,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
 
-
 FetchBytes = Callable[[str], bytes]
 VALID_MEMORY_BENCHMARK_SUITES = {"synthetic", "locomo", "longmemeval", "beam"}
 MAX_SUITE_INFER_PAYLOAD_BYTES = 32 * 1024 * 1024

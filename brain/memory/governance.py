@@ -253,7 +253,7 @@ def _preference_signal(content: str) -> tuple[str, str] | None:
         ),
         (
             "negative",
-            r"\b(?:i|user|we)?\s*(?:avoid|avoids|dislike|dislikes|never use|never uses|do not use|don't use)\s+(.+)$",
+            r"\b(?:i|user|we)?\s*(?:avoid|avoids|dislike|dislikes|never use|never uses|do not use|don't use)\s+(.+)$",  # noqa: E501
         ),
     )
     for polarity, pattern in patterns:

@@ -7,7 +7,6 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable
 
-
 LaneCallable = Callable[[], Awaitable[Any]]
 
 

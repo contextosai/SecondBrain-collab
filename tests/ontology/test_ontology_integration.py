@@ -5,11 +5,10 @@ from __future__ import annotations
 import logging
 from unittest.mock import MagicMock, patch
 
-from brain.ontology.service import OntologyService
-from brain.graph.store import ContextGraphStore
-from brain.graph.models import GraphNode
 from brain.context_packs.builder import ContextPackBuilder
-
+from brain.graph.models import GraphNode
+from brain.graph.store import ContextGraphStore
+from brain.ontology.service import OntologyService
 
 # ---------------------------------------------------------------------------
 # Helpers

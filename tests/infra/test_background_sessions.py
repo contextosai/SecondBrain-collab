@@ -1,28 +1,28 @@
 """Tests for durable background agent sessions."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.agent_harness import AgentRunTraceStore
 from brain.background_sessions import runtime as background_runtime
 from brain.background_sessions.agent_traces import background_session_trace_id
+from brain.background_sessions.bridges import (
+    ClaudeSessionAdapter,
+    CodexSessionAdapter,
+    ExternalBridgeStep,
+    normalize_codex_approval_mode,
+)
 from brain.background_sessions.models import (
     BackgroundSessionCheckpoint,
     BackgroundSessionHealthPolicy,
     BackgroundSessionRecord,
     BackgroundSessionStartRequest,
-)
-from brain.background_sessions.bridges import normalize_codex_approval_mode
-from brain.background_sessions.bridges import (
-    ClaudeSessionAdapter,
-    CodexSessionAdapter,
-    ExternalBridgeStep,
 )
 from brain.background_sessions.registry import (
     SessionEngineRegistry,

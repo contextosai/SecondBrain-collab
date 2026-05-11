@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
 import sys
 import uuid
-from typing import Any, TYPE_CHECKING
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 
 from brain.runtime.contracts import ArtifactRef
 from brain.workflows.executor import SandboxedExecutor
@@ -27,7 +27,7 @@ def register_sandbox_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["sandbox_run_code"] = ToolSpec(
         name="sandbox_run_code",
-        description="Run Python, bash, or JavaScript in a sandboxed working directory with artifact capture.",
+        description="Run Python, bash, or JavaScript in a sandboxed working directory with artifact capture.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {

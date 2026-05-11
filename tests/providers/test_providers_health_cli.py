@@ -1,12 +1,12 @@
 """CLI tests for ``sb providers health``."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import os
 from datetime import datetime, timedelta, timezone
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

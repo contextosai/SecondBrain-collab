@@ -35,7 +35,6 @@ from typing import Any, Callable
 from brain.eval.datasets import Dataset, DatasetExample
 from brain.eval.llm_eval import EvalScore
 
-
 # ---------------------------------------------------------------------------
 # Default storage location
 # ---------------------------------------------------------------------------

@@ -20,7 +20,6 @@ from brain.chat.commands.diag import DiagCommand
 from brain.chat.transport import ChatTransport
 from brain.chat.turn_journal import TurnJournal, TurnSummary
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------

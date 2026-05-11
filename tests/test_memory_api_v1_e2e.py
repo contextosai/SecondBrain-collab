@@ -32,12 +32,12 @@ and a parseable retrieved_at timestamp.**
 """
 
 from __future__ import annotations
-import pytest
 
 import re
 from datetime import datetime
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.serve import create_serve_app

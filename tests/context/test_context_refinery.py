@@ -1,20 +1,20 @@
 """Integration tests for the segment-level context refinery."""
 
 from __future__ import annotations
-import pytest
 
 import json
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
 from brain.config import ScoringSettings, get_settings
+from brain.db.migrator import run_migrations
 from brain.ingest.refinery import ContextRefineryService
 from brain.ingest.scorer import SegmentScorer
 from brain.ingest.types import NormalizedSegment, RawArtifact, SegmentType
 from brain.knowledge import FactRepository, WorkflowRepository
 from brain.providers.base import ProviderResult
-from brain.db.migrator import run_migrations
 
 pytestmark = [pytest.mark.integration]
 

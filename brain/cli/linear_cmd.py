@@ -37,8 +37,9 @@ def register(app: typer.Typer) -> None:
         keys_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
         try:
-            from brain.connectors.linear import LinearConnector
             import os
+
+            from brain.connectors.linear import LinearConnector
 
             os.environ["LINEAR_API_KEY"] = api_key
             me = LinearConnector().me()
@@ -67,6 +68,7 @@ def register(app: typer.Typer) -> None:
             sb linear issues --team ENG
         """
         from rich.table import Table
+
         from brain.connectors.linear import LinearConnector
 
         connector = LinearConnector.from_settings(get_settings().connectors.linear)
@@ -117,6 +119,7 @@ def register(app: typer.Typer) -> None:
             sb linear projects
         """
         from rich.table import Table
+
         from brain.connectors.linear import LinearConnector
 
         connector = LinearConnector.from_settings(get_settings().connectors.linear)
@@ -163,9 +166,10 @@ def register(app: typer.Typer) -> None:
         """
         import tempfile
         from pathlib import Path
+
+        from brain.cli._factory import get_event_log, get_file_hash_store, get_vector_store
         from brain.connectors.linear import LinearConnector
         from brain.ingest import IngestOptions, IngestService
-        from brain.cli._factory import get_event_log, get_vector_store, get_file_hash_store
 
         connector = LinearConnector.from_settings(get_settings().connectors.linear)
         state_list = [s.strip() for s in states.split(",") if s.strip()]
@@ -200,7 +204,7 @@ def register(app: typer.Typer) -> None:
             tmp_path.unlink(missing_ok=True)
 
             console.print(
-                f"[green]Ingested {len(items)} Linear issues → {summary.total_chunks} chunks[/green]"
+                f"[green]Ingested {len(items)} Linear issues → {summary.total_chunks} chunks[/green]"  # noqa: E501
             )
         except Exception as exc:
             console.print(f"[red]{exc}[/red]")
@@ -215,6 +219,7 @@ def register(app: typer.Typer) -> None:
             sb linear teams
         """
         from rich.table import Table
+
         from brain.connectors.linear import LinearConnector
 
         connector = LinearConnector.from_settings(get_settings().connectors.linear)

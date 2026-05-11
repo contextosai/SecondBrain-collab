@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from brain.config import get_settings
 from brain.state import run_migrations
-from brain.travel.knowledge_graph import TravelKnowledgeGraph, _AIRPORTS, _ROUTES, _HOTELS
+from brain.travel.knowledge_graph import _AIRPORTS, _HOTELS, _ROUTES, TravelKnowledgeGraph
 
 
 def _init() -> TravelKnowledgeGraph:

@@ -8,7 +8,6 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
-
 BackgroundSessionEngine = Literal["native", "claude", "codex"]
 BackgroundSessionRunnerKind = Literal["chat", "agentic", "bridge"]
 BackgroundSessionStatus = Literal[

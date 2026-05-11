@@ -6,8 +6,8 @@ import sqlite3
 from pathlib import Path
 
 from brain.config import get_settings
-from brain.state import EventLog, run_migrations
 from brain.db.topology import StateDatabase, db_path_for
+from brain.state import EventLog, run_migrations
 from brain.workflows import WorkflowRunner
 from brain.workflows.spec import parse_workflow_payload
 

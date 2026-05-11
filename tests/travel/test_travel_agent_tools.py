@@ -145,7 +145,7 @@ def test_simulate():
 
 
 def test_recommend():
-    from brain.agent.toolsets.travel import _create_goal, _generate_plans, _simulate, _recommend
+    from brain.agent.toolsets.travel import _create_goal, _generate_plans, _recommend, _simulate
 
     registry = _make_mock_registry()
     goal_result = _create_goal(
@@ -172,11 +172,11 @@ def test_recommend():
 
 def test_book():
     from brain.agent.toolsets.travel import (
+        _book,
         _create_goal,
         _generate_plans,
-        _simulate,
         _recommend,
-        _book,
+        _simulate,
     )
 
     registry = _make_mock_registry()
@@ -204,11 +204,11 @@ def test_book():
 
 def test_book_requires_confirmation():
     from brain.agent.toolsets.travel import (
+        _book,
         _create_goal,
         _generate_plans,
-        _simulate,
         _recommend,
-        _book,
+        _simulate,
     )
 
     registry = _make_mock_registry()
@@ -325,7 +325,7 @@ def test_kg_seed():
 
 
 def test_kg_query_route():
-    from brain.agent.toolsets.travel import _kg_seed, _kg_query
+    from brain.agent.toolsets.travel import _kg_query, _kg_seed
 
     registry = _make_mock_registry()
     _kg_seed(registry, {})
@@ -335,7 +335,7 @@ def test_kg_query_route():
 
 
 def test_kg_query_airports():
-    from brain.agent.toolsets.travel import _kg_seed, _kg_query
+    from brain.agent.toolsets.travel import _kg_query, _kg_seed
 
     registry = _make_mock_registry()
     _kg_seed(registry, {})
@@ -408,12 +408,12 @@ def test_semantic_preview():
 def test_full_agent_flow():
     """Simulate the full flow an LLM agent would execute."""
     from brain.agent.toolsets.travel import (
+        _book,
         _create_goal,
         _generate_plans,
-        _simulate,
-        _recommend,
-        _book,
         _get_goal,
+        _recommend,
+        _simulate,
     )
 
     registry = _make_mock_registry()

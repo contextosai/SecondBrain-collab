@@ -19,8 +19,10 @@ from brain.daemon.service import (
     restart_daemon,
     run_foreground,
     start_daemon,
-    status as read_status,
     stop_daemon,
+)
+from brain.daemon.service import (
+    status as read_status,
 )
 from brain.daemon.supervisor import Supervisor, SupervisorConfig
 

@@ -14,10 +14,10 @@ import pytest
 from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.contracts import LayerID
 from brain.travel.antahkarana_bridge import (
+    _TRAVEL_SALIENCE_WEIGHTS,
     AntahkaranaTravelBridge,
     AntahkaranaTravelResult,
     _travel_config,
-    _TRAVEL_SALIENCE_WEIGHTS,
 )
 
 pytestmark = [pytest.mark.integration]
@@ -489,6 +489,7 @@ class TestCLIMeditate:
     def test_cli_meditate_json(self, tmp_db: Path):
         """Smoke test the meditate CLI command via Typer testing."""
         from typer.testing import CliRunner
+
         from brain.cli import app as root_app
 
         runner = CliRunner()

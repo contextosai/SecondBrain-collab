@@ -122,13 +122,14 @@ def build_router() -> APIRouter:
         _check_token(request)
         try:
             from pathlib import Path
+
+            from brain.ingest import IngestOptions, IngestService
             from brain.runtime.service_factory import (
                 ensure_runtime_initialized,
                 get_event_log,
                 get_file_hash_store,
                 get_vector_store,
             )
-            from brain.ingest import IngestService, IngestOptions
 
             settings = ensure_runtime_initialized()
 
@@ -190,12 +191,12 @@ def build_router() -> APIRouter:
         """Triage an incoming alert against vault context and return a summary."""
         _check_token(request)
         try:
+            from brain.data_agent import DataAgent
             from brain.runtime.service_factory import (
                 ensure_runtime_initialized,
                 get_event_log,
                 get_vector_store,
             )
-            from brain.data_agent import DataAgent
 
             settings = ensure_runtime_initialized()
 
@@ -231,6 +232,7 @@ def build_router() -> APIRouter:
         _check_token(request)
         try:
             from pathlib import Path
+
             from brain.meeting import run_meeting_copilot
             from brain.runtime.service_factory import ensure_runtime_initialized
 
@@ -244,16 +246,15 @@ def build_router() -> APIRouter:
 
             saved_path = None
             if body.save_to_vault and (output.action_items or output.summary):
+                import re
+                from datetime import date, datetime, timezone
+
+                from brain.ingest import IngestOptions, IngestService
                 from brain.runtime.service_factory import (
                     get_event_log,
                     get_file_hash_store,
                     get_vector_store,
                 )
-                from brain.ingest import IngestService, IngestOptions
-                import re
-                from datetime import date
-
-                from datetime import datetime, timezone
 
                 slug = re.sub(r"[^a-z0-9]+", "-", (body.title or "meeting").lower()).strip("-")
                 today_iso = date.today().isoformat()
@@ -332,17 +333,17 @@ def build_router() -> APIRouter:
         """Receive Readwise export-style highlights and ingest each one."""
         _check_token(request)
         try:
+            import re
             from datetime import date
             from pathlib import Path
-            import re
 
+            from brain.ingest import IngestOptions, IngestService
             from brain.runtime.service_factory import (
                 ensure_runtime_initialized,
                 get_event_log,
                 get_file_hash_store,
                 get_vector_store,
             )
-            from brain.ingest import IngestService, IngestOptions
 
             settings = ensure_runtime_initialized()
             books = body.books or []

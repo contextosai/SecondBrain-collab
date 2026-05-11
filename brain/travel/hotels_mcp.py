@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import os
 import re
+from dataclasses import dataclass
 from typing import Any
 
 from brain.adapters.mcp.models import MCPCallResult

@@ -37,7 +37,7 @@ def register(code_app: typer.Typer) -> None:
             for fn in result.functions:
                 async_prefix = "async " if fn.is_async else ""
                 console.print(
-                    f"  {async_prefix}{fn.name}({', '.join(fn.args)}) L{fn.lineno} complexity={fn.complexity}"
+                    f"  {async_prefix}{fn.name}({', '.join(fn.args)}) L{fn.lineno} complexity={fn.complexity}"  # noqa: E501
                 )
         if result.classes:
             console.print(f"\n[cyan]Classes:[/cyan] {len(result.classes)}")
@@ -63,7 +63,7 @@ def register(code_app: typer.Typer) -> None:
         if output:
             console.print(f"[bold]Output:[/bold] {output}")
         console.print(
-            "[yellow]Use `sb chat --agent-profile coder` for interactive code generation with approval.[/yellow]"
+            "[yellow]Use `sb chat --agent-profile coder` for interactive code generation with approval.[/yellow]"  # noqa: E501
         )
 
     @code_app.command("refactor")
@@ -80,5 +80,5 @@ def register(code_app: typer.Typer) -> None:
         console.print(f"[bold]File:[/bold] {path}")
         console.print(f"[bold]Instruction:[/bold] {instruction}")
         console.print(
-            "[yellow]Use `sb chat --agent-profile coder` for interactive refactoring with approval.[/yellow]"
+            "[yellow]Use `sb chat --agent-profile coder` for interactive refactoring with approval.[/yellow]"  # noqa: E501
         )

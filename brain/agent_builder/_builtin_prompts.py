@@ -10,8 +10,8 @@ Prompts are loaded from versioned YAML specs under brain/prompts/specs/agents/.
 
 from __future__ import annotations
 
-from brain.prompts import PromptStore as _PromptStore
 from brain.agent_builder.catalog import iter_builtin_agent_definitions
+from brain.prompts import PromptStore as _PromptStore
 
 _STORE = _PromptStore(allow_overrides=False)
 

@@ -18,6 +18,7 @@ except ImportError:
     _yaml = None  # type: ignore[assignment]
 
 from brain.context.models import ContextItem, ContextLayer
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.decisions import DecisionCatalog
 from brain.ingest import ArtifactStore, DistilledArtifactType, OpenLoopStatus
 from brain.ingest.chunker import Chunk
@@ -25,7 +26,6 @@ from brain.knowledge import FactRepository, KnowledgeAssimilationStore, Workflow
 from brain.memory import MemoryStore
 from brain.state import VectorStore
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
 
 _MAX_ITEM_BODY_CHARS = 12000
 _MAX_USAGE_TOOL_ITEMS = 40
@@ -362,7 +362,7 @@ class ContextCompiler:
                     + ", ".join(f"{name} ({pair_count})" for name, pair_count in companions)
                 )
             body_lines.append(
-                "Planning hint: prefer this tool when the query matches its capability and validate assumptions with companions when available."
+                "Planning hint: prefer this tool when the query matches its capability and validate assumptions with companions when available."  # noqa: E501
             )
             body = "\n".join(body_lines)
             item_id = f"usage:tool:{_slug(tool)}"
@@ -394,7 +394,7 @@ class ContextCompiler:
             confidence = count / max(1, min(tool_sessions[a], tool_sessions[b]))
             body = f"Tools `{a}` and `{b}` were used together {count} times in recent sessions."
             body += f"\nPair confidence: {confidence:.2f}"
-            body += "\nPlanning hint: this pairing is a proven path when the task needs both inspection and validation."
+            body += "\nPlanning hint: this pairing is a proven path when the task needs both inspection and validation."  # noqa: E501
             item_id = f"usage:{_slug(a)}:{_slug(b)}"
             items.append(
                 ContextItem(
@@ -1175,7 +1175,7 @@ class ContextCompiler:
                         source_uri=excluded.source_uri,
                         hash=excluded.hash,
                         updated_at=excluded.updated_at
-                    """,
+                    """,  # noqa: E501
                     (
                         item.id,
                         item.type,

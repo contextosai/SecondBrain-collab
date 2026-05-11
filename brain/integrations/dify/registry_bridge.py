@@ -44,7 +44,7 @@ def starter_app_specs() -> list[DifyAppSpec]:
         DifyAppSpec(
             app_id="doc_extract",
             app_name="Document Extract",
-            description="Extract structured data from a document using a specialized Dify workflow.",
+            description="Extract structured data from a document using a specialized Dify workflow.",  # noqa: E501
             app_type=DifyAppType.WORKFLOW,
             input_schema={
                 "type": "object",

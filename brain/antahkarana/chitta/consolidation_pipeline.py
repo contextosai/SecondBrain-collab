@@ -29,6 +29,8 @@ from typing import Any
 from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.utils.text_clustering import (
     cluster as _tc_cluster,
+)
+from brain.antahkarana.utils.text_clustering import (
     dominant_topic as _tc_dominant_topic,
 )
 
@@ -223,8 +225,9 @@ class ConsolidationPipeline:
 
         if llm_provider is not None or (ctx and ctx.get("llm_provider")):
             try:
-                from brain.antahkarana.prompting import complete_json_prompt
                 import json
+
+                from brain.antahkarana.prompting import complete_json_prompt
 
                 invocation = complete_json_prompt(
                     "antahkarana.chitta.consolidation",

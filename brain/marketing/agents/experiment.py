@@ -9,9 +9,9 @@ from __future__ import annotations
 from brain.marketing.context_packs import ContextPack
 from brain.marketing.models import (
     CampaignSpec,
+    KpiType,
     MeasurementSpec,
     VariationSpec,
-    KpiType,
 )
 
 AGENT_ID = "agent.marketer.experiment_designer"

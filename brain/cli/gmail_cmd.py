@@ -177,9 +177,10 @@ def register(app: typer.Typer) -> None:
         """
         import tempfile
         from pathlib import Path
+
+        from brain.cli._factory import get_event_log, get_file_hash_store, get_vector_store
         from brain.connectors.gmail import GmailConnector
         from brain.ingest import IngestOptions, IngestService
-        from brain.cli._factory import get_event_log, get_vector_store, get_file_hash_store
 
         settings = get_settings()
         connector = GmailConnector.from_settings(settings.connectors.gmail)

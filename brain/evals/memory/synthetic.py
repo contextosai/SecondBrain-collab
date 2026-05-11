@@ -233,7 +233,7 @@ def _question(*, ability: str, key: str, person: str, project: str) -> str:
     if ability == "knowledge_update":
         return f"After the update for benchmark key {key}, what retained answer replaced the draft?"
     if ability == "temporal_reasoning":
-        return f"In the later session for benchmark key {key}, what final retained answer was confirmed?"
+        return f"In the later session for benchmark key {key}, what final retained answer was confirmed?"  # noqa: E501
     if "preference" in ability:
         return f"What retained label reflects {person}'s preference for benchmark key {key}?"
     if "summary" in ability:

@@ -136,7 +136,7 @@ class SqliteVecBackend:
         for i, mid in enumerate(ids):
             c.execute(
                 f"INSERT INTO {chunks}(id, document, metadata) VALUES(?, ?, ?) "
-                f"ON CONFLICT(id) DO UPDATE SET document=excluded.document, metadata=excluded.metadata",
+                f"ON CONFLICT(id) DO UPDATE SET document=excluded.document, metadata=excluded.metadata",  # noqa: E501
                 (str(mid), documents[i] or "", json.dumps(metadatas[i] or {}, default=str)),
             )
             existing = self._row_id(str(mid))

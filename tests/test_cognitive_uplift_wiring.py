@@ -9,9 +9,7 @@ section would be permanently zero.
 
 from __future__ import annotations
 
-
 import pytest
-
 
 # ── Viveka ──────────────────────────────────────────────────────────────────
 

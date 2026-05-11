@@ -8,12 +8,11 @@ from brain.travel.turn_report import (
     PRESETS,
     CompositionBlock,
     ConsiderationBlock,
-    TurnReport,
     ToolCallTrace,
+    TurnReport,
     ViewSpec,
     resolve_view,
 )
-
 
 # ── ViewSpec defaults ─────────────────────────────────────────────────
 

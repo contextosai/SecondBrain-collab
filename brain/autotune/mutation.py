@@ -20,7 +20,11 @@ from brain.antahkarana.tuning import (
 from brain.autodata.contracts import AutoDataConfig
 from brain.autodata.tuning import (
     ACCEPTANCE_BOUNDS as AUTODATA_ACCEPTANCE_BOUNDS,
+)
+from brain.autodata.tuning import (
     PROMPT_PATCH_TEXT as AUTODATA_PROMPT_PATCH_TEXT,
+)
+from brain.autodata.tuning import (
     coerce_autodata_tuning,
     config_to_autodata_tuning,
     load_autodata_tuning,
@@ -80,7 +84,7 @@ class ConfigMutationStrategy:
         candidate = candidates[attempt_index]
         return MutationProposal(
             strategy="config_grid",
-            summary=f"Set retrieval top_k={candidate.top_k} and vector_weight={candidate.vector_weight:.2f}",
+            summary=f"Set retrieval top_k={candidate.top_k} and vector_weight={candidate.vector_weight:.2f}",  # noqa: E501
             files=[spec.mutable_paths[0]],
             metadata={
                 "retrieval_profile": candidate.model_dump(mode="json"),
@@ -226,7 +230,7 @@ class AntahkaranaTuningMutationStrategy:
         candidates = [
             candidate(
                 "Lower salience and confidence thresholds for more complete Antahkarana loops",
-                "Useful when actionable cases defer before Buddhi, Viveka, Karma, or Chitta can run.",
+                "Useful when actionable cases defer before Buddhi, Viveka, Karma, or Chitta can run.",  # noqa: E501
                 {
                     "salience_threshold": round(salience - 0.05, 4),
                     "confidence_threshold": round(confidence - 0.05, 4),
@@ -483,7 +487,7 @@ class SuperpowerWorkerPolicyMutationStrategy:
         candidates = [
             candidate(
                 "Restore governed worker routing defaults",
-                "Keeps native directing and verification while assigning implementation to Codex and review to Claude.",
+                "Keeps native directing and verification while assigning implementation to Codex and review to Claude.",  # noqa: E501
                 {
                     "routing": {
                         "analysis_engine": "claude",
@@ -520,7 +524,7 @@ class SuperpowerWorkerPolicyMutationStrategy:
             ),
             candidate(
                 "Strengthen trace completeness for worker runs",
-                "Makes bridge events, structured output, and environment metadata mandatory for diagnosable traces.",
+                "Makes bridge events, structured output, and environment metadata mandatory for diagnosable traces.",  # noqa: E501
                 {
                     "trace": {
                         "require_structured_output": True,
@@ -532,7 +536,7 @@ class SuperpowerWorkerPolicyMutationStrategy:
             ),
             candidate(
                 "Keep write-capable worker modes behind approval",
-                "Prevents autonomous Codex and Claude write modes from bypassing background approval policy.",
+                "Prevents autonomous Codex and Claude write modes from bypassing background approval policy.",  # noqa: E501
                 {
                     "safety": {
                         "codex_default_approval_mode": "suggest",

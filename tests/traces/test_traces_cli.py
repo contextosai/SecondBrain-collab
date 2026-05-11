@@ -1,18 +1,18 @@
 """CLI smoke tests for decision trace commands."""
 
 from __future__ import annotations
-import pytest
 
 import sqlite3
 from datetime import datetime, timezone
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
 from brain.config import get_settings
+from brain.db.topology import StateDatabase, db_path_for
 from brain.obs import DecisionTraceStore
 from brain.state import run_migrations
-from brain.db.topology import StateDatabase, db_path_for
 
 pytestmark = [pytest.mark.integration]
 

@@ -27,6 +27,8 @@ from brain.autotune.schemas import (
     RunProvenanceRef,
     WorktreeLease,
 )
+from brain.db.migrator import run_migrations
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.improvement.models import (
     ImprovementBatch,
     ImprovementCase,
@@ -34,8 +36,6 @@ from brain.improvement.models import (
     ImprovementRunReport,
 )
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
-from brain.db.migrator import run_migrations
 
 _PROMOTION_REVIEW_STATES = {"pending_review", "approved", "rejected", "deferred"}
 
@@ -84,7 +84,7 @@ class AutotuneStore:
                     judge_summary_json, change_summary_json, confirmation_result_json,
                     trace_id, blocked_stage, blocked_reason, cognitive_summary_json
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     run.run_id,
                     run.lane,
@@ -362,7 +362,7 @@ class AutotuneStore:
                     reviewed_by_human, tags_json, status, duplicate_of, dedupe_key, review_notes,
                     run_id, decided_at, decided_by, decision_notes, pack_suggestions_json
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     candidate.candidate_id,
                     candidate.lane,
@@ -466,7 +466,7 @@ class AutotuneStore:
                     provenance_json, metadata_json, severity, difficulty_score, reviewed_by_human,
                     review_notes, tags_json, created_at, promoted_at, active, pack_history_json
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     case.case_id,
                     case.lane,
@@ -683,7 +683,7 @@ class AutotuneStore:
                     attempt_id, run_id, lane, mode, pack, started_at, finished_at, status,
                     primary_metric_value, guard_metrics_json, judge_summary_json, reason, metadata_json
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     attempt.attempt_id,
                     attempt.run_id,
@@ -879,7 +879,7 @@ class AutotuneStore:
             if int(active_global) >= global_limit:
                 raise RuntimeError(f"global worktree limit reached ({global_limit})")
             active_lane = conn.execute(
-                "SELECT COUNT(*) FROM autotune_worktree_leases WHERE status = 'active' AND lane = ?",
+                "SELECT COUNT(*) FROM autotune_worktree_leases WHERE status = 'active' AND lane = ?",  # noqa: E501
                 (lease.lane,),
             ).fetchone()[0]
             if int(active_lane) >= lane_limit:

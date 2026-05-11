@@ -140,7 +140,7 @@ def register(app: typer.Typer) -> None:
         console.print(f"[bold]{n.subject or n.type}[/bold]")
         console.print(
             f"[dim]{_fmt_time(n.created_at)}  severity={n.severity.value}  "
-            f"type={n.type}  recipient={n.recipient_type.value}:{n.recipient_id or '(default)'}[/dim]\n"
+            f"type={n.type}  recipient={n.recipient_type.value}:{n.recipient_id or '(default)'}[/dim]\n"  # noqa: E501
         )
         if n.body:
             console.print(n.body)

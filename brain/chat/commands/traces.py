@@ -1,4 +1,4 @@
-"""The /traces slash command with list/show/replay/gate/events/tool-calls/correlation/ids/coverage."""
+"""The /traces slash command with list/show/replay/gate/events/tool-calls/correlation/ids/coverage."""  # noqa: E501
 
 from __future__ import annotations
 
@@ -20,8 +20,8 @@ from brain.obs.trace_lookup import (
     resolve_latest_trace_id,
 )
 from brain.obs.trace_render import (
-    build_trace_artifact_header_text,
     build_institutional_summary_header_text,
+    build_trace_artifact_header_text,
     build_trace_envelope_header_text,
     build_trace_scope_filter_text,
 )
@@ -1509,9 +1509,9 @@ class TracesCommand:
         ctx.console.print(
             f"[bold]Trace Coverage[/bold]\n"
             f"events: total={events.get('total', 0)} with_trace={events.get('with_trace_id', 0)} "
-            f"without_trace={events.get('without_trace_id', 0)} coverage={events.get('coverage_pct', 0)}%\n"
+            f"without_trace={events.get('without_trace_id', 0)} coverage={events.get('coverage_pct', 0)}%\n"  # noqa: E501
             f"tool_calls: total={tools.get('total', 0)} with_trace={tools.get('with_trace_id', 0)} "
-            f"without_trace={tools.get('without_trace_id', 0)} coverage={tools.get('coverage_pct', 0)}%"
+            f"without_trace={tools.get('without_trace_id', 0)} coverage={tools.get('coverage_pct', 0)}%"  # noqa: E501
         )
         rows = (
             events.get("by_event_type", []) if isinstance(events.get("by_event_type"), list) else []

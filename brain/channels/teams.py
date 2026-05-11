@@ -1,11 +1,12 @@
 """Microsoft Teams channel adapter for the gateway runtime."""
 
 import asyncio
+import time
 from collections import deque
 from dataclasses import dataclass, field
-import time
 from typing import Any, Awaitable, Callable
 
+from brain.config import get_settings
 from brain.connectors.teams_bot import (
     TeamsConversationReferenceStore,
     bot_app_credentials,
@@ -14,7 +15,6 @@ from brain.connectors.teams_bot import (
     send_bot_connector_activity,
     split_reply_activities,
 )
-from brain.config import get_settings
 from brain.gateway.envelope import MessageEnvelope
 from brain.gateway.gateway import GatewayReply
 from brain.gateway.inbound_dedupe import IdempotencyConflictError

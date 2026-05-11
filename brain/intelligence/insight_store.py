@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.intelligence.models import Insight
 from brain.memory.store import content_hash
 from brain.state.db import get_connection
 from brain.state.event_log import EventLog
-from brain.db.topology import StateDatabase, resolve_db_path
 
 
 def _utc_now() -> str:

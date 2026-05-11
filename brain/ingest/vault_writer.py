@@ -7,7 +7,6 @@ from pathlib import Path
 
 from .models import NormalizedNote, NoteType
 
-
 # ---------------------------------------------------------------------------
 # Vault directory mapping
 # ---------------------------------------------------------------------------

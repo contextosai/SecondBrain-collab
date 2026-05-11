@@ -109,7 +109,7 @@ def register(app: typer.Typer) -> None:
 
         if not quiet:
             console.print(
-                f"[green]Heartbeat complete — briefing written to vault/daily/{date.today().isoformat()}.md[/green]"
+                f"[green]Heartbeat complete — briefing written to vault/daily/{date.today().isoformat()}.md[/green]"  # noqa: E501
             )
 
     @heartbeat_app.command("install")
@@ -126,8 +126,8 @@ def register(app: typer.Typer) -> None:
 
             sb heartbeat install --hour 7 --minute 30
         """
-        import sys
         import subprocess
+        import sys
 
         settings = get_settings()
         label = settings.heartbeat.launchagent_label
@@ -410,7 +410,7 @@ def _synthesize(data: dict, settings, *, quiet: bool = False) -> str:
     context_json = json.dumps(data, indent=2, default=str)
     prompt = (
         "You are a personal assistant writing a morning briefing.\n"
-        "Based on this data, write a concise, actionable morning briefing (4-6 bullet points or short paragraphs).\n"
+        "Based on this data, write a concise, actionable morning briefing (4-6 bullet points or short paragraphs).\n"  # noqa: E501
         "Focus on: what matters today, pending habits, upcoming events, unread email priority.\n\n"
         f"Data:\n{context_json}"
     )

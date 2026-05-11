@@ -58,7 +58,7 @@ class ReminderQueue:
         now = now or datetime.now(timezone.utc)
         with get_connection(self._db_path) as conn:
             rows = conn.execute(
-                "SELECT * FROM prana_reminders WHERE completed = 0 AND retry_at <= ? ORDER BY retry_at",
+                "SELECT * FROM prana_reminders WHERE completed = 0 AND retry_at <= ? ORDER BY retry_at",  # noqa: E501
                 (now.isoformat(),),
             ).fetchall()
             reminders = []

@@ -9,11 +9,12 @@ from typing import Any
 from rich.markup import escape as rich_escape
 from rich.table import Table
 
-from .base import CommandContext
 from brain.chat.provider_capabilities import capability_summary, provider_capability
-from brain.interactive_prompt import prompt_confirm
 from brain.dev import format_review_report, run_review
+from brain.interactive_prompt import prompt_confirm
 from brain.policies import PermissionMode, approval_mode_for_permission
+
+from .base import CommandContext
 
 
 class HelpCommand:
@@ -186,8 +187,8 @@ def load_sbignore(root: "Path | None" = None) -> list[str]:
 
     Returns a list of fnmatch patterns.  Empty list if no file found.
     """
-    from pathlib import Path as _Path
     import fnmatch as _fnmatch  # noqa: F401 — used by callers
+    from pathlib import Path as _Path
 
     base = _Path(root) if root else _Path.cwd()
     candidate = base / ".sbignore"
@@ -339,7 +340,7 @@ class StatusCommand:
             f"[bold]Think level:[/bold] {think_level}\n"
             f"[bold]Top-k:[/bold] {state.top_k}\n"
             f"[bold]Tool sets:[/bold] {', '.join(state.enabled_tool_sets)}\n"
-            f"[bold]Turn limits:[/bold] steps={ctx.harness.max_steps}, timeout={ctx.harness.timeout_s}s\n"
+            f"[bold]Turn limits:[/bold] steps={ctx.harness.max_steps}, timeout={ctx.harness.timeout_s}s\n"  # noqa: E501
             f"[bold]Messages:[/bold] {history_count}\n"
             f"[bold]Token budget:[/bold] ~{token_est}/{max_tokens} ({pct_used}% used)\n"
             f"[bold]Auto-compact:[/bold] {compact_info}"
@@ -357,8 +358,8 @@ class StatusCommand:
                 pass
         if state.last_antahkarana:
             ctx.console.print(
-                f"[bold]Last cognitive trace:[/bold] {state.last_antahkarana.get('trace_id', '-')}\n"
-                f"[bold]Last cognitive confidence:[/bold] {state.last_antahkarana.get('confidence', 0.0):.2f}"
+                f"[bold]Last cognitive trace:[/bold] {state.last_antahkarana.get('trace_id', '-')}\n"  # noqa: E501
+                f"[bold]Last cognitive confidence:[/bold] {state.last_antahkarana.get('confidence', 0.0):.2f}"  # noqa: E501
             )
 
         # Show last-turn metrics from TurnResult observability fields
@@ -669,7 +670,7 @@ class CompactCommand:
             else:
                 state.history = result.messages
             ctx.console.print(
-                f"[green]Compacted:[/green] {result.original_count} -> {result.compacted_count} messages, "
+                f"[green]Compacted:[/green] {result.original_count} -> {result.compacted_count} messages, "  # noqa: E501
                 f"~{result.tokens_saved} tokens saved "
                 f"(~{before_tokens} -> ~{estimate_messages_tokens(state.history)})"
             )
@@ -693,12 +694,13 @@ class ContextCommand:
         return {"--full": None}
 
     def handle(self, tokens: list[str], state: Any, ctx: CommandContext) -> bool:
+        from rich.panel import Panel
+
         from brain.context.compaction import (
             estimate_message_tokens,
             estimate_messages_tokens,
             get_effective_budget,
         )
-        from rich.panel import Panel
 
         full_mode = len(tokens) > 1 and tokens[1] == "--full"
         history = state.history or []
@@ -1242,7 +1244,7 @@ class PasteCommand:
                 return False
             for block in tracker.pastes:
                 ctx.console.print(
-                    f"  [cyan]#{block.number}[/cyan]  {block.line_count} lines  [dim]{rich_escape(block.preview)}[/dim]"
+                    f"  [cyan]#{block.number}[/cyan]  {block.line_count} lines  [dim]{rich_escape(block.preview)}[/dim]"  # noqa: E501
                 )
             return False
 

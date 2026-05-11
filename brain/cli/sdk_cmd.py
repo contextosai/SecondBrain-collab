@@ -27,7 +27,7 @@ def _execute(
     no_default_hooks: bool,
 ) -> None:
     from brain.agent_sdk import SecondBrainRunner, load_claude_md_agents
-    from brain.agent_sdk.configs import readonly_config, research_config, coding_config
+    from brain.agent_sdk.configs import coding_config, readonly_config, research_config
 
     config_map = {
         "readonly": readonly_config,

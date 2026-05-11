@@ -12,7 +12,6 @@ from brain.cli import app
 
 from .helpers import initialized_settings, runner, runtime_db_path
 
-
 pytestmark = pytest.mark.integration
 
 
@@ -404,7 +403,7 @@ def test_chat_workflow_automations_mutations_blocked_in_plan_mode(test_env):
             "workflow_automation_plan_block_1",
         ],
         input=(
-            '/workflow-automations create "Plan Blocked" --prompt "Review open loops" --schedule "interval:60" --yes\n'
+            '/workflow-automations create "Plan Blocked" --prompt "Review open loops" --schedule "interval:60" --yes\n'  # noqa: E501
             "/exit\n"
         ),
     )
@@ -471,7 +470,7 @@ def test_chat_automation_fix_only_filter_and_validation(test_env):
     result = runner.invoke(
         app,
         ["chat", "--provider", "local", "--session", "integration_cmds_11"],
-        input="/automation-fix --only failing\n/automations fix --only stale\n/automation-fix --only invalid\n/exit\n",
+        input="/automation-fix --only failing\n/automations fix --only stale\n/automation-fix --only invalid\n/exit\n",  # noqa: E501
     )
     assert result.exit_code == 0
     assert "Automation fix plan:" in result.stdout
@@ -527,7 +526,7 @@ def test_chat_automation_fixes_history_command(test_env):
     result = runner.invoke(
         app,
         ["chat", "--provider", "local", "--session", "integration_cmds_13"],
-        input="/automation-fix --apply --only failing --max-actions 1\n/automation-fixes --limit 10\n/automations fixes --limit 10\n/exit\n",
+        input="/automation-fix --apply --only failing --max-actions 1\n/automation-fixes --limit 10\n/automations fixes --limit 10\n/exit\n",  # noqa: E501
     )
     assert result.exit_code == 0
     assert "Automation fix completed:" in result.stdout

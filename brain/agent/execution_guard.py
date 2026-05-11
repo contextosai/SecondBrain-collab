@@ -17,6 +17,8 @@ from brain.agent.sql_anomaly import (
 from brain.agent.sql_connection import open_query_connection
 from brain.agent.sql_introspection import (
     inspect_table,
+)
+from brain.agent.sql_introspection import (
     validate_join_keys as validate_join_keys_impl,
 )
 from brain.config import Settings, get_settings

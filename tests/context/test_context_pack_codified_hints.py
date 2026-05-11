@@ -7,11 +7,11 @@ from pathlib import Path
 from brain.config import get_settings
 from brain.context import CodifiedContextService
 from brain.context_packs import ContextPackService
-from brain.ingest.refinery import ContextRefineryService
+from brain.db.migrator import run_migrations
 from brain.ingest import ArtifactStore, DistilledArtifact, DistilledArtifactType, OpenLoopItem
+from brain.ingest.refinery import ContextRefineryService
 from brain.memory import LongTermMemory, MemoryStore, SourceEvidenceUnit, content_hash
 from brain.state import EventLog
-from brain.db.migrator import run_migrations
 
 
 class _Result:

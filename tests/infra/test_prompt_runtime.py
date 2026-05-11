@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from concurrent.futures import Future
 import textwrap
+from concurrent.futures import Future
 from typing import Any
 
 import brain.eval.prompt_runtime as prompt_runtime
@@ -151,7 +151,7 @@ def _build_store(tmp_path) -> PromptStore:
               - prompt: evaluator.response_faithfulness
                 when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
             text: "answer {{question}}"
-            """
+            """  # noqa: E501
         ),
         encoding="utf-8",
     )

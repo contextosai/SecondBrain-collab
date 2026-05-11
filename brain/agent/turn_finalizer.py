@@ -30,8 +30,8 @@ from brain.prompts import PromptStore, RenderedPrompt
 from brain.prompts.hashing import stable_render_hash
 
 if TYPE_CHECKING:
-    from brain.agent.harness import TurnResult
     from brain.agent.callbacks import AgentCallbacks
+    from brain.agent.harness import TurnResult
     from brain.decisions.store import RuntimeDecisionStore
     from brain.intelligence import AutonomousResearchLearner
     from brain.memory import MemoryExtractor
@@ -272,7 +272,7 @@ class TurnFinalizer:
                     "tool_call_count": len(tool_names),
                 },
                 rationale={
-                    "strategy_reason": f"Selected {strategy} based on {len(tool_names)} tool call(s)",
+                    "strategy_reason": f"Selected {strategy} based on {len(tool_names)} tool call(s)",  # noqa: E501
                 },
                 budget_usage={
                     "input_tokens": total_input_tokens,

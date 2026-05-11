@@ -354,7 +354,7 @@ def validate_skill_folder(
                 errors.append(
                     SkillValidationError(
                         rule="reserved-name",
-                        message=f"Frontmatter 'name' must not start with reserved prefix '{prefix}'",
+                        message=f"Frontmatter 'name' must not start with reserved prefix '{prefix}'",  # noqa: E501
                         path=skill_md,
                     )
                 )
@@ -465,7 +465,7 @@ def validate_skill_folder(
             errors.append(
                 SkillValidationError(
                     rule=f"strict-{field_name}",
-                    message=f"Strict skills should declare '{field_name}' for procedural memory governance",
+                    message=f"Strict skills should declare '{field_name}' for procedural memory governance",  # noqa: E501
                     path=skill_md,
                     severity=SkillValidationSeverity.WARNING,
                 )

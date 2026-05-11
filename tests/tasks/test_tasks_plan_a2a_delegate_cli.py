@@ -1,11 +1,11 @@
 """CLI tests for A2A delegation options on tasks plan."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

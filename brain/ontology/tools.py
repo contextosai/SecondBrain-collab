@@ -145,7 +145,7 @@ def ontology_entity_relations(entity_type: str) -> dict[str, Any]:
 
 def register_ontology_tools(registry: Any) -> None:  # registry: ToolRegistry
     """Register all 5 ontology tool specs into *registry*."""
-    from brain.kernel.contracts import SafetyClass, ToolSpec, ToolArgSchema
+    from brain.kernel.contracts import SafetyClass, ToolArgSchema, ToolSpec
 
     registry.register(
         ToolSpec(

@@ -14,8 +14,8 @@ Run with:
 
 from __future__ import annotations
 
+from brain.patterns import EventKind, StreamingReActAgent
 from brain.providers import LocalEchoProvider
-from brain.patterns import StreamingReActAgent, EventKind
 
 provider = LocalEchoProvider()
 

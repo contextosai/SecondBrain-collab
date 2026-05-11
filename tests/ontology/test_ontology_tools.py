@@ -6,13 +6,12 @@ from unittest.mock import patch
 
 import brain.ontology.tools as tools_module
 from brain.ontology.tools import (
-    ontology_list_entities,
     glossary_lookup,
     glossary_search,
     ontology_entity_relations,
+    ontology_list_entities,
     register_ontology_tools,
 )
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -94,8 +93,8 @@ def test_entity_relations_invalid_type(tmp_path):
 
 
 def test_register_tools_registers_all_five(tmp_path):
-    from brain.kernel.tooling.registry import ToolRegistry
     from brain.kernel.contracts import SafetyClass
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     register_ontology_tools(registry)

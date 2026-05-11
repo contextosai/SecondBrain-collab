@@ -6,11 +6,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
-from .contracts import CapabilityContract, RetryPolicy, default_contract
 from brain.decisions import DecisionCatalog
 from brain.ingest import IngestOptions, IngestService
 from brain.retrieve import HybridRetriever
 from brain.state import EventLog, FileHashStore, VectorStore
+
+from .contracts import CapabilityContract, RetryPolicy, default_contract
 
 if TYPE_CHECKING:
     from brain.graph import ContextGraphStore

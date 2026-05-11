@@ -1,11 +1,11 @@
 """Tests for thinking budget (Phase 4)."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from unittest.mock import patch
 
+import pytest
 
 from brain.kernel.run_context import RunBudget, RunContext
 from brain.providers.anthropic_messages import AnthropicMessagesProvider
@@ -159,12 +159,13 @@ def test_thinking_budget_header_set_when_nonzero():
 def test_cli_agentic_run_accepts_thinking_budget_option():
     """Verify the CLI option is wired up and sets thinking_budget_tokens."""
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     runner = CliRunner()
     # Use --dry-run so it doesn't need a real provider
     with patch("brain.agent.agentic.AgenticRuntime.run") as mock_run:
-        from brain.tasks.model import Plan, Critique, AgenticRunRecord
+        from brain.tasks.model import AgenticRunRecord, Critique, Plan
 
         mock_record = AgenticRunRecord(
             goal="test",

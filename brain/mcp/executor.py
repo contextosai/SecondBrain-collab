@@ -12,8 +12,8 @@ from .client import MCPClient
 from .discovery import MCPDiscoveryService
 from .health import MCPHealthMonitor
 from .models import (
-    CapabilityKind,
     CanonicalCapability,
+    CapabilityKind,
     ExecutionRequest,
     ExecutionResult,
     PolicyDecision,

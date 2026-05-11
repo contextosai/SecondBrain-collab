@@ -13,7 +13,6 @@ from brain.memory import (
     content_hash,
 )
 from brain.memory.json_repair import parse_lenient_json_array
-
 from tests.memory.helpers import event_log, initialized_settings, memory_policy, memory_store
 
 

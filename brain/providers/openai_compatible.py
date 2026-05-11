@@ -8,8 +8,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-from email.utils import parsedate_to_datetime
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Iterator
 
 from brain.errors import ProviderError, ProviderUnavailableError, RateLimitError
@@ -540,12 +540,12 @@ class VertexOpenAIProvider(OpenAICompatibleProvider):
         if location == "global":
             return (
                 "https://aiplatform.googleapis.com/v1beta1/projects/"
-                f"{urllib.parse.quote(project, safe='')}/locations/global/endpoints/openapi/chat/completions"
+                f"{urllib.parse.quote(project, safe='')}/locations/global/endpoints/openapi/chat/completions"  # noqa: E501
             )
         location_q = urllib.parse.quote(location, safe="")
         return (
             f"https://{location_q}-aiplatform.googleapis.com/v1beta1/projects/"
-            f"{urllib.parse.quote(project, safe='')}/locations/{location_q}/endpoints/openapi/chat/completions"
+            f"{urllib.parse.quote(project, safe='')}/locations/{location_q}/endpoints/openapi/chat/completions"  # noqa: E501
         )
 
     def _headers(self) -> dict[str, str]:

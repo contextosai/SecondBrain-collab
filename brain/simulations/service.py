@@ -41,7 +41,6 @@ from brain.state import EventLog, FileHashStore, VectorStore, assert_split_ready
 from brain.state.db import reset_write_queue
 from brain.web.adk_search import ADKSearchClient
 
-
 DEFAULT_REPO_ROOT = Path(__file__).resolve().parents[2]
 logger = logging.getLogger(__name__)
 

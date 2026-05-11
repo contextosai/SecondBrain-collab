@@ -1,4 +1,4 @@
-"""Tests for cognitive travel planner multi-intent, multi-city, constraint, and adaptive reflection upgrades."""
+"""Tests for cognitive travel planner multi-intent, multi-city, constraint, and adaptive reflection upgrades."""  # noqa: E501
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ from brain.travel.cognitive import (
     ExecutionPlan,
     SubAgentTask,
 )
-
 
 # ── Helpers ──────────────────────────────────────────────────────────
 
@@ -400,7 +399,7 @@ class TestConstraintExtraction:
     def test_travelers_not_taken_from_duration_phrase(self):
         agent = IntentAnalyzerAgent()
         ctx = SubAgentContext(
-            query="plan a trip to rajasthan for 10 days. interested in heritage hotels. budget under 2L for 2 people",
+            query="plan a trip to rajasthan for 10 days. interested in heritage hotels. budget under 2L for 2 people",  # noqa: E501
             destination="Rajasthan",
         )
         output = agent.execute(ctx)

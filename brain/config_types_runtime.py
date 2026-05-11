@@ -282,7 +282,7 @@ class AgentSettings(BaseModel):
                 lane="workflow",
             ),
             "travel": AgentProfileSettings(
-                description="Cognitive travel planning with goal-driven search, simulation, and booking",
+                description="Cognitive travel planning with goal-driven search, simulation, and booking",  # noqa: E501
                 think_level="medium",
                 web_mode="on",
                 top_k=5,
@@ -335,7 +335,7 @@ class SandboxSettings(BaseModel):
 
     backend: Literal["docker", "e2b", "local"] = Field(
         default="docker",
-        description="Execution backend: docker (preferred), e2b (cloud), or local (unsafe fallback)",
+        description="Execution backend: docker (preferred), e2b (cloud), or local (unsafe fallback)",  # noqa: E501
     )
     timeout_s: int = Field(default=30, ge=1, le=300)
     mem_limit: str = Field(default="256m", description="Docker memory limit")
@@ -834,11 +834,11 @@ class MapsGroundingSettings(BaseModel):
     )
     model: str = Field(
         default="gemini-2.5-flash",
-        description="Gemini model for grounding. Must be 2.x/2.5 (env: SB_TRAVEL_MAPS_GROUNDING_MODEL)",
+        description="Gemini model for grounding. Must be 2.x/2.5 (env: SB_TRAVEL_MAPS_GROUNDING_MODEL)",  # noqa: E501
     )
     enable_widget: bool = Field(
         default=False,
-        description="Request Maps widget context token by default (env: SB_TRAVEL_MAPS_GROUNDING_ENABLE_WIDGET)",
+        description="Request Maps widget context token by default (env: SB_TRAVEL_MAPS_GROUNDING_ENABLE_WIDGET)",  # noqa: E501
     )
     cache_ttl_seconds: int = Field(
         default=21600,

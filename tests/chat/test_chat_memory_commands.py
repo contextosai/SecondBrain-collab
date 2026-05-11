@@ -12,7 +12,6 @@ from brain.memory import Episode, EpisodicEvent, WorkingMemoryItem
 
 from .helpers import initialized_settings, memory_store, runner
 
-
 pytestmark = pytest.mark.integration
 
 
@@ -66,7 +65,7 @@ def test_chat_brain_slash_demo_flow(test_env):
         ],
         input=(
             "/brain demo --json\n"
-            '/brain enqueue "updated_at migration mismatch" --query "why updated_at missing" --json\n'
+            '/brain enqueue "updated_at migration mismatch" --query "why updated_at missing" --json\n'  # noqa: E501
             "/brain queue --json\n"
             "/brain run --dry-run --json\n"
             "/brain chief --dry-run --json\n"
@@ -168,7 +167,7 @@ def test_chat_memory_slash_export_import_round_trip(test_env):
         ],
         input=(
             '/memory add "prefers: itinerary checklists" --category preference --status active\n'
-            f"/memory export --file {export_path} --format json --include-working --include-episodes\n"
+            f"/memory export --file {export_path} --format json --include-working --include-episodes\n"  # noqa: E501
             "/exit\n"
         ),
     )

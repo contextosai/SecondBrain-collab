@@ -9,6 +9,7 @@ from typing import Any, Optional
 import typer
 from rich.table import Table
 
+from brain.cli._factory import console, get_event_log, get_registry_snapshot_store
 from brain.config import get_registry_dir, get_settings
 from brain.registry import (
     deep_merge_dict,
@@ -16,7 +17,6 @@ from brain.registry import (
     load_layered_payload,
     load_yaml_file,
 )
-from brain.cli._factory import console, get_event_log, get_registry_snapshot_store
 
 
 def register(registry_app: typer.Typer) -> None:
@@ -277,7 +277,7 @@ def register(registry_app: typer.Typer) -> None:
             return
         if not changes:
             console.print(
-                f"[green]No changes:[/green] {scope}:{from_snapshot} and {to_snapshot} are identical."
+                f"[green]No changes:[/green] {scope}:{from_snapshot} and {to_snapshot} are identical."  # noqa: E501
             )
             return
 

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from sqlite3 import connect
 from pathlib import Path
+from sqlite3 import connect
 
 import pytest
 
@@ -12,7 +12,6 @@ from brain.cli import app
 from brain.providers.base import ProviderResult, ToolCall
 
 from .helpers import HistoryEchoProvider, ScriptedProvider, event_log, runner, runtime_db_path
-
 
 pytestmark = pytest.mark.integration
 

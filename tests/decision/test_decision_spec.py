@@ -6,6 +6,7 @@ import json
 import tempfile
 from pathlib import Path
 
+from brain.decisions.resolver import DecisionResolver
 from brain.decisions.spec import (
     BudgetSpec,
     DecisionPurpose,
@@ -25,7 +26,6 @@ from brain.decisions.spec import (
     ToolArgMapping,
     ToolArgsInjection,
 )
-from brain.decisions.resolver import DecisionResolver
 
 
 def _make_spec(decision_id: str = "test.planning.v1") -> DecisionSpec:

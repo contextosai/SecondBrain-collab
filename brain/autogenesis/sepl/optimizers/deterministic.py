@@ -8,10 +8,9 @@ from __future__ import annotations
 
 from typing import Callable
 
+from ..operators import ImproveOp
 from ..spaces import Hypothesis, Modification, Trace, VariableEdit
 from ..variables import VariableSet
-from ..operators import ImproveOp
-
 
 TransformFn = Callable[[dict], dict]
 

@@ -66,7 +66,7 @@ Guidelines:
 - key_facts: up to 10 atomic, self-contained facts from the source.
 - tags: 3-8 lowercase kebab-case tags.
 - Keep all values concise.
-"""
+"""  # noqa: E501
 
 # ---------------------------------------------------------------------------
 # Generate a new entity page
@@ -386,7 +386,7 @@ Structure:
 [[wikilinks]] to key pages in both communities.
 
 Be specific and cite pages with [[wikilinks]]. Do not hallucinate — stay within the provided content.
-"""
+"""  # noqa: E501
 
 # ---------------------------------------------------------------------------
 # Lint the wiki

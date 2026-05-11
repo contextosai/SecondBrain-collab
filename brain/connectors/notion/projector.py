@@ -10,7 +10,7 @@ import logging
 from typing import Any
 
 from brain.connectors.notion.client import NotionRESTClient
-from brain.connectors.notion.markdown import markdown_to_blocks, _rich_text
+from brain.connectors.notion.markdown import _rich_text, markdown_to_blocks
 from brain.connectors.notion.policy import NotionSyncPolicy
 
 logger = logging.getLogger(__name__)

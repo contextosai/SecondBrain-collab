@@ -9,7 +9,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from brain.agent.tools import AgentToolRegistry
@@ -30,7 +30,7 @@ def register_workflow_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["run_shell"] = ToolSpec(
         name="run_shell",
-        description="Compatibility alias for shell_exec using a command-string input. Requires user approval.",
+        description="Compatibility alias for shell_exec using a command-string input. Requires user approval.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -56,7 +56,7 @@ def register_workflow_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["http_request"] = ToolSpec(
         name="http_request",
-        description="Make an HTTP request. GET is read-only; POST/PUT/DELETE require write confirmation.",
+        description="Make an HTTP request. GET is read-only; POST/PUT/DELETE require write confirmation.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -89,7 +89,7 @@ def register_workflow_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["schedule_task"] = ToolSpec(
         name="schedule_task",
-        description="Compatibility alias for task_create with relative due-date parsing and recurrence metadata.",
+        description="Compatibility alias for task_create with relative due-date parsing and recurrence metadata.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -258,8 +258,8 @@ def _run_shell(registry: "AgentToolRegistry", arguments: dict[str, Any]) -> dict
 
 
 def _http_request(registry: "AgentToolRegistry", arguments: dict[str, Any]) -> dict[str, Any]:
-    import urllib.request
     import urllib.error
+    import urllib.request
 
     url = str(arguments.get("url", "")).strip()
     method = str(arguments.get("method", "GET")).upper()

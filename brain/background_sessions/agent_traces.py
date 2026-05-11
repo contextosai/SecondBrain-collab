@@ -8,11 +8,11 @@ from typing import Any
 
 from brain.agent_harness import (
     AgentRunEngine,
+    AgentRunnerKind,
     AgentRunStatus,
     AgentRunTrace,
     AgentRunTraceEvent,
     AgentRunTraceStore,
-    AgentRunnerKind,
     Checkpoint,
     CheckpointStatus,
     CheckpointType,

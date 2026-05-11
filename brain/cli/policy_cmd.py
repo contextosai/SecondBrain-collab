@@ -7,9 +7,9 @@ import shlex
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from typer.core import TyperGroup
 import typer
 from rich.table import Table
+from typer.core import TyperGroup
 
 from brain.cli._factory import _ensure_initialized, console
 from brain.db.topology import StateDatabase, resolve_db_path

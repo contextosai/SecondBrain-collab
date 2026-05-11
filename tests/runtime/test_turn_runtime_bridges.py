@@ -6,7 +6,8 @@ from brain.config import get_settings
 from brain.contracts.envelopes import ContextEnvelope, PackRef
 from brain.contracts.turn_runtime import Lane
 from brain.contracts.turn_runtime_bridge import context_envelope_to_context_pack
-from brain.marketing.context_packs import ContentPack, ContextPack as MarketingContextPack
+from brain.marketing.context_packs import ContentPack
+from brain.marketing.context_packs import ContextPack as MarketingContextPack
 from brain.marketing.turn_runtime_bridge import marketing_context_to_runtime_context_pack
 from brain.state import EventLog, run_migrations
 from brain.travel.context_compiler.schemas import (

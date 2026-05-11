@@ -17,7 +17,6 @@ from brain.providers.base import LLMProvider
 from .contracts import Rubric
 from .prompts import JUDGE_SYSTEM, JUDGE_USER_TEMPLATE
 
-
 _JSON_BLOCK_RE = re.compile(r"\{.*\}", re.DOTALL)
 
 

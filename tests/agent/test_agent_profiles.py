@@ -1,20 +1,20 @@
 """Agent profile tests for tools and CLI wiring."""
 
 from __future__ import annotations
-import pytest
 
 import time
 from unittest.mock import Mock
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.agent.subagent import SubAgentResult, SubAgentStatus
 from brain.agent.tools import AgentToolRegistry
 from brain.cli import app
 from brain.config import get_settings
+from brain.kernel import RunContext
 from brain.policies import PermissionMode
 from brain.retrieve.hybrid import SearchResult
-from brain.kernel import RunContext
 from brain.runtime import DelegationBudget, ToolCallBudget
 from brain.state import run_migrations
 

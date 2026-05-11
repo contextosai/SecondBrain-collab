@@ -7,14 +7,7 @@ RSPL resources.
 
 from __future__ import annotations
 
-from .variables import EvolvableVariable, VariableLifting
-from .spaces import (
-    Evaluation,
-    Hypothesis,
-    Modification,
-    Objective,
-    Trace,
-)
+from .loop import EvolutionaryLoop, EvolutionReport
 from .operators import (
     CommitOp,
     EvaluateOp,
@@ -23,7 +16,14 @@ from .operators import (
     ReflectOp,
     SelectOp,
 )
-from .loop import EvolutionaryLoop, EvolutionReport
+from .spaces import (
+    Evaluation,
+    Hypothesis,
+    Modification,
+    Objective,
+    Trace,
+)
+from .variables import EvolvableVariable, VariableLifting
 
 __all__ = [
     "EvolvableVariable",

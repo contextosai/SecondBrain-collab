@@ -22,8 +22,9 @@ from brain.agent_runtime import (
     ToolContext,
     ToolRegistry,
 )
-from brain.chat.session_store import SessionEvent, SessionStore
 from brain.channels.http import HTTPChannelAdapter
+from brain.chat.session_store import SessionEvent, SessionStore
+from brain.db.topology import StateDatabase, db_path_for
 from brain.gateway import GatewayRuntime, MessageEnvelope
 from brain.gateway.config import HeartbeatConfig, load_gateway_config
 from brain.gateway.inbound_dedupe import InboundDedupeStore
@@ -31,9 +32,8 @@ from brain.gateway.lanes import SessionLaneManager
 from brain.gateway.outbound_queue import OutboundDeliveryQueue
 from brain.providers import register_provider
 from brain.providers.base import LLMProvider, ProviderResult, ToolCall
-from brain.state.db import get_connection
 from brain.state import EventLog, run_migrations
-from brain.db.topology import StateDatabase, db_path_for
+from brain.state.db import get_connection
 
 pytestmark = [pytest.mark.integration]
 
@@ -996,14 +996,14 @@ def test_permission_policy_resolve_is_atomic_under_concurrency(temp_dir):
             SELECT COUNT(*)
             FROM approvals
             WHERE command_pattern LIKE 'cmdsha:%' AND scope = 'person' AND scope_id = 'person_atomic'
-            """
+            """  # noqa: E501
         ).fetchone()[0]
         legacy_count = conn.execute(
             """
             SELECT COUNT(*)
             FROM command_approvals
             WHERE command_pattern LIKE 'cmdsha:%' AND scope = 'person' AND scope_id = 'person_atomic'
-            """
+            """  # noqa: E501
         ).fetchone()[0]
     assert int(approvals_count) == 1
     assert int(legacy_count) == 1
@@ -3910,7 +3910,7 @@ def test_outbound_queue_recovers_stale_sending_rows(test_env):
 
     with get_connection(_runtime_db_path(runtime.settings.paths.db_path)) as conn:
         conn.execute(
-            "UPDATE gateway_outbound_queue SET updated_at = '2000-01-01T00:00:00+00:00' WHERE queue_id = ?",
+            "UPDATE gateway_outbound_queue SET updated_at = '2000-01-01T00:00:00+00:00' WHERE queue_id = ?",  # noqa: E501
             (queue_id,),
         )
 
@@ -3986,7 +3986,7 @@ def test_outbound_queue_purge_terminal_by_age(temp_dir):
 
     with _runtime_connection(db_path) as conn:
         conn.execute(
-            "UPDATE gateway_outbound_queue SET updated_at = '2000-01-01T00:00:00+00:00' WHERE queue_id = ?",
+            "UPDATE gateway_outbound_queue SET updated_at = '2000-01-01T00:00:00+00:00' WHERE queue_id = ?",  # noqa: E501
             (delivered_old,),
         )
 

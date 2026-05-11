@@ -18,9 +18,9 @@ from pathlib import Path
 from brain.autodata.contracts import AutoDataConfig
 from brain.autodata.fixtures import (
     AutoDataFixture,
+    StubProvider,
     load_fixture,
     make_fixture_router,
-    StubProvider,
 )
 from brain.autodata.loop import AutoDataLoop
 from brain.autodata.tuning import (

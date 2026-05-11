@@ -79,7 +79,7 @@ def test_cohere_reranker_reorders_by_relevance(monkeypatch):
 def test_build_reranker_picks_cross_encoder_when_no_keys(monkeypatch):
     monkeypatch.delenv("COHERE_API_KEY", raising=False)
     monkeypatch.delenv("VOYAGE_API_KEY", raising=False)
-    from brain.retrieve.reranker import build_reranker, CrossEncoderReranker
+    from brain.retrieve.reranker import CrossEncoderReranker, build_reranker
 
     rr = build_reranker(kind="cross-encoder", model="some-model")
     assert isinstance(rr, CrossEncoderReranker)

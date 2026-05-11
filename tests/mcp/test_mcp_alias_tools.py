@@ -18,7 +18,6 @@ from brain.mcp.models import (
     SafetyMeta,
     ServerReputationScore,
 )
-
 from tests.mcp.helpers import migrated_settings, settings
 
 

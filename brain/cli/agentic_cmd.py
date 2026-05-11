@@ -242,7 +242,7 @@ def register(agentic_app: typer.Typer) -> None:
         crit = record.critique
         status_color = "green" if crit.passed else "red"
         console.print(
-            f"[bold {status_color}]Critique: {'PASSED' if crit.passed else 'FAILED'}[/bold {status_color}]"
+            f"[bold {status_color}]Critique: {'PASSED' if crit.passed else 'FAILED'}[/bold {status_color}]"  # noqa: E501
         )
         if crit.failures:
             for f in crit.failures:
@@ -284,8 +284,8 @@ def register(agentic_app: typer.Typer) -> None:
         json_out: bool = typer.Option(False, "--json", help="Output JSON"),
     ):
         """Generate a Plan for GOAL without executing it (always dry-run)."""
-        from brain.tasks.llm_planner import LLMPlanner
         from brain.kernel.run_context import RunContext
+        from brain.tasks.llm_planner import LLMPlanner
 
         ctx = RunContext.create(agent_name="agentic", intent=goal)
         planner = LLMPlanner(event_log=get_event_log())
@@ -430,7 +430,7 @@ def register(agentic_app: typer.Typer) -> None:
         dry_label = " [dim](dry-run)[/dim]" if record.dry_run else ""
         console.print(
             f"[dim]iterations={record.iterations} | wall_ms={record.wall_ms} | "
-            f"tokens={record.total_tokens} | parallel_steps={record.parallel_steps}{dry_label}[/dim]"
+            f"tokens={record.total_tokens} | parallel_steps={record.parallel_steps}{dry_label}[/dim]"  # noqa: E501
         )
 
         # ── Plan ──────────────────────────────────────────────────────────
@@ -466,7 +466,7 @@ def register(agentic_app: typer.Typer) -> None:
         crit = record.critique
         status_color = "green" if crit.passed else "red"
         console.print(
-            f"[bold {status_color}]Critique: {'PASSED' if crit.passed else 'FAILED'}[/bold {status_color}]"
+            f"[bold {status_color}]Critique: {'PASSED' if crit.passed else 'FAILED'}[/bold {status_color}]"  # noqa: E501
         )
         for f in crit.failures:
             console.print(f"  [red]✗[/red] {f}")

@@ -1,8 +1,8 @@
 """Kernel tooling: governed tool registry, executor, and permissions."""
 
-from .registry import ToolRegistry, register_bootstrap_hook
 from .executor import ToolExecutor
-from .permissions import ToolPolicy, PolicyAction
+from .permissions import PolicyAction, ToolPolicy
+from .registry import ToolRegistry, register_bootstrap_hook
 
 __all__ = [
     "ToolRegistry",

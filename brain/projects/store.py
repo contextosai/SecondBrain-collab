@@ -8,7 +8,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
-from brain.state.db import get_connection, get_write_queue
 from brain.db.topology import StateDatabase, resolve_db_path
 from brain.projects.models import (
     CommitmentRecord,
@@ -19,6 +18,7 @@ from brain.projects.models import (
     ProjectSessionLink,
     ScheduledTask,
 )
+from brain.state.db import get_connection, get_write_queue
 from brain.work_graph.hooks import best_effort_sync_work_graph
 
 
@@ -69,7 +69,7 @@ class ProjectStore:
         now = datetime.now().isoformat()
         goals_json = json.dumps(goals or [])
         self._wq.execute_sync(
-            "INSERT INTO projects (project_id, name, description, status, priority, deadline, instructions, visibility, knowledge_mode, goals_json, created_at, updated_at) "
+            "INSERT INTO projects (project_id, name, description, status, priority, deadline, instructions, visibility, knowledge_mode, goals_json, created_at, updated_at) "  # noqa: E501
             "VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 project_id,
@@ -104,7 +104,7 @@ class ProjectStore:
         conn = get_connection(self.db_path)
         try:
             row = conn.execute(
-                "SELECT project_id, name, description, status, priority, deadline, instructions, visibility, knowledge_mode, goals_json, created_at, updated_at "
+                "SELECT project_id, name, description, status, priority, deadline, instructions, visibility, knowledge_mode, goals_json, created_at, updated_at "  # noqa: E501
                 "FROM projects WHERE project_id = ?",
                 (project_id,),
             ).fetchone()
@@ -135,12 +135,12 @@ class ProjectStore:
         try:
             if status:
                 rows = conn.execute(
-                    "SELECT project_id, name, status, priority, deadline, created_at, visibility, knowledge_mode FROM projects WHERE status = ? ORDER BY created_at DESC",
+                    "SELECT project_id, name, status, priority, deadline, created_at, visibility, knowledge_mode FROM projects WHERE status = ? ORDER BY created_at DESC",  # noqa: E501
                     (status,),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT project_id, name, status, priority, deadline, created_at, visibility, knowledge_mode FROM projects ORDER BY created_at DESC"
+                    "SELECT project_id, name, status, priority, deadline, created_at, visibility, knowledge_mode FROM projects ORDER BY created_at DESC"  # noqa: E501
                 ).fetchall()
             return [
                 {
@@ -228,11 +228,11 @@ class ProjectStore:
         metadata_json = json.dumps(metadata or {})
         self._wq.execute_sync(
             "INSERT INTO project_knowledge_sources "
-            "(source_id, project_id, source_type, source_ref, title, summary, tags_json, metadata_json, status, created_at, updated_at) "
+            "(source_id, project_id, source_type, source_ref, title, summary, tags_json, metadata_json, status, created_at, updated_at) "  # noqa: E501
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(project_id, source_type, source_ref) DO UPDATE SET "
             "title = excluded.title, summary = excluded.summary, tags_json = excluded.tags_json, "
-            "metadata_json = excluded.metadata_json, status = excluded.status, updated_at = excluded.updated_at",
+            "metadata_json = excluded.metadata_json, status = excluded.status, updated_at = excluded.updated_at",  # noqa: E501
             (
                 source_id,
                 project_id,
@@ -270,8 +270,8 @@ class ProjectStore:
         conn = get_connection(self.db_path)
         try:
             row = conn.execute(
-                "SELECT source_id, project_id, source_type, source_ref, title, summary, tags_json, metadata_json, status, created_at, updated_at "
-                "FROM project_knowledge_sources WHERE project_id = ? AND source_type = ? AND source_ref = ?",
+                "SELECT source_id, project_id, source_type, source_ref, title, summary, tags_json, metadata_json, status, created_at, updated_at "  # noqa: E501
+                "FROM project_knowledge_sources WHERE project_id = ? AND source_type = ? AND source_ref = ?",  # noqa: E501
                 (project_id, source_type, source_ref),
             ).fetchone()
             return _knowledge_source_from_row(row) if row is not None else None
@@ -288,13 +288,13 @@ class ProjectStore:
         try:
             if status:
                 rows = conn.execute(
-                    "SELECT source_id, project_id, source_type, source_ref, title, summary, tags_json, metadata_json, status, created_at, updated_at "
-                    "FROM project_knowledge_sources WHERE project_id = ? AND status = ? ORDER BY updated_at DESC",
+                    "SELECT source_id, project_id, source_type, source_ref, title, summary, tags_json, metadata_json, status, created_at, updated_at "  # noqa: E501
+                    "FROM project_knowledge_sources WHERE project_id = ? AND status = ? ORDER BY updated_at DESC",  # noqa: E501
                     (project_id, status),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT source_id, project_id, source_type, source_ref, title, summary, tags_json, metadata_json, status, created_at, updated_at "
+                    "SELECT source_id, project_id, source_type, source_ref, title, summary, tags_json, metadata_json, status, created_at, updated_at "  # noqa: E501
                     "FROM project_knowledge_sources WHERE project_id = ? ORDER BY updated_at DESC",
                     (project_id,),
                 ).fetchall()
@@ -330,7 +330,7 @@ class ProjectStore:
             "(project_id, member_id, display_name, role, status, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(project_id, member_id) DO UPDATE SET "
-            "display_name = excluded.display_name, role = excluded.role, status = excluded.status, updated_at = excluded.updated_at",
+            "display_name = excluded.display_name, role = excluded.role, status = excluded.status, updated_at = excluded.updated_at",  # noqa: E501
             (project_id, member_id, display_name, role, status, now, now),
         )
         return ProjectMember(
@@ -353,13 +353,13 @@ class ProjectStore:
         try:
             if status:
                 rows = conn.execute(
-                    "SELECT project_id, member_id, display_name, role, status, created_at, updated_at "
+                    "SELECT project_id, member_id, display_name, role, status, created_at, updated_at "  # noqa: E501
                     "FROM project_members WHERE project_id = ? AND status = ? ORDER BY member_id",
                     (project_id, status),
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT project_id, member_id, display_name, role, status, created_at, updated_at "
+                    "SELECT project_id, member_id, display_name, role, status, created_at, updated_at "  # noqa: E501
                     "FROM project_members WHERE project_id = ? ORDER BY member_id",
                     (project_id,),
                 ).fetchall()
@@ -394,7 +394,7 @@ class ProjectStore:
             "(project_id, session_id, title, role, metadata_json, created_at, updated_at) "
             "VALUES (?, ?, ?, ?, ?, ?, ?) "
             "ON CONFLICT(project_id, session_id) DO UPDATE SET "
-            "title = excluded.title, role = excluded.role, metadata_json = excluded.metadata_json, updated_at = excluded.updated_at",
+            "title = excluded.title, role = excluded.role, metadata_json = excluded.metadata_json, updated_at = excluded.updated_at",  # noqa: E501
             (project_id, session_id, title, role, metadata_json, now, now),
         )
         return ProjectSessionLink(
@@ -459,7 +459,7 @@ class ProjectStore:
         milestone_id = f"ms_{uuid.uuid4().hex[:12]}"
         now = datetime.now().isoformat()
         self._wq.execute_sync(
-            "INSERT INTO project_milestones (milestone_id, project_id, title, status, due_date, created_at) "
+            "INSERT INTO project_milestones (milestone_id, project_id, title, status, due_date, created_at) "  # noqa: E501
             "VALUES (?, ?, ?, 'pending', ?, ?)",
             (milestone_id, project_id, title, due_date, now),
         )
@@ -506,7 +506,7 @@ class ProjectStore:
         task_id = f"task_{uuid.uuid4().hex[:12]}"
         now = datetime.now().isoformat()
         self._wq.execute_sync(
-            "INSERT INTO scheduled_tasks (task_id, title, description, status, priority, due_date, recurrence, project_id, owner, owner_person_id, created_at) "
+            "INSERT INTO scheduled_tasks (task_id, title, description, status, priority, due_date, recurrence, project_id, owner, owner_person_id, created_at) "  # noqa: E501
             "VALUES (?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?)",
             (
                 task_id,
@@ -552,7 +552,7 @@ class ProjectStore:
                 params.append(project_id)
             where = " WHERE " + " AND ".join(conditions) if conditions else ""
             rows = conn.execute(
-                f"SELECT task_id, title, description, status, priority, due_date, recurrence, project_id, owner, owner_person_id, created_at FROM scheduled_tasks{where} ORDER BY created_at DESC",
+                f"SELECT task_id, title, description, status, priority, due_date, recurrence, project_id, owner, owner_person_id, created_at FROM scheduled_tasks{where} ORDER BY created_at DESC",  # noqa: E501
                 tuple(params),
             ).fetchall()
             return [
@@ -606,7 +606,7 @@ class ProjectStore:
         now = datetime.now().isoformat()
         metadata_json = json.dumps(metadata or {})
         self._wq.execute_sync(
-            "INSERT INTO commitments (commitment_id, task_id, title, status, priority, due_date, project_id, owner, owner_person_id, origin_type, origin_ref, notes, metadata_json, created_at, updated_at) "
+            "INSERT INTO commitments (commitment_id, task_id, title, status, priority, due_date, project_id, owner, owner_person_id, origin_type, origin_ref, notes, metadata_json, created_at, updated_at) "  # noqa: E501
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 commitment_id,
@@ -649,7 +649,7 @@ class ProjectStore:
         conn = get_connection(self.db_path)
         try:
             row = conn.execute(
-                "SELECT commitment_id, task_id, title, status, priority, due_date, project_id, owner, owner_person_id, origin_type, origin_ref, notes, metadata_json, created_at, updated_at "
+                "SELECT commitment_id, task_id, title, status, priority, due_date, project_id, owner, owner_person_id, origin_type, origin_ref, notes, metadata_json, created_at, updated_at "  # noqa: E501
                 "FROM commitments WHERE commitment_id = ?",
                 (commitment_id,),
             ).fetchone()
@@ -697,7 +697,7 @@ class ProjectStore:
                 params.append(origin_type)
             where = " WHERE " + " AND ".join(conditions) if conditions else ""
             rows = conn.execute(
-                "SELECT commitment_id, task_id, title, status, priority, due_date, project_id, owner, owner_person_id, origin_type, origin_ref, notes, metadata_json, created_at, updated_at "
+                "SELECT commitment_id, task_id, title, status, priority, due_date, project_id, owner, owner_person_id, origin_type, origin_ref, notes, metadata_json, created_at, updated_at "  # noqa: E501
                 f"FROM commitments{where} ORDER BY created_at DESC",
                 tuple(params),
             ).fetchall()
@@ -787,7 +787,7 @@ class ProjectStore:
         conn = get_connection(self.db_path)
         try:
             tbl = conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_dependencies' LIMIT 1"
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='project_dependencies' LIMIT 1"  # noqa: E501
             ).fetchone()
             if tbl is None:
                 return []
@@ -811,7 +811,7 @@ class ProjectStore:
         """Record that *from_project_id* depends on *to_project_id*."""
         now = datetime.now().isoformat()
         self._wq.execute_sync(
-            "INSERT OR IGNORE INTO project_dependencies (from_id, to_id, created_at) VALUES (?, ?, ?)",
+            "INSERT OR IGNORE INTO project_dependencies (from_id, to_id, created_at) VALUES (?, ?, ?)",  # noqa: E501
             (from_project_id, to_project_id, now),
         )
         best_effort_sync_work_graph(self.db_path, reason="project dependency added")

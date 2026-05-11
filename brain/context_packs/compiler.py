@@ -9,9 +9,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Literal
 
-from brain.contracts import CompilerManifests, CompilerOutputEnvelope
-from brain.contracts import CompiledPrompt, ContextBlock
 from brain.contracts import (
+    CompiledPrompt,
+    CompilerManifests,
+    CompilerOutputEnvelope,
+    ContextBlock,
     EvidenceManifestEntry,
     PolicyManifestEntry,
     RuntimeControls,

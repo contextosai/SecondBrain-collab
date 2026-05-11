@@ -1,19 +1,19 @@
 from __future__ import annotations
-import pytest
 
 import json
-from datetime import UTC, datetime
 import sqlite3
+from datetime import UTC, datetime
 from unittest.mock import Mock
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.agent.tools import AgentToolRegistry
 from brain.apple.models import LocalAttendee, LocalCalendarEvent, LocalMailMessage, LocalPerson
+from brain.cli import app
 from brain.config import get_settings
 from brain.decisions import DecisionCatalog, RuntimeDecisionStore
 from brain.decisions.meeting_workflow import MeetingWorkflowRequest, run_meeting_workflow
-from brain.cli import app
 from brain.graph import PeopleGraphService
 from brain.graph.models import GraphEdge, GraphNode
 from brain.kernel.tools.local_platform import LocalPlatformToolService, TaskCreateRequest

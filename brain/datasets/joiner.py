@@ -105,11 +105,11 @@ def check_join(
     null_right = len(right_key_vals) - len(right_valid)
     if null_left:
         caveats.append(
-            f"{null_left} left rows have null/missing key '{key}' and will be dropped in an INNER JOIN."
+            f"{null_left} left rows have null/missing key '{key}' and will be dropped in an INNER JOIN."  # noqa: E501
         )
     if null_right:
         caveats.append(
-            f"{null_right} right rows have null/missing key '{key}' and will be dropped in an INNER JOIN."
+            f"{null_right} right rows have null/missing key '{key}' and will be dropped in an INNER JOIN."  # noqa: E501
         )
     if match_rate_left < 0.8 and len(left_rows) > 0:
         caveats.append(

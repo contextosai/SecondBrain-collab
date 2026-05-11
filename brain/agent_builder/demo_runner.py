@@ -13,7 +13,6 @@ from typing import Any
 from .models import AgentManifest
 from .runtime import AgentRuntime
 
-
 # ---------------------------------------------------------------------------
 # Result container
 # ---------------------------------------------------------------------------

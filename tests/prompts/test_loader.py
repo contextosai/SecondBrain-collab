@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import importlib
-from importlib import resources
 import zipfile
+from importlib import resources
 
 from brain.prompts import DEFAULT_PROMPTS, PromptStore
 

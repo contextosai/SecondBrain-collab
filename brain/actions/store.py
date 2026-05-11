@@ -20,7 +20,6 @@ from brain.db.topology import StateDatabase, resolve_db_path
 from brain.state.db import get_connection, get_write_queue
 from brain.work_graph.hooks import best_effort_sync_work_graph
 
-
 _ACTION_COLUMNS = (
     "action_id, action_type, title, target, status, requires_approval, "
     "approval_gate, approval_status, policy_level, trace_id, source_type, "
@@ -80,7 +79,7 @@ class GovernedActionStore:
             executed_at=now if status == ActionStatus.EXECUTED.value else None,
         )
         self._wq.execute_sync(
-            "INSERT INTO governed_actions (action_id, action_type, title, target, status, requires_approval, approval_gate, approval_status, policy_level, trace_id, source_type, source_ref, result_ref, metadata_json, created_at, updated_at, executed_at) "
+            "INSERT INTO governed_actions (action_id, action_type, title, target, status, requires_approval, approval_gate, approval_status, policy_level, trace_id, source_type, source_ref, result_ref, metadata_json, created_at, updated_at, executed_at) "  # noqa: E501
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 record.action_id,

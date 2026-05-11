@@ -133,7 +133,7 @@ class TestURLs:
 
 class TestTopics:
     def test_topic_extraction(self):
-        text = "The ingestion pipeline needs better chunking. Chunking quality affects retrieval. Retrieval is the core feature."
+        text = "The ingestion pipeline needs better chunking. Chunking quality affects retrieval. Retrieval is the core feature."  # noqa: E501
         result = extract_structure(text)
         assert len(result.topics) > 0
         # "chunking" or "retrieval" should be top topics

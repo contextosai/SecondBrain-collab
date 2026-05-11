@@ -16,8 +16,8 @@ from urllib.request import Request, urlopen
 from pydantic import BaseModel, Field
 
 from brain.antahkarana.config import AntahkaranaConfig as CognitiveConfig
-from brain.sdk.errors import SBConnectionError
 from brain.sdk._cognitive_state import layer_state, layer_summaries, stack_state
+from brain.sdk.errors import SBConnectionError
 from brain.sdk.utils.paths import resolve_antahkarana_db_path
 
 

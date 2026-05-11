@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 EVAL_FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 REPO_RELATIVE_EVAL_FIXTURES_DIR = Path("brain/evals/fixtures")
 

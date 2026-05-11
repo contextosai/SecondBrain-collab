@@ -12,11 +12,11 @@ from types import SimpleNamespace
 
 import pytest
 from typer.testing import CliRunner
-from brain.providers.base import ProviderResult
 
 from brain.antahkarana.db import ensure_schema
 from brain.cli import app
 from brain.connectors.gcal import CalendarEvent
+from brain.providers.base import ProviderResult
 
 pytestmark = [pytest.mark.integration]
 
@@ -987,7 +987,7 @@ class TestReflectRender:
                 assert messages
                 assert tools == []
                 return ProviderResult(
-                    text="## What Happened\nFocused work.\n\n## What Was Learned\nCheck staging first."
+                    text="## What Happened\nFocused work.\n\n## What Was Learned\nCheck staging first."  # noqa: E501
                 )
 
         text = _synthesize_reflection(
@@ -1045,8 +1045,8 @@ class TestReflectApply:
 class TestWorkflowIntegration:
     def test_today_to_reflect_roundtrip(self, stack, tmp_db):
         """Today gathers context, reflect can use the same stack."""
-        from brain.cli.today_cmd import _gather as today_gather
         from brain.cli.reflect_cmd import _gather_reflection
+        from brain.cli.today_cmd import _gather as today_gather
 
         today_ctx = today_gather(stack)
         reflect_ctx = _gather_reflection(stack, period_days=1)

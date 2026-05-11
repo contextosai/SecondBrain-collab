@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-
 import pytest
 
+from brain.kernel.contracts import SafetyClass, ToolErrorCode, ToolResult, ToolSpec
+from brain.kernel.hook_registry import HookRegistry, get_hook_registry
 from brain.kernel.hooks import (
     AuditLogHook,
     DestructiveCommandBlockerHook,
@@ -12,10 +13,7 @@ from brain.kernel.hooks import (
     RateLimitHook,
     SecretScanHook,
 )
-from brain.kernel.hook_registry import HookRegistry, get_hook_registry
-from brain.kernel.contracts import ToolSpec, ToolResult, SafetyClass, ToolErrorCode
 from brain.kernel.run_context import RunContext
-
 
 # ---------------------------------------------------------------------------
 # Helpers

@@ -3,10 +3,10 @@
 import pytest
 
 from brain.ingest import IngestOptions, IngestService, ReindexIntegrityService
-from brain.state import run_migrations
-from brain.state.vector_store import VectorStore
-from brain.state.file_hashes import FileHashStore
 from brain.ingest.chunker import Chunk
+from brain.state import run_migrations
+from brain.state.file_hashes import FileHashStore
+from brain.state.vector_store import VectorStore
 
 pytestmark = [pytest.mark.slow]
 
@@ -95,8 +95,8 @@ def test_clear_all_file_hash_store_empty(file_hash_store):
 
 def test_reindex_end_to_end(tmp_path):
     """Full clear + re-ingest cycle produces correct counts."""
-    from brain.state import EventLog, run_migrations
     from brain.ingest import IngestOptions, IngestService
+    from brain.state import EventLog, run_migrations
 
     db_path = tmp_path / "state.db"
     run_migrations(db_path)

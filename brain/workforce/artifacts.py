@@ -204,7 +204,7 @@ class WorkforceArtifactService:
                 "",
                 "## Operating Notes",
                 "- This artifact is generated from SQLite workforce state.",
-                "- Manual edits are not imported in v1; add durable context through project instructions or project knowledge.",
+                "- Manual edits are not imported in v1; add durable context through project instructions or project knowledge.",  # noqa: E501
             ]
         )
         return "\n".join(lines) + "\n"
@@ -327,7 +327,7 @@ class WorkforceArtifactService:
                     f"  {final_role} --> review[Human Review]",
                     "```",
                     "",
-                    "External writes are disabled in v1 unless a future role explicitly opts into governed adapters.",
+                    "External writes are disabled in v1 unless a future role explicitly opts into governed adapters.",  # noqa: E501
                 ]
             )
             + "\n"

@@ -24,7 +24,7 @@ class ToyItineraryEvaluator:
             return FitnessResult(
                 score=0.0,
                 is_valid=False,
-                feedback=f"- invalid_json: {parse_error}\n- fix: output valid JSON object with cities[] and total_days",
+                feedback=f"- invalid_json: {parse_error}\n- fix: output valid JSON object with cities[] and total_days",  # noqa: E501
                 details={"violations": ["invalid_json"], "constraint_count": 1},
             )
 

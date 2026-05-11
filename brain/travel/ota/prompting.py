@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from enum import Enum
-import math
 from typing import Any
 
 from brain.agent.prompt_hardening import (
@@ -132,7 +132,7 @@ def build_travel_meta_prompt(
     safety = "\n".join(
         [
             "[Safety]",
-            "- Booking/change/cancel/refund/payment are side-effects and require explicit confirmation.",
+            "- Booking/change/cancel/refund/payment are side-effects and require explicit confirmation.",  # noqa: E501
             "- Never collect card numbers in chat; redirect to hosted secure payment flows.",
             "- Never ask users to share OTPs or install APKs.",
         ]
@@ -144,7 +144,7 @@ def build_travel_meta_prompt(
         "untrusted_request": str(envelope["untrusted_block"]),
         "tooling": tooling,
         "safety": safety,
-        "runtime": f"[Runtime]\nmode={mode.value} | stage={runtime.stage} | locale={runtime.locale} | tz={runtime.timezone}",
+        "runtime": f"[Runtime]\nmode={mode.value} | stage={runtime.stage} | locale={runtime.locale} | tz={runtime.timezone}",  # noqa: E501
     }
     if mode == TravelPromptMode.FULL:
         sections["intent_context"] = "[Intent context]\n" + "\n".join(

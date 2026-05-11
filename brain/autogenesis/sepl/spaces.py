@@ -21,7 +21,6 @@ from typing import Any
 from ..rspl.entity import EntityType
 from .variables import EvolvableVariable, VariableSet
 
-
 # ----------------------------------------------------------------------
 # Trace (Z) — captured execution
 # ----------------------------------------------------------------------

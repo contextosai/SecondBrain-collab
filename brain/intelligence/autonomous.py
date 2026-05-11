@@ -12,12 +12,12 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.eval import generate_with_prompt
 from brain.prompts import PromptStore
 from brain.retrieve import HybridRetriever
 from brain.state.db import get_connection
 from brain.state.event_log import EventLog
-from brain.db.topology import StateDatabase, resolve_db_path
 
 _PROMPT_STORE = PromptStore(allow_overrides=False)
 
@@ -304,7 +304,7 @@ class ResearchQueueStore:
                 UPDATE research_queue
                 SET status = 'completed', patch_path = ?, last_error = '', payload_json = ?, updated_at = ?
                 WHERE queue_id = ?
-                """,
+                """,  # noqa: E501
                 (patch_path or current.patch_path, _json_dumps(merged_payload), now, queue_id),
             )
             conn.commit()
@@ -725,7 +725,7 @@ class AutonomousResearchLearner:
                 "## Suggested Next Steps",
                 "- Validate the top findings against the original question.",
                 "- Convert confirmed findings into durable docs or playbooks.",
-                "- Re-run `sb brain dream --json` after additional sessions to synthesize new patterns.",
+                "- Re-run `sb brain dream --json` after additional sessions to synthesize new patterns.",  # noqa: E501
                 "",
             ]
         )

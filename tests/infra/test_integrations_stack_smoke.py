@@ -1,10 +1,10 @@
 from __future__ import annotations
-import pytest
 
 import json
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 

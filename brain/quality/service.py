@@ -11,12 +11,12 @@ from typing import Any
 from uuid import uuid4
 
 from brain.autotune.store import AutotuneStore
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.eval import EvalStore
 from brain.improvement.models import SessionImprovementIteration
 from brain.obs import DecisionTraceStore, RuntimeObservationStore
 from brain.state import EventLog, run_migrations
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
 
 from .coverage import coverage_rows
 from .gates import CompositeQualityGateEvaluator
@@ -1287,7 +1287,7 @@ class QualityService:
                 """
                 SELECT COUNT(*) AS total, AVG(score) AS avg_score, MAX(finished_at) AS latest_finished_at
                 FROM grounded_trajectories
-                """
+                """  # noqa: E501
             ).fetchone()
             if total_row is not None and int(total_row["total"] or 0) > 0:
                 avg_score = float(total_row["avg_score"] or 0.0)
@@ -1312,7 +1312,7 @@ class QualityService:
                 GROUP BY task_family
                 ORDER BY total DESC, task_family ASC
                 LIMIT ?
-                """,
+                """,  # noqa: E501
                 (limit,),
             ).fetchall()
         for row in rows:
@@ -1349,7 +1349,7 @@ class QualityService:
                 GROUP BY lane, COALESCE(pack, 'default')
                 ORDER BY MAX(started_at) DESC
                 LIMIT ?
-                """,
+                """,  # noqa: E501
                 (limit,),
             ).fetchall()
         out: list[QualitySuiteSummary] = []
@@ -1916,7 +1916,7 @@ class QualityService:
                     WHERE (? = 'overall' OR task_family = ?)
                     ORDER BY started_at DESC
                     LIMIT 50
-                    """,
+                    """,  # noqa: E501
                     (task_family, task_family),
                 ).fetchall()
             return {"trajectories": [dict(row) for row in rows]}

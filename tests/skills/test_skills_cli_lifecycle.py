@@ -1,12 +1,12 @@
 """CLI lifecycle tests for sb skills validate/show/add/create/pack."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import zipfile
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

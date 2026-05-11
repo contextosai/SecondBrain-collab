@@ -9,6 +9,7 @@ Usage:
 from __future__ import annotations
 
 import json as _json
+
 import typer
 from rich.table import Table
 
@@ -19,7 +20,7 @@ def register(app: typer.Typer) -> None:
     from brain.cli.kernel_hooks_cmd import register_hooks_subcommand
 
     kernel_app = typer.Typer(
-        help="SecondBrain Kernel — core OS-layer for all agentic AI (RunContext, ToolRegistry, Memory).",
+        help="SecondBrain Kernel — core OS-layer for all agentic AI (RunContext, ToolRegistry, Memory).",  # noqa: E501
     )
     app.add_typer(kernel_app, name="kernel")
     register_hooks_subcommand(kernel_app)
@@ -32,13 +33,13 @@ def register(app: typer.Typer) -> None:
         info = {
             "version": "1.0.0",
             "role": "core",
-            "description": "Kernel is the stable OS-layer for all agentic AI. Chat, tasks, gateway, and domain agents should build on kernel primitives when possible.",
+            "description": "Kernel is the stable OS-layer for all agentic AI. Chat, tasks, gateway, and domain agents should build on kernel primitives when possible.",  # noqa: E501
             "packages": {
                 "brain.kernel.run_context": "RunContext, RunBudget, SafetyMode, LocaleCode",
-                "brain.kernel.contracts": "ToolSpec, ToolResult, ToolErrorCode, SafetyClass, AgentCapabilities",
+                "brain.kernel.contracts": "ToolSpec, ToolResult, ToolErrorCode, SafetyClass, AgentCapabilities",  # noqa: E501
                 "brain.kernel.memory": "WorkingMemory, EpisodicMemory, DurableMemory, MemoryBundle",
                 "brain.kernel.tooling.registry": "ToolRegistry — central tool catalog",
-                "brain.kernel.tooling.executor": "ToolExecutor — governed, traced, retrying execution",
+                "brain.kernel.tooling.executor": "ToolExecutor — governed, traced, retrying execution",  # noqa: E501
                 "brain.kernel.tooling.permissions": "ToolPolicy, PolicyAction, PolicyDecision",
             },
             "safety_modes": ["normal", "safe", "strict"],
@@ -50,8 +51,8 @@ def register(app: typer.Typer) -> None:
             ],
             "agents_using_kernel": [
                 "MeetingCopilotAgent (brain.meeting) — fully kernel-native",
-                "TravelAgent (brain.travel) — kernel RunContext + MemoryBundle; context compiler → envelope bridge",
-                "MarketerAgent (brain.marketing) — kernel RunContext + MemoryBundle; lineage in decision records",
+                "TravelAgent (brain.travel) — kernel RunContext + MemoryBundle; context compiler → envelope bridge",  # noqa: E501
+                "MarketerAgent (brain.marketing) — kernel RunContext + MemoryBundle; lineage in decision records",  # noqa: E501
             ],
         }
 
@@ -63,7 +64,7 @@ def register(app: typer.Typer) -> None:
             "[bold]SecondBrain Kernel[/bold] — [bold cyan]core[/bold cyan] to all agentic AI\n"
         )
         console.print(
-            "Stable OS-layer for agents. Chat, tasks, gateway, and domain agents build on kernel primitives.\n"
+            "Stable OS-layer for agents. Chat, tasks, gateway, and domain agents build on kernel primitives.\n"  # noqa: E501
         )
         for pkg, desc in info["packages"].items():
             console.print(f"  [cyan]{pkg}[/cyan]: {desc}")
@@ -77,7 +78,7 @@ def register(app: typer.Typer) -> None:
         for agent in info["agents_using_kernel"]:
             console.print(f"  • {agent}")
         console.print(
-            "\n[dim]See docs/kernel.md and docs/add-new-agent-guide.md (Path C) for kernel-native agent patterns.[/dim]"
+            "\n[dim]See docs/kernel.md and docs/add-new-agent-guide.md (Path C) for kernel-native agent patterns.[/dim]"  # noqa: E501
         )
 
     @kernel_app.command("namespaces")
@@ -111,8 +112,8 @@ def register(app: typer.Typer) -> None:
         json_out: bool = typer.Option(False, "--json", help="Output JSON."),
     ) -> None:
         """List tools available via the MeetingCopilot kernel registry."""
-        from brain.meeting.tools import TOOL_SPECS
         from brain.kernel.contracts import SafetyClass
+        from brain.meeting.tools import TOOL_SPECS
 
         specs = list(TOOL_SPECS)
         if agent:

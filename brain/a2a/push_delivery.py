@@ -10,7 +10,6 @@ from typing import Any
 
 from .models import A2APushNotificationConfig, A2AStreamResponse, A2ATask
 
-
 _A2A_PROTOCOL_VERSION = "1.0"
 _A2A_JSON_MEDIA_TYPE = "application/a2a+json"
 

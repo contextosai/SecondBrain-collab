@@ -12,7 +12,6 @@ from brain.memory import (
     WorkingMemoryItem,
     content_hash,
 )
-
 from tests.memory.helpers import event_log, memory_store
 
 

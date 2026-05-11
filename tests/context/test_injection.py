@@ -31,7 +31,6 @@ from brain.decisions.spec import (
     RenderMode,
 )
 
-
 # ── Renderer Tests ───────────────────────────────────────────────────────────
 
 

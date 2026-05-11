@@ -19,7 +19,6 @@ import pytest
 
 from brain.evals.paths import eval_fixture_path
 
-
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 
 

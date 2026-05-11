@@ -10,12 +10,12 @@ from typing import Literal
 
 from brain.config import get_settings
 from brain.context import CodifiedContextService
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.decisions import DecisionCatalog
 from brain.ingest import ArtifactStore, DistilledArtifactType, OpenLoopStatus
 from brain.memory import MemoryPolicy, MemoryRetriever, MemoryStore, SourceEvidenceRetriever
 from brain.retrieve import HybridRetriever
 from brain.state import EventLog
-from brain.db.topology import StateDatabase, resolve_db_path
 from brain.tasks import TaskPlanner
 
 from .schema_v2 import (

@@ -17,7 +17,6 @@ from brain.runtime.compaction import (
     with_compaction_retry,
 )
 
-
 # ---------------------------------------------------------------------------
 # estimate_tokens / message text extraction
 # ---------------------------------------------------------------------------

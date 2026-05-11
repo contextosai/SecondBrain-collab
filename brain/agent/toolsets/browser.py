@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import time
 import uuid
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
-from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from brain.agent.tools import AgentToolRegistry

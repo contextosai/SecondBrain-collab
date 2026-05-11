@@ -14,15 +14,15 @@ Quick start:
   sb n8n run <workflow-id> --input '{"key": "value"}'
 """
 
-from .contracts import N8nWorkflowSpec, N8nResult, SideEffectLevel
 from .client import N8nClient
+from .contracts import N8nResult, N8nWorkflowSpec, SideEffectLevel
 from .registry_bridge import (
     N8nRegistryBridge,
-    starter_workflow_specs,
-    n8n_status_snapshot,
-    n8n_inbound_allowed_tools,
     is_tool_exposed_to_n8n,
     is_tool_exposed_to_n8n_mcp,
+    n8n_inbound_allowed_tools,
+    n8n_status_snapshot,
+    starter_workflow_specs,
 )
 
 __all__ = [

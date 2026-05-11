@@ -7,7 +7,6 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Literal
 
-
 Priority = Literal["low", "medium", "high", "critical"]
 Section = Literal["decisions", "actions", "questions"] | None
 

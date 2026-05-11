@@ -292,7 +292,7 @@ class WorkforceAuthoringService:
             "roles": [
                 {
                     "id": "reviewer",
-                    "goal": "Review selected projects and propose safe next actions for human approval.",
+                    "goal": "Review selected projects and propose safe next actions for human approval.",  # noqa: E501
                     "skills": ["workflow/open-loops"],
                     "toolsets": ["projects", "workflow"],
                     "engine": "native",

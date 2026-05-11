@@ -1,12 +1,12 @@
 """Runtime tests for dynamic skill tool loading."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from pathlib import Path
 from unittest.mock import Mock
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.agent.tools import AgentToolRegistry

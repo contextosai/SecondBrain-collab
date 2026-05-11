@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from brain.a2a.agent_card import AgentCardRegistry
 from brain.a2a.bus import A2ABus
 from brain.a2a.models import (
     A2AAgentCard,
@@ -25,7 +26,6 @@ from brain.a2a.models import (
     A2ATask,
     A2ATaskState,
 )
-from brain.a2a.agent_card import AgentCardRegistry
 
 from .executor import LocalA2AAgentExecutor, LocalAgentExecutor
 from .models import A2AEnvelope, AgentManifest
@@ -434,7 +434,7 @@ class AgentRuntime:
         ):
             self._bus.nack(
                 message_id=message.message_id,
-                error=f"Unsupported A2A entrypoint for local execution: {resolved_manifest.entrypoint}",
+                error=f"Unsupported A2A entrypoint for local execution: {resolved_manifest.entrypoint}",  # noqa: E501
             )
             return ExecutionResult(
                 message_id=message.message_id,
@@ -443,7 +443,7 @@ class AgentRuntime:
                 to_agent_id=resolved_manifest.id,
                 intent=intent,
                 status="unsupported",
-                error=f"Unsupported A2A entrypoint for local execution: {resolved_manifest.entrypoint}",
+                error=f"Unsupported A2A entrypoint for local execution: {resolved_manifest.entrypoint}",  # noqa: E501
             )
 
         try:

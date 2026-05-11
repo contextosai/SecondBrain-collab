@@ -168,7 +168,7 @@ class WikiIngestor:
             f"- Updated: {', '.join(pages_updated) or 'none'}",
             f"- Entities: {', '.join(e.get('name', '') for e in entities)}",
             f"- Concepts: {', '.join(c.get('name', '') for c in concepts)}",
-            f"- Relationships: {', '.join(_describe_relationship(rel) for rel in relationships[:10]) or 'none'}",
+            f"- Relationships: {', '.join(_describe_relationship(rel) for rel in relationships[:10]) or 'none'}",  # noqa: E501
         ]
         self._idx.append_log("ingest", inferred_title, extra_lines=extra)
 

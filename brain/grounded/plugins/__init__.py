@@ -1,9 +1,9 @@
 """Lifecycle plugins for grounded reasoning."""
 
 from .base import LifecycleHook
-from .compression import CompressionPlugin
-from .budgets import StepBudgetPlugin, ToolBudgetPlugin, TerminationPlugin
+from .budgets import StepBudgetPlugin, TerminationPlugin, ToolBudgetPlugin
 from .citations import CitationEnforcementPlugin
+from .compression import CompressionPlugin
 
 __all__ = [
     "LifecycleHook",

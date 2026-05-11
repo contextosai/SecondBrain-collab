@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from brain.state import EventLog
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state import EventLog
 
 
 def test_event_log_persists_trace_and_metadata_for_event_and_tool_call(test_env) -> None:

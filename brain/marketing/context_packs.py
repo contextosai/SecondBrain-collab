@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-
 # ── Default policy content ────────────────────────────────────────────────────
 
 _BRAND_VOICE_DEFAULT = """

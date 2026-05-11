@@ -72,7 +72,7 @@ In ``~/.config/secondbrain/config.yaml``:
         args: ["-y", "@notionhq/notion-mcp-server"]
         enabled: true
         auth_token_env: NOTION_TOKEN      # Notion integration secret
-"""
+"""  # noqa: E501
 
 from __future__ import annotations
 

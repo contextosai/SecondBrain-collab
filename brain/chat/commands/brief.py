@@ -21,14 +21,14 @@ class BriefCommand:
 
     def handle(self, tokens: list[str], state: Any, ctx: CommandContext) -> bool:
         try:
-            from brain.research import BriefBuilder
             from brain.config import get_settings
+            from brain.research import BriefBuilder
 
             rc = get_settings().research
             src_list = tokens[1:] if len(tokens) > 1 else rc.sources
             if not src_list:
                 ctx.console.print(
-                    "[red]No sources configured.[/red] Pass sources or set research.sources in config."
+                    "[red]No sources configured.[/red] Pass sources or set research.sources in config."  # noqa: E501
                 )
                 return False
 
@@ -64,8 +64,8 @@ class PrototypeCommand:
             ctx.console.print("[red]Usage:[/red] /prototype <url-or-path>")
             return False
         try:
-            from brain.research import PrototypeBuilder
             from brain.config import get_settings
+            from brain.research import PrototypeBuilder
 
             rc = get_settings().research
             source = tokens[1]

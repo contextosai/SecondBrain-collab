@@ -1,16 +1,15 @@
 """Project management commands."""
 
 import json
-from typing import Optional
-from typing import Any
+from typing import Any, Optional
 
 import typer
 from rich.json import JSON
 from rich.table import Table
 
 from brain.cli._factory import (
-    console,
     _ensure_initialized,
+    console,
     get_decision_catalog,
     get_event_log,
     get_runtime_decision_store,
@@ -145,7 +144,7 @@ def _render_project_brief(payload: dict[str, Any]) -> None:
     if project.get("deadline"):
         console.print(f"  Deadline: {project['deadline']}")
     console.print(
-        f"  Continuity: {summary['decision_count']} decisions, {summary.get('open_commitment_count', 0)} open commitments, {summary['meeting_count']} meeting records"
+        f"  Continuity: {summary['decision_count']} decisions, {summary.get('open_commitment_count', 0)} open commitments, {summary['meeting_count']} meeting records"  # noqa: E501
     )
     workspace = payload.get("project_workspace") or {}
     console.print(
@@ -161,7 +160,7 @@ def _render_project_brief(payload: dict[str, Any]) -> None:
         console.print("")
         console.print("[bold]Latest Meeting[/bold]")
         console.print(
-            f"  {latest_meeting.get('meeting_title') or '(untitled)'} on {latest_meeting.get('meeting_date') or 'unknown date'}"
+            f"  {latest_meeting.get('meeting_title') or '(untitled)'} on {latest_meeting.get('meeting_date') or 'unknown date'}"  # noqa: E501
         )
         console.print(
             f"  Decisions: {latest_meeting.get('decision_count') or 0} | "
@@ -177,7 +176,7 @@ def _render_project_brief(payload: dict[str, Any]) -> None:
         console.print("\n[bold]Next Actions[/bold]")
         for row in next_actions[:3]:
             console.print(
-                f"  • {row['title']} [dim]owner={row.get('owner') or '-'} due={row.get('due_date') or '-'}[/dim]"
+                f"  • {row['title']} [dim]owner={row.get('owner') or '-'} due={row.get('due_date') or '-'}[/dim]"  # noqa: E501
             )
         table = Table(title=f"Next Actions ({len(next_actions)})")
         table.add_column("Commitment ID", style="cyan")

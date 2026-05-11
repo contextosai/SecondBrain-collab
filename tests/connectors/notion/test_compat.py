@@ -6,7 +6,6 @@ the refactor from notion.py to the notion/ package.
 
 from __future__ import annotations
 
-
 from brain.connectors.notion import (
     IngestItem,
     NotionConnector,

@@ -11,13 +11,13 @@ from rich.json import JSON
 from rich.table import Table
 
 from brain.agent import ADKAgentBuilder, adk_builder_runtime_available
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.decisions.meeting import MeetingNotesExtractor
 from brain.eval import ReleaseGateEvaluator
 from brain.obs import DecisionTraceStore
 from brain.registry import deep_merge_dict, load_json_file, load_yaml_file
 from brain.state import RegistrySnapshotStore
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
 from brain.tasks import TaskPlanner
 
 from .base import CommandContext, confirm_mutating_command
@@ -485,7 +485,7 @@ class RegistryCommand:
         args = tokens[2:]
         if not args:
             ctx.console.print(
-                "[red]Usage:[/red] /registry diff <scope> --from <snapshot> [--to <snapshot>] [--limit <n>]"
+                "[red]Usage:[/red] /registry diff <scope> --from <snapshot> [--to <snapshot>] [--limit <n>]"  # noqa: E501
             )
             return
         scope = args[0]
@@ -541,7 +541,7 @@ class RegistryCommand:
         changes = _diff_payloads(before.payload, after.payload)
         if not changes:
             ctx.console.print(
-                f"[green]No changes:[/green] {scope}:{from_snapshot} and {to_snapshot} are identical."
+                f"[green]No changes:[/green] {scope}:{from_snapshot} and {to_snapshot} are identical."  # noqa: E501
             )
             return
         table = Table(title=f"Registry Diff ({scope}) {from_snapshot} -> {to_snapshot}")
@@ -651,7 +651,7 @@ class ReleaseFlowCommand:
         planner = TaskPlanner(ctx.settings.paths.db_path)
         graph = planner.plan(goal)
         ctx.console.print(
-            f"[green]Release flow task graph:[/green] {graph.task_graph_id} (risk={graph.risk_level})"
+            f"[green]Release flow task graph:[/green] {graph.task_graph_id} (risk={graph.risk_level})"  # noqa: E501
         )
 
         if run_now:
@@ -677,7 +677,7 @@ class ReleaseFlowCommand:
             )
         else:
             ctx.console.print(
-                f"[dim]Planned only. Run with:[/dim] /release-flow {goal} --run --approve-plan --yes"
+                f"[dim]Planned only. Run with:[/dim] /release-flow {goal} --run --approve-plan --yes"  # noqa: E501
             )
 
         rows = DecisionTraceStore(ctx.settings.paths.db_path).list(
@@ -688,7 +688,7 @@ class ReleaseFlowCommand:
             rows = DecisionTraceStore(ctx.settings.paths.db_path).list(limit=max(1, trace_limit))
             if rows:
                 ctx.console.print(
-                    "[dim]No traces for this task graph yet; using latest global traces for gate signal.[/dim]"
+                    "[dim]No traces for this task graph yet; using latest global traces for gate signal.[/dim]"  # noqa: E501
                 )
         decision = ReleaseGateEvaluator().evaluate(rows)
         color = (
@@ -836,7 +836,7 @@ class RegistryRolloutCommand:
         )
         candidate = store.get(scope=scope, snapshot_name=snapshot)
         ctx.console.print(
-            f"[green]Registry rollout applied:[/green] scope={scope}, snapshot={snapshot}, keys={len(payload)}"
+            f"[green]Registry rollout applied:[/green] scope={scope}, snapshot={snapshot}, keys={len(payload)}"  # noqa: E501
         )
 
         if active_before is not None and candidate is not None and snapshot != "active":
@@ -865,7 +865,7 @@ class RegistryRolloutCommand:
             ctx.console.print(f"[dim]Active key count:[/dim] {len(promoted.payload)}")
         else:
             ctx.console.print(
-                f"[dim]Promote this rollout with:[/dim] /registry promote {scope} {snapshot} --to {to_snapshot} --yes"
+                f"[dim]Promote this rollout with:[/dim] /registry promote {scope} {snapshot} --to {to_snapshot} --yes"  # noqa: E501
             )
         return False
 
@@ -967,7 +967,7 @@ class IncidentFlowCommand:
         planner = TaskPlanner(ctx.settings.paths.db_path)
         graph = planner.plan(goal)
         ctx.console.print(
-            f"[green]Incident flow task graph:[/green] {graph.task_graph_id} (risk={graph.risk_level})"
+            f"[green]Incident flow task graph:[/green] {graph.task_graph_id} (risk={graph.risk_level})"  # noqa: E501
         )
 
         summary = Table(title=f"Incident Triage: {incident_title}")
@@ -1002,7 +1002,7 @@ class IncidentFlowCommand:
             )
         else:
             ctx.console.print(
-                f"[dim]Planned only. Run with:[/dim] /incident-flow {source_value} --run --approve-plan --yes"
+                f"[dim]Planned only. Run with:[/dim] /incident-flow {source_value} --run --approve-plan --yes"  # noqa: E501
             )
         return False
 
@@ -1346,7 +1346,7 @@ class DelegateFlowCommand:
             )
         else:
             ctx.console.print(
-                f"[dim]Planned only. Run with:[/dim] /delegate-flow {goal} --to-agent {to_agent} --run --approve-plan --yes"
+                f"[dim]Planned only. Run with:[/dim] /delegate-flow {goal} --to-agent {to_agent} --run --approve-plan --yes"  # noqa: E501
             )
         return False
 

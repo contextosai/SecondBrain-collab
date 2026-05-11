@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import json
 import os
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from urllib import error as urlerror
@@ -12,7 +12,6 @@ from urllib import parse as urlparse
 from urllib import request as urlrequest
 
 import yaml
-
 
 MAX_RESPONSE_BYTES = 256_000
 

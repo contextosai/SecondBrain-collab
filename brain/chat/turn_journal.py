@@ -536,7 +536,7 @@ class TurnJournal:
                       SUM(input_tokens) as total_input_tokens,
                       SUM(output_tokens) as total_output_tokens
                     FROM chat_turn_journal
-                    """
+                    """  # noqa: E501
                 ).fetchone()
             finally:
                 conn.close()

@@ -89,7 +89,7 @@ def validate_input_device(
         )
     except Exception as exc:  # noqa: BLE001
         raise ValueError(
-            f"Device {device_id} ({device['name']}) cannot record mono {sample_rate} Hz {dtype}: {exc}"
+            f"Device {device_id} ({device['name']}) cannot record mono {sample_rate} Hz {dtype}: {exc}"  # noqa: E501
         ) from exc
 
     return device

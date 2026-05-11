@@ -33,7 +33,7 @@ def ollama_status_snapshot() -> dict[str, Any]:
         reachable = True
         message = "Ollama daemon is reachable."
     except ImportError:
-        message = "ollama Python package is not installed. Install it with `.venv/bin/pip install ollama`."
+        message = "ollama Python package is not installed. Install it with `.venv/bin/pip install ollama`."  # noqa: E501
     except Exception as exc:
         message = (
             f"Ollama is unreachable at {host}: {exc}. "

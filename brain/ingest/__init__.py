@@ -1,33 +1,17 @@
 """Ingest module for parsing, chunking, normalization, capture, and replay."""
 
-from .parser import (
-    parse_file,
-    parse_markdown,
-    parse_pdf,
-    parse_text,
-    parse_pptx,
-    parse_docx,
-    parse_html,
-    parse_epub,
-    parse_csv,
-    parse_xlsx,
-    ParsedDocument,
-)
-from .chunker import chunk_document, Chunk
-from .normalization import normalize_event
-from .replay import ReplayService
-from .service import IngestFileResult, IngestOptions, IngestService, IngestSummary
-from .reindex_integrity import DriftRecord, RepairResult, ReindexIntegrityService, VerifyResult
-from .source_store import IngestSource, IngestSourceStore
-from .git_ingest import clone_and_ingest, GitIngestOptions
+from .artifact_store import ArtifactStore
+from .capture_store import CaptureStore
+from .chunker import Chunk, chunk_document
+from .git_ingest import GitIngestOptions, clone_and_ingest
 
 # Input OS models and pipeline
 from .models import (
     CaptureStatus,
     DistilledArtifact,
     DistilledArtifactType,
-    NoteType,
     NormalizedNote,
+    NoteType,
     OpenLoopItem,
     OpenLoopStatus,
     PromotionState,
@@ -36,18 +20,36 @@ from .models import (
     SourceType,
     UserIntent,
 )
-from .capture_store import CaptureStore
-from .artifact_store import ArtifactStore
+from .normalization import normalize_event
+from .parser import (
+    ParsedDocument,
+    parse_csv,
+    parse_docx,
+    parse_epub,
+    parse_file,
+    parse_html,
+    parse_markdown,
+    parse_pdf,
+    parse_pptx,
+    parse_text,
+    parse_xlsx,
+)
+from .pipeline import PipelineResult, persist_capture, process_capture
 from .refinery_store import RefineryStore
+from .reindex_integrity import DriftRecord, ReindexIntegrityService, RepairResult, VerifyResult
+from .replay import ReplayService
+from .service import IngestFileResult, IngestOptions, IngestService, IngestSummary
+from .source_store import IngestSource, IngestSourceStore
 from .types import (
     ClassificationLabel,
     NormalizedSegment,
     PromotionRecord,
-    RawArtifact as RefineryRawArtifact,
     SegmentScore,
     SegmentType,
 )
-from .pipeline import PipelineResult, persist_capture, process_capture
+from .types import (
+    RawArtifact as RefineryRawArtifact,
+)
 
 __all__ = [
     "parse_file",

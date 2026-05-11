@@ -22,6 +22,7 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+from ...rspl.entity import EntityType
 from ..operators import ImproveOp, ReflectOp
 from ..spaces import (
     Hypothesis,
@@ -31,7 +32,6 @@ from ..spaces import (
     VariableEdit,
 )
 from ..variables import VariableSet
-from ...rspl.entity import EntityType
 
 log = logging.getLogger(__name__)
 

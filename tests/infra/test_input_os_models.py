@@ -4,8 +4,8 @@ from datetime import datetime
 
 from brain.ingest.models import (
     CaptureStatus,
-    NoteType,
     NormalizedNote,
+    NoteType,
     RawCapture,
     SourceType,
     UserIntent,

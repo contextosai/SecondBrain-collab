@@ -7,7 +7,6 @@ import pytest
 from brain.evals.patterns.goldens import GOLDENS, GoldenTask
 from brain.evals.patterns.runner import EvalResult, PatternEvalRunner, _grade
 
-
 # ---------------------------------------------------------------------------
 # Golden task definitions
 # ---------------------------------------------------------------------------

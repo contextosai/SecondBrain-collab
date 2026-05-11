@@ -28,10 +28,10 @@ import tempfile
 import time
 from typing import Any
 
+from rich import box
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
-from rich import box
 
 logging.getLogger("brain.antahkarana").setLevel(logging.ERROR)
 logging.getLogger("brain.providers").setLevel(logging.ERROR)
@@ -210,7 +210,7 @@ def case2_sattvic(loop: Any, stack: Any, llm: object | None) -> None:
                     output_summary="introduced three critical bugs in production",
                     outcome="rejected",
                     regret=True,
-                    lesson="Skipping code review to ship faster creates downstream rework that costs more time.",
+                    lesson="Skipping code review to ship faster creates downstream rework that costs more time.",  # noqa: E501
                 )
             )
         except Exception:
@@ -238,8 +238,8 @@ def case2_sattvic(loop: Any, stack: Any, llm: object | None) -> None:
 
 
 def case3_multi_hypothesis(loop: Any, stack: Any, llm: object | None) -> None:
-    from brain.antahkarana.contracts import LayerID
     from brain.antahkarana.buddhi.multi_hypothesis import HypothesisArena
+    from brain.antahkarana.contracts import LayerID
 
     _header(
         3,

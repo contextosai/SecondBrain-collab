@@ -1,5 +1,6 @@
 """Local Apple Mail/Calendar/Reminders integration for SecondBrain."""
 
+from .index_store import AppleMailIndexStore
 from .models import (
     AppleEventListResult,
     AppleMailSearchResult,
@@ -8,15 +9,14 @@ from .models import (
     LocalCalendar,
     LocalCalendarEvent,
     LocalMailAccount,
-    LocalMailMessage,
     LocalMailbox,
+    LocalMailMessage,
     LocalPerson,
     LocalReminder,
     LocalSyncStatus,
     MeetingMailBundle,
     ProviderHealth,
 )
-from .index_store import AppleMailIndexStore
 from .service import AppleIntegrationService
 
 __all__ = [

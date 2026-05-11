@@ -8,7 +8,6 @@ from typing import Any, Iterable, Literal
 
 from pydantic import BaseModel, Field
 
-
 QuotaEnforcementMode = Literal["observe", "approval", "pause", "hard_stop"]
 QuotaDecisionStatus = Literal["allowed", "warned", "approval_required", "paused", "blocked"]
 
@@ -394,7 +393,7 @@ class QuotaManager:
                         code="token_budget_warning",
                         label="Token budget warning",
                         severity="warning",
-                        detail=f"Session usage is near the token budget at {total_tokens:,} tokens.",
+                        detail=f"Session usage is near the token budget at {total_tokens:,} tokens.",  # noqa: E501
                         value=total_tokens,
                         threshold=warn_threshold,
                     )
@@ -460,7 +459,7 @@ class QuotaManager:
                         code="context_compaction_recommended",
                         label="Context compaction recommended",
                         severity="warning",
-                        detail=f"Context usage is at {context_pct:.1f}%; compaction is recommended.",
+                        detail=f"Context usage is at {context_pct:.1f}%; compaction is recommended.",  # noqa: E501
                         value=round(float(context_pct), 2),
                         threshold=policy.context_compaction_pct,
                     )

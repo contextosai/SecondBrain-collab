@@ -1,7 +1,7 @@
 """Eval, diff, and scorecard commands."""
 
-import subprocess
 import json
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -9,8 +9,8 @@ import typer
 from rich.json import JSON
 from rich.markup import escape as rich_escape
 
+from brain.cli._factory import _ensure_initialized, console, get_event_log
 from brain.eval import ArtifactEvalRunner, EvalRunner, EvalStore, ScorecardBuilder
-from brain.cli._factory import console, _ensure_initialized, get_event_log
 from brain.evals import EvalHarnessRunner
 
 

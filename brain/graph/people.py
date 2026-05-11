@@ -2,18 +2,20 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import UTC, datetime
 import hashlib
 import json
 import logging
 import re
 import sqlite3
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Iterable
 
 from brain.apple.models import LocalCalendarEvent, LocalMailMessage, LocalPerson
 from brain.config import get_settings
+from brain.db.migrator import run_migrations
+from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
 from brain.decisions.meeting import MeetingNotesExtractor
 from brain.eval import generate_with_prompt
 from brain.graph.models import GraphEdge, GraphNode
@@ -21,21 +23,18 @@ from brain.graph.people_repository import (
     PersonIdentifierRecord,
     PersonMergeCandidateRecord,
     PersonObservationRecord,
-    PersonRelationshipRecord,
     PersonRecord,
+    PersonRelationshipRecord,
     PersonRepository,
     _hash_id,
 )
 from brain.graph.store import ContextGraphStore
-from brain.prompts import PromptStore
-from brain.projects.store import ProjectStore
 from brain.projects.models import ScheduledTask
+from brain.projects.store import ProjectStore
+from brain.prompts import PromptStore
 from brain.providers import make_provider
 from brain.state.db import get_connection
-from brain.db.migrator import run_migrations
-from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
 from brain.tasks import AgentTask, AgentTaskStore, TaskUpdate
-
 
 PERSON_NODE_TYPE = "Person"
 TASK_NODE_TYPE = "Task"
@@ -576,7 +575,7 @@ class PeopleGraphService:
                 WHERE e.from_node_id = ? OR e.to_node_id = ?
                 ORDER BY e.created_at DESC
                 LIMIT ?
-                """,
+                """,  # noqa: E501
                 (person_id, person_id, person_id, person_id, max(1, int(limit))),
             ).fetchall()
         neighbors = []
@@ -1260,7 +1259,7 @@ class PeopleGraphService:
                 WHERE TRIM(COALESCE(owner, '')) != '' AND TRIM(COALESCE(owner_person_id, '')) = ''
                 ORDER BY created_at DESC
                 LIMIT ?
-                """,
+                """,  # noqa: E501
                 (max(1, int(limit)),),
             ).fetchall()
         for row in [*agent_rows, *scheduled_rows]:

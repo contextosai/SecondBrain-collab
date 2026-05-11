@@ -9,6 +9,7 @@ from typing import Optional
 import typer
 
 from brain.ui_schema import CLI_SCHEMA_PATH, generate_cli_schema, load_cli_schema, write_cli_schema
+
 from ._factory import console
 
 
@@ -42,7 +43,7 @@ def register(app: typer.Typer) -> None:
             current = load_cli_schema(CLI_SCHEMA_PATH)
             if current != schema:
                 console.print(
-                    "[red]CLI schema drift detected.[/red] Regenerate with: sb ui-schema --write-default"
+                    "[red]CLI schema drift detected.[/red] Regenerate with: sb ui-schema --write-default"  # noqa: E501
                 )
                 raise typer.Exit(1)
             if output is None and not write_default:

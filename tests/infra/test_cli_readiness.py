@@ -2,18 +2,18 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+from brain.db.migrator import run_migrations
+from brain.db.topology import StateDatabase, db_path_for
 from brain.runtime.readiness import (
     context_index_layers,
     context_index_status,
-    default_synthesis_provider_status,
     default_synthesis_provider_available,
+    default_synthesis_provider_status,
     promoted_knowledge_status,
     runtime_context_status,
     synthesis_provider_requirement_status,
     synthesis_provider_setup_hint,
 )
-from brain.db.migrator import run_migrations
-from brain.db.topology import StateDatabase, db_path_for
 
 
 def test_runtime_context_status_counts_promoted_knowledge_without_offline_index(tmp_path) -> None:
@@ -121,7 +121,7 @@ def test_context_index_layers_returns_sorted_counts(tmp_path) -> None:
             INSERT OR REPLACE INTO context_items (
                 id, layer, type, title, body, metadata_json, source_uri, hash, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
+            """,  # noqa: E501
             ("a", "MEMORY", "doc", "A", "body", "{}", None, "ha", "", ""),
         )
         conn.execute(
@@ -129,7 +129,7 @@ def test_context_index_layers_returns_sorted_counts(tmp_path) -> None:
             INSERT OR REPLACE INTO context_items (
                 id, layer, type, title, body, metadata_json, source_uri, hash, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
+            """,  # noqa: E501
             ("b", "ANNOTATION", "doc", "B", "body", "{}", None, "hb", "", ""),
         )
         conn.execute(
@@ -137,7 +137,7 @@ def test_context_index_layers_returns_sorted_counts(tmp_path) -> None:
             INSERT OR REPLACE INTO context_items (
                 id, layer, type, title, body, metadata_json, source_uri, hash, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
+            """,  # noqa: E501
             ("c", "MEMORY", "doc", "C", "body", "{}", None, "hc", "", ""),
         )
 

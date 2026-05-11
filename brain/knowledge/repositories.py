@@ -7,8 +7,8 @@ import json
 import sqlite3
 from pathlib import Path
 
-from brain.state.db import get_connection
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import get_connection
 
 from .facts import FactRecord
 from .provenance import EvidenceLink
@@ -78,7 +78,7 @@ class FactRepository:
             ).fetchall()
         out: list[tuple[float, FactRecord]] = []
         for row in rows:
-            text = f"{row['subject']} {row['predicate']} {row['object_text']} {row['canonical_text']}".lower()
+            text = f"{row['subject']} {row['predicate']} {row['object_text']} {row['canonical_text']}".lower()  # noqa: E501
             score = sum(1 for token in tokens if token in text)
             if tokens and score == 0:
                 continue

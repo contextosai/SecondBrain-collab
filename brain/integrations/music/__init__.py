@@ -9,9 +9,9 @@ from brain.integrations.music.models import (
     PodcastEpisode,
     PodcastShow,
 )
+from brain.integrations.music.recommend import MusicRecommender, RecommendationResult
 from brain.integrations.music.store import MusicStore
 from brain.integrations.music.sync import MusicSyncService
-from brain.integrations.music.recommend import MusicRecommender, RecommendationResult
 
 __all__ = [
     "MusicArtist",

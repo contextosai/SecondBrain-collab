@@ -1,17 +1,17 @@
 """CLI tests for gate approval lifecycle in task runs."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
 from brain.config import get_settings
-from brain.state import run_migrations
 from brain.db.topology import StateDatabase, db_path_for
+from brain.state import run_migrations
 
 pytestmark = [pytest.mark.integration]
 
@@ -73,7 +73,7 @@ def test_tasks_gate_approval_unblocks_blocked_run(test_env) -> None:
             """
             INSERT INTO policy_bundles (bundle_id, version, priority, status, definition_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-            """,
+            """,  # noqa: E501
             ("bundle_gate_decision_lookup", 1, 40, "active", json.dumps(definition)),
         )
         conn.commit()
@@ -133,7 +133,7 @@ def test_risk_scoped_policy_bundle_applies_only_to_high_risk_tasks(test_env) -> 
             """
             INSERT INTO policy_bundles (bundle_id, version, priority, status, definition_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-            """,
+            """,  # noqa: E501
             ("bundle_high_risk_only", 1, 80, "active", json.dumps(definition)),
         )
         conn.commit()

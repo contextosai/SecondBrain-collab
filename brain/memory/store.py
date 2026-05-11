@@ -12,6 +12,10 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from brain.db.topology import StateDatabase, resolve_db_path
+from brain.memory.evidence import make_source_evidence_id
+from brain.memory.filters import compile_filter
+from brain.memory.governance import normalize_memory_metadata
 from brain.memory.models import (
     Episode,
     EpisodicEvent,
@@ -22,13 +26,9 @@ from brain.memory.models import (
     SourceEvidenceUnit,
     WorkingMemoryItem,
 )
-from brain.memory.evidence import make_source_evidence_id
-from brain.memory.governance import normalize_memory_metadata
-from brain.memory.filters import compile_filter
 from brain.memory.scoring import adaptive_lexical_score
 from brain.state.db import get_connection
 from brain.state.event_log import EventLog
-from brain.db.topology import StateDatabase, resolve_db_path
 
 
 def _utc_now() -> str:
@@ -333,7 +333,7 @@ class MemoryStore:
                     INSERT INTO source_evidence_fts(content, evidence_id, source_type, source_ref, anchor)
                     VALUES (new.content, new.evidence_id, new.source_type, new.source_ref, new.anchor);
                 END;
-                """
+                """  # noqa: E501
             )
 
     # ------------------------------------------------------------------
@@ -572,7 +572,7 @@ class MemoryStore:
             seq_no = int(event.seq_no)
             if seq_no <= 0:
                 row = conn.execute(
-                    "SELECT COALESCE(MAX(seq_no), 0) AS max_seq FROM episodic_events WHERE episode_id = ?",
+                    "SELECT COALESCE(MAX(seq_no), 0) AS max_seq FROM episodic_events WHERE episode_id = ?",  # noqa: E501
                     (event.episode_id,),
                 ).fetchone()
                 seq_no = int(row["max_seq"] or 0) + 1
@@ -860,7 +860,7 @@ class MemoryStore:
         with get_connection(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
-                f"SELECT {_LTM_SELECT_COLS} FROM long_term_memories {where} ORDER BY {order_by} LIMIT ?",
+                f"SELECT {_LTM_SELECT_COLS} FROM long_term_memories {where} ORDER BY {order_by} LIMIT ?",  # noqa: E501
                 tuple(params),
             ).fetchall()
         return [_ltm_from_row(row) for row in rows]
@@ -1576,7 +1576,7 @@ class MemoryStore:
                 INSERT INTO source_evidence_fts(content, evidence_id, source_type, source_ref, anchor)
                 SELECT content, evidence_id, source_type, source_ref, anchor
                 FROM source_evidence_units
-                """
+                """  # noqa: E501
             )
             count = int(
                 conn.execute("SELECT COUNT(*) FROM source_evidence_units").fetchone()[0] or 0
@@ -1627,7 +1627,7 @@ class MemoryStore:
                 ON CONFLICT(from_id, to_id, link_type) DO UPDATE SET
                     metadata_json = excluded.metadata_json,
                     updated_at = excluded.updated_at
-                """,
+                """,  # noqa: E501
                 (
                     link_id,
                     link.from_id,

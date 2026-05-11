@@ -22,7 +22,6 @@ from rich.table import Table
 from brain.cli._factory import console
 from brain.config import get_vault_dir
 
-
 # ---------------------------------------------------------------------------
 # Frontmatter parser (no PyYAML dep needed here)
 # ---------------------------------------------------------------------------

@@ -137,7 +137,7 @@ class RuntimeMemory:
         )
         md_path = self.markdown_root / f"{safe_name}.md"
         md_path.write_text(
-            f"# {stored.memory_id}\n\n{stored.content}\n\nSaved: {stored.updated_at or _utc_now()}\n",
+            f"# {stored.memory_id}\n\n{stored.content}\n\nSaved: {stored.updated_at or _utc_now()}\n",  # noqa: E501
             encoding="utf-8",
         )
         return stored.memory_id
@@ -436,7 +436,7 @@ class AgentRunner:
                                 },
                             )
                         )
-                        approval_text = f"Approval required. /approve {approval_request_id} or /deny {approval_request_id}"
+                        approval_text = f"Approval required. /approve {approval_request_id} or /deny {approval_request_id}"  # noqa: E501
                         event_ids.append(
                             await asyncio.to_thread(
                                 self.session_store.append_event,

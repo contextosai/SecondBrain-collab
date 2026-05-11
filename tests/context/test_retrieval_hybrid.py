@@ -1,9 +1,10 @@
 """Hybrid retrieval regression tests."""
 
 from __future__ import annotations
-import pytest
 
 import subprocess
+
+import pytest
 
 from brain.retrieve.hybrid import HybridRetriever, SearchResult
 

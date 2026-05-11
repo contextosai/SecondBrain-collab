@@ -1,15 +1,15 @@
 from __future__ import annotations
 
-from pathlib import Path
 import json
+from pathlib import Path
 from unittest.mock import patch
 
+from brain.actions import GovernedActionStore
 from brain.config import get_settings
+from brain.drafts import DraftManager
 from brain.graph.store import ContextGraphStore
 from brain.kernel import RunContext
 from brain.projects.store import ProjectStore
-from brain.actions import GovernedActionStore
-from brain.drafts import DraftManager
 from brain.providers.base import ProviderResult
 from brain.state import run_migrations
 from brain.work_graph import WorkGraphService

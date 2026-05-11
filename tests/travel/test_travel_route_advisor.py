@@ -62,6 +62,7 @@ def test_recommend_midway_stays_with_budget_and_star_filter():
 def test_recommend_midway_stays_mcp_fallback_to_mock():
     """When MCP returns empty results, falls back to mock hotel search."""
     from unittest.mock import MagicMock, patch
+
     from brain.adapters.mcp.models import MCPCallResult
 
     mock_mcp_result = MCPCallResult(ok=True, output={"content": []})

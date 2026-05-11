@@ -290,7 +290,7 @@ def _policies_from_caveats(dataset_id: str, caveats: str) -> tuple[list[PolicySp
                 policy_id=f"{dataset_id}.privacy",
                 dataset_id=dataset_id,
                 title="Privacy review",
-                description="Contains privacy-sensitive fields; redact or aggregate for broad audiences.",
+                description="Contains privacy-sensitive fields; redact or aggregate for broad audiences.",  # noqa: E501
                 severity="warn",
                 rule_type="privacy",
             )

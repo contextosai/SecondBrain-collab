@@ -149,7 +149,7 @@ class CognitiveUpliftStore:
 
         Always returns every known layer (with zeros if no events) so
         adopters don't have to defend against missing keys.
-        """
+        """  # noqa: E501
         clauses: list[str] = []
         args: list[object] = []
         if since is not None:

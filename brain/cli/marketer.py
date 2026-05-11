@@ -12,7 +12,7 @@ Demo script
     sb marketer plan "Alert users who searched BOM-DEL in last 7 days about 20% price drop. Push first, email after 1h."
     sb marketer plan "Upsell experiences add-on to recent hotel bookers." --out /tmp/camp.json
     sb marketer eval "Rescue payment abandoners. Push immediately, email after 1h." --simulate
-"""
+"""  # noqa: E501
 
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ def register(app: typer.Typer) -> None:
     def plan(
         brief: str = typer.Argument(
             ...,
-            help='Marketing brief, e.g. "Alert BOM-DEL searchers about price drop. Push then email."',
+            help='Marketing brief, e.g. "Alert BOM-DEL searchers about price drop. Push then email."',  # noqa: E501
         ),
         dry_run: bool = typer.Option(
             True, "--dry-run/--no-dry-run", help="Dry run (no real sends)"
@@ -80,7 +80,7 @@ def register(app: typer.Typer) -> None:
             sb marketer plan "Alert BOM-DEL searchers about 20% price drop. Push first, email after 1h."
             sb marketer plan "Upsell experiences to recent hotel bookers." --out /tmp/camp.json
             sb marketer plan "Payment rescue for abandoned checkout." --dry-run
-        """
+        """  # noqa: E501
         svc = _build_run()
         if svc is None:
             return
@@ -211,7 +211,7 @@ def _render_result(result: object, compact: bool = False) -> None:
     if spec.campaign_type or spec.trigger_lobs:
         console.print(
             f"[bold]Type:[/bold] {spec.campaign_type or 'unknown'}  "
-            f"[bold]LOBs:[/bold] {' + '.join(spec.trigger_lobs).upper() if spec.trigger_lobs else '—'}"
+            f"[bold]LOBs:[/bold] {' + '.join(spec.trigger_lobs).upper() if spec.trigger_lobs else '—'}"  # noqa: E501
         )
 
     # Channels table
@@ -244,13 +244,13 @@ def _render_result(result: object, compact: bool = False) -> None:
         # Offer
         if spec.offer:
             console.print(
-                f"[bold]Offer:[/bold] {spec.offer.raw_type or '—'}  |  Rules: {', '.join(spec.offer.value_rules[:3])}"
+                f"[bold]Offer:[/bold] {spec.offer.raw_type or '—'}  |  Rules: {', '.join(spec.offer.value_rules[:3])}"  # noqa: E501
             )
 
         # Guardrails
         guardrail_icon = "[green]✓[/green]" if result.artifacts.guardrails_pass else "[red]✗[/red]"
         console.print(
-            f"\n{guardrail_icon} [bold]Guardrails:[/bold] {len(result.artifacts.guardrails)} checks  pass={result.artifacts.guardrails_pass}"
+            f"\n{guardrail_icon} [bold]Guardrails:[/bold] {len(result.artifacts.guardrails)} checks  pass={result.artifacts.guardrails_pass}"  # noqa: E501
         )
 
     # Evaluation summary
@@ -264,7 +264,7 @@ def _render_result(result: object, compact: bool = False) -> None:
             f"\n[bold]Evaluation:[/bold]  "
             f"schema={eval_report.schema_completeness_pct:.0f}%  "
             f"risk=[{risk_color}]{eval_report.risk_score:.2f}[/{risk_color}]  "
-            f"pass=[{'green' if eval_report.overall_pass else 'yellow'}]{eval_report.overall_pass}[/{'green' if eval_report.overall_pass else 'yellow'}]"
+            f"pass=[{'green' if eval_report.overall_pass else 'yellow'}]{eval_report.overall_pass}[/{'green' if eval_report.overall_pass else 'yellow'}]"  # noqa: E501
         )
 
     # Needs clarification

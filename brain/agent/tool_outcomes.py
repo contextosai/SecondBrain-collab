@@ -32,7 +32,6 @@ import json
 from dataclasses import dataclass
 from typing import Any, Union
 
-
 # ---------------------------------------------------------------------------
 # Outcome types
 # ---------------------------------------------------------------------------
@@ -223,5 +222,5 @@ def outcome_blocks_tool(outcome: ToolOutcome) -> bool:
 
 
 def outcome_type_label(outcome: ToolOutcome) -> str:
-    """Stable outcome classifier name for logging and OpenTelemetry (e.g. ``ToolExecutionResult``)."""
+    """Stable outcome classifier name for logging and OpenTelemetry (e.g. ``ToolExecutionResult``)."""  # noqa: E501
     return type(outcome).__name__

@@ -5,13 +5,13 @@ from types import SimpleNamespace
 
 from brain.antahkarana.contracts import Impression, LayerID
 from brain.antahkarana.loop import CognitiveResult
-from brain.obs import RuntimeObservationStore
 from brain.chat.antahkarana import (
     build_chat_antahkarana_context,
     infer_antahkarana_priority,
     render_antahkarana_context,
     summarize_antahkarana_result,
 )
+from brain.obs import RuntimeObservationStore
 
 
 def test_infer_antahkarana_priority_escalates_urgent_requests() -> None:

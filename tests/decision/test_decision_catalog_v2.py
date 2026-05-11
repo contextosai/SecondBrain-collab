@@ -9,11 +9,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from brain.decisions.record import RuntimeDecisionRecord, DecisionStatus
-from brain.decisions.store import RuntimeDecisionStore
 from brain.context.models import ContextLayer
 from brain.db.topology import StateDatabase, resolve_db_path
-
+from brain.decisions.record import DecisionStatus, RuntimeDecisionRecord
+from brain.decisions.store import RuntimeDecisionStore
 
 # ------------------------------------------------------------------
 # Fixtures
@@ -329,8 +328,8 @@ class TestDecisionContextLayer:
         assert retriever.layer_weights[ContextLayer.DECISION] == 1.2
 
     def test_decision_candidates_empty_query(self, db_path: Path):
-        from brain.context.retriever import ContextRetriever
         from brain.context.models import RetrievalQuery
+        from brain.context.retriever import ContextRetriever
 
         retriever = ContextRetriever(db_path=db_path)
         query = RetrievalQuery(query="")
@@ -338,8 +337,8 @@ class TestDecisionContextLayer:
         assert candidates == []
 
     def test_decision_candidates_finds_records(self, db_path: Path):
-        from brain.context.retriever import ContextRetriever
         from brain.context.models import RetrievalQuery
+        from brain.context.retriever import ContextRetriever
 
         # Also need context_items table for _load_items — create it
         knowledge_db_path = resolve_db_path(db_path, StateDatabase.KNOWLEDGE)
@@ -374,8 +373,8 @@ class TestDecisionContextLayer:
         assert "kernel.auth.access" in candidates[0].item.title
 
     def test_decision_candidates_score_weighted(self, db_path: Path):
-        from brain.context.retriever import ContextRetriever
         from brain.context.models import RetrievalQuery
+        from brain.context.retriever import ContextRetriever
 
         store = RuntimeDecisionStore(db_path)
         store.emit(

@@ -7,7 +7,6 @@ import sqlite3
 
 from brain.cli import app
 from brain.memory import Episode, EpisodicEvent, WorkingMemoryItem
-
 from tests.memory.helpers import database_path, initialized_settings, memory_store, runner
 
 

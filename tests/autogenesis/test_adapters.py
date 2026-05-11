@@ -12,7 +12,6 @@ from brain.autogenesis.rspl.adapters.tool_adapter import ToolAdapter
 from brain.autogenesis.rspl.entity import EntityType
 from brain.autogenesis.rspl.version import VersionManager
 
-
 # ── Prompt adapter ────────────────────────────────────────────────────────────
 
 

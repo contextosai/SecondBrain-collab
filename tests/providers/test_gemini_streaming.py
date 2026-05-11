@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from io import BytesIO
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -183,6 +183,7 @@ class TestGeminiGenerateStream:
 
     def test_429_raises_rate_limit_error(self):
         import urllib.error
+
         from brain.errors import RateLimitError
 
         with patch("urllib.request.urlopen") as mock_open:
@@ -200,6 +201,7 @@ class TestGeminiGenerateStream:
 
     def test_500_raises_provider_unavailable(self):
         import urllib.error
+
         from brain.errors import ProviderUnavailableError
 
         with patch("urllib.request.urlopen") as mock_open:

@@ -2,34 +2,22 @@
 
 import copy
 import os
-from pathlib import Path
 import time
-from typing import Any, Callable, Literal, Optional
 import uuid
 import warnings
+from pathlib import Path
+from typing import Any, Callable, Literal, Optional
 
 import typer
+from rich.console import Console
 from rich.panel import Panel
 
-from brain.providers.huggingface import DEFAULT_HF_MODEL as _DEFAULT_HF_MODEL
-from brain.providers.ollama import DEFAULT_OLLAMA_MODEL as _DEFAULT_OLLAMA_MODEL
-from rich.console import Console
-from brain.agent import AgentHarness, AgentToolRegistry, SubAgentRegistry, LaneManager
-from brain.agent.subagent_store import SubAgentStore
+from brain.agent import AgentHarness, AgentToolRegistry, LaneManager, SubAgentRegistry
 from brain.agent.prompts import PromptBuilder, resolve_system_prompt_template
-from brain.chat.io import TextChatIO
+from brain.agent.subagent_store import SubAgentStore
 from brain.chat import ChatRepl
 from brain.chat.health_policy import ChatHealthPolicy
-from brain.memory import (
-    MemoryExtractor,
-    MemoryPolicy,
-    MemoryRetriever,
-    MemorySemanticIndex,
-    MemoryStore,
-)
-from brain.providers import make_provider, make_provider_chain
-from brain.web import ADKSearchClient
-from brain.policies import PermissionMode, resolve_execution_mode
+from brain.chat.io import TextChatIO
 from brain.chat.modes import (
     CONVERSATION_MODE_VALUES,
     MACHINE_OUTPUT_FORMATS,
@@ -39,24 +27,36 @@ from brain.chat.modes import (
     resolve_codex_cli_aliases,
 )
 from brain.chat.plan_context import build_plan_grounding_context
-from brain.runtime import DelegationBudget, ToolCallBudget
-from brain.prompts.hashing import stable_render_hash
-from brain.prompts import PromptStore
-from brain.skills import resolve_skill_roots
-from brain.voice.io import VoiceIO
-from brain.voice.runtime import persist_voice_runtime_config, resolve_voice_runtime_config
 from brain.cli._factory import (
-    console,
     _ensure_initialized,
+    console,
     get_autonomous_research_learner,
     get_event_log,
+    get_file_hash_store,
     get_retriever,
     get_runtime_decision_store,
     get_vector_store,
-    get_file_hash_store,
 )
-from brain.providers.setup_hints import provider_preflight_messages, provider_setup_hint
+from brain.memory import (
+    MemoryExtractor,
+    MemoryPolicy,
+    MemoryRetriever,
+    MemorySemanticIndex,
+    MemoryStore,
+)
+from brain.policies import PermissionMode, resolve_execution_mode
+from brain.prompts import PromptStore
+from brain.prompts.hashing import stable_render_hash
+from brain.providers import make_provider, make_provider_chain
+from brain.providers.huggingface import DEFAULT_HF_MODEL as _DEFAULT_HF_MODEL
+from brain.providers.ollama import DEFAULT_OLLAMA_MODEL as _DEFAULT_OLLAMA_MODEL
 from brain.providers.provider_registry import provider_specs
+from brain.providers.setup_hints import provider_preflight_messages, provider_setup_hint
+from brain.runtime import DelegationBudget, ToolCallBudget
+from brain.skills import resolve_skill_roots
+from brain.voice.io import VoiceIO
+from brain.voice.runtime import persist_voice_runtime_config, resolve_voice_runtime_config
+from brain.web import ADKSearchClient
 
 warnings.filterwarnings(
     "ignore",
@@ -165,7 +165,7 @@ def register(app: typer.Typer) -> None:
         provider: Optional[str] = typer.Option(
             None,
             "--provider",
-            help="LLM provider name (default from config; use `sb models --provider <name>` to inspect availability)",
+            help="LLM provider name (default from config; use `sb models --provider <name>` to inspect availability)",  # noqa: E501
         ),
         model: Optional[str] = typer.Option(
             None, "--model", help="Provider model name (default from config)"
@@ -183,7 +183,7 @@ def register(app: typer.Typer) -> None:
         skill_root: Optional[list[Path]] = typer.Option(
             None,
             "--skill-root",
-            help="Skill root directory for dynamic runtime tools (repeatable, defaults to ./skills)",
+            help="Skill root directory for dynamic runtime tools (repeatable, defaults to ./skills)",  # noqa: E501
         ),
         include_codex_home_skills: bool = typer.Option(
             False,
@@ -323,13 +323,13 @@ def register(app: typer.Typer) -> None:
         antahkarana: bool = typer.Option(
             True,
             "--antahkarana/--no-antahkarana",
-            help="Run each chat turn through the Antahkarana cognitive loop before the LLM turn (enabled by default).",
+            help="Run each chat turn through the Antahkarana cognitive loop before the LLM turn (enabled by default).",  # noqa: E501
         ),
         health_policy_mode: Literal["approval", "pause", "observe"] = typer.Option(
             "approval",
             "--health-policy",
             "--quota-policy",
-            help="Operator health policy action when risk thresholds are crossed: approval|pause|observe",
+            help="Operator health policy action when risk thresholds are crossed: approval|pause|observe",  # noqa: E501
         ),
         health_min_score: Optional[int] = typer.Option(
             35,
@@ -422,7 +422,7 @@ def register(app: typer.Typer) -> None:
         effort: Optional[str] = typer.Option(
             None,
             "--effort",
-            help="Effort preset: low | medium | high | max (overridden by --think-level/--max-steps)",
+            help="Effort preset: low | medium | high | max (overridden by --think-level/--max-steps)",  # noqa: E501
         ),
         # ---- Spending cap ----------------------------------------------------
         max_budget_usd: Optional[float] = typer.Option(
@@ -668,7 +668,7 @@ def register(app: typer.Typer) -> None:
                 if resume_rank > len(recent):
                     console.print(
                         "[red]Error:[/red] "
-                        f"Requested --resume-index {resume_rank}, but only {len(recent)} session(s) are available."
+                        f"Requested --resume-index {resume_rank}, but only {len(recent)} session(s) are available."  # noqa: E501
                     )
                     raise typer.Exit(1)
                 session = recent[resume_rank - 1].session_id
@@ -692,11 +692,11 @@ def register(app: typer.Typer) -> None:
             else:
                 if resume_rank == 1:
                     console.print(
-                        "[dim]No previous sessions found for --resume; starting a new session.[/dim]"
+                        "[dim]No previous sessions found for --resume; starting a new session.[/dim]"  # noqa: E501
                     )
                 else:
                     console.print(
-                        f"[red]Error:[/red] No previous sessions found for --resume-index {resume_rank}."
+                        f"[red]Error:[/red] No previous sessions found for --resume-index {resume_rank}."  # noqa: E501
                     )
                     raise typer.Exit(1)
 
@@ -939,7 +939,7 @@ def register(app: typer.Typer) -> None:
         if prompt_builder.layered_instructions.has_content:
             event_log.log_action(
                 action_type="chat_instruction_layers",
-                description=f"Loaded AGENTS instruction layers for chat session ({session or 'new'})",
+                description=f"Loaded AGENTS instruction layers for chat session ({session or 'new'})",  # noqa: E501
                 input_data={
                     "cwd": str(prompt_builder.layered_instructions.cwd),
                     "repo_root": (
@@ -1011,8 +1011,8 @@ def register(app: typer.Typer) -> None:
                 )
                 raise typer.Exit(1)
 
-            from brain.chat.print_mode import PrintModeRunner
             from brain.chat.antahkarana import build_chat_antahkarana_context
+            from brain.chat.print_mode import PrintModeRunner
 
             print_session_id = session or f"print_{uuid.uuid4().hex[:12]}"
             if project_id:
@@ -1154,8 +1154,9 @@ def register(app: typer.Typer) -> None:
         :class:`brain.chat.transport.ChatTransport`.  No live session
         required — reports stats from prior interactive runs.
         """
-        from brain.chat.turn_journal import TurnJournal
         from rich.table import Table as _Table
+
+        from brain.chat.turn_journal import TurnJournal
 
         _ensure_initialized()
         event_log = get_event_log()

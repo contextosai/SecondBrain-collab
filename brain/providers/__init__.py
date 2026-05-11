@@ -6,32 +6,32 @@ import logging
 import time
 from typing import Any, Callable, Iterator, Optional
 
+from brain.config import get_settings
 from brain.errors import (
     AllProvidersFailedError,
     ProviderError,
     ProviderUnavailableError,
     RateLimitError,
 )
-from brain.config import get_settings
 from brain.time_policy import inject_temporal_policy
 
-from .base import LLMProvider, ProviderResult, StreamEvent
-from .model_catalog import ModelCatalog, list_provider_models, resolve_model, MODEL_ALIASES
 from .anthropic_messages import AnthropicMessagesProvider
+from .base import LLMProvider, ProviderResult, StreamEvent
 from .bedrock_converse import BedrockConverseProvider
 from .cohere_chat import CohereChatProvider
 from .gemini_rest import GeminiProvider
 from .huggingface import HuggingFaceProvider
+from .model_catalog import MODEL_ALIASES, ModelCatalog, list_provider_models, resolve_model
 from .ollama import OllamaProvider
 from .openai_compatible import AzureOpenAIProvider, OpenAICompatibleProvider, VertexOpenAIProvider
 from .openai_responses import OpenAIResponsesProvider
-from .provider_registry import provider_specs
 from .provider_overrides import (
     ProviderOverride,
     ProviderOverrides,
     ResolvedProviderSettings,
     resolve_provider_settings,
 )
+from .provider_registry import provider_specs
 from .replicate import ReplicateProvider
 
 logger = logging.getLogger(__name__)

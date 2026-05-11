@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from .diversity import iter_accepted_items, detect_near_duplicates
+from .diversity import detect_near_duplicates, iter_accepted_items
 
 logger = logging.getLogger(__name__)
 

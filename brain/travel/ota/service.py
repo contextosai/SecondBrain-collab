@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import hashlib
 import json
-from pathlib import Path
 import re
 import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from brain.config import get_settings
-from brain.state.event_log import EventLog
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.event_log import EventLog
 from brain.tasks.model import TaskGraph, TaskStep
 from brain.travel.decision_catalog.schemas import DecisionCandidate, TravelDecisionRecord
 from brain.travel.decision_catalog.service import TravelDecisionCatalogService
@@ -27,8 +27,8 @@ from brain.travel.ota.models import (
     RoutingIntent,
     RoutingResult,
     ToolExecution,
-    TravelLob,
     Traveler,
+    TravelLob,
     TripLeg,
     TripSpec,
     WorkflowResult,
@@ -217,9 +217,9 @@ class OTATravelPlannerService:
                 "run_id": run_id,
                 "request_id": request_id,
                 "status": "blocked",
-                "summary": "Prompt context exceeds configured budget; split request into smaller steps.",
+                "summary": "Prompt context exceeds configured budget; split request into smaller steps.",  # noqa: E501
                 "warnings": [
-                    f"Prompt budget exceeded ({guard.get('total_tokens')}/{guard.get('max_tokens')} tokens)."
+                    f"Prompt budget exceeded ({guard.get('total_tokens')}/{guard.get('max_tokens')} tokens)."  # noqa: E501
                 ],
                 "trace": {
                     "run_id": run_id,
@@ -240,7 +240,7 @@ class OTATravelPlannerService:
             return response
         if bool(guard.get("should_warn", False)):
             safety_warnings.append(
-                f"High prompt-context usage ({guard.get('total_tokens')}/{guard.get('max_tokens')} estimated tokens)."
+                f"High prompt-context usage ({guard.get('total_tokens')}/{guard.get('max_tokens')} estimated tokens)."  # noqa: E501
             )
 
         missing_slots = trip_spec.missing_slots()
@@ -362,7 +362,7 @@ class OTATravelPlannerService:
                         lob=intent.lob,
                         stage=intent.stage,
                         action=intent.action,
-                        summary=f"No adapter configured for {intent.lob.value}; switching to info-only handoff.",
+                        summary=f"No adapter configured for {intent.lob.value}; switching to info-only handoff.",  # noqa: E501
                         handoff_required=True,
                     )
                 )
@@ -675,7 +675,7 @@ class OTATravelPlannerService:
                     "stage": row.stage.value,
                     "action": row.action.value,
                     "offers": ranked,
-                    "rationale": f"Top {len(ranked)} options ranked by score, price, and refundability.",
+                    "rationale": f"Top {len(ranked)} options ranked by score, price, and refundability.",  # noqa: E501
                 }
             )
         return compare_sets

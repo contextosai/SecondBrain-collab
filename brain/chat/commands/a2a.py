@@ -9,6 +9,7 @@ from typing import Any
 
 from rich.json import JSON
 from rich.table import Table
+
 from brain.a2a import A2ATaskState
 from brain.db.topology import StateDatabase, resolve_db_path
 
@@ -100,7 +101,7 @@ class A2ACommand:
 
         if len(tokens) < 2:
             ctx.console.print(
-                "[red]Usage:[/red] /a2a <publish|consume|ack|nack|execute|get-task|list-tasks|cancel-task|subscribe|push-config-create|push-config-get|push-configs|push-config-delete|status|dlq|replay-dlq|cards|card-upsert> ..."
+                "[red]Usage:[/red] /a2a <publish|consume|ack|nack|execute|get-task|list-tasks|cancel-task|subscribe|push-config-create|push-config-get|push-configs|push-config-delete|status|dlq|replay-dlq|cards|card-upsert> ..."  # noqa: E501
             )
             return False
         subcommand = tokens[1].lower()
@@ -135,7 +136,7 @@ class A2ACommand:
         if handler is None:
             ctx.console.print(
                 "[red]Unknown /a2a subcommand.[/red] "
-                "Use /a2a publish|consume|ack|nack|execute|get-task|list-tasks|cancel-task|subscribe|push-config-create|push-config-get|push-configs|push-config-delete|status|dlq|replay-dlq|cards|card-upsert"
+                "Use /a2a publish|consume|ack|nack|execute|get-task|list-tasks|cancel-task|subscribe|push-config-create|push-config-get|push-configs|push-config-delete|status|dlq|replay-dlq|cards|card-upsert"  # noqa: E501
             )
             return False
 
@@ -724,7 +725,7 @@ class A2ACommand:
     def _push_configs(self, tokens: list[str], state: Any, ctx: CommandContext, bus: Any) -> None:
         if len(tokens) < 3:
             ctx.console.print(
-                "[red]Usage:[/red] /a2a push-configs <task_id> [--page-size <n>] [--page-token <token>]"
+                "[red]Usage:[/red] /a2a push-configs <task_id> [--page-size <n>] [--page-token <token>]"  # noqa: E501
             )
             return
         task_id = tokens[2]

@@ -5,17 +5,17 @@ and the /verbose + /think command wiring.
 """
 
 from __future__ import annotations
-import pytest
 
 import time
 from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
 from rich.console import Console
 
-from brain.agent_runtime.policy import PermissionPolicy
 from brain.agent.callbacks import TerminalCallbacks
+from brain.agent_runtime.policy import PermissionPolicy
 from brain.db.migrator import run_migrations
 
 pytestmark = [pytest.mark.integration]

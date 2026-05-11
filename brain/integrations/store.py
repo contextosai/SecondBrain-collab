@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from brain.state.db import get_connection
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import get_connection
 
 
 def _utc_now() -> str:
@@ -98,7 +98,7 @@ class IntegrationStore:
                     status = excluded.status,
                     config_json = excluded.config_json,
                     updated_at = excluded.updated_at
-                """,
+                """,  # noqa: E501
                 (
                     integration_id,
                     name,
@@ -298,7 +298,7 @@ class IntegrationStore:
                 WHERE integration_id = ?
                 ORDER BY started_at DESC, id DESC
                 LIMIT ?
-                """,
+                """,  # noqa: E501
                 (record.integration_id, max(1, int(limit))),
             ).fetchall()
         return [_parse_run_row(row) for row in rows]
@@ -329,7 +329,7 @@ class IntegrationStore:
             run_count = int(row["count"]) if row is not None else 0
             if run_count > 0 and not delete_runs:
                 raise ValueError(
-                    f"Integration has {run_count} run(s). Re-run with delete_runs=True to remove history first."
+                    f"Integration has {run_count} run(s). Re-run with delete_runs=True to remove history first."  # noqa: E501
                 )
 
             runs_deleted = 0

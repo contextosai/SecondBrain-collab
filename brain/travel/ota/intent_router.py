@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import re
+from dataclasses import dataclass
 
 from brain.travel.ota.models import (
     IntentAction,
@@ -273,7 +273,7 @@ class TravelIntentRouter:
                     _Candidate(
                         lob=TravelLob.PACKAGES,
                         score=0.80,
-                        reason="Compound flights+hotels with planning signal; routing to package workflow.",
+                        reason="Compound flights+hotels with planning signal; routing to package workflow.",  # noqa: E501
                     ),
                 )
             else:
@@ -283,7 +283,7 @@ class TravelIntentRouter:
                     _Candidate(
                         lob=c.lob,
                         score=0.80,
-                        reason="Compound flights+hotels with planning signal; routing to package workflow.",
+                        reason="Compound flights+hotels with planning signal; routing to package workflow.",  # noqa: E501
                     )
                     if c.lob == TravelLob.PACKAGES
                     else c
@@ -354,7 +354,7 @@ class TravelIntentRouter:
             )
         if stage in {JourneyStage.BOOKING, JourneyStage.POST_BOOKING, JourneyStage.SUPPORT}:
             questions.append(
-                "Please confirm if you want me to proceed with provider-side changes once options are shown."
+                "Please confirm if you want me to proceed with provider-side changes once options are shown."  # noqa: E501
             )
         if (
             any(intent.lob in {TravelLob.CABS, TravelLob.BUSES} for intent in intents)
@@ -388,7 +388,7 @@ class TravelIntentRouter:
                         stage=stage,
                         action=action,
                         confidence=0.48,
-                        reason="Detected route pattern and airport/air signal; defaulting to flights.",
+                        reason="Detected route pattern and airport/air signal; defaulting to flights.",  # noqa: E501
                     )
                 ]
             return [
@@ -397,14 +397,14 @@ class TravelIntentRouter:
                     stage=stage,
                     action=action,
                     confidence=0.46,
-                    reason="Detected route pattern with city names; defaulting to surface transport.",
+                    reason="Detected route pattern with city names; defaulting to surface transport.",  # noqa: E501
                 ),
                 RoutingIntent(
                     lob=TravelLob.BUSES,
                     stage=stage,
                     action=action,
                     confidence=0.4,
-                    reason="Added bus alternative for route planning without explicit transport mode.",
+                    reason="Added bus alternative for route planning without explicit transport mode.",  # noqa: E501
                 ),
             ]
 

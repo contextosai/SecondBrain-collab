@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from brain.decisions.namespace import validate_decision_key, list_namespaces
-from brain.decisions.record import RuntimeDecisionRecord, DecisionStatus
+from brain.decisions.namespace import list_namespaces, validate_decision_key
+from brain.decisions.record import DecisionStatus, RuntimeDecisionRecord
 from brain.decisions.store import RuntimeDecisionStore
 
 

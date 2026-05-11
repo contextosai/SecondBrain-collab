@@ -10,6 +10,7 @@ from rich.json import JSON
 from rich.table import Table
 
 from brain.dev import format_review_report, run_review
+
 from ._factory import console, get_event_log
 
 logger = logging.getLogger(__name__)

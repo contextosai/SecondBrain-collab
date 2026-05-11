@@ -1,6 +1,7 @@
 """Retriever tests for memory hybrid scoring and formatting."""
 
 from __future__ import annotations
+
 import pytest
 
 from brain.memory import (
@@ -10,7 +11,6 @@ from brain.memory import (
     MemorySemanticIndex,
     content_hash,
 )
-
 from tests.memory.helpers import initialized_settings, memory_policy, memory_store
 
 pytestmark = [pytest.mark.slow]
@@ -335,7 +335,7 @@ def test_retriever_semantic_index_uses_embedding_backend(test_env):
 
 
 def test_retriever_graph_expands_bridge_with_no_query_overlap(test_env):
-    """Graph expansion pulls in a bridge memory that has zero FTS/semantic overlap with the query."""
+    """Graph expansion pulls in a bridge memory that has zero FTS/semantic overlap with the query."""  # noqa: E501
     _ = test_env
     store = memory_store()
 

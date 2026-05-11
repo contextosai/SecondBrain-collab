@@ -1,13 +1,16 @@
 """Tests for the Data Agent — intent classification, prompt assembly, agent answer paths."""
 
 from __future__ import annotations
-import pytest
 
 import sqlite3
-from datetime import date as date_cls, timedelta
 from dataclasses import replace
+from datetime import date as date_cls
+from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
+import pytest
+
+from brain.context_packs.schema_v2 import ContextPackV2, DecisionRef, DurableFactV2, RelevantFactV2
 from brain.data_agent.catalog import build_semantic_catalog
 from brain.data_agent.intent import (
     QueryIntent,
@@ -15,7 +18,6 @@ from brain.data_agent.intent import (
     classify_query_hybrid,
     classify_query_llm,
 )
-from brain.context_packs.schema_v2 import ContextPackV2, DecisionRef, DurableFactV2, RelevantFactV2
 from brain.data_agent.prompt import SYSTEM_PROMPT, build_user_prompt
 from brain.data_agent.semantic import build_semantic_plan
 
@@ -119,7 +121,7 @@ class TestLLMIntentClassification:
 
         provider = MagicMock()
         provider.generate.return_value = ProviderResult(
-            text='{"intent":"code","confidence":0.89,"workflow_id":null,"signals":["asks about API"]}'
+            text='{"intent":"code","confidence":0.89,"workflow_id":null,"signals":["asks about API"]}'  # noqa: E501
         )
         result = classify_query_hybrid(
             "what are the parameters for the brain.workflows api?",
@@ -534,7 +536,7 @@ class TestDataAgentAnswer:
             # Inject mock retriever directly
             agent.context_retriever = retriever
             # Disable refined-context path so real vault files don't bleed into unit tests.
-            # Tests that specifically exercise the hybrid/refined path should pass hybrid_retriever=MagicMock().
+            # Tests that specifically exercise the hybrid/refined path should pass hybrid_retriever=MagicMock().  # noqa: E501
             agent._hybrid_retriever = hybrid_retriever
 
         return agent, event_log
@@ -1416,7 +1418,7 @@ class TestDataAgentAnswer:
             question="show average latency this week by day",
             semantic_plan=semantic_plan,
             sql_result={
-                "sql": "SELECT date(ts) AS period, AVG(latency_ms) AS value FROM events GROUP BY 1 ORDER BY 1",
+                "sql": "SELECT date(ts) AS period, AVG(latency_ms) AS value FROM events GROUP BY 1 ORDER BY 1",  # noqa: E501
                 "columns": ["period", "value"],
                 "rows": [
                     {"period": "2026-03-14", "value": 110},
@@ -1708,7 +1710,7 @@ class TestDataAgentAnswer:
         start = date_cls.fromisoformat(semantic_plan.start_date)
         with sqlite3.connect(db_path) as conn:
             conn.executemany(
-                "INSERT INTO events (event_id, ts, event_type, actor, status) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO events (event_id, ts, event_type, actor, status) VALUES (?, ?, ?, ?, ?)",  # noqa: E501
                 [
                     (
                         "e1",
@@ -1835,7 +1837,7 @@ class TestDataAgentAnswer:
         provider = MagicMock()
         provider.generate.side_effect = [
             ProviderResult(
-                text='{"intent":"sql","confidence":0.88,"workflow_id":null,"signals":["data query"]}'
+                text='{"intent":"sql","confidence":0.88,"workflow_id":null,"signals":["data query"]}'  # noqa: E501
             ),
             ProviderResult(
                 text=(
@@ -1863,7 +1865,7 @@ class TestDataAgentAnswer:
         }
         mock_guard.execute_query.return_value = {
             "status": "ok",
-            "sql": "SELECT date(created_at) AS period, COUNT(*) AS value FROM events GROUP BY 1 ORDER BY 1",
+            "sql": "SELECT date(created_at) AS period, COUNT(*) AS value FROM events GROUP BY 1 ORDER BY 1",  # noqa: E501
             "columns": ["period", "value"],
             "rows": [{"period": "2026-03-15", "value": 4}],
             "anomalies": [],

@@ -398,8 +398,8 @@ class BuddhiEngine:
                 if summary:
                     return summary
 
-            return "Related context found — ingest more vault documents or use an LLM provider for synthesis."
-        return "No relevant context found — ingest vault documents (sb ingest <path>) to improve answers."
+            return "Related context found — ingest more vault documents or use an LLM provider for synthesis."  # noqa: E501
+        return "No relevant context found — ingest vault documents (sb ingest <path>) to improve answers."  # noqa: E501
 
     @staticmethod
     def _focus_query_resolution(

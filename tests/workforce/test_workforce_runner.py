@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from brain.config import get_settings
 from brain.background_sessions.automations import BackgroundSessionAutomationRunner
 from brain.background_sessions.models import BackgroundSessionRecord
 from brain.background_sessions.store import BackgroundSessionStore
+from brain.config import get_settings
 from brain.projects.store import ProjectStore
 from brain.projects.workspace import compile_project_workspace_context
 from brain.serve.services import build_services

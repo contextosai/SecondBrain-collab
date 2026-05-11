@@ -1,7 +1,6 @@
 """Gateway CLI command tests."""
 
 from __future__ import annotations
-import pytest
 
 import gzip
 import hashlib
@@ -9,16 +8,17 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pytest
 import yaml
 from typer.testing import CliRunner
 
 from brain.agent_runtime import PermissionPolicy
 from brain.cli import app
 from brain.config import get_settings
+from brain.db.topology import StateDatabase, db_path_for
 from brain.gateway.outbound_queue import OutboundDeliveryQueue
 from brain.state import run_migrations
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, db_path_for
 
 pytestmark = [pytest.mark.integration]
 
@@ -559,7 +559,7 @@ def test_gateway_doctor_warns_with_stale_pending_approval_requests(test_env):
     )
     with _runtime_connection() as conn:
         conn.execute(
-            "UPDATE approval_requests SET created_at = '2000-01-01T00:00:00+00:00' WHERE request_id = ?",
+            "UPDATE approval_requests SET created_at = '2000-01-01T00:00:00+00:00' WHERE request_id = ?",  # noqa: E501
             (request_id,),
         )
 
@@ -619,7 +619,7 @@ def test_gateway_approvals_cli_lists_revoke_and_expire(test_env):
     # Ensure one pending request can be expired by forcing old timestamp.
     with _runtime_connection() as conn:
         conn.execute(
-            "UPDATE approval_requests SET created_at = '2000-01-01T00:00:00+00:00' WHERE request_id = ?",
+            "UPDATE approval_requests SET created_at = '2000-01-01T00:00:00+00:00' WHERE request_id = ?",  # noqa: E501
             (req_pending,),
         )
 
@@ -776,7 +776,7 @@ def test_gateway_outbound_cli_purge_terminal_rows(test_env):
     queue.mark_delivered(old_id)
     with _runtime_connection() as conn:
         conn.execute(
-            "UPDATE gateway_outbound_queue SET updated_at = '2000-01-01T00:00:00+00:00' WHERE queue_id = ?",
+            "UPDATE gateway_outbound_queue SET updated_at = '2000-01-01T00:00:00+00:00' WHERE queue_id = ?",  # noqa: E501
             (old_id,),
         )
 

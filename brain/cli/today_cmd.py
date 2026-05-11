@@ -96,8 +96,8 @@ def _gather(stack, *, provider=None) -> dict:
     open question) may use the LLM for richer rephrasing. Otherwise the
     deterministic fallbacks run.
     """
-    from brain.antahkarana.contracts import LayerID
     from brain.antahkarana.chitta.evals import ChittaEvalHarness
+    from brain.antahkarana.contracts import LayerID
 
     ctx: dict = {"gathered_at": datetime.now(timezone.utc).isoformat()}
 
@@ -190,8 +190,9 @@ def _gather(stack, *, provider=None) -> dict:
 
     # ── Linear: in-progress issues ──
     try:
-        from brain.connectors.linear import LinearConnector
         import os
+
+        from brain.connectors.linear import LinearConnector
 
         settings = get_settings()
         api_key = os.environ.get(settings.connectors.linear.api_key_env, "")
@@ -206,8 +207,9 @@ def _gather(stack, *, provider=None) -> dict:
 
     # ── Asana: my tasks due today or overdue ──
     try:
-        from brain.connectors.asana import AsanaConnector
         import os
+
+        from brain.connectors.asana import AsanaConnector
 
         settings = get_settings()
         pat = os.environ.get(settings.connectors.asana.pat_env, "")
@@ -314,7 +316,7 @@ def _render_deterministic(ctx: dict) -> str:
         for commitment in stale_commitments[:5]:
             owner = f"  owner:{commitment['owner']}" if commitment.get("owner") else ""
             lines.append(
-                f"  {commitment['title'][:70]}{owner}  due:{commitment.get('due_date') or '-'}  overdue:{commitment.get('days_overdue')}d"
+                f"  {commitment['title'][:70]}{owner}  due:{commitment.get('due_date') or '-'}  overdue:{commitment.get('days_overdue')}d"  # noqa: E501
             )
         lines.append("")
 
@@ -515,7 +517,7 @@ def _render_deterministic(ctx: dict) -> str:
                 "open_commitment_count", project.get("open_task_count", 0)
             )
             lines.append(
-                f"  {project['name']}  commitments:{commitment_count}  decisions:{project.get('decision_count', 0)}{deadline}{latest}"
+                f"  {project['name']}  commitments:{commitment_count}  decisions:{project.get('decision_count', 0)}{deadline}{latest}"  # noqa: E501
             )
 
     dormant_projects = ctx.get("dormant_projects", [])
@@ -540,7 +542,7 @@ def _render_deterministic(ctx: dict) -> str:
             project = f"  project:{meeting['project']}" if meeting.get("project") else ""
             lines.append(
                 f"  {meeting['meeting_title']} ({meeting.get('meeting_date') or 'unknown'})  "
-                f"decisions:{meeting['decision_count']}  actions:{meeting['action_count']}  questions:{meeting['question_count']}{project}"
+                f"decisions:{meeting['decision_count']}  actions:{meeting['action_count']}  questions:{meeting['question_count']}{project}"  # noqa: E501
             )
 
     upcoming_events = ctx.get("upcoming_events", [])

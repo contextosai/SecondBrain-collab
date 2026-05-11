@@ -14,11 +14,12 @@ Covers:
 """
 
 from __future__ import annotations
-import pytest
 
 import tempfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 pytestmark = [pytest.mark.integration]
 
@@ -234,8 +235,9 @@ class TestVimCommand:
         assert state.vim_mode is False  # unchanged
 
     def test_updates_pt_session_when_repl_available(self):
-        from brain.chat.commands.config import VimCommand
         from prompt_toolkit.enums import EditingMode
+
+        from brain.chat.commands.config import VimCommand
 
         ctx = _make_ctx()
         mock_repl = MagicMock()

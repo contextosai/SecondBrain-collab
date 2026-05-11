@@ -257,7 +257,7 @@ _FTS_REBUILD_SQL: dict[StateDatabase, list[str]] = {
         INSERT INTO apple_mail_fts(subject, sender_name, sender_email, body_preview, body_text, message_id)
         SELECT subject, sender_name, sender_email, body_preview, body_text, message_id
         FROM apple_mail_cache;
-        """,
+        """,  # noqa: E501
     ],
 }
 

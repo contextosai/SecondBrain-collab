@@ -1,10 +1,10 @@
 from __future__ import annotations
-import pytest
 
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.autotune.review import build_review_artifacts
@@ -479,7 +479,7 @@ def test_intake_writes_rich_replay_artifact(test_env, temp_dir) -> None:
         update={
             "failure_reason": "apple_day_summary timed out",
             "metadata": {
-                "assistant_output": "Reached the maximum number of steps without producing a response.",
+                "assistant_output": "Reached the maximum number of steps without producing a response.",  # noqa: E501
                 "tool_calls": [{"tool_name": "apple_day_summary", "status": "error"}],
             },
         }

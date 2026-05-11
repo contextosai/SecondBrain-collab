@@ -416,7 +416,7 @@ class CausalChainTracer:
                 )
         for rec in decision_records:
             if rec.get("outcome") in ("rejected", "regret"):
-                return f"Rejected decision: {rec.get('decision_key', '')} — {rec.get('rationale', '')[:120]}"
+                return f"Rejected decision: {rec.get('decision_key', '')} — {rec.get('rationale', '')[:120]}"  # noqa: E501
         if steps:
             last = steps[-1]
             return (

@@ -90,6 +90,7 @@ class TestResolveOpenLoops:
 class TestOpenLoopsFixCLI:
     def test_dry_run(self, vault_with_loops: Path):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -105,6 +106,7 @@ class TestOpenLoopsFixCLI:
 
     def test_fix_all(self, vault_with_loops: Path):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -117,6 +119,7 @@ class TestOpenLoopsFixCLI:
 
     def test_fix_pick(self, vault_with_loops: Path):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -128,6 +131,7 @@ class TestOpenLoopsFixCLI:
 
     def test_nothing_to_fix(self, tmp_path: Path):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         (tmp_path / "clean.md").write_text("# Clean file\n", encoding="utf-8")

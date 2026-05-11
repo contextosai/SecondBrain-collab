@@ -10,7 +10,6 @@ from brain.mcp.client import (
     configured_mcp_protocol_version,
     discovery_cache_key,
 )
-
 from tests.mcp.helpers import settings
 
 

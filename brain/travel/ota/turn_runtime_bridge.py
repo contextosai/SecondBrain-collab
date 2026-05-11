@@ -43,8 +43,8 @@ from brain.contracts.turn_runtime import (
     ProducerType,
     QueryUnit,
     RenderHints,
-    RenderTemplate,
     Rendering,
+    RenderTemplate,
     ResponseCard,
     ResponseContent,
     ResponseMetrics,
@@ -410,7 +410,7 @@ def _tool_signal(tool_call: ToolExecution) -> ProactiveSignal | None:
         return None
     return ProactiveSignal(
         type=SignalType.WARNING if tool_call.status == "error" else SignalType.FRESHNESS,
-        message=f"{tool_call.tool_name} returned {tool_call.status}: {tool_call.error or 'fallback applied'}",
+        message=f"{tool_call.tool_name} returned {tool_call.status}: {tool_call.error or 'fallback applied'}",  # noqa: E501
         severity=Severity.MEDIUM,
     )
 

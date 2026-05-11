@@ -10,7 +10,6 @@ from brain.cli import app
 
 from .helpers import decision_trace_store, event_log, initialized_settings, runner
 
-
 pytestmark = pytest.mark.integration
 
 
@@ -395,7 +394,7 @@ def test_chat_traces_ids_can_filter_governed_mode(test_env):
     result = runner.invoke(
         app,
         ["chat", "--provider", "local", "--session", "chat_ids_filter_1"],
-        input="/traces ids --session-id chat_ids_filter_1 --governed --institutional-mode recursive\n/exit\n",
+        input="/traces ids --session-id chat_ids_filter_1 --governed --institutional-mode recursive\n/exit\n",  # noqa: E501
     )
     assert result.exit_code == 0
     assert "Trace ID Index" in result.stdout
@@ -423,7 +422,7 @@ def test_chat_traces_list_can_filter_governed_mode(test_env):
     result = runner.invoke(
         app,
         ["chat", "--provider", "local", "--session", "chat_list_filter_1"],
-        input="/traces list --session-id chat_list_filter_1 --governed --institutional-mode recursive\n/exit\n",
+        input="/traces list --session-id chat_list_filter_1 --governed --institutional-mode recursive\n/exit\n",  # noqa: E501
     )
     assert result.exit_code == 0
     assert "Decision Traces" in result.stdout
@@ -487,8 +486,8 @@ def test_chat_traces_institutional_summary_subcommand(test_env):
         ),
     )
 
-    from brain.memory import MemoryReviewQueueStore
     from brain.institutional import MemoryWriteItem, MemoryWriteProposal
+    from brain.memory import MemoryReviewQueueStore
     from brain.orchestrator import ApprovalStore
 
     review_store = MemoryReviewQueueStore(settings.paths.db_path)

@@ -8,18 +8,17 @@ from __future__ import annotations
 import json
 import sqlite3
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 import pytest
 from typer.testing import CliRunner
 
-from brain.cli import app
-from brain.cli import antahkarana_cmd
-from brain.antahkarana.contracts import Impulse, Impression, LayerID
 from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.stack import AntahkaranaStack
+from brain.antahkarana.contracts import Impression, Impulse, LayerID
 from brain.antahkarana.db import ensure_schema
+from brain.antahkarana.stack import AntahkaranaStack
+from brain.cli import antahkarana_cmd, app
 
 pytestmark = [pytest.mark.integration]
 
@@ -620,8 +619,8 @@ class TestChittaStore:
 class TestChittaReconsolidation:
     def test_reconsolidate_refreshes(self):
         from brain.antahkarana.chitta.decay import ForgettingCurve
-        from brain.antahkarana.chitta.reconsolidation import Reconsolidator
         from brain.antahkarana.chitta.models import ChittaMemory
+        from brain.antahkarana.chitta.reconsolidation import Reconsolidator
 
         recon = Reconsolidator(ForgettingCurve())
         mem = ChittaMemory(id="m1", store_type="semantic", content="old info", strength=0.5)
@@ -630,8 +629,8 @@ class TestChittaReconsolidation:
 
     def test_reconsolidate_with_correction(self):
         from brain.antahkarana.chitta.decay import ForgettingCurve
-        from brain.antahkarana.chitta.reconsolidation import Reconsolidator
         from brain.antahkarana.chitta.models import ChittaMemory
+        from brain.antahkarana.chitta.reconsolidation import Reconsolidator
 
         recon = Reconsolidator(ForgettingCurve())
         mem = ChittaMemory(id="m1", store_type="semantic", content="Earth is flat")
@@ -644,7 +643,7 @@ class TestChittaReconsolidation:
 
 class TestAhamkara:
     def test_self_model_relevance(self):
-        from brain.antahkarana.ahamkara.model import SelfModel, Role
+        from brain.antahkarana.ahamkara.model import Role, SelfModel
 
         model = SelfModel(
             user_id="test",
@@ -888,7 +887,7 @@ class TestBuddhiEngine:
                         "confidence_adjustment": 0.1,
                     }
                 ),
-                "Question: should we deploy?": "# Decision: should we deploy?\n\nProceed carefully.",
+                "Question: should we deploy?": "# Decision: should we deploy?\n\nProceed carefully.",  # noqa: E501
             }
         )
         engine = BuddhiEngine.from_config(AntahkaranaConfig(confidence_threshold=0.0))
@@ -954,7 +953,7 @@ class TestBuddhiEngine:
 
 class TestKarma:
     def test_record_and_retrieve(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         entry = KarmaEntry(
@@ -971,7 +970,7 @@ class TestKarma:
         assert recent[0].action_id == "act-001"
 
     def test_lessons(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(
@@ -992,7 +991,7 @@ class TestKarma:
         assert lessons[0].lesson == "always verify"
 
     def test_regret(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(KarmaEntry(action_id="a1", action_type="query"))
@@ -1049,7 +1048,7 @@ class TestKarmaNextActions:
     """Tests for the karma next-action queue that closes real loops."""
 
     def test_create_and_retrieve(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(KarmaEntry(action_id="k1", action_type="query"))
@@ -1063,7 +1062,7 @@ class TestKarmaNextActions:
         assert pending[0].description == "Review API docs before next call"
 
     def test_complete_action(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(KarmaEntry(action_id="k1", action_type="query"))
@@ -1074,7 +1073,7 @@ class TestKarmaNextActions:
         assert not ledger.complete_action(na.id)
 
     def test_dismiss_action(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(KarmaEntry(action_id="k1", action_type="query"))
@@ -1083,7 +1082,7 @@ class TestKarmaNextActions:
         assert ledger.get_pending_actions() == []
 
     def test_actions_for_karma(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(KarmaEntry(action_id="k1", action_type="query"))
@@ -1095,7 +1094,7 @@ class TestKarmaNextActions:
         assert len(ledger.get_actions_for_karma("k2")) == 1
 
     def test_action_stats(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(KarmaEntry(action_id="k1", action_type="query"))
@@ -1110,7 +1109,7 @@ class TestKarmaNextActions:
         assert stats["pending"] == 1
 
     def test_due_date_ordering(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(KarmaEntry(action_id="k1", action_type="query"))
@@ -1123,7 +1122,7 @@ class TestKarmaNextActions:
         assert pending[2].description == "No due date"
 
     def test_source_types(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(KarmaEntry(action_id="k1", action_type="query"))
@@ -1135,7 +1134,7 @@ class TestKarmaNextActions:
         assert sources == {"reflection", "regret", "user"}
 
     def test_goal_id_link(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(KarmaEntry(action_id="k1", action_type="query"))
@@ -1185,7 +1184,7 @@ class TestKarmaNextActions:
         assert pending[0].description == "Add staging gate to deploy pipeline"
 
     def test_handle_execute_creates_corrective_from_regret_lesson(self, tmp_db):
-        """Regret with lesson but no explicit next_action should still create a corrective action."""
+        """Regret with lesson but no explicit next_action should still create a corrective action."""  # noqa: E501
         from brain.antahkarana.karma import KarmaLedger
 
         provider = _FakeLLMProvider(
@@ -1235,7 +1234,7 @@ class TestKarmaNextActions:
         assert ledger.get_pending_actions() == []
 
     def test_health_includes_action_stats(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
         ledger.record(KarmaEntry(action_id="k1", action_type="query"))
@@ -1247,7 +1246,7 @@ class TestKarmaNextActions:
 
 class TestSankalpa:
     def test_add_and_list(self, tmp_db):
-        from brain.antahkarana.sankalpa import GoalRegistry, Goal
+        from brain.antahkarana.sankalpa import Goal, GoalRegistry
 
         registry = GoalRegistry(tmp_db, AntahkaranaConfig())
         goal = Goal(id="g1", title="Ship v1", priority=0.9)
@@ -1257,7 +1256,7 @@ class TestSankalpa:
         assert active[0].title == "Ship v1"
 
     def test_update_progress(self, tmp_db):
-        from brain.antahkarana.sankalpa import GoalRegistry, Goal
+        from brain.antahkarana.sankalpa import Goal, GoalRegistry
 
         registry = GoalRegistry(tmp_db, AntahkaranaConfig())
         registry.add(Goal(id="g1", title="Ship v1"))
@@ -1266,7 +1265,7 @@ class TestSankalpa:
         assert goal.progress == 0.5
 
     def test_goal_alignment(self, tmp_db):
-        from brain.antahkarana.sankalpa import GoalRegistry, Goal
+        from brain.antahkarana.sankalpa import Goal, GoalRegistry
 
         registry = GoalRegistry(tmp_db, AntahkaranaConfig())
         registry.add(Goal(id="g1", title="Vedic architecture implementation"))
@@ -1680,7 +1679,7 @@ class TestCognitiveLoop:
         )
         karma.create_next_action(
             "k-focus",
-            "Corrective: Avoid generic 'needs more context' responses when a user gives enough detail.",
+            "Corrective: Avoid generic 'needs more context' responses when a user gives enough detail.",  # noqa: E501
             source="regret",
         )
 
@@ -2084,8 +2083,8 @@ class TestChittaEmotionalTagger:
 
 class TestChittaTensionTracker:
     def test_detect_tension(self, tmp_db):
-        from brain.antahkarana.chitta.tension_tracker import TensionTracker
         from brain.antahkarana.chitta.models import ChittaMemory
+        from brain.antahkarana.chitta.tension_tracker import TensionTracker
 
         tracker = TensionTracker(tmp_db)
         mems = [
@@ -2104,8 +2103,8 @@ class TestChittaTensionTracker:
         assert len(tensions) >= 1
 
     def test_no_tension_different_types(self, tmp_db):
-        from brain.antahkarana.chitta.tension_tracker import TensionTracker
         from brain.antahkarana.chitta.models import ChittaMemory
+        from brain.antahkarana.chitta.tension_tracker import TensionTracker
 
         tracker = TensionTracker(tmp_db)
         mems = [
@@ -2116,7 +2115,7 @@ class TestChittaTensionTracker:
         assert len(tensions) == 0  # different store types
 
     def test_persist_and_query(self, tmp_db):
-        from brain.antahkarana.chitta.tension_tracker import TensionTracker, Tension
+        from brain.antahkarana.chitta.tension_tracker import Tension, TensionTracker
 
         tracker = TensionTracker(tmp_db)
         t = Tension(
@@ -2128,7 +2127,7 @@ class TestChittaTensionTracker:
         assert unresolved[0].severity == 0.7
 
     def test_resolve_tension(self, tmp_db):
-        from brain.antahkarana.chitta.tension_tracker import TensionTracker, Tension
+        from brain.antahkarana.chitta.tension_tracker import Tension, TensionTracker
 
         tracker = TensionTracker(tmp_db)
         t = Tension(id="t2", memory_a_id="m1", memory_b_id="m2", description="test", severity=0.5)
@@ -2139,8 +2138,8 @@ class TestChittaTensionTracker:
 
 class TestChittaSummarizer:
     def test_summarize_two_memories(self):
-        from brain.antahkarana.chitta.summarizer import MemorySummarizer
         from brain.antahkarana.chitta.models import ChittaMemory
+        from brain.antahkarana.chitta.summarizer import MemorySummarizer
 
         summarizer = MemorySummarizer()
         mems = [
@@ -2168,8 +2167,8 @@ class TestChittaSummarizer:
         assert all("superseded_by" in m.metadata for m in updated)
 
     def test_summarize_preserves_ids(self):
-        from brain.antahkarana.chitta.summarizer import MemorySummarizer
         from brain.antahkarana.chitta.models import ChittaMemory
+        from brain.antahkarana.chitta.summarizer import MemorySummarizer
 
         summarizer = MemorySummarizer()
         mems = [
@@ -2193,8 +2192,8 @@ class TestChittaSummarizer:
 
 class TestChittaReplayBuffer:
     def test_replay_prunes_weak(self):
-        from brain.antahkarana.chitta.replay_buffer import ExperienceReplayBuffer
         from brain.antahkarana.chitta.models import ChittaMemory
+        from brain.antahkarana.chitta.replay_buffer import ExperienceReplayBuffer
 
         buf = ExperienceReplayBuffer(min_strength=0.2)
         mems = [
@@ -2207,8 +2206,8 @@ class TestChittaReplayBuffer:
         assert result.reviewed == 2
 
     def test_replay_keeps_relevant(self):
-        from brain.antahkarana.chitta.replay_buffer import ExperienceReplayBuffer
         from brain.antahkarana.chitta.models import ChittaMemory
+        from brain.antahkarana.chitta.replay_buffer import ExperienceReplayBuffer
 
         buf = ExperienceReplayBuffer(min_strength=0.2)
         mems = [
@@ -2220,8 +2219,8 @@ class TestChittaReplayBuffer:
         assert "m1" in result.strengthened  # kept because relevant
 
     def test_replay_boost(self):
-        from brain.antahkarana.chitta.replay_buffer import ExperienceReplayBuffer
         from brain.antahkarana.chitta.models import ChittaMemory
+        from brain.antahkarana.chitta.replay_buffer import ExperienceReplayBuffer
 
         buf = ExperienceReplayBuffer(min_strength=0.1, boost=0.2)
         mems = [ChittaMemory(id="m1", store_type="semantic", content="test", strength=0.5)]
@@ -2267,7 +2266,7 @@ class TestVivekaExtendedChecks:
             response={"resonates": True, "reason": "semantic similarities to past regret"},
         )
 
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
         from brain.antahkarana.viveka.checks import PrecedentCheck
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
@@ -2334,7 +2333,7 @@ class TestSabhaAgents:
         assert vote.approve is True
 
     def test_historian_with_regret(self, tmp_db):
-        from brain.antahkarana.karma import KarmaLedger, KarmaEntry
+        from brain.antahkarana.karma import KarmaEntry, KarmaLedger
         from brain.antahkarana.sabha.agents import HistorianAgent
 
         ledger = KarmaLedger(tmp_db, AntahkaranaConfig())
@@ -2508,6 +2507,7 @@ class TestPranaEnergy:
 class TestPranaReminders:
     def test_push_and_pop(self, tmp_db):
         from datetime import datetime, timezone
+
         from brain.antahkarana.prana.reminders import ReminderQueue
 
         queue = ReminderQueue(tmp_db)
@@ -2519,6 +2519,7 @@ class TestPranaReminders:
 
     def test_pop_respects_time(self, tmp_db):
         from datetime import datetime, timezone
+
         from brain.antahkarana.prana.reminders import ReminderQueue
 
         queue = ReminderQueue(tmp_db)
@@ -2529,6 +2530,7 @@ class TestPranaReminders:
 
     def test_complete_reminder(self, tmp_db):
         from datetime import datetime, timezone
+
         from brain.antahkarana.prana.reminders import ReminderQueue
 
         queue = ReminderQueue(tmp_db)
@@ -2538,6 +2540,7 @@ class TestPranaReminders:
 
     def test_pending_count(self, tmp_db):
         from datetime import datetime, timezone
+
         from brain.antahkarana.prana.reminders import ReminderQueue
 
         queue = ReminderQueue(tmp_db)

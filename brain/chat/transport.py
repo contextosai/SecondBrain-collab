@@ -33,22 +33,22 @@ Diagram::
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 import threading
 import time
 import uuid
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable
 
-from brain.obs import RuntimeObservationStore
 from brain.chat.agent_traces import chat_turn_trace_id, record_repl_chat_turn_trace
 from brain.chat.transport_events import (
     PHASE_CONNECTING,
-    PHASE_THINKING,
     PHASE_STREAMING,
+    PHASE_THINKING,
     PHASE_TOOL_RUNNING,
 )
 from brain.chat.turn_journal import TurnJournal, TurnSummary
+from brain.obs import RuntimeObservationStore
 
 logger = logging.getLogger(__name__)
 

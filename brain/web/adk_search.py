@@ -219,7 +219,7 @@ class ADKSearchClient:
                 model=self.model,
                 tools=[google_search],
                 instruction=(
-                    "Use google_search to answer the user query. Return concise grounded answer with sources."
+                    "Use google_search to answer the user query. Return concise grounded answer with sources."  # noqa: E501
                 ),
             )
             session_service = InMemorySessionService()

@@ -7,9 +7,9 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from brain.state.db import get_connection
 from brain.db.migrator import run_migrations
 from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
+from brain.state.db import get_connection
 
 from .models import (
     AgentRole,
@@ -304,7 +304,7 @@ class InstitutionalMemoryStore:
                 )
             if reliability_records:
                 notes.append(
-                    f"Tool {normalized} has prior blocked or failed institutional reliability history."
+                    f"Tool {normalized} has prior blocked or failed institutional reliability history."  # noqa: E501
                 )
             context[normalized] = {
                 "tool_id": normalized,
@@ -487,7 +487,7 @@ class InstitutionalMemoryStore:
                     self.put(
                         InstitutionalMemoryRecord(
                             record_id=(
-                                f"inst_tool_{source_trace_id}_{node.node_id.replace(':', '_')}_{tool_index:02d}"
+                                f"inst_tool_{source_trace_id}_{node.node_id.replace(':', '_')}_{tool_index:02d}"  # noqa: E501
                             ),
                             statement=f"Tool {tool_id} {outcome} during {node.node_id}",
                             owner=AgentRole.MEMORY_STEWARD,

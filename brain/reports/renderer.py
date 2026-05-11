@@ -282,4 +282,4 @@ _HTML_TEMPLATE = """\
   {% endif %}
 </body>
 </html>
-"""
+"""  # noqa: E501

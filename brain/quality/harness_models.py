@@ -9,7 +9,6 @@ from pydantic import BaseModel, Field
 
 from .models import GateValue
 
-
 HarnessSeverity = Literal["info", "warning", "error", "critical"]
 HarnessNoiseTier = Literal["precise", "normal", "noisy"]
 HarnessPipelineStage = Literal["scan", "process", "revalidate", "enrich", "export"]

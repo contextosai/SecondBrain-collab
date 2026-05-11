@@ -10,10 +10,12 @@ from .protocol import MCP_PROTOCOL_VERSION, SUPPORTED_MCP_PROTOCOL_VERSIONS
 if TYPE_CHECKING:
     from .approval_memory import MCPApprovalMemoryStore
     from .approvals import MCPApprovalManager
-    from .client import MCPClient
-    from .client import build_mcp_host
-    from .client import configured_mcp_protocol_version
-    from .client import discovery_cache_key
+    from .client import (
+        MCPClient,
+        build_mcp_host,
+        configured_mcp_protocol_version,
+        discovery_cache_key,
+    )
     from .discovery import MCPDiscoveryService
     from .errors import MCPConfigError, MCPError, MCPExecutionError, MCPPolicyError
     from .evals import MCPEvalRunner, load_scenarios

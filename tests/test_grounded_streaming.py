@@ -1,11 +1,11 @@
 """Tests for the streaming /v1/grounded/answer/stream SSE route + plugin."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import re
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.grounded.harness.trajectory import (

@@ -9,7 +9,6 @@ from brain.memory.procedural import (
     ProceduralMemoryExtractor,
 )
 from brain.providers.base import ProviderResult
-
 from tests.memory.helpers import memory_store
 
 

@@ -130,6 +130,6 @@ class TensionTracker:
             id=uuid.uuid4().hex[:16],
             memory_a_id=a.id,
             memory_b_id=b.id,
-            description=f"Shared context ({', '.join(list(meaningful_overlap)[:5])}) but differing content",
+            description=f"Shared context ({', '.join(list(meaningful_overlap)[:5])}) but differing content",  # noqa: E501
             severity=min(severity, 1.0),
         )

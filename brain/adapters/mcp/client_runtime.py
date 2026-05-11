@@ -25,7 +25,6 @@ from brain.mcp.protocol import (
 from brain.providers import make_provider
 from brain.providers.base import ProviderResult
 
-
 PromptTextFn = Callable[..., str]
 PromptConfirmFn = Callable[..., bool]
 ProviderFactory = Callable[[str, str | None], Any]

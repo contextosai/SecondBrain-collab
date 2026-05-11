@@ -1,11 +1,11 @@
 """Tests for ADK multi-agent builder blueprint/scaffold generation."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.agent.adk_builder import ADKAgentBuilder, adk_builder_runtime_available

@@ -1,18 +1,18 @@
 """Builder-level refined context tests for legacy pack consumers."""
 
 from __future__ import annotations
-import pytest
 
 import importlib
 import json
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
 from brain.config import get_settings
 from brain.context_packs.builder import ContextPackBuilder
-from brain.ingest.refinery import ContextRefineryService
 from brain.db.migrator import run_migrations
+from brain.ingest.refinery import ContextRefineryService
 
 pytestmark = [pytest.mark.integration]
 

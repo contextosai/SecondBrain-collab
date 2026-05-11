@@ -884,7 +884,7 @@ def _separation_of_powers_violations(artifacts: InstitutionalRunArtifacts) -> li
         for left, right in forbidden_pairs:
             if left in rights and right in rights:
                 violations.append(
-                    f"role={role.value} violates separation_of_powers with rights={left.value}+{right.value}"
+                    f"role={role.value} violates separation_of_powers with rights={left.value}+{right.value}"  # noqa: E501
                 )
     return violations
 
@@ -902,7 +902,7 @@ def apply_protocol_controls(artifacts: InstitutionalRunArtifacts) -> Institution
     ):
         violations.append(
             "task_plan owner_role="
-            f"{artifacts.task_plan.owner_role.value} lacks decision_right={artifacts.task_plan.decision_right.value}"
+            f"{artifacts.task_plan.owner_role.value} lacks decision_right={artifacts.task_plan.decision_right.value}"  # noqa: E501
         )
     if not registry.allows(
         artifacts.challenge_report.owner_role,
@@ -930,7 +930,7 @@ def apply_protocol_controls(artifacts: InstitutionalRunArtifacts) -> Institution
         protocol_id=protocol_id,
     ):
         violations.append(
-            f"run_graph owner_role={artifacts.run_graph.owner_role.value} lacks decision_right=propose"
+            f"run_graph owner_role={artifacts.run_graph.owner_role.value} lacks decision_right=propose"  # noqa: E501
         )
 
     sanitized_memory_write, memory_violations = registry.sanitize_memory_write_proposal(

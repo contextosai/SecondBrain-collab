@@ -1105,6 +1105,7 @@ class TestWikiMemoryBridge:
 class TestWikiCLI:
     def test_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -1114,6 +1115,7 @@ class TestWikiCLI:
 
     def test_stats_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -1122,6 +1124,7 @@ class TestWikiCLI:
 
     def test_list_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -1130,6 +1133,7 @@ class TestWikiCLI:
 
     def test_lint_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -1139,6 +1143,7 @@ class TestWikiCLI:
 
     def test_query_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -1147,6 +1152,7 @@ class TestWikiCLI:
 
     def test_show_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -1155,6 +1161,7 @@ class TestWikiCLI:
 
     def test_ingest_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -1164,6 +1171,7 @@ class TestWikiCLI:
 
     def test_new_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -1173,6 +1181,7 @@ class TestWikiCLI:
     def test_stats_json_empty(self, tmp_path: Path, monkeypatch):
         """Stats command returns valid JSON when wiki is empty."""
         from typer.testing import CliRunner
+
         from brain.cli import app
         from brain.config import get_settings
 
@@ -1189,6 +1198,7 @@ class TestWikiCLI:
     def test_list_json_empty(self, tmp_path: Path, monkeypatch):
         """List command returns empty JSON array when wiki is empty."""
         from typer.testing import CliRunner
+
         from brain.cli import app
         from brain.config import get_settings
 
@@ -1203,6 +1213,7 @@ class TestWikiCLI:
 
     def test_show_missing_exits_nonzero(self, tmp_path: Path, monkeypatch):
         from typer.testing import CliRunner
+
         from brain.cli import app
         from brain.config import get_settings
 

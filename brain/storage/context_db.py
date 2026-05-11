@@ -1,8 +1,8 @@
 import sqlite3
 from pathlib import Path
-from typing import List, Dict, Any
+from typing import Any, Dict, List
 
-from brain.models.capture import ScreenEvent, AudioSegment
+from brain.models.capture import AudioSegment, ScreenEvent
 
 
 class ContextDB:
@@ -30,9 +30,9 @@ class ContextDB:
 
         # FTS5 Screen Events
         cursor.execute("""
-            CREATE VIRTUAL TABLE IF NOT EXISTS screen_fts 
+            CREATE VIRTUAL TABLE IF NOT EXISTS screen_fts
             USING fts5(extracted_text, window_title, app_name, content='screen_events', content_rowid='id')
-        """)
+        """)  # noqa: E501
 
         # Audio Segments Table
         cursor.execute("""
@@ -46,7 +46,7 @@ class ContextDB:
 
         # FTS5 Audio Segments
         cursor.execute("""
-            CREATE VIRTUAL TABLE IF NOT EXISTS audio_fts 
+            CREATE VIRTUAL TABLE IF NOT EXISTS audio_fts
             USING fts5(transcript, speaker, content='audio_segments', content_rowid='id')
         """)
 
@@ -58,7 +58,7 @@ class ContextDB:
             """
             INSERT INTO screen_events (timestamp, window_title, app_name, extracted_text, image_path, is_ocr_fallback)
             VALUES (?, ?, ?, ?, ?, ?)
-        """,
+        """,  # noqa: E501
             (
                 event.timestamp.isoformat(),
                 event.window_title,
@@ -110,7 +110,7 @@ class ContextDB:
         cursor.execute(
             """
             SELECT 'screen' as source, timestamp, window_title, app_name, extracted_text
-            FROM screen_events 
+            FROM screen_events
             WHERE id IN (SELECT rowid FROM screen_fts WHERE screen_fts MATCH ?)
             ORDER BY timestamp DESC LIMIT ?
         """,

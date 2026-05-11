@@ -1,11 +1,11 @@
 """Extended CLI tests for Microsoft Teams rich writes and device auth."""
 
 from __future__ import annotations
-import pytest
 
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 import typer
 from typer.testing import CliRunner
 

@@ -3,7 +3,7 @@
 import frontmatter
 
 from brain.ingest.models import NormalizedNote, NoteType
-from brain.ingest.vault_writer import write_note_to_vault, _slugify, _build_filename
+from brain.ingest.vault_writer import _build_filename, _slugify, write_note_to_vault
 
 
 class TestSlugify:

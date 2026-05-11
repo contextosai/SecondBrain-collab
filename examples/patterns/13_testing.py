@@ -17,12 +17,11 @@ Run with:
 
 from __future__ import annotations
 
-
 from brain.patterns import (
+    EventKind,
     ReActAgent,
     ReflexionAgent,
     StreamingReActAgent,
-    EventKind,
 )
 from brain.patterns.testing import (
     AgentHarness,
@@ -33,7 +32,6 @@ from brain.patterns.testing import (
     assert_ok,
     capture_events,
 )
-
 
 # ---------------------------------------------------------------------------
 # 1. MockProvider — basic usage
@@ -48,7 +46,7 @@ def demo_mock_provider():
     provider = MockProvider(
         responses=[
             "Thought: I need to search\nAction: search\nAction Input: RAG papers",
-            "Final Answer: RAG (Retrieval-Augmented Generation) was introduced by Lewis et al. (2020).",
+            "Final Answer: RAG (Retrieval-Augmented Generation) was introduced by Lewis et al. (2020).",  # noqa: E501
         ]
     )
 

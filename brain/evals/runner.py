@@ -12,9 +12,9 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field
 
+from brain.db.topology import TABLES_BY_DB, StateDatabase, resolve_db_path
 from brain.evals.graders import evaluate_assertions, rowset_match, schema_match
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, TABLES_BY_DB, resolve_db_path
 
 
 class GoldenCase(BaseModel):

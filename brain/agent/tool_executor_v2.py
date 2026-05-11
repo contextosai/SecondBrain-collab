@@ -43,8 +43,8 @@ from brain.agent.tool_outcomes import (
 )
 from brain.agent.turn_budget import DeadlineToken, TurnBudget
 from brain.agent.turn_state import TurnRuntimeState
-from brain.providers.base import ToolCall
 from brain.kernel import RunContext
+from brain.providers.base import ToolCall
 
 logger = logging.getLogger(__name__)
 

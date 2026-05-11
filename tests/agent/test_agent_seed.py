@@ -10,7 +10,6 @@ import pytest
 from brain.agent_builder.registry import AgentRegistry
 from brain.agent_builder.seed import _stamp_path, is_seeded, seed_builtin_agents
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------

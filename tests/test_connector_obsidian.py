@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -95,6 +94,7 @@ def test_list_notes_max_notes(vault_dir):
 def test_list_notes_sorted_by_mtime(vault_dir):
     """Most recently modified note should be first."""
     import time
+
     from brain.connectors.obsidian import ObsidianConnector
 
     note_a = vault_dir / "Older.md"

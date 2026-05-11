@@ -682,7 +682,7 @@ class TestDaemonService:
             pid=456,
             state=HeartbeatState(runtime_status=DaemonRuntimeStatus.NOT_STARTED),
             log_path=tmp_path / "daemon.log",
-            message="daemon spawned but first heartbeat not seen yet; check `sb daemon status` shortly",
+            message="daemon spawned but first heartbeat not seen yet; check `sb daemon status` shortly",  # noqa: E501
         )
         with (
             patch("brain.daemon.service.stop_daemon", return_value=stop_result),

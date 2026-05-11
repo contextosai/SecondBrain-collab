@@ -4,15 +4,13 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-
+from brain.travel.renderer import _redact_context, _truncate, render_turn
 from brain.travel.turn_report import (
     CompositionBlock,
     ConsiderationBlock,
     TurnReport,
     ViewSpec,
 )
-from brain.travel.renderer import render_turn, _truncate, _redact_context
-
 
 # ── Helper ────────────────────────────────────────────────────────────
 

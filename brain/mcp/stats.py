@@ -212,7 +212,7 @@ class MCPStatsService:
                     SUM(CASE WHEN revoked_at IS NULL AND decision = 'deny' THEN 1 ELSE 0 END) AS active_deny,
                     SUM(CASE WHEN revoked_at IS NOT NULL THEN 1 ELSE 0 END) AS revoked
                 FROM mcp_approval_memory
-                """
+                """  # noqa: E501
             ).fetchone()
         return {
             "total": int((row[0] or 0) if row else 0),

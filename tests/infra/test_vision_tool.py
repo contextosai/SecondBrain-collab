@@ -6,9 +6,7 @@ import base64
 import tempfile
 from unittest.mock import MagicMock, patch
 
-
 from brain.kernel.tools.vision import SUPPORTED_EXTENSIONS, vision_analyze
-
 
 # ---------------------------------------------------------------------------
 # Error cases

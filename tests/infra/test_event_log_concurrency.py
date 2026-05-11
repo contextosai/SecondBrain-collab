@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from brain.agent.subagent import SubAgentConfig, SubAgentRegistry, SubAgentStatus
 from brain.agent.harness import TurnResult
+from brain.agent.subagent import SubAgentConfig, SubAgentRegistry, SubAgentStatus
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.state import EventLog
 from brain.state.db import get_connection, reset_write_queue
-from brain.db.topology import StateDatabase, resolve_db_path
 
 
 class _LoggingHarness:

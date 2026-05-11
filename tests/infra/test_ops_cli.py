@@ -1,9 +1,9 @@
 from __future__ import annotations
-import pytest
 
 import json
 from unittest.mock import patch
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
@@ -211,7 +211,7 @@ def test_ops_snapshot_text_renders_sections(test_env):
             "recommended_actions": [
                 {
                     "why": "1 commitment reminder approval(s) waiting",
-                    "command": "sb actions list --status pending_approval --type commitment_reminder",
+                    "command": "sb actions list --status pending_approval --type commitment_reminder",  # noqa: E501
                 }
             ],
             "work_graph": {

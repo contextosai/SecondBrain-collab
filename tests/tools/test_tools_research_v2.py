@@ -1,4 +1,4 @@
-"""Tests for SOTA research toolset additions (web_search, fact_check, extract_citations, evidence_strength, annotate)."""
+"""Tests for SOTA research toolset additions (web_search, fact_check, extract_citations, evidence_strength, annotate)."""  # noqa: E501
 
 from __future__ import annotations
 

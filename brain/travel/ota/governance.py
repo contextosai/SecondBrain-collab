@@ -114,4 +114,4 @@ class ApprovalGate:
 
 
 def payment_redirect_notice() -> str:
-    return "Payment is redirected to secure hosted provider pages; card details are never collected in chat."
+    return "Payment is redirected to secure hosted provider pages; card details are never collected in chat."  # noqa: E501

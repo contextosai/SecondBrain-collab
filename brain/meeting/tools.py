@@ -11,7 +11,6 @@ from typing import Any
 
 from brain.kernel.contracts import SafetyClass, ToolSpec
 
-
 # ---------------------------------------------------------------------------
 # Tool specs (for the kernel registry)
 # ---------------------------------------------------------------------------

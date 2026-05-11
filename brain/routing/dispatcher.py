@@ -32,7 +32,7 @@ _DEFAULT_ENTRIES: list[CommandEntry] = [
     ),
     CommandEntry(
         "sb decisions retrospective",
-        "decision retrospective decision review aged well aging consequences tradeoffs outcomes follow through",
+        "decision retrospective decision review aged well aging consequences tradeoffs outcomes follow through",  # noqa: E501
     ),
     CommandEntry(
         "sb graph enrich",

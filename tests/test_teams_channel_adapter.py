@@ -1,10 +1,10 @@
 """Tests for the Teams gateway channel adapter."""
 
 from __future__ import annotations
-import pytest
 
 import asyncio
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.channels.teams import TeamsChannelAdapter

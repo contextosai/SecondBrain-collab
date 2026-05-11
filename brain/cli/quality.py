@@ -10,7 +10,7 @@ from rich.json import JSON
 from rich.table import Table
 
 from brain.cli._factory import _ensure_initialized, console, get_event_log, get_trace_store
-from brain.quality import HarnessQualityService, QualityService, REVIEW_ROLES
+from brain.quality import REVIEW_ROLES, HarnessQualityService, QualityService
 
 
 def _service() -> QualityService:
@@ -547,7 +547,7 @@ def register(app: typer.Typer) -> None:
             typer.echo(json.dumps(payload, indent=2))
             return
         console.print(
-            f"[bold]Quality Gate[/bold] surface={payload['relevant_surface']} gate={payload['gate']}"
+            f"[bold]Quality Gate[/bold] surface={payload['relevant_surface']} gate={payload['gate']}"  # noqa: E501
         )
         for reason in payload.get("reasons", []):
             console.print(f"- {reason}")

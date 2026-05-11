@@ -215,6 +215,7 @@ def test_analyze_run_to_dict_is_json_serializable(tmp_path: Path):
 
 def test_cli_diversity_runs_and_prints_summary(tmp_path: Path):
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     run_dir = tmp_path / "run-cli"
@@ -235,6 +236,7 @@ def test_cli_diversity_runs_and_prints_summary(tmp_path: Path):
 
 def test_cli_diversity_json_emits_parseable_payload(tmp_path: Path):
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     run_dir = tmp_path / "run-json"
@@ -249,6 +251,7 @@ def test_cli_diversity_json_emits_parseable_payload(tmp_path: Path):
 
 def test_cli_diversity_missing_run_dir_errors(tmp_path: Path):
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     runner = CliRunner()

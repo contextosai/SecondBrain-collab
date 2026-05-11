@@ -205,7 +205,7 @@ def _journal_entry_for_artifact(
         )
     return AgentContextJournalEntry(
         entry_type="observation",
-        text=f"Step {artifact.step_id} failed or blocked: {_compact_text(artifact.error or '', 220)}",
+        text=f"Step {artifact.step_id} failed or blocked: {_compact_text(artifact.error or '', 220)}",  # noqa: E501
         priority="high",
         phase="execution",
         round_number=iteration,

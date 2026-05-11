@@ -22,5 +22,5 @@ class RouterEvaluator(BaseEvaluator):
     ) -> EvaluationResult:
         _ = (workspace_root, run_id, pack, benchmark_cases)
         raise NotImplementedError(
-            f"Router evaluator is not implemented for lane {spec.name!r}; keep the lane disabled until a fixture suite exists."
+            f"Router evaluator is not implemented for lane {spec.name!r}; keep the lane disabled until a fixture suite exists."  # noqa: E501
         )

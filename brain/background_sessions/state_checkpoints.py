@@ -15,7 +15,6 @@ from pydantic import BaseModel, Field
 
 from brain.config import get_state_dir
 
-
 _IDENTIFIER_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _BYTES_MARKER = "__secondbrain_sqlite_bytes_b64__"
 
@@ -508,10 +507,10 @@ class StateCheckpointManager:
         result: StateCheckpointRewindResult,
     ) -> str:
         from brain.agent_harness import (
+            AgentRunnerKind,
             AgentRunStatus,
             AgentRunTraceEvent,
             AgentRunTraceStore,
-            AgentRunnerKind,
             Checkpoint,
             CheckpointType,
             TaskRun,

@@ -25,7 +25,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-
 # Capitalized phrase: 1–4 words, each starting with uppercase letter.
 # Excludes common sentence-starting capitalized words via a stoplist below.
 _CAPS_PHRASE_RE = re.compile(

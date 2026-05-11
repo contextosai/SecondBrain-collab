@@ -218,7 +218,7 @@ def register(prompts_app: typer.Typer) -> None:
             raise typer.Exit(1)
 
         console.print(
-            f"[green]Promotion gate passed:[/green] {template.prompt_id} v{template.version} carries tag {tag!r}."
+            f"[green]Promotion gate passed:[/green] {template.prompt_id} v{template.version} carries tag {tag!r}."  # noqa: E501
         )
 
     @prompts_app.command("fingerprint")
@@ -337,11 +337,11 @@ def register(prompts_app: typer.Typer) -> None:
         ),
     ):
         """Replay a prompt against the configured provider."""
+        from brain.cli._factory import get_event_log
         from brain.config import get_settings
         from brain.eval import generate_with_prompt, render_prompt_invocation
         from brain.prompts import PromptStore
         from brain.providers import make_provider
-        from brain.cli._factory import get_event_log
 
         try:
             variables = json.loads(vars_json)

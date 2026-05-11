@@ -13,9 +13,9 @@ from brain.antahkarana.indriya.contracts import (
     IndriyaSourceState,
     SourceProfile,
 )
-from brain.state.db import get_connection
 from brain.db.migrator import run_migrations
 from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
+from brain.state.db import get_connection
 
 
 def _utc_now() -> str:
@@ -49,7 +49,7 @@ class IndriyaSourceStore:
                         config_json = COALESCE(indriya_sources.config_json, excluded.config_json),
                         compute_json = COALESCE(indriya_sources.compute_json, excluded.compute_json),
                         updated_at = excluded.updated_at
-                    """,
+                    """,  # noqa: E501
                     (
                         profile.profile_id,
                         profile.profile_id,

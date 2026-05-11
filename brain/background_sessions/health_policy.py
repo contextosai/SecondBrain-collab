@@ -14,7 +14,6 @@ from brain.runtime.quota import QuotaLedger, QuotaManager, QuotaPolicy
 from .models import BackgroundSessionHealthPolicy, BackgroundSessionRecord
 from .store import BackgroundSessionStore
 
-
 FAILED_TOOL_STATUSES = {"failed", "error", "timeout", "blocked", "denied"}
 PROGRESS_EVENT_TYPES = {
     "plan",

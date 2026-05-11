@@ -1,10 +1,10 @@
 """Tests for the project continuity brief CLI."""
 
 from __future__ import annotations
-import pytest
 
 import json
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

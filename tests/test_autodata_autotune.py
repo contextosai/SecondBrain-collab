@@ -27,13 +27,12 @@ from brain.autodata import (
 )
 from brain.autodata.tuning import (
     ACCEPTANCE_BOUNDS,
-    PROMPT_PATCH_TEXT,
     DEFAULT_TUNING_PATH,
+    PROMPT_PATCH_TEXT,
     write_autodata_tuning,
 )
 from brain.autotune.evaluators import AutoDataEvaluator
 from brain.autotune.registry import LaneRegistry
-
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

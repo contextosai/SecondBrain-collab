@@ -15,7 +15,6 @@ from typing import Any, Literal, Mapping
 
 from pydantic import BaseModel, Field
 
-
 VerificationCheckStatus = Literal["pass", "fail", "error"]
 VerificationRunStatus = Literal["pass", "fail"]
 

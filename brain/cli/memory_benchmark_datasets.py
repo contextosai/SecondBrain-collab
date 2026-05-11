@@ -15,7 +15,6 @@ from brain.evals.memory import (
     list_memory_benchmark_datasets,
 )
 
-
 benchmark_datasets_app = typer.Typer(help="Download public memory benchmark datasets.")
 
 

@@ -126,7 +126,7 @@ def register(app: typer.Typer) -> None:
             console.print("\n[bold]Approvals[/bold]")
             for row in payload["approvals"]:
                 console.print(
-                    f"  • {row.get('decision')} gate={row.get('gate_id')} at {row.get('created_at')}"
+                    f"  • {row.get('decision')} gate={row.get('gate_id')} at {row.get('created_at')}"  # noqa: E501
                 )
 
     @actions_app.command("approve")

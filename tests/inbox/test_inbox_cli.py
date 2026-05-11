@@ -1,12 +1,12 @@
 """Tests for the inbox briefing CLI."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
@@ -512,8 +512,8 @@ def test_inbox_brief_text_renders_thread_summary(test_env) -> None:
 
 def test_inbox_promote_commitments_creates_durable_commitment(test_env) -> None:
     from brain.config import get_settings
-    from brain.state import run_migrations
     from brain.projects.store import ProjectStore
+    from brain.state import run_migrations
 
     settings = get_settings()
     settings.shell_exec.cwd_root = test_env["temp_dir"]
@@ -585,8 +585,8 @@ def test_inbox_promote_commitments_creates_durable_commitment(test_env) -> None:
 
 def test_inbox_promote_commitments_dedupes_existing_conversation_commitment(test_env) -> None:
     from brain.config import get_settings
-    from brain.state import run_migrations
     from brain.projects.store import ProjectStore
+    from brain.state import run_migrations
 
     settings = get_settings()
     settings.shell_exec.cwd_root = test_env["temp_dir"]
@@ -660,8 +660,8 @@ def test_inbox_promote_commitments_dedupes_existing_conversation_commitment(test
 def test_inbox_promote_commitments_can_queue_reminders_for_due_email_promises(test_env) -> None:
     from brain.actions import GovernedActionStore
     from brain.config import get_settings
-    from brain.state import run_migrations
     from brain.projects.store import ProjectStore
+    from brain.state import run_migrations
 
     settings = get_settings()
     settings.shell_exec.cwd_root = test_env["temp_dir"]

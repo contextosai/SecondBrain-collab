@@ -6,7 +6,6 @@ import pytest
 
 from brain.policies.command_safety import classify_command, is_destructive
 
-
 # ---------------------------------------------------------------------------
 # Safe commands
 # ---------------------------------------------------------------------------
@@ -209,7 +208,7 @@ class TestEdgeCases:
 
 class TestPolicyEngineIntegration:
     def test_shell_exec_blocked(self):
-        from brain.policies.engine import PolicyEngine, PermissionMode
+        from brain.policies.engine import PermissionMode, PolicyEngine
 
         engine = PolicyEngine(
             allowlist={"shell_exec"},
@@ -222,7 +221,7 @@ class TestPolicyEngineIntegration:
         assert decision.policy_error_code == "dangerous_command"
 
     def test_shell_exec_safe(self):
-        from brain.policies.engine import PolicyEngine, PermissionMode
+        from brain.policies.engine import PermissionMode, PolicyEngine
 
         engine = PolicyEngine(
             allowlist={"shell_exec"},
@@ -234,7 +233,7 @@ class TestPolicyEngineIntegration:
         assert decision.allowed
 
     def test_terminal_capability_checked(self):
-        from brain.policies.engine import PolicyEngine, PermissionMode
+        from brain.policies.engine import PermissionMode, PolicyEngine
 
         engine = PolicyEngine(
             allowlist={"terminal"},
@@ -246,7 +245,7 @@ class TestPolicyEngineIntegration:
         assert not decision.allowed
 
     def test_non_shell_capabilities_skip_check(self):
-        from brain.policies.engine import PolicyEngine, PermissionMode
+        from brain.policies.engine import PermissionMode, PolicyEngine
 
         engine = PolicyEngine(
             allowlist={"vault_search"},

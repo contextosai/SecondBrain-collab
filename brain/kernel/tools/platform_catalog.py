@@ -13,6 +13,7 @@ from typing import Any, Callable
 from brain.contracts import FunctionToolSpec
 from brain.kernel.contracts import SafetyClass
 from brain.kernel.tools.local_platform import (
+    LocalPlatformToolService,
     kernel_apple_calendar_events,
     kernel_apple_calendar_get,
     kernel_apple_calendar_next,
@@ -20,13 +21,12 @@ from brain.kernel.tools.local_platform import (
     kernel_apple_event_attendees,
     kernel_apple_health,
     kernel_apple_mail_get,
-    kernel_apple_mailboxes,
     kernel_apple_mail_search,
+    kernel_apple_mailboxes,
     kernel_apple_next_meeting_unread_mail,
+    kernel_apple_recent_attendee_mail,
     kernel_apple_reminder_get,
     kernel_apple_reminders,
-    kernel_apple_recent_attendee_mail,
-    LocalPlatformToolService,
     kernel_calendar_read,
     kernel_context_pack_build,
     kernel_decision_emit,
@@ -48,7 +48,6 @@ from brain.kernel.tools.local_platform import (
     kernel_vault_write,
     kernel_web_fetch,
 )
-
 
 PlatformToolFn = Callable[[LocalPlatformToolService, dict[str, Any]], dict[str, Any]]
 
@@ -128,7 +127,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="vault_write",
         kernel_tool_id="vault.write",
         display_name="Vault Write",
-        description="Safely create or update markdown files inside the vault with dry-run and conflict controls.",
+        description="Safely create or update markdown files inside the vault with dry-run and conflict controls.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -165,7 +164,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="apple_health",
         kernel_tool_id="apple.health",
         display_name="Apple Health",
-        description="Check local Apple Mail/Calendar availability, permissions, and sync readiness on macOS.",
+        description="Check local Apple Mail/Calendar availability, permissions, and sync readiness on macOS.",  # noqa: E501
         parameters={"type": "object", "properties": {}},
         safety_class=SafetyClass.READ_ONLY,
         bind=_bind_kwargs(kernel_apple_health),
@@ -212,7 +211,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="apple_mail_get",
         kernel_tool_id="apple.mail_get",
         display_name="Apple Mail Get",
-        description="Fetch one locally synced Apple Mail message by message id or stable reference.",
+        description="Fetch one locally synced Apple Mail message by message id or stable reference.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -264,7 +263,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="apple_calendar_next",
         kernel_tool_id="apple.calendar_next",
         display_name="Apple Calendar Next",
-        description="Return the next upcoming Apple Calendar event from the local macOS data plane. Use for questions like 'what is next on my calendar?' or 'what is my next meeting?'",
+        description="Return the next upcoming Apple Calendar event from the local macOS data plane. Use for questions like 'what is next on my calendar?' or 'what is my next meeting?'",  # noqa: E501
         parameters={"type": "object", "properties": {}},
         safety_class=SafetyClass.READ_ONLY,
         bind=_bind_kwargs(kernel_apple_calendar_next),
@@ -332,7 +331,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="apple_next_meeting_unread_mail",
         kernel_tool_id="apple.next_meeting_unread_mail",
         display_name="Apple Next Meeting Unread Mail",
-        description="Find the next meeting and correlate unread attendee mail from the locally synced Apple Mail/Calendar surfaces. Use when the user asks for next steps that may depend on attendee email context.",
+        description="Find the next meeting and correlate unread attendee mail from the locally synced Apple Mail/Calendar surfaces. Use when the user asks for next steps that may depend on attendee email context.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -360,7 +359,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="apple_recent_attendee_mail",
         kernel_tool_id="apple.recent_attendee_mail",
         display_name="Apple Recent Attendee Mail",
-        description="Find recent unread mail from attendees on recent and upcoming local calendar events.",
+        description="Find recent unread mail from attendees on recent and upcoming local calendar events.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -459,7 +458,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="shell_exec",
         kernel_tool_id="shell.exec",
         display_name="Shell Exec",
-        description="Run a supervised local shell command under config allowlist/denylist controls.",
+        description="Run a supervised local shell command under config allowlist/denylist controls.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -499,7 +498,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="github_pr_review",
         kernel_tool_id="github.pr_review",
         display_name="GitHub PR Review",
-        description="Review a local git branch diff and return summary, changed files, and likely test gaps.",
+        description="Review a local git branch diff and return summary, changed files, and likely test gaps.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -536,7 +535,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="email_digest",
         kernel_tool_id="email.digest",
         display_name="Email Digest",
-        description="Digest local .mbox mailboxes into message summaries, tasks, and candidate decisions.",
+        description="Digest local .mbox mailboxes into message summaries, tasks, and candidate decisions.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -553,7 +552,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="obsidian_canvas_read",
         kernel_tool_id="obsidian.canvas_read",
         display_name="Obsidian Canvas Read",
-        description="Parse Obsidian canvas JSON into normalized nodes, edges, linked files, and text snippets.",
+        description="Parse Obsidian canvas JSON into normalized nodes, edges, linked files, and text snippets.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -568,7 +567,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="notion_sync",
         kernel_tool_id="notion.sync",
         display_name="Notion Sync",
-        description="One-way selected-page sync from vault markdown into Notion with mapping metadata and dry-run support.",
+        description="One-way selected-page sync from vault markdown into Notion with mapping metadata and dry-run support.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -670,7 +669,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="music_recommend",
         kernel_tool_id="music.recommend",
         display_name="Music Recommend",
-        description="Recommend a track based on the user's synced music profile and recent listening history.",
+        description="Recommend a track based on the user's synced music profile and recent listening history.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -685,7 +684,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="decision_emit",
         kernel_tool_id="decision.emit",
         display_name="Decision Emit",
-        description="Persist a structured runtime decision record and optionally mirror it to the vault.",
+        description="Persist a structured runtime decision record and optionally mirror it to the vault.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -724,7 +723,7 @@ PLATFORM_TOOL_DEFINITIONS: tuple[PlatformToolDefinition, ...] = (
         name="context_pack_build",
         kernel_tool_id="context_pack.build",
         display_name="Context Pack Build",
-        description="Build a compact structured context pack with facts, memory, decisions, and tasks.",
+        description="Build a compact structured context pack with facts, memory, decisions, and tasks.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {

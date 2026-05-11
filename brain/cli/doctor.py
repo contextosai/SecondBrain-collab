@@ -133,7 +133,7 @@ def _run_doctor(*, verbose: bool = False, fix: bool = False) -> None:
             console.print(f"         [dim]{exc}; {_state_dir_fix_hint(state_dir)}[/dim]")
 
         console.print(
-            "[dim]Unresolved items still require manual action: provider API keys, ingest, and index.[/dim]\n"
+            "[dim]Unresolved items still require manual action: provider API keys, ingest, and index.[/dim]\n"  # noqa: E501
         )
         reset_settings()
 
@@ -200,14 +200,14 @@ def _run_doctor(*, verbose: bool = False, fix: bool = False) -> None:
     else:
         warn(
             "Promoted knowledge not built",
-            "Use sb capture ... for quick context, or run sb ingest vault/ to build promoted knowledge from an existing vault",
+            "Use sb capture ... for quick context, or run sb ingest vault/ to build promoted knowledge from an existing vault",  # noqa: E501
         )
     if readiness.context_index_ready:
         ok("Offline context index", f"{readiness.context_item_count} items")
     else:
         warn(
             "Offline context index not built",
-            "Optional: run sb context index after capture or ingest if you want the offline context index",
+            "Optional: run sb context index after capture or ingest if you want the offline context index",  # noqa: E501
         )
     if readiness.recent_session_count:
         ok("Recent chats", f"{readiness.recent_session_count} session(s)")
@@ -392,7 +392,7 @@ def _run_doctor(*, verbose: bool = False, fix: bool = False) -> None:
                 ok("Version consistency", f"brain.__version__ == {brain_version}")
             else:
                 warn(
-                    f"Version mismatch: brain.__version__={brain_version!r} vs pyproject={pyproject_version!r}",
+                    f"Version mismatch: brain.__version__={brain_version!r} vs pyproject={pyproject_version!r}",  # noqa: E501
                     "Re-install the package: pip install -e .",
                 )
         except PackageNotFoundError:
@@ -507,7 +507,7 @@ def register(app: typer.Typer) -> None:
         console.print(f"Split applied: {'yes' if status.split_applied else 'no'}")
         if status.legacy_tables:
             console.print(
-                f"Legacy tables: {len(status.legacy_tables)} ([dim]{', '.join(status.legacy_tables[:12])}[/dim])"
+                f"Legacy tables: {len(status.legacy_tables)} ([dim]{', '.join(status.legacy_tables[:12])}[/dim])"  # noqa: E501
             )
         if status.metadata:
             console.print(f"Metadata keys: {', '.join(sorted(status.metadata))}")

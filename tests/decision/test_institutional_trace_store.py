@@ -354,7 +354,7 @@ def test_build_agentic_artifacts_promotes_protocol_execution_denials_to_institut
             StepArtifact(
                 step_id="exec_1",
                 ok=False,
-                error="institutional protocol denied execution: role=planner lacks decision_right=execute",
+                error="institutional protocol denied execution: role=planner lacks decision_right=execute",  # noqa: E501
                 owner_role=AgentRole.PLANNER,
             )
         ],

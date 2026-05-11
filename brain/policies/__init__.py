@@ -1,7 +1,5 @@
 """Policies module - allowlists, risk levels, guardrails, and policy engine."""
 
-from .guardrails import GuardrailPolicy
-from .engine import PermissionMode, PolicyDecision, PolicyEngine, PolicyRule
 from .approval_mode import (
     ApprovalMode,
     ResolvedExecutionMode,
@@ -21,6 +19,8 @@ from .bundles import (
     ProofObligation,
     match_policy_condition,
 )
+from .engine import PermissionMode, PolicyDecision, PolicyEngine, PolicyRule
+from .guardrails import GuardrailPolicy
 from .obligations import ObligationCheckResult, check_proof_obligations
 
 __all__ = [

@@ -12,7 +12,6 @@ from brain.providers.provider_registry import ProviderSpec, chat_provider_names,
 from brain.providers.setup_hints import provider_requirement_status, provider_setup_hint
 from brain.runtime.contracts import ProviderCapability
 
-
 CAPABILITY_KEYS: tuple[str, ...] = (
     "streaming",
     "server_cancel",
@@ -257,7 +256,7 @@ def _limitations_for(spec: ProviderSpec, capabilities: dict[str, CapabilityState
         )
     if capabilities.get("streaming") == "partial":
         limitations.append(
-            "Serve can stream lifecycle events, but provider tokens may arrive only after the call returns."
+            "Serve can stream lifecycle events, but provider tokens may arrive only after the call returns."  # noqa: E501
         )
     return limitations
 

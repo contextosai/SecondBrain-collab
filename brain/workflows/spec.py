@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
 import re
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -12,7 +12,6 @@ import yaml
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from brain.contracts.paths import workflow_schema_path
-
 
 InputType = Literal[
     "string",

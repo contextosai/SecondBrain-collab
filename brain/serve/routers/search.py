@@ -23,7 +23,6 @@ from ..auth import require_auth
 from ..models import KnowledgeConvertRequest, SearchRequest, SearchResultItem
 from ..services import ServeServices, knowledge_db, memory_store, retriever, runtime_db
 
-
 _CONVERSION_ACTIONS = [
     "Create memory",
     "Create wiki page",
@@ -179,7 +178,7 @@ def _event_item(raw_id: str, services: ServeServices) -> dict[str, Any]:
             FROM events
             WHERE event_id = ?
             LIMIT 1
-            """,
+            """,  # noqa: E501
             (raw_id,),
         ).fetchone()
     if row is None:

@@ -2,12 +2,12 @@
 
 import base64
 import json
-from datetime import datetime, timezone
 import time
-import urllib.parse
-from typing import Any, Dict, List, Optional
-import urllib.request
 import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
 
 from brain.integrations.music.models import (
     MusicArtist,

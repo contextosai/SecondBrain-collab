@@ -31,8 +31,8 @@ def register(app: typer.Typer) -> None:
             sb daily show
             sb daily show --date 2026-04-05
         """
-        from brain.daily.log import DailyLog
         from brain.config import get_vault_dir
+        from brain.daily.log import DailyLog
 
         vault_root = get_vault_dir()
         target = _parse_date(log_date)
@@ -64,8 +64,8 @@ def register(app: typer.Typer) -> None:
             sb daily append "Finished the refactor"
             sb daily append "Meeting went well" --section meeting
         """
-        from brain.daily.log import DailyLog
         from brain.config import get_vault_dir
+        from brain.daily.log import DailyLog
 
         vault_root = get_vault_dir()
         log = DailyLog(vault_root)

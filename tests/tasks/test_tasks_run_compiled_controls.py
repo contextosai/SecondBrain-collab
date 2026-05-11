@@ -1,11 +1,11 @@
 """CLI tests for compiled-control enforcement during tasks run."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
@@ -51,7 +51,7 @@ def test_tasks_run_compiled_controls_enforce_bundle_tool_prohibitions(test_env) 
             """
             INSERT INTO policy_bundles (bundle_id, version, priority, status, definition_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-            """,
+            """,  # noqa: E501
             ("bundle_cli_prohibit_decision_lookup", 1, 50, "active", json.dumps(definition)),
         )
         conn.commit()

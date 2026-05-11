@@ -8,7 +8,6 @@ import re
 from pathlib import Path
 from typing import Sequence
 
-
 SOURCE_SUFFIXES = {
     ".py",
     ".ts",

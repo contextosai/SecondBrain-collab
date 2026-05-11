@@ -9,8 +9,7 @@ Rules:
 
 from __future__ import annotations
 
-from .models import KpiType, LOB
-
+from .models import LOB, KpiType
 
 # ── KPI Normalization ─────────────────────────────────────────────────────────
 

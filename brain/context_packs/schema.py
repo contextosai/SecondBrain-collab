@@ -1,8 +1,8 @@
 """Context Pack schema definition."""
 
+import json
 from dataclasses import dataclass, field
 from typing import Optional
-import json
 
 
 @dataclass

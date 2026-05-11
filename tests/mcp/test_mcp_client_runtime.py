@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from threading import Timer
 
-from brain.providers.base import ProviderResult
 from brain.adapters.mcp.client_runtime import MCPClientRuntime
-
+from brain.providers.base import ProviderResult
 from tests.mcp.helpers import settings
 
 

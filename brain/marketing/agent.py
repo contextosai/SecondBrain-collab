@@ -8,9 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from brain.kernel import MemoryBundle, RunContext, RunBudget, SafetyMode
-from brain.marketing.orchestrator import run_marketer, MarketingRunResult
-
+from brain.kernel import MemoryBundle, RunBudget, RunContext, SafetyMode
+from brain.marketing.orchestrator import MarketingRunResult, run_marketer
 
 AGENT_NAME = "marketer"
 AGENT_VERSION = "1.0.0"

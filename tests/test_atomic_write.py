@@ -6,7 +6,6 @@ import json
 import threading
 from pathlib import Path
 
-
 from brain.utils.atomic_write import atomic_write_bytes, atomic_write_json, atomic_write_text
 
 

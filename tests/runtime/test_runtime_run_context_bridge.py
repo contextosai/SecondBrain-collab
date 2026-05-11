@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from brain.config import get_settings
-from brain.orchestrator import OrchestratorRuntime
 from brain.kernel import RunContext
+from brain.orchestrator import OrchestratorRuntime
 from brain.runtime import ToolResult
 from brain.state import EventLog, run_migrations
 from brain.tasks import TaskPlanner

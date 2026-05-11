@@ -13,13 +13,6 @@ import yaml
 from rich.table import Table
 
 from brain.cli._factory import _ensure_initialized, console
-from brain.runtime.readiness import (
-    collect_cli_readiness,
-    default_synthesis_provider_summary,
-    ensure_vault_scaffold,
-    selectable_synthesis_provider_names,
-    selectable_synthesis_provider_statuses,
-)
 from brain.cli.config_cmd import write_starter_config
 from brain.cli.context import run_context_index
 from brain.config import get_config_path, get_settings, reset_settings
@@ -27,6 +20,13 @@ from brain.interactive_prompt import prompt_confirm, prompt_text
 from brain.policies import approval_mode_for_permission
 from brain.policies.approval_mode import parse_approval_mode
 from brain.registry.layers import deep_merge_dict, load_yaml_file
+from brain.runtime.readiness import (
+    collect_cli_readiness,
+    default_synthesis_provider_summary,
+    ensure_vault_scaffold,
+    selectable_synthesis_provider_names,
+    selectable_synthesis_provider_statuses,
+)
 
 _APPROVAL_TO_PERMISSION = {
     "read_only": "plan",
@@ -596,7 +596,7 @@ def register(app: typer.Typer) -> None:
             help="Emit a machine-readable onboarding summary.",
         ),
     ) -> None:
-        """Guided setup for config, workspace scaffolding, promoted knowledge, and first-run readiness."""
+        """Guided setup for config, workspace scaffolding, promoted knowledge, and first-run readiness."""  # noqa: E501
         settings = get_settings()
         config_file = get_config_path()
 

@@ -7,22 +7,20 @@ import re
 from pathlib import Path
 
 import typer
-from rich.markup import escape as rich_escape
 from rich.markdown import Markdown
+from rich.markup import escape as rich_escape
 from rich.panel import Panel
 
-from brain.cli._input import resolve_input, InputResolutionError
-
+from brain.cli._factory import console, get_event_log, get_retriever
+from brain.cli._input import InputResolutionError, resolve_input
+from brain.config import get_settings
+from brain.context_packs import ContextPackService
+from brain.readiness_guidance import no_context_guidance, offline_index_guidance
 from brain.runtime.readiness import (
     context_index_status,
     default_synthesis_provider_available,
     runtime_context_status,
 )
-from brain.config import get_settings
-from brain.cli._factory import console, get_event_log, get_retriever
-from brain.context_packs import ContextPackService
-from brain.readiness_guidance import no_context_guidance, offline_index_guidance
-
 
 _FALLBACK_STOPWORDS = {
     "from",
@@ -286,8 +284,8 @@ def register(app: typer.Typer) -> None:
                     )
                 return
 
-            from brain.data_agent import DataAgent
             from brain.cache import ResponseCache
+            from brain.data_agent import DataAgent
 
             _cache = ResponseCache(db_path=settings.paths.state_dir / "response_cache.db")
             _cache_model = model or (
@@ -356,7 +354,7 @@ def register(app: typer.Typer) -> None:
                 meta_parts.append(f"rows:{result.data_rows}")
             console.print(f"[dim]{' | '.join(meta_parts)}[/dim]")
             console.print(
-                "[dim]Use sb chat for follow-up, or sb data-agent ask for advanced debug control.[/dim]"
+                "[dim]Use sb chat for follow-up, or sb data-agent ask for advanced debug control.[/dim]"  # noqa: E501
             )
             event_log.log_answer(
                 question=question,
@@ -434,5 +432,5 @@ def register(app: typer.Typer) -> None:
         _executor.shutdown(wait=False)
 
         console.print(
-            "[dim]Next: sb chat for follow-up, or sb data-agent ask for advanced synthesis/debug output.[/dim]"
+            "[dim]Next: sb chat for follow-up, or sb data-agent ask for advanced synthesis/debug output.[/dim]"  # noqa: E501
         )

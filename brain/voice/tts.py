@@ -9,7 +9,6 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-
 from typing import TYPE_CHECKING
 
 from brain.voice.playback import PlaybackController

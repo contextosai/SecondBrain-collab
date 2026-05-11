@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-
 from brain.patterns.human_in_loop import (
     HITLAgent,
     HITLResult,

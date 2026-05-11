@@ -7,7 +7,6 @@ from collections import defaultdict
 
 from brain.antahkarana.buddhi.models import Contradiction
 
-
 # Patterns for extracting dates and numbers
 _DATE_PATTERN = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 _NUMBER_PATTERN = re.compile(
@@ -62,7 +61,7 @@ class ContradictionDetector:
                         kind="temporal",
                         item_a=ids[0],
                         item_b=ids[1],
-                        description=f"Topic '{topic}' has conflicting dates: {sorted(unique_dates)}",
+                        description=f"Topic '{topic}' has conflicting dates: {sorted(unique_dates)}",  # noqa: E501
                     )
                 )
 
@@ -99,7 +98,7 @@ class ContradictionDetector:
                         kind="factual",
                         item_a=ids[0],
                         item_b=ids[1],
-                        description=f"Topic '{topic}' has conflicting values: {sorted(unique_vals)}",
+                        description=f"Topic '{topic}' has conflicting values: {sorted(unique_vals)}",  # noqa: E501
                     )
                 )
 

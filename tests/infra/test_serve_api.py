@@ -1,44 +1,44 @@
 """Coverage for sb serve daemon API surface."""
 
 from __future__ import annotations
-import pytest
 
 import hashlib
 import hmac
 import json
-from pathlib import Path
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import quote
 
+import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-from brain.agent_harness import AgentRunTraceStore
+from brain.a2a import A2ABus
+from brain.a2a.live_events import A2ALiveEventBroker
 from brain.agent_builder.catalog import CAPABILITY_CATALOG_TAG
 from brain.agent_builder.models import AgentManifest, CapabilitiesSpec
 from brain.agent_builder.registry import AgentRegistry
 from brain.agent_builder.runtime import CallResult, ExecutionResult
 from brain.agent_builder.seed import seed_builtin_agents
-from brain.chat.session_store import SessionStore
-from brain.background_sessions.automations import BackgroundSessionAutomationStore
+from brain.agent_harness import AgentRunTraceStore
 from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.karma import KarmaEntry, KarmaLedger
-from brain.a2a import A2ABus
-from brain.a2a.live_events import A2ALiveEventBroker
+from brain.background_sessions.automations import BackgroundSessionAutomationStore
+from brain.chat.session_store import SessionStore
 from brain.config import reset_settings
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.decisions.store import RuntimeDecisionStore
 from brain.improvement.models import ImprovementRunReport, SessionImprovementSummary
 from brain.integrations import IntegrationStore
 from brain.kernel.contracts import SafetyClass, ToolArgSchema, ToolSpec
 from brain.kernel.tooling.registry import ToolRegistry
+from brain.projects.store import ProjectStore
 from brain.serve import create_serve_app
 from brain.serve.routers import improvement as improvement_router
 from brain.state import EventLog
-from brain.db.topology import StateDatabase, resolve_db_path
 from brain.tasks.store import AgentTaskStore
-from brain.projects.store import ProjectStore
 from brain.workflows.automations import WorkflowAutomationStore
 
 pytestmark = [pytest.mark.integration]

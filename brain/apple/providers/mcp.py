@@ -10,8 +10,8 @@ from brain.apple.models import (
     HealthIssue,
     LocalAttendee,
     LocalCalendarEvent,
-    LocalMailMessage,
     LocalMailbox,
+    LocalMailMessage,
     LocalPerson,
     LocalReminder,
     ProviderHealth,
@@ -43,8 +43,8 @@ class MCPAppleDataProvider(AppleDataProvider):
                 HealthIssue(
                     code="mcp_server_unavailable",
                     severity="error",
-                    message=f"Apple MCP server {self.server_name} is not reachable or exposes no tools.",
-                    remediation="Start the local Apple MCP server or fix its stdio/transport config.",
+                    message=f"Apple MCP server {self.server_name} is not reachable or exposes no tools.",  # noqa: E501
+                    remediation="Start the local Apple MCP server or fix its stdio/transport config.",  # noqa: E501
                 )
             )
         elif not any(name in tool_names for name in _MAIL_SEARCH_TOOL_CANDIDATES):
@@ -52,7 +52,7 @@ class MCPAppleDataProvider(AppleDataProvider):
                 HealthIssue(
                     code="mail_search_missing",
                     severity="warning",
-                    message=f"Apple MCP server {self.server_name} does not expose a recognized mail search tool.",
+                    message=f"Apple MCP server {self.server_name} does not expose a recognized mail search tool.",  # noqa: E501
                     remediation="Expose search_mail/apple_mail_search or use the native provider.",
                 )
             )
@@ -232,7 +232,7 @@ class MCPAppleDataProvider(AppleDataProvider):
                 return result.output if isinstance(result.output, dict) else {}
             errors.append(f"{tool_name}:{result.error_code or 'MCP_CALL_FAILED'}")
         raise AppleProviderError(
-            f"Apple MCP provider failed for server {self.server_name}: {', '.join(errors) or 'no candidate tools'}"
+            f"Apple MCP provider failed for server {self.server_name}: {', '.join(errors) or 'no candidate tools'}"  # noqa: E501
         )
 
 

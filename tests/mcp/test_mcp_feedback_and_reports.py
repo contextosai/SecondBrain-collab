@@ -9,7 +9,6 @@ from brain.mcp import (
     CanonicalCapability,
     CapabilityKind,
 )
-
 from tests.mcp.helpers import event_log, mcp_service, runner, settings
 
 

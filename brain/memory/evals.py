@@ -92,7 +92,7 @@ def evaluate_memory_governance(
                 {
                     "kind": "missing_provenance",
                     "memory_id": memory.memory_id,
-                    "message": "Memory lacks source refs, evidence, trace/run, proposal, or episode provenance.",
+                    "message": "Memory lacks source refs, evidence, trace/run, proposal, or episode provenance.",  # noqa: E501
                 }
             )
 

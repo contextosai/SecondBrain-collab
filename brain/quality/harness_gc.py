@@ -38,7 +38,7 @@ def regression_gc_proposals(rows: list[dict[str, Any]]) -> list[HarnessGcProposa
                 kind="lint",
                 priority=float(item.get("score") or item.get("occurrences") or 1.0),
                 title=f"Convert repeated regression into deterministic harness pressure: {title}",
-                rationale="Repeated quality failures should become a check, replay case, or role review rule.",
+                rationale="Repeated quality failures should become a check, replay case, or role review rule.",  # noqa: E501
                 target=str(item.get("kind") or "quality"),
                 suggested_action="Add a focused offline check or promote the matching replay case.",
             )

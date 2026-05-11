@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-
-from brain.providers.base import ProviderResult, StreamEvent
 from brain.errors import ProviderUnavailableError
+from brain.providers.base import ProviderResult, StreamEvent
 
 
 class TestRespondingProviderField:

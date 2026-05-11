@@ -503,7 +503,7 @@ class HarnessRouter:
                         harness=kind,
                         reason=(
                             f"--harness {hint} not installed; "
-                            f"auto-selected {kind} (task: {'coding' if kind in _CODING_PREFERENCE[:1] else 'analysis'})"
+                            f"auto-selected {kind} (task: {'coding' if kind in _CODING_PREFERENCE[:1] else 'analysis'})"  # noqa: E501
                         ),
                         fallback=True,
                     )

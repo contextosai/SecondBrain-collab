@@ -72,6 +72,7 @@ def register(app: typer.Typer) -> None:
             sb gcal events --all
         """
         from rich.table import Table
+
         from brain.connectors.gcal import GCalConnector
 
         settings = get_settings()
@@ -138,9 +139,10 @@ def register(app: typer.Typer) -> None:
         """
         import tempfile
         from pathlib import Path
+
+        from brain.cli._factory import get_event_log, get_file_hash_store, get_vector_store
         from brain.connectors.gcal import GCalConnector
         from brain.ingest import IngestOptions, IngestService
-        from brain.cli._factory import get_event_log, get_vector_store, get_file_hash_store
 
         settings = get_settings()
         connector = GCalConnector.from_settings(settings.connectors.gcal)
@@ -206,6 +208,7 @@ def register(app: typer.Typer) -> None:
             sb gcal calendars
         """
         from rich.table import Table
+
         from brain.connectors.gcal import GCalConnector
 
         settings = get_settings()

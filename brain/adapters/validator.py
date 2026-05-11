@@ -6,7 +6,6 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-
 _TYPE_MAP: dict[str, tuple[type[Any], ...]] = {
     "string": (str,),
     "number": (int, float),

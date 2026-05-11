@@ -8,7 +8,6 @@ from contextlib import suppress
 from typing import Any
 
 from brain.background_sessions.automations import BackgroundSessionAutomationRunner
-
 from brain.state import EventLog
 
 

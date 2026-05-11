@@ -24,7 +24,6 @@ from brain.antahkarana.buddhi.multi_hypothesis import (
 from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.db import ensure_schema
 
-
 # ── Fixtures ────────────────────────────────────────────────────────
 
 

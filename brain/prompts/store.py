@@ -9,12 +9,12 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any
 
-from .compatibility import legacy_prompt_template
 from .backends.minimal import variables_used_in_text
+from .compatibility import legacy_prompt_template
 from .defaults import DEFAULT_PROMPTS, PromptDefinition
 from .hashing import canonicalize_text
 from .judge_policy import effective_judges
-from .loader import load_prompt_specs, load_prompt_spec_payload
+from .loader import load_prompt_spec_payload, load_prompt_specs
 from .models import PromptSpec, PromptTemplate, RenderedPrompt
 from .renderer import render_prompt_template, warn_if_deprecated
 

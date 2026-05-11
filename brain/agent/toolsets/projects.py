@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from brain.db.topology import StateDatabase, resolve_db_path
 
@@ -186,7 +186,7 @@ def register_project_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["project_summary_report"] = ToolSpec(
         name="project_summary_report",
-        description="Generate a comprehensive project status report combining burndown, risk, and timeline.",
+        description="Generate a comprehensive project status report combining burndown, risk, and timeline.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {

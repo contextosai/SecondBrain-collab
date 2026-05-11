@@ -8,10 +8,9 @@ from brain.patterns.prompts import (
     PromptRegistry,
     PromptTemplate,
     prompt,
-    render,
     registry,
+    render,
 )
-
 
 # ---------------------------------------------------------------------------
 # PromptTemplate

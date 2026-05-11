@@ -6,7 +6,6 @@ from datetime import UTC, datetime, tzinfo
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-
 TEMPORAL_PROMPT_MARKER = "[Temporal context]"
 
 
@@ -89,8 +88,8 @@ def temporal_prompt_block(settings: Any, *, now: datetime | None = None) -> str:
         f"- Current local date: {current.date().isoformat()}\n"
         f"- Current local datetime: {current.strftime('%Y-%m-%d %I:%M %p %Z')}\n"
         "- Interpret relative dates and times like today, tomorrow, this morning, "
-        "this evening, due today, next meeting, and latest email using the effective local timezone.\n"
-        "- When source timestamps include an explicit offset or timezone, preserve the instant and reason about it in local time.\n"
+        "this evening, due today, next meeting, and latest email using the effective local timezone.\n"  # noqa: E501
+        "- When source timestamps include an explicit offset or timezone, preserve the instant and reason about it in local time.\n"  # noqa: E501
         "- Treat naive user-facing datetimes as local time by default.\n"
         "- Do not present UTC unless the user explicitly asks for UTC."
     )

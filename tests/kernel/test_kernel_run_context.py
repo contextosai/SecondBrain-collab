@@ -4,14 +4,12 @@ from __future__ import annotations
 
 import time
 
-
 from brain.kernel.run_context import (
     LocaleCode,
     RunBudget,
     RunContext,
     SafetyMode,
 )
-
 
 # ---------------------------------------------------------------------------
 # RunBudget

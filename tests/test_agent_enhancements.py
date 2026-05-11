@@ -10,11 +10,12 @@
 """
 
 from __future__ import annotations
-import pytest
 
 import json
 from typing import Any
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from brain.agent.callbacks import NullCallbacks
 from brain.agent.structured_output import (
@@ -446,8 +447,8 @@ class TestNewCallbacks:
 class TestAgentHarnessNewParams:
     def _make_harness(self, **kwargs):
         from brain.agent.harness import AgentHarness
-        from brain.providers.base import LLMProvider, ProviderResult
         from brain.agent.tools import AgentToolRegistry
+        from brain.providers.base import LLMProvider, ProviderResult
 
         class FakeProv(LLMProvider):
             def generate(self, messages, tools, **kw):

@@ -21,8 +21,7 @@ from brain.integrations.music.recommend import (
     detect_vibe,
 )
 from brain.integrations.music.store import MusicStore
-from brain.integrations.music.sync import MusicSyncService, TIME_RANGES
-
+from brain.integrations.music.sync import TIME_RANGES, MusicSyncService
 
 # ---------------------------------------------------------------------------
 # Helpers

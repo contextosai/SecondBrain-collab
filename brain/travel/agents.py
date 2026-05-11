@@ -9,12 +9,11 @@ the coordinator can aggregate results, detect gaps, and iterate.
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
-
-import re
 
 from brain.eval import generate_with_prompt
 from brain.prompts import PromptStore
@@ -516,7 +515,7 @@ class IntentAnalyzerAgent(TravelSubAgent):
                 status="ok",
                 confidence=confidence,
                 data=parsed,
-                reasoning=f"LLM semantic extraction successful. Found {len(parsed.get('slots_found', {}))} slots.",
+                reasoning=f"LLM semantic extraction successful. Found {len(parsed.get('slots_found', {}))} slots.",  # noqa: E501
                 gaps=slots_missing,
                 suggestions=[f"Ask user for: {slot}" for slot in slots_missing[:3]],
             )
@@ -619,7 +618,7 @@ class IntentAnalyzerAgent(TravelSubAgent):
             budget_patterns = [
                 r"under\s+([\d,]+(?:\.\d+)?)\s*(?:per\s*night|/night|per night)",
                 r"below\s+([\d,]+(?:\.\d+)?)\s*(?:per\s*night|/night|per night)",
-                r"(?:under|below|less than|max|maximum)\s+(?:(?:inr|rs\.?|₹)\s*)?([\d,]+(?:\.\d+)?)\s*(?:k)?\b",
+                r"(?:under|below|less than|max|maximum)\s+(?:(?:inr|rs\.?|₹)\s*)?([\d,]+(?:\.\d+)?)\s*(?:k)?\b",  # noqa: E501
                 r"budget\s+(?:of\s+)?(?:(?:inr|rs\.?|₹)\s*)?([\d,]+(?:\.\d+)?)\s*(?:k)?\b",
                 r"(?:inr|rs\.?|₹)\s*([\d,]+(?:\.\d+)?)\s*(?:k)?\s*budget",
             ]
@@ -1221,7 +1220,7 @@ class HotelResearchAgent(TravelSubAgent):
                             "amenities": list(item.get("amenities", [])),
                             "refundable": bool(item.get("refundable", False)),
                             "score": round(1.0 - (i * 0.02), 4),
-                            "rationale": f"Live MCP: {item.get('name', 'Hotel')} INR {item.get('price', 0)}",
+                            "rationale": f"Live MCP: {item.get('name', 'Hotel')} INR {item.get('price', 0)}",  # noqa: E501
                             "source": "mcp",
                         }
                     )
@@ -1291,7 +1290,7 @@ class HotelResearchAgent(TravelSubAgent):
             }
         elif isinstance(item, str):
             # Hotels MCP text format: "Name||ID||Location info||Features..."
-            # e.g. "Taj Fort Aguada||200706141609504401||Calangute, 1.2 km...||Free Cancellation||5 Star Rating||..."
+            # e.g. "Taj Fort Aguada||200706141609504401||Calangute, 1.2 km...||Free Cancellation||5 Star Rating||..."  # noqa: E501
             parts = [p.strip() for p in item.split("||")]
             name = parts[0] if parts else ""
             hotel_id = parts[1] if len(parts) > 1 else f"mcp_{index}"
@@ -1534,13 +1533,13 @@ class PlanCombinerAgent(TravelSubAgent):
         context_lines.append("Flights:")
         for i, f in enumerate(flights_subset):
             context_lines.append(
-                f"[{i}] {f.get('airline', 'Unknown')} at {f.get('departure', 'Unknown')}, INR {f.get('price', 0)}"
+                f"[{i}] {f.get('airline', 'Unknown')} at {f.get('departure', 'Unknown')}, INR {f.get('price', 0)}"  # noqa: E501
             )
 
         context_lines.append("Hotels:")
         for i, h in enumerate(hotels_subset):
             context_lines.append(
-                f"[{i}] {h.get('name', 'Unknown')}, {h.get('stars', 0)} stars, INR {h.get('total_price', 0)}"
+                f"[{i}] {h.get('name', 'Unknown')}, {h.get('stars', 0)} stars, INR {h.get('total_price', 0)}"  # noqa: E501
             )
 
         user = "Context:\n" + "\n".join(f"- {line}" for line in context_lines)
@@ -1554,11 +1553,11 @@ class PlanCombinerAgent(TravelSubAgent):
                     "traveler_profile": traveler_profile,
                     "budget": str(ctx.budget if ctx.budget > 0 else "unspecified"),
                     "flights": "\n".join(
-                        f"[{i}] {f.get('airline', 'Unknown')} at {f.get('departure', 'Unknown')}, INR {f.get('price', 0)}"
+                        f"[{i}] {f.get('airline', 'Unknown')} at {f.get('departure', 'Unknown')}, INR {f.get('price', 0)}"  # noqa: E501
                         for i, f in enumerate(flights_subset)
                     ),
                     "hotels": "\n".join(
-                        f"[{i}] {h.get('name', 'Unknown')}, {h.get('stars', 0)} stars, INR {h.get('total_price', 0)}"
+                        f"[{i}] {h.get('name', 'Unknown')}, {h.get('stars', 0)} stars, INR {h.get('total_price', 0)}"  # noqa: E501
                         for i, h in enumerate(hotels_subset)
                     ),
                 },
@@ -1755,7 +1754,7 @@ class RiskAssessmentAgent(TravelSubAgent):
             f = p.get("flight", {})
             h = p.get("hotel", {})
             context_lines.append(
-                f"[{i}] Flight: {f.get('stops', 0)} stops, refundable={f.get('refundable', False)}. "
+                f"[{i}] Flight: {f.get('stops', 0)} stops, refundable={f.get('refundable', False)}. "  # noqa: E501
                 f"Hotel: {h.get('stars', 0)} stars, refundable={h.get('refundable', False)}."
             )
 
@@ -2087,7 +2086,7 @@ class BudgetOptimizerAgent(TravelSubAgent):
             gaps=[] if budget_provided else ["budget_assumed"],
             suggestions=(
                 [
-                    "Default budget INR 50000 assumed — provide explicit budget for better optimization."
+                    "Default budget INR 50000 assumed — provide explicit budget for better optimization."  # noqa: E501
                 ]
                 if not budget_provided
                 else []
@@ -2396,7 +2395,7 @@ class PolicyAdvisorAgent(TravelSubAgent):
             topics.append(
                 {
                     "topic": "refund_and_cancellation",
-                    "guidance": "Prefer refundable fares. Verify cancellation windows and penalty clauses.",
+                    "guidance": "Prefer refundable fares. Verify cancellation windows and penalty clauses.",  # noqa: E501
                     "risk_level": "medium",
                     "actionable_steps": [
                         "Compare refund penalty across shortlisted options",
@@ -2409,7 +2408,7 @@ class PolicyAdvisorAgent(TravelSubAgent):
             topics.append(
                 {
                     "topic": "baggage_policy",
-                    "guidance": "Allowance varies by fare family. Verify cabin and check-in limits.",
+                    "guidance": "Allowance varies by fare family. Verify cabin and check-in limits.",  # noqa: E501
                     "risk_level": "low",
                     "actionable_steps": [
                         "Confirm included baggage before selecting lowest fare",
@@ -2434,7 +2433,7 @@ class PolicyAdvisorAgent(TravelSubAgent):
             topics.append(
                 {
                     "topic": "general_policy_checklist",
-                    "guidance": "Review refundability, baggage, check-in, and ID/visa requirements.",
+                    "guidance": "Review refundability, baggage, check-in, and ID/visa requirements.",  # noqa: E501
                     "risk_level": "medium",
                     "actionable_steps": [
                         "Run a final policy checklist before booking",

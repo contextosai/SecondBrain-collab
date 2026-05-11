@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-
 SUPPORTED_DELEGATION_PATTERNS: frozenset[str] = frozenset(
     {"orchestrator_worker", "evaluator_optimizer"}
 )
@@ -178,11 +177,11 @@ def render_child_delegation_context(config: Any) -> str:
         [
             "",
             "Coordination rules:",
-            "- Stay inside the ownership scope. If the task requires broader ownership, report a blocker.",
+            "- Stay inside the ownership scope. If the task requires broader ownership, report a blocker.",  # noqa: E501
             "- Do not duplicate sibling-agent work or broaden the task without a clear need.",
             "- You are not alone in this workspace. Do not revert, overwrite, or erase user or "
             "sibling-agent changes; adapt to existing local changes.",
-            "- Do not perform external side effects. Propose side-effecting actions for review instead.",
+            "- Do not perform external side effects. Propose side-effecting actions for review instead.",  # noqa: E501
             "- Keep any further delegation narrow and only within the remaining budget.",
             "",
             "Boundary metadata:",
@@ -200,8 +199,8 @@ def render_child_delegation_context(config: Any) -> str:
             "- Return compact findings the parent can synthesize.",
             "- Cite concrete source paths, URLs, or line references when available.",
             "- Include changed_files if you edited anything.",
-            "- Include verification_status and checks run, or explain why verification was not run.",
-            "- Prefer a JSON object matching subagent.result.v1 when practical; otherwise use clear sections.",
+            "- Include verification_status and checks run, or explain why verification was not run.",  # noqa: E501
+            "- Prefer a JSON object matching subagent.result.v1 when practical; otherwise use clear sections.",  # noqa: E501
         ]
     )
     return "\n".join(lines)

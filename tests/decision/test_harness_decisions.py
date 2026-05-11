@@ -12,7 +12,6 @@ from brain.agent.harness import AgentHarness
 from brain.decisions.store import RuntimeDecisionStore
 from brain.providers.base import ProviderResult, ToolCall
 
-
 # ------------------------------------------------------------------
 # Fixtures
 # ------------------------------------------------------------------

@@ -387,7 +387,7 @@ class RuntimeDecisionStore:
                     COUNT(*) AS cnt,
                     AVG(confidence) AS avg_confidence,
                     AVG(CAST(json_extract(budget_usage_json, '$.latency_ms') AS REAL)) AS avg_latency_ms
-                FROM decision_records WHERE decision_key = ?""",
+                FROM decision_records WHERE decision_key = ?""",  # noqa: E501
                 (decision_key,),
             ).fetchone()
         finally:

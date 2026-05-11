@@ -1,9 +1,10 @@
 """SDK cognitive facade tests."""
 
 from __future__ import annotations
-import pytest
 
 from urllib.parse import parse_qs, urlparse
+
+import pytest
 
 from brain.sdk import (
     CognitiveClient,

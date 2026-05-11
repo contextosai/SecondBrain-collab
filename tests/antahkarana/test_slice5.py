@@ -15,7 +15,6 @@ from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.karma.replay import KarmaReplay, ReplayResult
 from brain.antahkarana.sankalpa.attention_steering import GoalAttentionSteerer
 
-
 # ── helpers ───────────────────────────────────────────────────────────────────
 
 
@@ -184,12 +183,12 @@ class TestGoalAttentionSteerer:
 class TestManasGoalSteering:
     def test_boost_applied_in_handle(self):
         """AttentionRouter applies goal boost when enabled."""
+        from brain.antahkarana.contracts import Impulse
         from brain.antahkarana.manas.attention import AttentionRouter
-        from brain.antahkarana.manas.salience import SalienceScorer
         from brain.antahkarana.manas.focus import FocusObject
         from brain.antahkarana.manas.interrupt import InterruptQueue
+        from brain.antahkarana.manas.salience import SalienceScorer
         from brain.antahkarana.manas.working_memory import WorkingMemory
-        from brain.antahkarana.contracts import Impulse
 
         cfg = AntahkaranaConfig(
             sankalpa_attention_steering_enabled=True,
@@ -227,12 +226,12 @@ class TestManasGoalSteering:
         assert signals["goal_steering_boost"] > 0.0
 
     def test_no_boost_when_disabled(self):
+        from brain.antahkarana.contracts import Impulse
         from brain.antahkarana.manas.attention import AttentionRouter
-        from brain.antahkarana.manas.salience import SalienceScorer
         from brain.antahkarana.manas.focus import FocusObject
         from brain.antahkarana.manas.interrupt import InterruptQueue
+        from brain.antahkarana.manas.salience import SalienceScorer
         from brain.antahkarana.manas.working_memory import WorkingMemory
-        from brain.antahkarana.contracts import Impulse
 
         cfg = AntahkaranaConfig(
             sankalpa_attention_steering_enabled=False,
@@ -496,7 +495,7 @@ class TestKarmaReplay:
         replayer = KarmaReplay()
         replayer.run(ledger, store, top_k=2)
 
-        # Both may or may not be replayed, but if both are, high-regret should have higher importance
+        # Both may or may not be replayed, but if both are, high-regret should have higher importance  # noqa: E501
         if len(importances) == 2:
             assert importances[0] >= importances[1]
 

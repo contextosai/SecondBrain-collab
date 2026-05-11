@@ -7,13 +7,13 @@ import json
 import pytest
 
 from brain.a2a import (
-    A2ABus,
     A2AAgentCard,
     A2AAgentCardSigner,
+    A2ABus,
     A2AGetTaskRequest,
     A2AListTasksRequest,
-    A2AProtocolMessage,
     A2APart,
+    A2AProtocolMessage,
     A2AStreamResponse,
     A2ATaskState,
 )

@@ -1,12 +1,13 @@
 """VectorStore v2 — chunk_hash IDs, embedding_text, dedup, legacy migration."""
 
 from __future__ import annotations
-import pytest
 
 from pathlib import Path
 
+import pytest
+
 from brain.ingest.chunker import Chunk
-from brain.state.vector_store import VectorStore, _MIGRATION_SENTINEL
+from brain.state.vector_store import _MIGRATION_SENTINEL, VectorStore
 
 pytestmark = [pytest.mark.slow]
 

@@ -4,14 +4,12 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-
+from brain.skills.discovery import resolve_skill_roots
 from brain.skills.entrypoints import (
     _ENTRY_POINT_GROUP,
     get_plugin_skill_roots,
     list_installed_plugins,
 )
-from brain.skills.discovery import resolve_skill_roots
-
 
 # ---------------------------------------------------------------------------
 # Helpers

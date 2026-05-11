@@ -16,7 +16,6 @@ from brain.agent_builder.models import AgentManifest, CapabilitiesSpec
 from brain.agent_builder.registry import AgentRegistry
 from brain.agent_builder.runtime import AgentRuntime
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------

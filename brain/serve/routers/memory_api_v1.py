@@ -47,7 +47,6 @@ from brain.state.db import get_connection
 from ..auth import require_auth
 from ..services import ServeServices, file_hash_store, retriever, vector_store
 
-
 # ── Request / response models ────────────────────────────────────────────────
 
 
@@ -556,12 +555,14 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
         """
         require_auth(request, auth_token)
 
+        import json as _json
+        import threading
+
+        from fastapi.responses import StreamingResponse
+
         from brain.grounded.harness.environment import GroundedEnvironment
         from brain.grounded.plugins.streaming import StreamingPlugin, is_done_sentinel
         from brain.grounded.tools.vector_search import GroundedVectorSearch
-        from fastapi.responses import StreamingResponse
-        import json as _json
-        import threading
 
         plugin = StreamingPlugin()
 

@@ -179,7 +179,7 @@ def _fallback_recommendation_rows(ctx: dict[str, Any]) -> list[tuple[str, str]]:
             denied_count = len(ctx.get("recent_denied_actions", []))
             rows.append(
                 (
-                    f"Review loops: stale={stale_count} dormant={dormant_count} denied={denied_count}",
+                    f"Review loops: stale={stale_count} dormant={dormant_count} denied={denied_count}",  # noqa: E501
                     command,
                 )
             )
@@ -200,7 +200,7 @@ def _fallback_recommendation_rows(ctx: dict[str, Any]) -> list[tuple[str, str]]:
         if command.startswith("sb projects brief") and next_project:
             rows.append(
                 (
-                    f"Highest-activity project: {next_project.get('name') or next_project['project_id']}",
+                    f"Highest-activity project: {next_project.get('name') or next_project['project_id']}",  # noqa: E501
                     command,
                 )
             )
@@ -209,7 +209,7 @@ def _fallback_recommendation_rows(ctx: dict[str, Any]) -> list[tuple[str, str]]:
             project = dormant_projects[0]
             rows.append(
                 (
-                    f"Dormant project with open work: {project.get('name') or project['project_id']}",
+                    f"Dormant project with open work: {project.get('name') or project['project_id']}",  # noqa: E501
                     command,
                 )
             )

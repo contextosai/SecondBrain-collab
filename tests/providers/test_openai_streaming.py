@@ -9,7 +9,6 @@ import pytest
 
 from brain.providers.base import StreamEvent
 
-
 # ---------------------------------------------------------------------------
 # Helpers — fake OpenAI SDK event objects
 # ---------------------------------------------------------------------------
@@ -275,8 +274,8 @@ class TestProviderChainGenerateStream:
         assert p1.generate_stream.call_count == 1  # p1 skipped on second call
 
     def test_all_providers_fail_raises(self):
-        from brain.providers import ProviderChain
         from brain.errors import AllProvidersFailedError
+        from brain.providers import ProviderChain
 
         p1 = MagicMock()
         p1.name = "p1"

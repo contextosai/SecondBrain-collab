@@ -18,7 +18,7 @@ import json
 import statistics
 import sys
 import time
-from dataclasses import dataclass, field, asdict
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 
@@ -222,7 +222,7 @@ def bench_rag(provider: Any, runs: int) -> BenchResult:
 
 
 def bench_streaming(provider: Any, runs: int) -> BenchResult:
-    from brain.patterns import StreamingReActAgent, EventKind
+    from brain.patterns import EventKind, StreamingReActAgent
 
     def noop(q: str) -> str:
         return f"result: {q}"
@@ -390,6 +390,7 @@ def bench_router(provider: Any, runs: int) -> BenchResult:
 
 def bench_async(provider: Any, runs: int) -> BenchResult:
     import asyncio
+
     from brain.patterns import AsyncReActAgent, run_concurrent
 
     latencies = []

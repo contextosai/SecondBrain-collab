@@ -12,7 +12,6 @@ from brain.registry import (
     read_registry_snapshot_payload,
 )
 
-
 RiskLevel = Literal["low", "medium", "high"]
 
 

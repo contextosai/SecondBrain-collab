@@ -16,7 +16,6 @@ from pathlib import Path
 from typing import Any
 
 from anthropic import Anthropic
-
 from connections import create_connection
 
 EVALUATION_PROMPT = """You are an AI assistant with access to tools.
@@ -51,7 +50,7 @@ Response Requirements:
 - For numeric responses, provide just the number
 - For IDs, provide just the ID
 - For names or text, provide the exact text requested
-- Your response should go last"""
+- Your response should go last"""  # noqa: E501
 
 
 def parse_evaluation_file(file_path: Path) -> list[dict[str, Any]]:

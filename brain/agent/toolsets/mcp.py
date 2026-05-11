@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import re
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from brain.mcp.cache import get_discovery
 from brain.mcp import CapabilityKind, MCPDiscoveryService, MCPExecutor, MCPService
+from brain.mcp.cache import get_discovery
 
 if TYPE_CHECKING:
     from brain.agent.tools import AgentToolRegistry
 from brain.config import Settings
-
 
 _ALIAS_SCORE_THRESHOLD = 70.0
 _ALIAS_MAX_COUNT = 8
@@ -46,7 +45,7 @@ def register_mcp_tools(registry: "AgentToolRegistry") -> None:
     registry.tools["mcp_list_capabilities"] = ToolSpec(
         name="mcp_list_capabilities",
         description=(
-            "List a narrowed subset of approved MCP tools, resources, and prompts for the current intent "
+            "List a narrowed subset of approved MCP tools, resources, and prompts for the current intent "  # noqa: E501
             "after normalization into SecondBrain safety metadata."
         ),
         parameters={
@@ -65,7 +64,7 @@ def register_mcp_tools(registry: "AgentToolRegistry") -> None:
         name="mcp_list_tools",
         description=(
             "List approved MCP tools only. Prefer this before mcp_call_tool so the runtime "
-            "can cache read-only hints and approval requirements. Results are narrowed by intent/profile."
+            "can cache read-only hints and approval requirements. Results are narrowed by intent/profile."  # noqa: E501
         ),
         parameters={
             "type": "object",
@@ -97,14 +96,14 @@ def register_mcp_tools(registry: "AgentToolRegistry") -> None:
             "list_status": "mixed",
             "list_notes": {
                 "plan": "read-only MCP tools enabled after discovery; mutating tools blocked",
-                "ask": "read-only MCP tools enabled after discovery; mutating tools require confirmation",
-                "default": "MCP tool calls can be read-only or mutating depending on discovered safety metadata",
+                "ask": "read-only MCP tools enabled after discovery; mutating tools require confirmation",  # noqa: E501
+                "default": "MCP tool calls can be read-only or mutating depending on discovered safety metadata",  # noqa: E501
             },
         },
     )
     registry.tools["mcp_read_resource"] = ToolSpec(
         name="mcp_read_resource",
-        description="Read one approved MCP resource and return its payload for context compilation.",
+        description="Read one approved MCP resource and return its payload for context compilation.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -131,7 +130,7 @@ def register_mcp_tools(registry: "AgentToolRegistry") -> None:
     )
     registry.tools["mcp_compile_resource"] = ToolSpec(
         name="mcp_compile_resource",
-        description="Read one approved MCP resource and compile it into durable local context when policy allows.",
+        description="Read one approved MCP resource and compile it into durable local context when policy allows.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {

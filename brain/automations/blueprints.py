@@ -331,7 +331,7 @@ class AutomationBlueprintPlanner:
                 step_id="s2",
                 title="Reason over context",
                 kind=AutomationActionKind.LLM,
-                description="Use an LLM to classify, summarize, or decide the next concrete action.",
+                description="Use an LLM to classify, summarize, or decide the next concrete action.",  # noqa: E501
                 depends_on=["s1"],
                 risk_level="low",
                 inputs={"goal": goal},
@@ -358,7 +358,7 @@ class AutomationBlueprintPlanner:
                     step_id="s3",
                     title="Materialize follow-up task",
                     kind=AutomationActionKind.WORKFLOW_TASK,
-                    description="Create a project task with the synthesized result and due context.",
+                    description="Create a project task with the synthesized result and due context.",  # noqa: E501
                     depends_on=["s2"],
                     requires_approval=side_effect,
                     risk_level="medium" if side_effect else "low",
@@ -371,7 +371,7 @@ class AutomationBlueprintPlanner:
                     step_id="s3",
                     title="Launch durable agent session",
                     kind=AutomationActionKind.BACKGROUND_SESSION,
-                    description="Run the work as an inspectable background session with checkpoints.",
+                    description="Run the work as an inspectable background session with checkpoints.",  # noqa: E501
                     depends_on=["s2"],
                     requires_approval=side_effect,
                     risk_level="medium" if side_effect else "low",

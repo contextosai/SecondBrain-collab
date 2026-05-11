@@ -13,11 +13,11 @@ Public surface:
 
 from brain.agent.project_mode.bootstrap import (
     BEHAVIOR_REPLAY_FILE_NAME,
+    PROJECT_DIR_NAME,
     BootstrapResult,
+    ProjectEnhanceResult,
     bootstrap_project,
     enhance_project,
-    PROJECT_DIR_NAME,
-    ProjectEnhanceResult,
 )
 from brain.agent.project_mode.commit_gate import GateResult, SessionCommitGate
 from brain.agent.project_mode.features import Feature, FeatureStore

@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-
 from brain.patterns.tools import ToolSpec, tool, tools_to_dict, tools_to_openai_schemas
-
 
 # ---------------------------------------------------------------------------
 # ToolSpec direct construction

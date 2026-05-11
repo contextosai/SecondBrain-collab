@@ -21,8 +21,8 @@ from .harness_models import (
     REVIEW_ROLES,
     HarnessAuditReport,
     HarnessFinding,
-    HarnessGcReport,
     HarnessGcProposal,
+    HarnessGcReport,
     HarnessReviewRole,
     utc_now,
 )
@@ -270,11 +270,11 @@ class HarnessQualityService:
                     title=f"Add replay coverage for repeated harness finding: {item.get('title')}",
                     rationale=(
                         "The persisted harness pipeline has seen this finding more than once; "
-                        "a focused replay or deterministic fixture will keep the regression visible."
+                        "a focused replay or deterministic fixture will keep the regression visible."  # noqa: E501
                     ),
                     target=str(item.get("key") or ""),
                     source_finding_ids=[str(value) for value in item.get("finding_ids", [])],
-                    suggested_action="Create or promote a replay case that exercises the affected surface.",
+                    suggested_action="Create or promote a replay case that exercises the affected surface.",  # noqa: E501
                 )
             )
         return proposals
@@ -360,7 +360,7 @@ def _coverage_findings(gaps: list[dict[str, Any]]) -> list[HarnessFinding]:
             role="test-strategy",
             title=f"Coverage gap for {item.get('surface')}:{item.get('route_or_lane')}",
             evidence=item,
-            fix_hint="Add a deterministic check, scenario replay, or release-gate input for this surface.",
+            fix_hint="Add a deterministic check, scenario replay, or release-gate input for this surface.",  # noqa: E501
             gate="HITL",
         )
         for item in gaps
@@ -383,7 +383,7 @@ def _oversized_findings(
             title=f"Agent-hostile file size: {item.get('path')}",
             evidence=item,
             fix_hint=(
-                "Split the file around stable ownership boundaries or add focused local rules/tests "
+                "Split the file around stable ownership boundaries or add focused local rules/tests "  # noqa: E501
                 "so agents can work in smaller contexts."
             ),
             gate="HITL",
@@ -401,7 +401,7 @@ def _remediation_findings(items: list[dict[str, Any]]) -> list[HarnessFinding]:
             role="runtime-contract",
             title=f"Missing remediation hint for {item.get('rule_id')}",
             evidence=item,
-            fix_hint="Add a concrete `fix_hint` that tells an agent where to move code or which command to run.",
+            fix_hint="Add a concrete `fix_hint` that tells an agent where to move code or which command to run.",  # noqa: E501
             gate="HITL",
         )
         for item in items
@@ -417,7 +417,7 @@ def _stale_rule_findings(items: list[dict[str, Any]]) -> list[HarnessFinding]:
             role="test-strategy",
             title=f"Skill lacks validation metadata: {item.get('skill')}",
             evidence=item,
-            fix_hint="Add `tests` frontmatter or a linked rules file that names the smallest verification loop.",
+            fix_hint="Add `tests` frontmatter or a linked rules file that names the smallest verification loop.",  # noqa: E501
             gate="ALLOW",
         )
         for item in items[:50]
@@ -433,7 +433,7 @@ def _replay_findings(items: list[dict[str, Any]]) -> list[HarnessFinding]:
             role="test-strategy",
             title=f"Replay coverage still pending: {item.get('case_id')}",
             evidence=item,
-            fix_hint="Promote, execute, or explicitly resolve the replay case before related changes ship.",
+            fix_hint="Promote, execute, or explicitly resolve the replay case before related changes ship.",  # noqa: E501
             gate="HITL",
         )
         for item in items

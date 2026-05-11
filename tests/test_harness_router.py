@@ -321,6 +321,7 @@ class TestGeminiBridge:
 
     def test_run_timeout_returns_failure(self):
         import subprocess
+
         from brain.superpowers.gemini_bridge import GeminiBridge
 
         bridge = GeminiBridge()

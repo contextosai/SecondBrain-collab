@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import threading
 import re
+import threading
 from typing import Any, Protocol, runtime_checkable
 
 from brain.kernel.contracts import SafetyClass, ToolResult, ToolSpec

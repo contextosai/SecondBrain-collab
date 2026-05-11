@@ -14,13 +14,13 @@ from pathlib import Path
 from typing import Any
 
 from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.contracts import Impulse, Impression, LayerID
+from brain.antahkarana.contracts import Impression, Impulse, LayerID
 from brain.antahkarana.db import get_connection
 from brain.antahkarana.manas.focus import FocusObject
 from brain.antahkarana.manas.interrupt import InterruptQueue
-from brain.antahkarana.prompting import complete_json_prompt
 from brain.antahkarana.manas.salience import SalienceScorer
 from brain.antahkarana.manas.working_memory import WorkingMemory
+from brain.antahkarana.prompting import complete_json_prompt
 
 
 class AttentionRouter:
@@ -256,7 +256,7 @@ class AttentionRouter:
         try:
             with get_connection(self._db_path) as conn:
                 conn.execute(
-                    "INSERT INTO manas_salience_log (id, impulse_id, scores_json, final_score, outcome) "
+                    "INSERT INTO manas_salience_log (id, impulse_id, scores_json, final_score, outcome) "  # noqa: E501
                     "VALUES (?, ?, ?, ?, ?)",
                     (
                         uuid.uuid4().hex[:16],
@@ -282,7 +282,7 @@ class AttentionRouter:
         try:
             with get_connection(self._db_path) as conn:
                 conn.execute(
-                    "INSERT INTO manas_focus_history (id, impulse_id, score, started_at, displaced_by) "
+                    "INSERT INTO manas_focus_history (id, impulse_id, score, started_at, displaced_by) "  # noqa: E501
                     "VALUES (?, ?, ?, ?, ?)",
                     (
                         uuid.uuid4().hex[:16],

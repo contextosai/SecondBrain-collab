@@ -1,10 +1,11 @@
 """Tests for codified-context drift detection."""
 
 from __future__ import annotations
-import pytest
 
 import subprocess
 from pathlib import Path
+
+import pytest
 
 from brain.context import CodifiedContextService, ContextDriftDetector
 

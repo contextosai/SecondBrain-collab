@@ -10,12 +10,6 @@ import typer
 from rich.table import Table
 
 from brain.agent.tools import AgentToolRegistry
-from brain.policies import PermissionMode
-from brain.web import ADKSearchClient
-from brain.workflows import WorkflowRegistry, WorkflowRunner
-from brain.workflows.automations import WorkflowAutomationStore
-from brain.workflows.scheduler import Scheduler
-from brain.workflows.spec import lint_workflow_file
 from brain.cli._factory import (
     _ensure_initialized,
     console,
@@ -24,6 +18,12 @@ from brain.cli._factory import (
     get_retriever,
     get_vector_store,
 )
+from brain.policies import PermissionMode
+from brain.web import ADKSearchClient
+from brain.workflows import WorkflowRegistry, WorkflowRunner
+from brain.workflows.automations import WorkflowAutomationStore
+from brain.workflows.scheduler import Scheduler
+from brain.workflows.spec import lint_workflow_file
 
 
 def register(workflow_app: typer.Typer) -> None:
@@ -341,7 +341,7 @@ def register(workflow_app: typer.Typer) -> None:
         generate_invoke_token: bool = typer.Option(
             False,
             "--generate-invoke-token",
-            help="Create a per-automation token for POST .../run (shown once; also rotatable via API/CLI).",
+            help="Create a per-automation token for POST .../run (shown once; also rotatable via API/CLI).",  # noqa: E501
         ),
         json_out: bool = typer.Option(False, "--json", help="Output JSON"),
     ) -> None:
@@ -371,7 +371,7 @@ def register(workflow_app: typer.Typer) -> None:
             console.print(
                 "[yellow]Invoke token (save securely; shown once):[/yellow]\n"
                 f"{plain}\n"
-                "[dim]Use header X-SB-Automation-Invoke on POST /workflow-automations/{id}/run[/dim]"
+                "[dim]Use header X-SB-Automation-Invoke on POST /workflow-automations/{id}/run[/dim]"  # noqa: E501
             )
 
     @automations_app.command("run")

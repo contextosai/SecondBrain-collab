@@ -104,7 +104,7 @@ def register(app: typer.Typer) -> None:
                 console.print(f"[green]OK[/green] SQLite backup via VACUUM INTO ({db_name})")
             except Exception as exc:
                 console.print(
-                    f"[yellow]SQLite VACUUM INTO failed for {db_name} ({exc}), falling back to file copy[/yellow]"
+                    f"[yellow]SQLite VACUUM INTO failed for {db_name} ({exc}), falling back to file copy[/yellow]"  # noqa: E501
                 )
                 shutil.copy2(db_path, backup_db)
 

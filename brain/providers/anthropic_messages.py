@@ -38,7 +38,7 @@ class AnthropicMessagesProvider(LLMProvider):
     def _ensure_api_key(self) -> None:
         if not self.api_key:
             raise ProviderError(
-                "ANTHROPIC_API_KEY is not set. Set ANTHROPIC_API_KEY (and optional SB_ANTHROPIC_MODEL).",
+                "ANTHROPIC_API_KEY is not set. Set ANTHROPIC_API_KEY (and optional SB_ANTHROPIC_MODEL).",  # noqa: E501
                 provider="anthropic",
             )
 
@@ -229,7 +229,7 @@ class AnthropicMessagesProvider(LLMProvider):
             output_tool_name = "__structured_output__"
             output_tool = {
                 "name": output_tool_name,
-                "description": "Produce a structured JSON response conforming to the required schema.",
+                "description": "Produce a structured JSON response conforming to the required schema.",  # noqa: E501
                 "input_schema": response_schema,
             }
             resolved_tools = [output_tool] + resolved_tools

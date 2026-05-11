@@ -9,12 +9,12 @@ from pathlib import Path
 from typing import Any, Callable
 
 from brain.autotune.benchmarks import BenchmarkManager
-from brain.autotune.registry import LaneRegistry
-from brain.autotune.runner import AutotuneRunner
 from brain.autotune.gitops import GitOps
+from brain.autotune.registry import LaneRegistry
+from brain.autotune.repl_runtime import parse_json_object
+from brain.autotune.runner import AutotuneRunner
 from brain.autotune.schemas import BenchmarkCandidate, BenchmarkCase, CandidateRun
 from brain.autotune.store import AutotuneStore
-from brain.autotune.repl_runtime import parse_json_object
 from brain.chat.session_store import SessionStore
 from brain.config import get_settings
 from brain.eval.prompt_runtime import generate_with_prompt
@@ -34,8 +34,7 @@ from brain.providers import make_provider
 from brain.simulations import SimulationService
 from brain.simulations.bridge import candidate_to_built_case
 from brain.simulations.models import SimulationCaseResult, SimulationSurfaceReport
-from brain.state import assert_split_ready, run_migrations
-from brain.state import EventLog
+from brain.state import EventLog, assert_split_ready, run_migrations
 
 
 def _utc_now() -> datetime:
@@ -687,7 +686,7 @@ class ImprovementService:
                         route=real_case.route,
                         decision="approved",
                         outcome="manual_followup",
-                        notes="Selected session requires manual follow-up; no auto-runnable lane is available.",
+                        notes="Selected session requires manual follow-up; no auto-runnable lane is available.",  # noqa: E501
                     )
                 )
                 report = ImprovementRunReport(
@@ -1416,7 +1415,7 @@ class ImprovementService:
             risks.append("Deterministic score could not be computed for the best iteration.")
         elif best_iteration.deterministic_score < summary.metric_threshold:
             risks.append(
-                f"Deterministic score stayed below target ({best_iteration.deterministic_score} < {summary.metric_threshold})."
+                f"Deterministic score stayed below target ({best_iteration.deterministic_score} < {summary.metric_threshold})."  # noqa: E501
             )
         if best_iteration.llm_judge_average is None:
             risks.append("LLM judge score could not be computed for the best iteration.")
@@ -1426,7 +1425,7 @@ class ImprovementService:
             )
             suffix = f" Bottleneck: {bottleneck}." if bottleneck else ""
             risks.append(
-                f"LLM judge average stayed below target ({best_iteration.llm_judge_average} < {summary.judge_threshold}).{suffix}"
+                f"LLM judge average stayed below target ({best_iteration.llm_judge_average} < {summary.judge_threshold}).{suffix}"  # noqa: E501
             )
         if best_iteration.guard_regressed:
             risks.append("Synthetic guard coverage regressed relative to baseline.")

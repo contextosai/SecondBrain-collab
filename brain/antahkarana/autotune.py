@@ -173,7 +173,7 @@ class AutoTuneEngine:
 
         if len(rows) < _MIN_SAMPLES:
             report.notes.append(
-                f"insufficient salience log rows ({len(rows)}<{_MIN_SAMPLES}); skipped weight tuning"
+                f"insufficient salience log rows ({len(rows)}<{_MIN_SAMPLES}); skipped weight tuning"  # noqa: E501
             )
             return
 

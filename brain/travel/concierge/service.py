@@ -27,7 +27,7 @@ Usage
 
     result = svc.replan("Hotel is unavailable — rebook without breaking the plan.", response["session_id"])
     print(result.to_dict())
-"""
+"""  # noqa: E501
 
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ from brain.providers.setup_hints import resolve_gemini_api_key
 from .memory_agent import ConciergeMemoryAgent
 from .policy_checker import TripPolicyChecker
 from .replanner import TripReplanner, parse_disruption
-from .schemas import ConciergePreferences, ConciergeSession, TripPack, ReplanResult
+from .schemas import ConciergePreferences, ConciergeSession, ReplanResult, TripPack
 from .session_store import ConciergeSessionStore
 from .trip_pack import TripPackBuilder
 
@@ -55,8 +55,8 @@ _GROUNDER_UNSET = object()  # sentinel distinguishing "not provided" from explic
 def _get_grounder() -> "Any | None":
     """Return a GeminiMapsGrounder configured from env, or None if unavailable."""
     try:
-        from brain.travel.grounding import GeminiMapsGrounder, GroundingCache
         from brain.config import get_settings
+        from brain.travel.grounding import GeminiMapsGrounder, GroundingCache
 
         settings = get_settings()
         cfg = settings.maps_grounding

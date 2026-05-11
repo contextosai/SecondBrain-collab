@@ -1,8 +1,9 @@
 from __future__ import annotations
-import pytest
 
 import subprocess
 from pathlib import Path
+
+import pytest
 
 from brain.autotune.gitops import GitOps
 

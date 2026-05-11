@@ -6,7 +6,6 @@ from pathlib import Path
 
 from brain.ui_schema import load_cli_schema
 
-
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 APP_SOURCE = (
     REPO_ROOT

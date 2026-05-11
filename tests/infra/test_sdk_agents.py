@@ -1,10 +1,11 @@
 """SDK agent discovery facade tests."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from urllib.parse import parse_qs, urlparse
+
+import pytest
 
 from brain.agent_builder._catalog_tools import READ_ONLY_TOOL_POLICIES
 from brain.agent_builder.catalog import CAPABILITY_CATALOG_TAG, iter_builtin_agent_definitions
@@ -19,11 +20,11 @@ from brain.sdk import (
     AgentRunPolicy,
     AgentRunRequest,
     AgentRunResult,
+    SDKAgentPromptPack,
+    SDKAgentSummary,
     SDKBuiltinAgentDefinition,
     SDKBuiltinAgentPrompt,
     SDKBuiltinCatalogRegistryStatus,
-    SDKAgentPromptPack,
-    SDKAgentSummary,
     SecondBrain,
 )
 

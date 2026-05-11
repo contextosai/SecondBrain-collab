@@ -34,13 +34,12 @@ from brain.chat.transport import (
     TransportConfig,
     _ContentIdleWatchdog,
 )
-from brain.obs import RuntimeObservationStore
 from brain.chat.transport_events import (
     PHASE_STREAMING,
     PHASE_THINKING,
     PHASE_TOOL_RUNNING,
 )
-
+from brain.obs import RuntimeObservationStore
 
 # ---------------------------------------------------------------------------
 # Helpers / stubs

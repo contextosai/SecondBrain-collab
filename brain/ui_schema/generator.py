@@ -9,7 +9,6 @@ from typing import Any
 import click
 from typer.main import get_command
 
-
 CLI_SCHEMA_PATH = Path(__file__).resolve().parent / "cli_schema.json"
 _SCHEMA_VERSION = 2
 _READ_ONLY_KEYWORDS = {

@@ -9,7 +9,7 @@ from typing import Optional
 import typer
 
 from brain.cli._factory import get_event_log
-from brain.cli._input import resolve_input, InputResolutionError
+from brain.cli._input import InputResolutionError, resolve_input
 from brain.config import get_settings
 
 
@@ -32,12 +32,12 @@ def register(app: typer.Typer) -> None:
     ) -> None:
         """Answer a question using grounded reasoning over a local corpus."""
         from brain.grounded.harness.agent import GroundedAgent
+        from brain.grounded.observability.metrics import compute_trajectory_metrics
         from brain.grounded.plugins import (
+            CitationEnforcementPlugin,
             CompressionPlugin,
             TerminationPlugin,
-            CitationEnforcementPlugin,
         )
-        from brain.grounded.observability.metrics import compute_trajectory_metrics
         from brain.grounded.store.rollouts import RolloutStore
 
         try:
@@ -119,12 +119,12 @@ def register(app: typer.Typer) -> None:
         json_out: bool = typer.Option(False, "--json", help="Output JSON"),
     ) -> None:
         """Run the grounded reasoning eval suite."""
-        from brain.grounded.evals.suite import load_eval_tasks, run_eval_suite
+        from brain.evals.paths import eval_fixture_path, resolve_eval_fixture_path
         from brain.grounded.evals.reporting import format_summary_text
+        from brain.grounded.evals.suite import load_eval_tasks, run_eval_suite
         from brain.grounded.harness.agent import GroundedAgent
         from brain.grounded.plugins import CompressionPlugin, TerminationPlugin
         from brain.grounded.store.rollouts import RolloutStore
-        from brain.evals.paths import eval_fixture_path, resolve_eval_fixture_path
 
         settings = get_settings()
         rollout_store = RolloutStore(settings.paths.state_dir / "grounded_rollouts.db")
@@ -177,8 +177,8 @@ def register(app: typer.Typer) -> None:
         top_k: int = typer.Option(5, help="Chunks per seed retrieval"),
     ) -> None:
         """Generate synthetic grounded QA dataset from corpus."""
-        from brain.grounded.synthesis.qa_generator import QAGenerator
         from brain.grounded.synthesis.dedup import dedup_qa_pairs
+        from brain.grounded.synthesis.qa_generator import QAGenerator
 
         settings = get_settings()
         gen = QAGenerator(
@@ -325,7 +325,7 @@ def register(app: typer.Typer) -> None:
             avg_steps = sum(steps) / len(steps) if steps else 0
             typer.echo(f"  {fam}:")
             typer.echo(
-                f"    runs={len(items)}  avg_score={avg:.3f}  best={best:.3f}  avg_steps={avg_steps:.1f}"
+                f"    runs={len(items)}  avg_score={avg:.3f}  best={best:.3f}  avg_steps={avg_steps:.1f}"  # noqa: E501
             )
 
         all_scores = [r.get("score", 0) for r in rows]

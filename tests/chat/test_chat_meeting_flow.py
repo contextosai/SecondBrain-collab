@@ -6,6 +6,7 @@ import sqlite3
 
 from brain.cli import app
 from brain.db.topology import StateDatabase
+
 from .helpers import database_path, runner
 
 

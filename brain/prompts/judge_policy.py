@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from brain.prompts.models import PromptJudgeSpec, PromptSpec
 
-
 _BASELINE_RUNTIME_JUDGES: tuple[PromptJudgeSpec, ...] = (
     PromptJudgeSpec(
         prompt="evaluator.response_relevance",

@@ -6,7 +6,6 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-
 # ---------------------------------------------------------------------------
 # Contracts
 # ---------------------------------------------------------------------------
@@ -260,8 +259,8 @@ def test_dify_bridge_registers_tool(monkeypatch):
     monkeypatch.setenv("SB_DIFY_BASE_URL", "http://localhost/v1")
     monkeypatch.setenv("SB_DIFY_API_KEY", "app-key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
     from brain.integrations.dify.registry_bridge import DifyRegistryBridge
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     bridge = DifyRegistryBridge(registry)
@@ -275,8 +274,8 @@ def test_dify_bridge_named_app_available_with_scoped_key(monkeypatch):
     monkeypatch.delenv("SB_DIFY_API_KEY", raising=False)
     monkeypatch.setenv("SB_DIFY_APP_DOC_EXTRACTOR_V2_API_KEY", "app-key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
     from brain.integrations.dify.registry_bridge import DifyRegistryBridge
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     bridge = DifyRegistryBridge(registry)
@@ -290,10 +289,10 @@ def test_dify_bridge_side_effectful_maps_to_destructive(monkeypatch):
     monkeypatch.setenv("SB_DIFY_BASE_URL", "http://localhost/v1")
     monkeypatch.setenv("SB_DIFY_API_KEY", "app-key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
-    from brain.integrations.dify.registry_bridge import DifyRegistryBridge
     from brain.integrations.dify.contracts import DifyAppSpec, DifyAppType
+    from brain.integrations.dify.registry_bridge import DifyRegistryBridge
     from brain.kernel.contracts import SafetyClass
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     bridge = DifyRegistryBridge(registry)
@@ -333,10 +332,10 @@ def test_dify_bridge_requires_approval_maps_to_destructive(monkeypatch):
     monkeypatch.setenv("SB_DIFY_BASE_URL", "http://localhost/v1")
     monkeypatch.setenv("SB_DIFY_API_KEY", "app-key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
-    from brain.integrations.dify.registry_bridge import DifyRegistryBridge
     from brain.integrations.dify.contracts import DifyAppSpec, DifyAppType
+    from brain.integrations.dify.registry_bridge import DifyRegistryBridge
     from brain.kernel.contracts import SafetyClass
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     bridge = DifyRegistryBridge(registry)
@@ -356,10 +355,10 @@ def test_dify_bridge_callable_invokes_client(monkeypatch):
     monkeypatch.setenv("SB_DIFY_BASE_URL", "http://localhost/v1")
     monkeypatch.setenv("SB_DIFY_API_KEY", "app-key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
-    from brain.integrations.dify.registry_bridge import DifyRegistryBridge
-    from brain.integrations.dify.contracts import DifyResult
     from brain.integrations.dify.client import DifyClient
+    from brain.integrations.dify.contracts import DifyResult
+    from brain.integrations.dify.registry_bridge import DifyRegistryBridge
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     mock_client = MagicMock(spec=DifyClient)

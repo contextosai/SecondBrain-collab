@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from brain.chat.toolbar import build_toolbar
-from brain.chat.toolbar import context_label
+from brain.chat.toolbar import build_toolbar, context_label
 from brain.policies.engine import PermissionMode
 
 

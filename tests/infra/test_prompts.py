@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from brain.agent.prompts import PromptBuilder, get_system_prompt, PROFILE_PROMPTS, DEFAULT_PROMPT
+from brain.agent.prompts import DEFAULT_PROMPT, PROFILE_PROMPTS, PromptBuilder, get_system_prompt
 from brain.config import Settings
 from brain.policies import PermissionMode
 

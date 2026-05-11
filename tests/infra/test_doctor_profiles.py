@@ -1,10 +1,10 @@
 """Doctor checks for profile tool-set validation."""
 
 from __future__ import annotations
-import pytest
 
 import os
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

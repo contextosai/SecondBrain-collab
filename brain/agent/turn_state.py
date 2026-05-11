@@ -27,7 +27,6 @@ from typing import Any
 
 from brain.agent.turn_budget import TurnBudget
 
-
 # ---------------------------------------------------------------------------
 # Citation accumulator (extracted for clarity)
 # ---------------------------------------------------------------------------

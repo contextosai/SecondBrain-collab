@@ -92,7 +92,7 @@ def render_refinement_feedback(
         return "This is the first round — no prior attempts."
 
     sections: list[str] = [
-        "PRIOR ATTEMPTS REJECTED. Generate an ENTIRELY NEW question from a DIFFERENT angle requiring deeper reasoning."
+        "PRIOR ATTEMPTS REJECTED. Generate an ENTIRELY NEW question from a DIFFERENT angle requiring deeper reasoning."  # noqa: E501
     ]
     if rejected_questions:
         sections.append("Already tried (do NOT repeat or paraphrase):")

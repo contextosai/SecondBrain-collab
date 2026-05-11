@@ -2,30 +2,30 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
 import os
 import re
 import time
+from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib import error as urlerror
 from urllib import parse as urlparse
 from urllib import request as urlrequest
 
-from brain.apple import AppleIntegrationService
 from brain.adapters.mcp import MCPHost
+from brain.apple import AppleIntegrationService
 from brain.config import Settings
 from brain.errors import RuntimeErrorCode, make_error_payload
+from brain.ingest import IngestOptions, IngestService
 from brain.ingest.adapters import capture_from_apple_mail, capture_from_next_meeting_context
 from brain.ingest.capture_store import CaptureStore
-from brain.ingest import IngestOptions, IngestService
 from brain.ingest.pipeline import process_capture
-from brain.mcp.registry import MCPServerRegistry
 from brain.kernel import RunContext
+from brain.mcp.registry import MCPServerRegistry
 from brain.runtime import ToolResult
 from brain.state import EventLog, FileHashStore, VectorStore
 
@@ -107,7 +107,7 @@ _MCP_INTEGRATION_PRESETS: dict[str, MCPIntegrationPreset] = {
         preset_id="github",
         server="github_remote",
         output_dir="02_sources/mcp/github",
-        description="GitHub official MCP remote server for repo, issue, and pull-request retrieval.",
+        description="GitHub official MCP remote server for repo, issue, and pull-request retrieval.",  # noqa: E501
         record_path="items",
         id_field="id",
         title_field="title",
@@ -1056,7 +1056,7 @@ class IntegrationService:
             raise ValueError(f"Integration not found: {identifier}")
         if record.integration_type != "github":
             raise ValueError(
-                f"github-poll is only supported for github integrations (got {record.integration_type})."
+                f"github-poll is only supported for github integrations (got {record.integration_type})."  # noqa: E501
             )
         if record.status != "active":
             raise ValueError(f"Integration is not active: {record.name} (status={record.status})")
@@ -1156,7 +1156,7 @@ class IntegrationService:
             raise ValueError(f"Integration not found: {identifier}")
         if record.integration_type != "github":
             raise ValueError(
-                f"github-webhook is only supported for github integrations (got {record.integration_type})."
+                f"github-webhook is only supported for github integrations (got {record.integration_type})."  # noqa: E501
             )
         if record.status != "active":
             raise ValueError(f"Integration is not active: {record.name} (status={record.status})")
@@ -1277,7 +1277,7 @@ class IntegrationService:
             raise ValueError(f"Integration not found: {identifier}")
         if record.integration_type != "github":
             raise ValueError(
-                f"github-backfill is only supported for github integrations (got {record.integration_type})."
+                f"github-backfill is only supported for github integrations (got {record.integration_type})."  # noqa: E501
             )
         if record.status != "active":
             raise ValueError(f"Integration is not active: {record.name} (status={record.status})")
@@ -2738,7 +2738,7 @@ def _render_outlook_message_markdown(
         f"integration_name: {json.dumps(integration_name, ensure_ascii=True)}",
         f"outlook_server: {json.dumps(server, ensure_ascii=True)}",
         f"message_id: {json.dumps(record_id, ensure_ascii=True)}",
-        f"internet_message_id: {json.dumps(str(payload.get('internet_message_id') or ''), ensure_ascii=True)}",
+        f"internet_message_id: {json.dumps(str(payload.get('internet_message_id') or ''), ensure_ascii=True)}",  # noqa: E501
         f"received_at: {json.dumps(str(payload.get('received_at') or ''), ensure_ascii=True)}",
         f"sender: {json.dumps(sender, ensure_ascii=True)}",
         f"sender_email: {json.dumps(sender_email, ensure_ascii=True)}",

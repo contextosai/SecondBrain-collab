@@ -75,7 +75,7 @@ class BrainCommand:
                     "  /brain chief [--dry-run] [--limit <n>] [--yes] [--json]",
                     "  /brain notes [--status <status>] [--limit <n>] [--json]",
                     "  /brain dream [--lookback-days <n>] [--dry-run] [--yes] [--json]",
-                    "  /brain insights [--query <text>] [--status <s>] [--type <t>] [--limit <n>] [--json]",
+                    "  /brain insights [--query <text>] [--status <s>] [--type <t>] [--limit <n>] [--json]",  # noqa: E501
                 ]
             )
         )
@@ -94,7 +94,7 @@ class BrainCommand:
         steps = [
             {
                 "step": 1,
-                "command": '/brain enqueue "updated_at migration mismatch" --query "why updated_at missing"',
+                "command": '/brain enqueue "updated_at migration mismatch" --query "why updated_at missing"',  # noqa: E501
             },
             {"step": 2, "command": "/brain queue --json"},
             {"step": 3, "command": "/brain run --json"},
@@ -165,7 +165,7 @@ class BrainCommand:
             return False
         if not positional:
             ctx.console.print(
-                "[red]Usage:[/red] /brain enqueue <topic> [--query <text>] [--priority <n>] [--yes] [--json]"
+                "[red]Usage:[/red] /brain enqueue <topic> [--query <text>] [--priority <n>] [--yes] [--json]"  # noqa: E501
             )
             return False
 
@@ -359,7 +359,7 @@ class BrainCommand:
             ctx.print_json(report.to_dict())
             return False
         ctx.console.print(
-            f"[green]Dream complete:[/green] method={report.method} proposed={len(report.proposed)} "
+            f"[green]Dream complete:[/green] method={report.method} proposed={len(report.proposed)} "  # noqa: E501
             f"created={len(report.created_ids)} dedup={report.dedup_hits}"
         )
         return False
@@ -379,7 +379,7 @@ class BrainCommand:
             return False
         if positional:
             ctx.console.print(
-                "[red]Usage:[/red] /brain insights [--query <text>] [--status <s>] [--type <t>] [--limit <n>] [--json]"
+                "[red]Usage:[/red] /brain insights [--query <text>] [--status <s>] [--type <t>] [--limit <n>] [--json]"  # noqa: E501
             )
             return False
 

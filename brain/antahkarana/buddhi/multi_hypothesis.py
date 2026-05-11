@@ -373,8 +373,9 @@ class HypothesisArena:
     ) -> str:
         """Generate a brief rationale for this hypothesis using the LLM."""
         try:
-            from brain.antahkarana.prompting import complete_json_prompt
             import json
+
+            from brain.antahkarana.prompting import complete_json_prompt
 
             invocation = complete_json_prompt(
                 "antahkarana.buddhi.hypothesis_eval",

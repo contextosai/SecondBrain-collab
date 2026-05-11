@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-import re
 import json
 import logging
+import re
 from pathlib import Path
 
-from brain.ontology.registry import OntologyRegistry, GlossaryRegistry
-from brain.ontology.seeds import ENTITY_SEEDS, RELATION_SEEDS, GLOSSARY_SEEDS
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.ontology.registry import GlossaryRegistry, OntologyRegistry
+from brain.ontology.seeds import ENTITY_SEEDS, GLOSSARY_SEEDS, RELATION_SEEDS
 
 logger = logging.getLogger(__name__)
 

@@ -72,7 +72,7 @@ def parity_list(
     json_out: bool = typer.Option(False, "--json", help="Output as JSON"),
 ) -> None:
     """List capability entries with optional filters."""
-    from brain.parity.catalog import load_catalog, CapabilityStatus
+    from brain.parity.catalog import CapabilityStatus, load_catalog
 
     catalog = load_catalog()
     entries = catalog.entries

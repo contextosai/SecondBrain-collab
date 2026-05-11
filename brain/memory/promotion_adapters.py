@@ -139,8 +139,8 @@ class MemoryStoreSink:
         """Promote a working-memory item into an episodic event."""
         if self.dry_run:
             return f"dry-run:{source_id}"
-        from datetime import datetime, timezone
         import uuid
+        from datetime import datetime, timezone
 
         episode_id = self.store.get_or_create_session_episode(
             session_id=payload.get("session_id", "promotion"),
@@ -177,6 +177,7 @@ class MemoryStoreSink:
         if self.dry_run:
             return f"dry-run:{source_id}"
         import uuid
+
         from brain.memory.store import content_hash
 
         content = payload.get("content", "") or ""
@@ -213,8 +214,8 @@ class MemoryStoreSink:
             ltm_id = source_id[4:]
             self.store.ltm_forget(ltm_id, reason=reason)
         elif source_id.startswith("ep:"):
-            from datetime import datetime, timezone
             import uuid
+            from datetime import datetime, timezone
 
             ev_id = source_id[3:]
             existing = self.store.ee_get(ev_id)

@@ -1,12 +1,12 @@
 """CLI tests for codified-context commands."""
 
 from __future__ import annotations
-import pytest
 
 import json
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

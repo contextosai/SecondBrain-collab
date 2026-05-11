@@ -18,8 +18,9 @@ import sys
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from brain.chat.session_store import SessionStore
     from rich.console import Console
+
+    from brain.chat.session_store import SessionStore
 
 try:
     from prompt_toolkit.styles import Style

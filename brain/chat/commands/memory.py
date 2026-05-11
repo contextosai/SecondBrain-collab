@@ -13,8 +13,8 @@ from brain.memory import (
     Episode,
     EpisodicEvent,
     LongTermMemory,
-    MemoryLink,
     MemoryConsolidator,
+    MemoryLink,
     MemoryPolicy,
     MemoryRetriever,
     MemorySemanticIndex,
@@ -139,7 +139,7 @@ def _render_export_markdown(payload: dict[str, Any]) -> str:
     for row in _as_list(payload.get("long_term_memories")):
         item = _as_dict(row)
         lines.append(
-            f"- `{item.get('memory_id', '')}` [{item.get('status', '')}/{item.get('category', '')}] "
+            f"- `{item.get('memory_id', '')}` [{item.get('status', '')}/{item.get('category', '')}] "  # noqa: E501
             f"{str(item.get('content', ''))}"
         )
     if not _as_list(payload.get("long_term_memories")):
@@ -312,27 +312,27 @@ class MemoryCommand:
             "\n".join(
                 [
                     "[bold]Usage:[/bold] /memory <action> [args]",
-                    "  /memory list [--category <cat>] [--status <status>] [--sort <field>] [--limit <n>]",
+                    "  /memory list [--category <cat>] [--status <status>] [--sort <field>] [--limit <n>]",  # noqa: E501
                     "  /memory search <query> [--top-k <n>] [--category <cat>] [--status <status>]",
                     "  /memory show <memory_id>",
-                    "  /memory add <content> --category <cat> [--importance <0..1>] [--pin] [--status <status>] [--yes]",
-                    "  /memory edit <memory_id> [--content <text>] [--category <cat>] [--status <status>] [--importance <0..1>] [--yes]",
+                    "  /memory add <content> --category <cat> [--importance <0..1>] [--pin] [--status <status>] [--yes]",  # noqa: E501
+                    "  /memory edit <memory_id> [--content <text>] [--category <cat>] [--status <status>] [--importance <0..1>] [--yes]",  # noqa: E501
                     "  /memory merge <memory_a_id> <memory_b_id> [--yes]",
                     "  /memory delete <memory_id> [--yes]",
                     "  /memory pin <memory_id> [--yes]",
                     "  /memory unpin <memory_id> [--yes]",
                     "  /memory approve <memory_id> [--yes]",
                     "  /memory stats",
-                    "  /memory maintenance [--dry-run] [--lookback-days <n>] [--min-repeats <n>] [--older-than-days <n>] [--yes]",
+                    "  /memory maintenance [--dry-run] [--lookback-days <n>] [--min-repeats <n>] [--older-than-days <n>] [--yes]",  # noqa: E501
                     "  /memory consolidate [--session-id <id>] [--yes]",
-                    "  /memory synthesize [--lookback-days <n>] [--min-repeats <n>] [--dry-run] [--yes]",
+                    "  /memory synthesize [--lookback-days <n>] [--min-repeats <n>] [--dry-run] [--yes]",  # noqa: E501
                     "  /memory decay [--older-than-days <n>] [--dry-run] [--yes]",
                     "  /memory dedup [--dry-run] [--yes]",
                     "  /memory working [--session-id <id>]",
-                    "  /memory episodes [--session-id <id>] [--since <iso>] [--until <iso>] [--limit <n>]",
+                    "  /memory episodes [--session-id <id>] [--since <iso>] [--until <iso>] [--limit <n>]",  # noqa: E501
                     "  /memory events --episode-id <id> [--limit <n>]",
-                    "  /memory context <query> [--session-id <id>] [--top-k <n>] [--debug] [--json]",
-                    "  /memory export [--file <path>] [--format json|markdown] [--category <cat>] [--status <status>] [--include-working] [--include-episodes]",
+                    "  /memory context <query> [--session-id <id>] [--top-k <n>] [--debug] [--json]",  # noqa: E501
+                    "  /memory export [--file <path>] [--format json|markdown] [--category <cat>] [--status <status>] [--include-working] [--include-episodes]",  # noqa: E501
                     "  /memory import <file> [--dry-run] [--yes]",
                 ]
             )
@@ -353,7 +353,7 @@ class MemoryCommand:
             return False
         if positional:
             ctx.console.print(
-                "[red]Usage:[/red] /memory list [--category <cat>] [--status <status>] [--sort <field>] [--limit <n>]"
+                "[red]Usage:[/red] /memory list [--category <cat>] [--status <status>] [--sort <field>] [--limit <n>]"  # noqa: E501
             )
             return False
 
@@ -403,7 +403,7 @@ class MemoryCommand:
         query = " ".join(positional).strip()
         if not query:
             ctx.console.print(
-                "[red]Usage:[/red] /memory search <query> [--top-k <n>] [--category <cat>] [--status <status>]"
+                "[red]Usage:[/red] /memory search <query> [--top-k <n>] [--category <cat>] [--status <status>]"  # noqa: E501
             )
             return False
 
@@ -598,7 +598,7 @@ class MemoryCommand:
             return False
         superseded = positional[1] if canonical.memory_id == positional[0] else positional[0]
         ctx.console.print(
-            f"[green]Merged memories:[/green] canonical={canonical.memory_id} superseded={superseded}"
+            f"[green]Merged memories:[/green] canonical={canonical.memory_id} superseded={superseded}"  # noqa: E501
         )
         return False
 
@@ -759,11 +759,11 @@ class MemoryCommand:
                 ctx.console.print(f"+ [{candidate.category}] {candidate.content}")
             for row in dedup.merges[:20]:
                 ctx.console.print(
-                    f"≈ merge {row['canonical_id']} <- {row['deprecated_id']} (sim={row['similarity']})"
+                    f"≈ merge {row['canonical_id']} <- {row['deprecated_id']} (sim={row['similarity']})"  # noqa: E501
                 )
             for row in decay.decayed[:20]:
                 ctx.console.print(
-                    f"~ {row['memory_id']} importance {row['old_importance']:.2f} -> {row['new_importance']:.2f}"
+                    f"~ {row['memory_id']} importance {row['old_importance']:.2f} -> {row['new_importance']:.2f}"  # noqa: E501
                 )
             for memory_id in decay.pruned[:20]:
                 ctx.console.print(f"- {memory_id} (would deprecate)")
@@ -806,7 +806,7 @@ class MemoryCommand:
             return False
         if positional:
             ctx.console.print(
-                "[red]Usage:[/red] /memory synthesize [--lookback-days <n>] [--min-repeats <n>] [--dry-run] [--yes]"
+                "[red]Usage:[/red] /memory synthesize [--lookback-days <n>] [--min-repeats <n>] [--dry-run] [--yes]"  # noqa: E501
             )
             return False
         dry_run = bool(flags.get("--dry-run"))
@@ -855,7 +855,7 @@ class MemoryCommand:
             dry_run=dry_run,
         )
         ctx.console.print(
-            f"[green]Decay complete:[/green] adjusted={len(report.decayed)} pruned={len(report.pruned)}"
+            f"[green]Decay complete:[/green] adjusted={len(report.decayed)} pruned={len(report.pruned)}"  # noqa: E501
         )
         return False
 
@@ -926,7 +926,7 @@ class MemoryCommand:
             return False
         if positional:
             ctx.console.print(
-                "[red]Usage:[/red] /memory episodes [--session-id <id>] [--since <iso>] [--until <iso>] [--limit <n>]"
+                "[red]Usage:[/red] /memory episodes [--session-id <id>] [--since <iso>] [--until <iso>] [--limit <n>]"  # noqa: E501
             )
             return False
         store, _, _, _ = _build_components(ctx)
@@ -1009,7 +1009,7 @@ class MemoryCommand:
         query = " ".join(positional).strip()
         if not query:
             ctx.console.print(
-                "[red]Usage:[/red] /memory context <query> [--session-id <id>] [--top-k <n>] [--debug] [--json]"
+                "[red]Usage:[/red] /memory context <query> [--session-id <id>] [--top-k <n>] [--debug] [--json]"  # noqa: E501
             )
             return False
         session_id = str(flags["--session-id"] or state.session_id)
@@ -1343,7 +1343,7 @@ class MemoryCommand:
         ctx.console.print(
             "[green]Import complete:[/green] "
             f"dry_run={str(dry_run).lower()} "
-            f"ltm(created={ltm_created}, updated={ltm_updated}, unchanged={ltm_unchanged}, redirects={dedup_redirects}) "
+            f"ltm(created={ltm_created}, updated={ltm_updated}, unchanged={ltm_unchanged}, redirects={dedup_redirects}) "  # noqa: E501
             f"episodes(upserted={episodes_upserted}) "
             f"events(created={events_created}, skipped={events_skipped}) "
             f"working(upserted={working_upserted}) "

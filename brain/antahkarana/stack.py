@@ -14,8 +14,8 @@ from typing import Any
 
 from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.contracts import (
-    Impulse,
     Impression,
+    Impulse,
     LayerHandler,
     LayerID,
 )

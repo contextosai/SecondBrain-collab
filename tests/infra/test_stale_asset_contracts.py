@@ -31,7 +31,6 @@ from brain.skills.validator import validate_skill_folder
 from brain.wiki import WikiIndex, WikiService
 from brain.workflows.spec import coerce_input_value, load_workflow_file
 
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 

@@ -1,7 +1,8 @@
 from __future__ import annotations
-import pytest
 
 from pathlib import Path
+
+import pytest
 
 from brain.quality.harness import HarnessFinding, HarnessQualityService
 from brain.quality.harness_matchers import (

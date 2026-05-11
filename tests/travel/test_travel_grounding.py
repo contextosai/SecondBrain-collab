@@ -17,7 +17,6 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-
 # ── Types ──────────────────────────────────────────────────────────────────────
 
 
@@ -69,7 +68,7 @@ class TestMapsGroundingRequest:
         assert "review_id" not in d
 
     def test_response_to_dict(self):
-        from brain.travel.grounding.types import MapsGroundingResponse, GroundingCitation
+        from brain.travel.grounding.types import GroundingCitation, MapsGroundingResponse
 
         resp = MapsGroundingResponse(
             text="Here are some places",
@@ -372,8 +371,8 @@ class TestGeminiMapsGrounder:
         assert resp.error_type == "dependency_missing"
 
     def test_cache_hit_skips_api(self, tmp_path):
-        from brain.travel.grounding.gemini_maps import GeminiMapsGrounder
         from brain.travel.grounding.cache import GroundingCache
+        from brain.travel.grounding.gemini_maps import GeminiMapsGrounder
         from brain.travel.grounding.types import MapsGroundingRequest, MapsGroundingResponse
 
         cache = GroundingCache(db_path=tmp_path / "cache.db")
@@ -401,8 +400,8 @@ class TestGeminiMapsGrounder:
         assert resp.grounded is True
 
     def test_successful_response_is_cached(self, tmp_path):
-        from brain.travel.grounding.gemini_maps import GeminiMapsGrounder
         from brain.travel.grounding.cache import GroundingCache
+        from brain.travel.grounding.gemini_maps import GeminiMapsGrounder
         from brain.travel.grounding.types import MapsGroundingRequest
 
         cache = GroundingCache(db_path=tmp_path / "cache2.db")
@@ -429,8 +428,8 @@ class TestGeminiMapsGrounder:
         assert cached["text"] == "Visit Amber Fort!"
 
     def test_error_response_not_cached(self, tmp_path):
-        from brain.travel.grounding.gemini_maps import GeminiMapsGrounder
         from brain.travel.grounding.cache import GroundingCache
+        from brain.travel.grounding.gemini_maps import GeminiMapsGrounder
         from brain.travel.grounding.types import MapsGroundingRequest
 
         cache = GroundingCache(db_path=tmp_path / "cache3.db")
@@ -603,7 +602,7 @@ class TestConciergeGroundingIntegration:
 
     def test_plan_includes_grounding_for_geo_query(self, tmp_path):
         from brain.travel.grounding.gemini_maps import GeminiMapsGrounder
-        from brain.travel.grounding.types import MapsGroundingResponse, GroundingCitation
+        from brain.travel.grounding.types import GroundingCitation, MapsGroundingResponse
 
         # Create a grounder that returns a canned grounding response
         grounder = MagicMock(spec=GeminiMapsGrounder)

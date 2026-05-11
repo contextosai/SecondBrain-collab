@@ -37,7 +37,7 @@ _REFLECTION_TIMEOUT_S = 30
 
 def _set_llm_span_input(otel_span: Any, *, model_name: str) -> None:
     try:
-        from openinference.semconv.trace import SpanAttributes, OpenInferenceSpanKindValues
+        from openinference.semconv.trace import OpenInferenceSpanKindValues, SpanAttributes
 
         otel_span.set_attribute(
             SpanAttributes.OPENINFERENCE_SPAN_KIND,

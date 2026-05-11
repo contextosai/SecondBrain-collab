@@ -26,7 +26,7 @@ if [ -s /tmp/sb_session_context.txt ]; then
     cat /tmp/sb_session_context.txt
     echo "--- End SecondBrain Memory Context ---"
 fi
-"""
+"""  # noqa: E501
 
 _PRE_COMPACT_SH = """\
 #!/bin/sh
@@ -34,7 +34,7 @@ _PRE_COMPACT_SH = """\
 set -e
 SB_CMD="${SB_CMD:-sb}"
 $SB_CMD daily append "Session compacted at $(date -u '+%Y-%m-%dT%H:%M:%SZ')" --section compact 2>/dev/null || true
-"""
+"""  # noqa: E501
 
 _SESSION_END_SH = """\
 #!/bin/sh
@@ -42,7 +42,7 @@ _SESSION_END_SH = """\
 set -e
 SB_CMD="${SB_CMD:-sb}"
 $SB_CMD daily append "Session ended at $(date -u '+%Y-%m-%dT%H:%M:%SZ')" --section session 2>/dev/null || true
-"""
+"""  # noqa: E501
 
 _HOOK_SCRIPTS = {
     "session_start.sh": _SESSION_START_SH,

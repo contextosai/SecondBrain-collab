@@ -12,7 +12,6 @@ from brain.security.sanitize import (
     strip_dangerous_unicode,
 )
 
-
 # ── strip_ansi ────────────────────────────────────────────────────────────────
 
 

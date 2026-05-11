@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 from brain.ingest.chunker import _safe_scalar_metadata, chunk_document
 from brain.ingest.parser import parse_markdown
 

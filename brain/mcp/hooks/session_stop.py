@@ -25,8 +25,8 @@ def main() -> None:
 
     try:
         sys.path.insert(0, str(REPO_ROOT))
-        from brain.runtime.service_factory import ensure_runtime_initialized
         from brain.cli._factory import get_event_log
+        from brain.runtime.service_factory import ensure_runtime_initialized
 
         ensure_runtime_initialized()
         log = get_event_log()

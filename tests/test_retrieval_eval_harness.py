@@ -6,7 +6,7 @@ import json
 
 
 def test_recall_and_mrr_on_perfect_ranking():
-    from brain.evals.retrieval import RetrievalEvalRunner, GoldenCase
+    from brain.evals.retrieval import GoldenCase, RetrievalEvalRunner
 
     def search(q, k):
         return [
@@ -23,7 +23,7 @@ def test_recall_and_mrr_on_perfect_ranking():
 
 
 def test_recall_and_mrr_on_missing_match():
-    from brain.evals.retrieval import RetrievalEvalRunner, GoldenCase
+    from brain.evals.retrieval import GoldenCase, RetrievalEvalRunner
 
     def search(q, k):
         return [{"id": "x", "content": "no match"}]
@@ -36,7 +36,7 @@ def test_recall_and_mrr_on_missing_match():
 
 
 def test_substring_goldens_match_content():
-    from brain.evals.retrieval import RetrievalEvalRunner, GoldenCase
+    from brain.evals.retrieval import GoldenCase, RetrievalEvalRunner
 
     def search(q, k):
         return [{"id": "1", "content": "the migration plan covers rollback"}]
@@ -66,7 +66,7 @@ def test_runner_loads_jsonl(tmp_path):
 
 
 def test_summary_includes_latency_percentiles():
-    from brain.evals.retrieval import RetrievalEvalRunner, GoldenCase
+    from brain.evals.retrieval import GoldenCase, RetrievalEvalRunner
 
     def search(q, k):
         return [{"id": "1", "content": "foo"}]
@@ -79,7 +79,7 @@ def test_summary_includes_latency_percentiles():
 
 
 def test_precision_metrics_present():
-    from brain.evals.retrieval import RetrievalEvalRunner, GoldenCase
+    from brain.evals.retrieval import GoldenCase, RetrievalEvalRunner
 
     # 1 of 5 returned is relevant — precision@5 should be 0.2
     def search(q, k):
@@ -98,7 +98,7 @@ def test_precision_metrics_present():
 
 
 def test_memory_api_scorecard_has_stable_keys():
-    from brain.evals.retrieval import RetrievalEvalRunner, GoldenCase
+    from brain.evals.retrieval import GoldenCase, RetrievalEvalRunner
 
     def search(q, k):
         return [{"id": "a", "content": "matches"}]

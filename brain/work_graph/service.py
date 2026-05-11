@@ -19,17 +19,17 @@ from typing import Any
 
 from brain.actions import GovernedActionStore
 from brain.chat.antahkarana import build_chat_antahkarana_context
+from brain.config import get_settings
 from brain.decisions.store import RuntimeDecisionStore
 from brain.drafts import DraftManager, DraftStatus
 from brain.eval.prompt_runtime import generate_with_prompt
-from brain.prompts import PromptStore
-from brain.providers import make_provider
-from brain.config import get_settings
-from brain.state import run_migrations
 from brain.graph.models import GraphEdge, GraphNode
 from brain.graph.store import ContextGraphStore
 from brain.open_loops import scan_open_loops
 from brain.projects.store import ProjectStore
+from brain.prompts import PromptStore
+from brain.providers import make_provider
+from brain.state import run_migrations
 
 _PROMPT_STORE = PromptStore(allow_overrides=False)
 
@@ -312,6 +312,7 @@ class WorkGraphService:
         if not isinstance(ctx.get("inbox_threads"), list):
             try:
                 from datetime import timedelta
+
                 from brain.apple.service import AppleIntegrationService
 
                 _settings = get_settings()
@@ -361,6 +362,7 @@ class WorkGraphService:
         if not isinstance(ctx.get("upcoming_events"), list):
             try:
                 from datetime import timedelta
+
                 from brain.apple.service import AppleIntegrationService
 
                 _settings = get_settings()
@@ -520,7 +522,7 @@ class WorkGraphService:
             _, rendered = build_chat_antahkarana_context(
                 settings,
                 user_input=(
-                    "Rank today's work graph priorities for the operator. Prefer what most matters now."
+                    "Rank today's work graph priorities for the operator. Prefer what most matters now."  # noqa: E501
                 ),
                 session_id="work_graph_rerank",
                 provider=provider,
@@ -675,7 +677,7 @@ class WorkGraphService:
                 row["latest_message_date"] = str(latest_message_date)
             if derived_commitments:
                 existing = {
-                    f"{str(item.get('title') or '').lower()}|{str(item.get('due_hint') or '').lower()}"
+                    f"{str(item.get('title') or '').lower()}|{str(item.get('due_hint') or '').lower()}"  # noqa: E501
                     for item in row.get("derived_commitments", [])
                 }
                 for item in derived_commitments:
@@ -1112,7 +1114,7 @@ class WorkGraphService:
                     display_name=row.get("owner"),
                     score_delta=24 if days_until >= 0 else 30 + min(abs(days_until), 10),
                     reason=(
-                        f"email promise '{row.get('title') or commitment_id}' needs reminder follow-through"
+                        f"email promise '{row.get('title') or commitment_id}' needs reminder follow-through"  # noqa: E501
                     ),
                     commitment_id=commitment_id,
                     project_id=str(row.get("project_id") or "") or None,
@@ -1155,7 +1157,7 @@ class WorkGraphService:
                     display_name=row.get("owner"),
                     score_delta=22 if days_until >= 0 else 28 + min(abs(days_until), 10),
                     reason=(
-                        f"meeting commitment '{row.get('title') or commitment_id}' needs follow-through"
+                        f"meeting commitment '{row.get('title') or commitment_id}' needs follow-through"  # noqa: E501
                     ),
                     commitment_id=commitment_id,
                     project_id=str(row.get("project_id") or "") or None,
@@ -1679,7 +1681,7 @@ class WorkGraphService:
                 )
                 edge_count += 1
             conversation_id = (
-                f"email_{_conversation_stable_key(thread_id=thread_id, message_id=row.get('id'), draft_id=row.get('reply_draft_id')).replace(':', '_')}"
+                f"email_{_conversation_stable_key(thread_id=thread_id, message_id=row.get('id'), draft_id=row.get('reply_draft_id')).replace(':', '_')}"  # noqa: E501
                 if _conversation_stable_key(
                     thread_id=thread_id,
                     message_id=row.get("id"),
@@ -1783,7 +1785,7 @@ class WorkGraphService:
                 if not title:
                     continue
                 source_message_id = str(commitment.get("source_message_id") or "")
-                stable_id = f"{conversation_id}:{source_message_id}:{title.lower()}:{str(commitment.get('due_hint') or '').lower()}"
+                stable_id = f"{conversation_id}:{source_message_id}:{title.lower()}:{str(commitment.get('due_hint') or '').lower()}"  # noqa: E501
                 node = GraphNode(
                     node_id=_stable_node_id("ConversationCommitment", stable_id),
                     node_type="ConversationCommitment",

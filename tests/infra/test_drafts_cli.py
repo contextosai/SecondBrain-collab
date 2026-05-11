@@ -1,11 +1,11 @@
 from __future__ import annotations
-import pytest
 
 import json
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.actions import GovernedActionStore

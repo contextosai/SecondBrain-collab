@@ -256,7 +256,7 @@ def register(app: typer.Typer) -> None:
                 pages = [p for p in pages if p.page_type == pt]
             except ValueError:
                 console.print(
-                    f"[red]Unknown type '{page_type}'. Use: entity, concept, source, synthesis, answer[/red]"
+                    f"[red]Unknown type '{page_type}'. Use: entity, concept, source, synthesis, answer[/red]"  # noqa: E501
                 )
                 raise typer.Exit(1)
 
@@ -328,7 +328,7 @@ def register(app: typer.Typer) -> None:
             console.print(page.body)
             return
 
-        meta = f"type={page.page_type.value} | tags={', '.join(page.tags) or '—'} | updated={page.updated_at.strftime('%Y-%m-%d')}"
+        meta = f"type={page.page_type.value} | tags={', '.join(page.tags) or '—'} | updated={page.updated_at.strftime('%Y-%m-%d')}"  # noqa: E501
         console.print(
             Panel(
                 Markdown(page.body),
@@ -641,7 +641,7 @@ def register(app: typer.Typer) -> None:
             surprises = wg.surprising_connections(G, communities, top_n=1)
             if not surprises:
                 console.print(
-                    "[dim]No cross-community connections found yet. Ingest more sources to build richer links.[/dim]"
+                    "[dim]No cross-community connections found yet. Ingest more sources to build richer links.[/dim]"  # noqa: E501
                 )
                 raise typer.Exit(0)
 

@@ -41,7 +41,7 @@ class FileCommand:
             ctx.console.print(
                 "[bold]Usage:[/bold] /file [cyan]<path>[/cyan] [dim][question...][/dim]\n"
                 "  Attach a file so the LLM can see its contents.\n"
-                "  Supported: CSV, TSV, Excel, JSON, JSONL, PDF, images (PNG/JPG/GIF/WebP), text files."
+                "  Supported: CSV, TSV, Excel, JSON, JSONL, PDF, images (PNG/JPG/GIF/WebP), text files."  # noqa: E501
             )
             return False
 

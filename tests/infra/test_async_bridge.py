@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+
 import pytest
 
 from brain.utils.async_bridge import (

@@ -2,30 +2,27 @@
 
 from __future__ import annotations
 
-from copy import deepcopy
-from dataclasses import replace
 import json
 import math
 import re
 import threading
 import time
+from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
-from typing import Any, Callable, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Callable
 
-from brain.config import Settings
 from brain.agent.capability_registry import CapabilityRegistry
 from brain.agent.execution_guard import ExecutionGuard
-from brain.contracts import FunctionToolSpec as ToolSpec, ToolFn
+from brain.config import Settings
 from brain.context_packs.service import ContextPackService
+from brain.contracts import FunctionToolSpec as ToolSpec
+from brain.contracts import ToolFn
+from brain.decisions import RuntimeDecisionStore
 from brain.ingest import IngestOptions, IngestService
-from brain.kernel.tools.platform_catalog import PLATFORM_TOOL_DEFINITIONS, platform_write_tool_names
-from brain.open_loops import scan_open_loops
-from brain.policies import PermissionMode
-from brain.retrieve import HybridRetriever
 from brain.kernel import RunContext
-from brain.runtime import DelegationBudget, ToolCallBudget, ToolResult
 from brain.kernel.tools.local_platform import LocalPlatformToolService
-from brain.mutation_checkpoints import create_mutation_checkpoint
+from brain.kernel.tools.platform_catalog import PLATFORM_TOOL_DEFINITIONS, platform_write_tool_names
 from brain.memory import (
     LongTermMemory,
     MemoryConsolidator,
@@ -35,11 +32,15 @@ from brain.memory import (
     MemoryStore,
     content_hash,
 )
-from brain.state import EventLog, FileHashStore, VectorStore
-from brain.web.adk_search import ADKSearchClient
+from brain.mutation_checkpoints import create_mutation_checkpoint
+from brain.open_loops import scan_open_loops
+from brain.policies import PermissionMode
+from brain.retrieve import HybridRetriever
+from brain.runtime import DelegationBudget, ToolCallBudget, ToolResult
 from brain.skills import discover_skills, resolve_skill_roots
+from brain.state import EventLog, FileHashStore, VectorStore
 from brain.tasks import AgentTaskStore
-from brain.decisions import RuntimeDecisionStore
+from brain.web.adk_search import ADKSearchClient
 
 if TYPE_CHECKING:
     from brain.agent.subagent import SubAgentRegistry
@@ -51,6 +52,7 @@ class AgentToolRegistry:
     AVAILABLE_TOOL_SETS: set[str] = {
         "analytics",
         "browser",
+        "checklist",
         "code",
         "connectors",
         "eval",
@@ -65,6 +67,8 @@ class AgentToolRegistry:
         "sandbox",
         "testing",
         "workflow",
+        "workspace",
+        "workers",
         "travel",
     }
 
@@ -265,7 +269,7 @@ class AgentToolRegistry:
         )
         self.tools["web_search"] = ToolSpec(
             name="web_search",
-            description="Search the web with ADK google_search grounding. Do NOT use this for flight or hotel queries if specialized travel tools are available.",
+            description="Search the web with ADK google_search grounding. Do NOT use this for flight or hotel queries if specialized travel tools are available.",  # noqa: E501
             parameters={
                 "type": "object",
                 "properties": {"query": {"type": "string"}},
@@ -397,6 +401,10 @@ class AgentToolRegistry:
             )
 
         # Register modular tool sets
+        if "checklist" in self._enabled_tool_sets:
+            from brain.agent.toolsets.checklist import register_checklist_tools
+
+            register_checklist_tools(self)
         if "code" in self._enabled_tool_sets:
             from brain.agent.toolsets.code import register_code_tools
 
@@ -461,6 +469,14 @@ class AgentToolRegistry:
             from brain.agent.toolsets.workflow import register_workflow_tools
 
             register_workflow_tools(self)
+        if "workspace" in self._enabled_tool_sets:
+            from brain.agent.toolsets.workspace import register_workspace_tools
+
+            register_workspace_tools(self)
+        if "workers" in self._enabled_tool_sets:
+            from brain.agent.toolsets.workers import register_worker_tools
+
+            register_worker_tools(self)
         if "travel" in self._enabled_tool_sets:
             from brain.agent.toolsets.travel import register_travel_tools
 
@@ -491,7 +507,7 @@ class AgentToolRegistry:
                         "agent_type": {
                             "type": "string",
                             "enum": profile_names or ["default"],
-                            "description": f"Type of agent to spawn. Available: {profile_description}",
+                            "description": f"Type of agent to spawn. Available: {profile_description}",  # noqa: E501
                         },
                         "ownership_scope": {
                             "type": "array",
@@ -509,22 +525,22 @@ class AgentToolRegistry:
                         },
                         "parent_plan": {
                             "type": "string",
-                            "description": "Brief parent plan or how this task fits the current work.",
+                            "description": "Brief parent plan or how this task fits the current work.",  # noqa: E501
                         },
                         "shared_context": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "Facts, constraints, or prior findings to share with the child.",
+                            "description": "Facts, constraints, or prior findings to share with the child.",  # noqa: E501
                         },
                         "coordination_notes": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "Coordination rules, sibling work, or integration notes.",
+                            "description": "Coordination rules, sibling work, or integration notes.",  # noqa: E501
                         },
                         "verification": {
                             "type": "array",
                             "items": {"type": "string"},
-                            "description": "Checks or evidence expected before the child reports completion.",
+                            "description": "Checks or evidence expected before the child reports completion.",  # noqa: E501
                         },
                         "exclusions": {
                             "type": "array",
@@ -592,7 +608,7 @@ class AgentToolRegistry:
             self.tools["run_agent_team"] = ToolSpec(
                 name="run_agent_team",
                 description=(
-                    "Run a coordinated planner+research+critic sub-agent team and return a merged result."
+                    "Run a coordinated planner+research+critic sub-agent team and return a merged result."  # noqa: E501
                 ),
                 parameters={
                     "type": "object",
@@ -1432,6 +1448,16 @@ class AgentToolRegistry:
 
     def extract_write_paths(self, name: str, arguments: dict[str, Any]) -> list[Path]:
         """Extract file paths that will be modified by a write tool call."""
+        if name in {"workspace_write", "workspace_edit"}:
+            try:
+                from brain.agent.toolsets.workspace import resolve_workspace_write_path
+
+                resolved = resolve_workspace_write_path(self, arguments.get("path"))
+            except Exception:
+                resolved = None
+            if resolved is not None:
+                return [resolved]
+
         paths: list[Path] = []
         # Common path argument names across write tools
         for key in ("path", "file_path", "filepath", "target", "destination", "output_path"):
@@ -2254,7 +2280,7 @@ class AgentToolRegistry:
                 return (
                     "You are the research agent.\n"
                     f"Objective: {objective}\n\n"
-                    "Collect key facts, options, and tradeoffs from local context and web if needed.\n"
+                    "Collect key facts, options, and tradeoffs from local context and web if needed.\n"  # noqa: E501
                     "Call out assumptions and uncertainty explicitly."
                 )
             raise ValueError(f"Unknown team role: {role}")
@@ -2284,7 +2310,7 @@ class AgentToolRegistry:
                 }
             if role == "critic":
                 return {
-                    "deliverable": "Risks, weak assumptions, validation steps, and final recommendation.",
+                    "deliverable": "Risks, weak assumptions, validation steps, and final recommendation.",  # noqa: E501
                     "shared_context": [f"Team objective: {objective}"],
                     "coordination_notes": [
                         "Review planner and research outputs; do not redo their full work.",
@@ -2336,7 +2362,7 @@ class AgentToolRegistry:
             "You are the critic agent.\n"
             f"Objective: {objective}\n\n"
             "Review the planner output and research findings. Provide:\n"
-            "1) top risks\n2) weak assumptions\n3) what to validate next\n4) a final recommendation.\n\n"
+            "1) top risks\n2) weak assumptions\n3) what to validate next\n4) a final recommendation.\n\n"  # noqa: E501
             f"Planner output:\n{outputs.get('planner', '(none)')}\n\n"
             f"Research findings:\n{outputs.get('research', '(none)')}"
         )

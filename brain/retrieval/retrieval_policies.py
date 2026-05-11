@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Final
 
-
 RETRIEVAL_POLICIES: Final[dict[str, list[str]]] = {
     "factual_lookup": ["facts", "decisions", "open_loops", "raw_evidence"],
     "decision_recall": ["decisions", "facts", "raw_evidence"],

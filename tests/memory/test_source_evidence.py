@@ -9,7 +9,6 @@ from brain.memory import (
     SourceEvidenceUnit,
     content_hash,
 )
-
 from tests.memory.helpers import memory_policy, memory_store
 
 

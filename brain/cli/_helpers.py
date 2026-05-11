@@ -50,7 +50,7 @@ def _get_provider(settings):
 
 def _load_previous_brief(briefs_dir: str, current_date=None):
     """Load the most recent previous brief for delta comparison."""
-    from brain.research.models import DailyBrief, BriefItem
+    from brain.research.models import BriefItem, DailyBrief
 
     briefs_path = Path(briefs_dir)
     if not briefs_path.exists():

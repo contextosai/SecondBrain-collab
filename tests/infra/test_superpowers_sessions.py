@@ -21,8 +21,8 @@ from typer.testing import CliRunner
 from brain.superpowers.sessions import (
     SessionRecord,
     SessionStore,
-    allocate_workdir,
     _safe_path_component,
+    allocate_workdir,
 )
 from brain.superpowers.skill_inject import (
     inject_skills,
@@ -53,7 +53,7 @@ def skills_root(tmp_path: Path) -> Path:
         skill_dir = root / name
         skill_dir.mkdir(parents=True)
         (skill_dir / "SKILL.md").write_text(
-            f"---\nname: {name}\ndescription: Test skill '{name}'\nversion: 1.0.0\n---\n\n# {name}\n\n{body}\n",
+            f"---\nname: {name}\ndescription: Test skill '{name}'\nversion: 1.0.0\n---\n\n# {name}\n\n{body}\n",  # noqa: E501
             encoding="utf-8",
         )
         (skill_dir / "extra.md").write_text(f"Extra for {name}", encoding="utf-8")

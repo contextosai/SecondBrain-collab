@@ -10,13 +10,13 @@ from rich.table import Table
 
 from brain.agent import ADKAgentBuilder, adk_builder_runtime_available
 from brain.agent.instructions import load_layered_instructions
-from brain.config import get_settings
 from brain.cli._factory import (
     _ensure_initialized,
     console,
     get_event_log,
     get_registry_snapshot_store,
 )
+from brain.config import get_settings
 from brain.registry.agents_skills import (
     build_agents_skills_snapshot,
     persist_agents_skills_snapshot,
@@ -480,9 +480,10 @@ def register(agents_app: typer.Typer) -> None:
         """Show prompt pack contents for a registered agent."""
         from pathlib import Path as _Path
 
+        from rich.markdown import Markdown
+
         from brain.agent_builder.prompt_pack import load_prompt_pack
         from brain.agent_builder.registry import AgentRegistry
-        from rich.markdown import Markdown
 
         settings = _ensure_initialized()
         registry = AgentRegistry.from_settings(settings)

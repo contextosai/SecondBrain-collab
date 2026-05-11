@@ -9,20 +9,20 @@ import typer
 from rich.json import JSON
 from rich.table import Table
 
+from brain.cli._factory import (
+    console,
+    get_a2a_bus,
+    get_decision_catalog,
+    get_decision_policy_catalog,
+    get_event_log,
+    get_runtime_decision_store,
+)
 from brain.config import get_settings
 from brain.decisions import DecisionPolicyRecord
 from brain.decisions.meeting_workflow import (
     MeetingWorkflowRequest,
     is_valid_meeting_date,
     run_meeting_workflow,
-)
-from brain.cli._factory import (
-    console,
-    get_event_log,
-    get_a2a_bus,
-    get_decision_catalog,
-    get_decision_policy_catalog,
-    get_runtime_decision_store,
 )
 
 
@@ -483,13 +483,13 @@ def register(decisions_app: typer.Typer) -> None:
             console.print("[bold]Linked Commitments[/bold]")
             for row in payload["linked_commitments"][:5]:
                 console.print(
-                    f"  • {row['title']} [dim](status={row.get('status')} due={row.get('due_date') or '-'} owner={row.get('owner') or '-'})[/dim]"
+                    f"  • {row['title']} [dim](status={row.get('status')} due={row.get('due_date') or '-'} owner={row.get('owner') or '-'})[/dim]"  # noqa: E501
                 )
         if payload["linked_actions"]:
             console.print("[bold]Linked Governed Actions[/bold]")
             for row in payload["linked_actions"][:5]:
                 console.print(
-                    f"  • {row['action_type']} {row['title']} [dim](status={row.get('status')} approval={row.get('approval_status')})[/dim]"
+                    f"  • {row['action_type']} {row['title']} [dim](status={row.get('status')} approval={row.get('approval_status')})[/dim]"  # noqa: E501
                 )
         if payload["recommendations"]:
             console.print("[bold]Recommendations[/bold]")

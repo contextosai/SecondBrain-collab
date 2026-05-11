@@ -170,7 +170,7 @@ def parse_html(path: Path) -> ParsedDocument:
         from bs4 import BeautifulSoup
     except ImportError:
         raise ImportError(
-            "beautifulsoup4 is required for HTML files. Install with: pip install beautifulsoup4 lxml"
+            "beautifulsoup4 is required for HTML files. Install with: pip install beautifulsoup4 lxml"  # noqa: E501
         )
 
     with open(path, "r", encoding="utf-8", errors="ignore") as f:
@@ -216,11 +216,11 @@ def parse_epub(path: Path) -> ParsedDocument:
     """Parse an EPUB ebook and extract text."""
     try:
         import ebooklib
-        from ebooklib import epub
         from bs4 import BeautifulSoup
+        from ebooklib import epub
     except ImportError:
         raise ImportError(
-            "ebooklib and beautifulsoup4 are required for EPUB files. Install with: pip install ebooklib beautifulsoup4 lxml"
+            "ebooklib and beautifulsoup4 are required for EPUB files. Install with: pip install ebooklib beautifulsoup4 lxml"  # noqa: E501
         )
 
     book = epub.read_epub(path)

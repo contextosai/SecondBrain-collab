@@ -177,7 +177,7 @@ class SessionStore:
         work_dir: str | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> SessionRecord:
-        """Update ``last_used_at`` and optionally overwrite ``session_id`` / ``work_dir`` / merge metadata."""
+        """Update ``last_used_at`` and optionally overwrite ``session_id`` / ``work_dir`` / merge metadata."""  # noqa: E501
         existing = self.get(bridge, name)
         if existing is None:
             existing = SessionRecord(bridge=bridge, name=name, created_at=time.time())

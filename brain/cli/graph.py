@@ -9,8 +9,8 @@ import typer
 from rich.panel import Panel
 from rich.table import Table
 
+from brain.cli._factory import _ensure_initialized, console, get_event_log, get_graph_store
 from brain.graph import ContextGraphBuilder
-from brain.cli._factory import console, _ensure_initialized, get_event_log, get_graph_store
 
 
 def _structured_node_id(node_type: str, stable_id: str) -> str:
@@ -263,7 +263,7 @@ def register(graph_app: typer.Typer) -> None:
         with console.status("[bold green]Building graph..."):
             stats = builder.build()
         console.print(
-            f"[green]Graph build complete.[/green] files={stats['files']} nodes={stats['nodes']} edges={stats['edges']}"
+            f"[green]Graph build complete.[/green] files={stats['files']} nodes={stats['nodes']} edges={stats['edges']}"  # noqa: E501
         )
         event_log.log_event(
             event_type="graph.build",

@@ -24,7 +24,6 @@ from brain.ask_my_life.service import (
     _parse_briefing_response,
 )
 
-
 # ── Schema tests ──────────────────────────────────────────────────────
 
 

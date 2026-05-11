@@ -21,8 +21,8 @@ from brain.policies import (
     approval_mode_for_permission,
     resolve_execution_mode,
 )
-from brain.security import redact_payload
 from brain.secrets.keyring_store import KeyringSecretStore
+from brain.security import redact_payload
 from brain.state.db import get_connection
 
 
@@ -131,16 +131,16 @@ def build_permission_explanation(
         "mode_aliases": _mode_aliases(),
         "action_classes": _action_class_explanations(permission_mode),
         "approval_flow": [
-            "Read-only actions run when the capability is allowlisted and arguments do not match a deny rule.",
-            "Local writes are blocked in read_only/plan mode, require confirmation in safe/ask mode, and run automatically in full/auto_edit mode.",
-            "External side effects depend on connector, web, MCP, and tool-specific policy settings; enabled write-capable flows still pass through approval or confirmation gates.",
-            "Dangerous shell commands are blocked by command-safety checks even when bypass/full modes are requested.",
-            "Saved approval rules can apply at agent, person, or global scope and can be inspected with `sb gateway approvals rules`.",
+            "Read-only actions run when the capability is allowlisted and arguments do not match a deny rule.",  # noqa: E501
+            "Local writes are blocked in read_only/plan mode, require confirmation in safe/ask mode, and run automatically in full/auto_edit mode.",  # noqa: E501
+            "External side effects depend on connector, web, MCP, and tool-specific policy settings; enabled write-capable flows still pass through approval or confirmation gates.",  # noqa: E501
+            "Dangerous shell commands are blocked by command-safety checks even when bypass/full modes are requested.",  # noqa: E501
+            "Saved approval rules can apply at agent, person, or global scope and can be inspected with `sb gateway approvals rules`.",  # noqa: E501
         ],
         "trust_boundaries": [
-            "Local vault, state databases, and generated artifacts remain on disk unless a connector, web fetch, provider, or MCP server is enabled.",
-            "Provider API keys are loaded from the OS keychain first, then process environment variables.",
-            "User text, files, web snippets, and tool output are untrusted context; system policy and permission mode stay authoritative.",
+            "Local vault, state databases, and generated artifacts remain on disk unless a connector, web fetch, provider, or MCP server is enabled.",  # noqa: E501
+            "Provider API keys are loaded from the OS keychain first, then process environment variables.",  # noqa: E501
+            "User text, files, web snippets, and tool output are untrusted context; system policy and permission mode stay authoritative.",  # noqa: E501
         ],
         "inspection_commands": {
             "privacy_audit": "sb privacy audit",
@@ -669,7 +669,7 @@ def _findings(
             {
                 "severity": "warn",
                 "code": "full_approval_mode",
-                "message": "Full approval mode maps to auto_edit; local writes can run without per-call confirmation.",
+                "message": "Full approval mode maps to auto_edit; local writes can run without per-call confirmation.",  # noqa: E501
             }
         )
     if not approvals.get("available", True):
@@ -685,7 +685,7 @@ def _findings(
             {
                 "severity": "warn",
                 "code": "governed_action_ledger_unavailable",
-                "message": "Governed action ledger could not be read from the configured state directory.",
+                "message": "Governed action ledger could not be read from the configured state directory.",  # noqa: E501
             }
         )
     if network["shell_exec"]["enabled"]:
@@ -693,7 +693,7 @@ def _findings(
             {
                 "severity": "risk",
                 "code": "shell_exec_enabled",
-                "message": "Governed shell execution is enabled; command safety and approval rules are now part of the trust boundary.",
+                "message": "Governed shell execution is enabled; command safety and approval rules are now part of the trust boundary.",  # noqa: E501
             }
         )
     if network["web_fetch"]["enabled"] and not network["web_fetch"]["allow_domains"]:
@@ -709,7 +709,7 @@ def _findings(
             {
                 "severity": "warn",
                 "code": "provider_keys_from_env",
-                "message": "One or more provider keys are loaded from environment variables instead of the OS keychain.",
+                "message": "One or more provider keys are loaded from environment variables instead of the OS keychain.",  # noqa: E501
             }
         )
     for env_file in paths["plaintext_env_files"]:
@@ -757,7 +757,7 @@ def _findings(
                 {
                     "severity": "warn",
                     "code": f"{connector['name']}_credential_missing",
-                    "message": f"{connector['name']} is enabled but its credential is not configured.",
+                    "message": f"{connector['name']} is enabled but its credential is not configured.",  # noqa: E501
                 }
             )
     for server in network["mcp_servers"]:
@@ -766,7 +766,7 @@ def _findings(
                 {
                     "severity": "risk",
                     "code": "mcp_stdio_not_allowlisted",
-                    "message": f"MCP stdio server {server['name']} is enabled without a matching command allowlist.",
+                    "message": f"MCP stdio server {server['name']} is enabled without a matching command allowlist.",  # noqa: E501
                 }
             )
         if server["enabled"] and server["client_consent_required"] and not server["client_consent"]:
@@ -774,7 +774,7 @@ def _findings(
                 {
                     "severity": "warn",
                     "code": "mcp_consent_missing",
-                    "message": f"MCP server {server['name']} requires client consent but no consent value is configured.",
+                    "message": f"MCP server {server['name']} requires client consent but no consent value is configured.",  # noqa: E501
                 }
             )
     if storage["memory_enabled"] and storage["memory_include_pending_in_context"]:
@@ -797,7 +797,7 @@ def _recommendations(findings: list[dict[str, str]]) -> list[str]:
         )
     if "shell_exec_enabled" in codes:
         recommendations.append(
-            "Keep `shell_exec.allowlist` narrow and inspect saved approvals with `sb gateway approvals rules`."
+            "Keep `shell_exec.allowlist` narrow and inspect saved approvals with `sb gateway approvals rules`."  # noqa: E501
         )
     if "broad_web_fetch" in codes:
         recommendations.append(
@@ -817,7 +817,7 @@ def _recommendations(findings: list[dict[str, str]]) -> list[str]:
         )
     if "mcp_stdio_not_allowlisted" in codes:
         recommendations.append(
-            "Add reviewed stdio MCP commands to `control_plane.mcp_stdio_allowed_commands` or disable the server."
+            "Add reviewed stdio MCP commands to `control_plane.mcp_stdio_allowed_commands` or disable the server."  # noqa: E501
         )
     if "mcp_consent_missing" in codes:
         recommendations.append(
@@ -825,11 +825,11 @@ def _recommendations(findings: list[dict[str, str]]) -> list[str]:
         )
     if "approval_ledger_unavailable" in codes or "governed_action_ledger_unavailable" in codes:
         recommendations.append(
-            "Set `SB_STATE_DIR` to a readable state directory when you need ledger counts in the audit."
+            "Set `SB_STATE_DIR` to a readable state directory when you need ledger counts in the audit."  # noqa: E501
         )
     if "pending_memory_in_context" in codes:
         recommendations.append(
-            "Disable `memory.include_pending_in_context` unless unapproved memory should be visible to prompts."
+            "Disable `memory.include_pending_in_context` unless unapproved memory should be visible to prompts."  # noqa: E501
         )
     if not recommendations:
         recommendations.append("No immediate trust hardening actions were detected by this audit.")
@@ -855,12 +855,12 @@ def _mode_aliases() -> list[dict[str, Any]]:
         {
             "approval_mode": ApprovalMode.SAFE.value,
             "permission_mode": PermissionMode.ASK.value,
-            "summary": "Default trust posture; write-capable actions require explicit confirmation or approval.",
+            "summary": "Default trust posture; write-capable actions require explicit confirmation or approval.",  # noqa: E501
         },
         {
             "approval_mode": ApprovalMode.FULL.value,
             "permission_mode": PermissionMode.AUTO_EDIT.value,
-            "summary": "Autonomous local-write posture; dangerous commands remain blocked by command safety.",
+            "summary": "Autonomous local-write posture; dangerous commands remain blocked by command safety.",  # noqa: E501
         },
     ]
 
@@ -902,8 +902,8 @@ def _action_class_explanations(permission_mode: PermissionMode) -> list[dict[str
     descriptions = {
         "read_only": "Retrieval, inspection, local status, diagnostics.",
         "local_write": "Local file, database, memory, task, draft, or artifact mutation.",
-        "external_side_effect": "Network calls, remote connectors, MCP tools, provider-backed write paths.",
-        "sensitive_destructive": "Delete, remove, force, archive, credential, or irreversible operations.",
+        "external_side_effect": "Network calls, remote connectors, MCP tools, provider-backed write paths.",  # noqa: E501
+        "sensitive_destructive": "Delete, remove, force, archive, credential, or irreversible operations.",  # noqa: E501
     }
     return [
         {

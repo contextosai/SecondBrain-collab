@@ -46,7 +46,7 @@ def _get_cross_encoder(model_name: str, device: str | None = None):
             from sentence_transformers import CrossEncoder
         except ImportError as exc:
             raise ImportError(
-                "Cross-encoder reranking requires sentence-transformers with cross-encoder support. "
+                "Cross-encoder reranking requires sentence-transformers with cross-encoder support. "  # noqa: E501
                 "Install with: pip install 'secondbrain[reranker]'"
             ) from exc
         logger.info("Loading cross-encoder model: %s", model_name)

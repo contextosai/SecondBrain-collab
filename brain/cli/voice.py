@@ -14,7 +14,6 @@ import typer
 
 from brain.cli._factory import console
 
-
 # Default audio device index for macOS avfoundation (MacBook Pro Microphone).
 _DEFAULT_DEVICE = "1"
 _DEFAULT_DURATION = 5
@@ -119,7 +118,7 @@ def register(app: typer.Typer) -> None:
         lang_preset: str = typer.Option(
             "",
             "--lang-preset",
-            help="Indian language shortcut: hindi|bengali|tamil|telugu|kannada|malayalam|marathi|gujarati|punjabi|urdu",
+            help="Indian language shortcut: hindi|bengali|tamil|telugu|kannada|malayalam|marathi|gujarati|punjabi|urdu",  # noqa: E501
         ),
         show_devices: bool = typer.Option(
             False, "--list-devices", help="List available audio input devices and exit"
@@ -143,7 +142,7 @@ def register(app: typer.Typer) -> None:
             sb voice-test --tts               # test speakers only
             sb voice-test --duration 10 --model base.en
         """
-        from brain.voice.stt import normalize_lang, recommended_whisper_model, _INDIAN_LANG_SET
+        from brain.voice.stt import _INDIAN_LANG_SET, normalize_lang, recommended_whisper_model
 
         # --lang-preset overrides --lang; resolve friendly name → BCP-47
         if lang_preset:
@@ -175,7 +174,7 @@ def register(app: typer.Typer) -> None:
                 console.print("[green][OK][/green]  TTS (say + afplay) is working.")
             else:
                 console.print(
-                    "[red][FAIL][/red] TTS failed. Check: is 'say' in PATH? Is your audio output active?"
+                    "[red][FAIL][/red] TTS failed. Check: is 'say' in PATH? Is your audio output active?"  # noqa: E501
                 )
                 raise typer.Exit(1)
             return
@@ -257,7 +256,7 @@ def register(app: typer.Typer) -> None:
 
             if record_proc.returncode != 0:
                 console.print(
-                    "[red][FAIL][/red] Recording failed. Check mic permissions in System Settings > Privacy > Microphone."
+                    "[red][FAIL][/red] Recording failed. Check mic permissions in System Settings > Privacy > Microphone."  # noqa: E501
                 )
                 raise typer.Exit(1)
 
@@ -298,7 +297,7 @@ def register(app: typer.Typer) -> None:
 
             if not transcript:
                 console.print(
-                    "[yellow][WARN][/yellow] No speech detected. Try speaking louder or closer to the mic."
+                    "[yellow][WARN][/yellow] No speech detected. Try speaking louder or closer to the mic."  # noqa: E501
                 )
                 raise typer.Exit(0)
 

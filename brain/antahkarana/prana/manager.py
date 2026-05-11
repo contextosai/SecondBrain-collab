@@ -6,9 +6,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.contracts import Impulse, Impression, LayerID
+from brain.antahkarana.contracts import Impression, Impulse, LayerID
 from brain.antahkarana.prana.budget_bridge import BudgetBridge
-from brain.antahkarana.prana.energy import EnergyEstimator, EnergyCost, Vayu, _VAYU_TABLE
+from brain.antahkarana.prana.energy import _VAYU_TABLE, EnergyCost, EnergyEstimator, Vayu
 
 
 class PranaManager:

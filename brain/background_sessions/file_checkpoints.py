@@ -15,7 +15,6 @@ from pydantic import BaseModel, Field
 
 from brain.config import get_repo_root, get_state_dir, get_vault_dir
 
-
 CheckpointEntryKind = Literal["file", "symlink", "missing"]
 CheckpointScopeKind = Literal["file", "directory", "missing"]
 CheckpointDiffStatus = Literal["added", "modified", "deleted", "unchanged"]

@@ -17,8 +17,8 @@ from brain.autogenesis.rspl.manager import SimpleContextManager
 from brain.autogenesis.rspl.registry import ResourceRegistry
 from brain.autogenesis.sepl.optimizers.reflection import (
     ReflectionImprove,
-    ReflectionReflect,
     ReflectionOptimizer,
+    ReflectionReflect,
     _parse_json,
 )
 from brain.autogenesis.sepl.spaces import Hypothesis, Trace

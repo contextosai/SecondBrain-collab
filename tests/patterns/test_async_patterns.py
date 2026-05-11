@@ -20,7 +20,6 @@ from brain.patterns.async_patterns import (
 from brain.patterns.base import BasePattern, PatternResult
 from brain.providers.base import LLMProvider, ProviderResult
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------

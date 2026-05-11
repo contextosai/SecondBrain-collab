@@ -56,8 +56,8 @@ class PlanCommand:
             if repl is not None and hasattr(repl, "set_conversation_mode"):
                 repl.set_conversation_mode(state, "plan")
             else:
-                from brain.policies import PermissionMode
                 from brain.chat.commands.config import _refresh_system_prompt
+                from brain.policies import PermissionMode
 
                 state.conversation_mode = "plan"
                 state.pending_apply_plan_id = None
@@ -74,9 +74,9 @@ class PlanCommand:
         ctx.console.print(f"[dim]Planning: {goal}[/dim]")
 
         try:
-            from brain.tasks.llm_planner import LLMPlanner
-            from brain.kernel.run_context import RunContext
             from brain.cli._factory import get_event_log
+            from brain.kernel.run_context import RunContext
+            from brain.tasks.llm_planner import LLMPlanner
 
             run_ctx = RunContext.create(agent_name="agentic", intent=goal)
             planner = LLMPlanner(event_log=get_event_log())

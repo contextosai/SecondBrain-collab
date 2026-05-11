@@ -11,9 +11,9 @@ import pytest
 
 from brain.errors import RateLimitError
 from brain.providers import make_provider
+from brain.providers.model_catalog import list_provider_models
 from brain.providers.openai_compatible import OpenAICompatibleProvider
 from brain.providers.provider_registry import get_provider_spec
-from brain.providers.model_catalog import list_provider_models
 from brain.providers.setup_hints import provider_requirement_status
 from brain.runtime.provider_diagnostics import build_provider_capability
 

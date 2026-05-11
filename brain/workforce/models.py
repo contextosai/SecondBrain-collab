@@ -13,7 +13,6 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from brain.automations.schedules import is_valid_schedule
 from brain.providers.provider_registry import provider_names
 
-
 WorkforceEngine = Literal["native", "claude", "codex"]
 WorkforceRunnerKind = Literal["chat", "agentic", "bridge"]
 WorkforceLessonStatus = Literal["proposed", "reviewed", "promoted", "rejected"]
@@ -37,7 +36,7 @@ def _normalize_provider(value: str | None, *, allow_empty: bool = False) -> str 
         return None if allow_empty else "local"
     if normalized not in KNOWN_PROVIDERS:
         raise ValueError(
-            f"unknown provider {normalized!r}; valid providers: {', '.join(sorted(KNOWN_PROVIDERS))}"
+            f"unknown provider {normalized!r}; valid providers: {', '.join(sorted(KNOWN_PROVIDERS))}"  # noqa: E501
         )
     return normalized
 

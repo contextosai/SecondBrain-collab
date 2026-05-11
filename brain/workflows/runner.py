@@ -12,12 +12,12 @@ from typing import Any
 from brain.agent.execution_guard import ExecutionGuard
 from brain.context.models import RetrievalQuery
 from brain.context.retriever import ContextRetriever
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.kernel import RunBudget, RunContext
 from brain.memory import MemoryPolicy, MemoryRetriever, MemorySemanticIndex, MemoryStore
 from brain.security import redact_payload
 from brain.state import EventLog, VectorStore
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
 from brain.workflows.spec import StepSpec, WorkflowSpec, coerce_input_value
 
 
@@ -156,7 +156,7 @@ class WorkflowRunner:
                 elapsed = time.perf_counter() - started_at
                 if elapsed > workflow.tool_policy.max_runtime_seconds:
                     raise TimeoutError(
-                        f"Workflow runtime exceeded max_runtime_seconds={workflow.tool_policy.max_runtime_seconds}"
+                        f"Workflow runtime exceeded max_runtime_seconds={workflow.tool_policy.max_runtime_seconds}"  # noqa: E501
                     )
                 self._append_run_event(
                     run_id, "step.start", {"step_id": step.id, "type": step.type}

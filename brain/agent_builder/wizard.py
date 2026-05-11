@@ -24,14 +24,13 @@ from .models import (
     IOContract,
     MCPServerRef,
     MemorySpec,
-    PromptsSpec,
     PromptFilesSpec,
     PromptPackManifest,
+    PromptsSpec,
     RuntimeSpec,
     SubagentsSpec,
     ToolsSpec,
 )
-
 
 # ---------------------------------------------------------------------------
 # Low-level wizard session
@@ -329,7 +328,7 @@ class AgentBuilderWizard:
                     break
                 tools_raw = session.ask_list(
                     f"_mcp_{server_name}_tools",
-                    f"Tools to allow from '{server_name}' (comma-separated, or leave blank for all)?",
+                    f"Tools to allow from '{server_name}' (comma-separated, or leave blank for all)?",  # noqa: E501
                     example="get_stock, list_products",
                 )
                 mcp_servers.append(
@@ -425,7 +424,7 @@ class AgentBuilderWizard:
         golden_raw = session.ask(
             "golden_tests",
             "Golden test descriptions (comma-separated, 3–5 brief cases)?",
-            example="check stock for SKU-001 → returns 150 units, check nonexistent SKU → returns not found",
+            example="check stock for SKU-001 → returns 150 units, check nonexistent SKU → returns not found",  # noqa: E501
         )
         golden_tests = [t.strip() for t in (golden_raw or "").split(",") if t.strip()]
 

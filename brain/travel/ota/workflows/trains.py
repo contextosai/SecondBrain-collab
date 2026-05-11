@@ -30,6 +30,6 @@ def run_workflow(
     )
     result.follow_up_questions = [
         "Share PNR if you want status tracking.",
-        "Cancellation/refund policy may vary by quota and train class; provider confirmation may be required.",
+        "Cancellation/refund policy may vary by quota and train class; provider confirmation may be required.",  # noqa: E501
     ]
     return result

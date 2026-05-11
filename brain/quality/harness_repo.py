@@ -141,7 +141,7 @@ class HarnessRepoSignals:
                     "path": self.rel_path(path),
                     "line_count": count,
                     "max_file_lines": max_file_lines,
-                    "reason": "large files are harder for coding agents to inspect and patch reliably",
+                    "reason": "large files are harder for coding agents to inspect and patch reliably",  # noqa: E501
                 }
             )
         out.sort(key=lambda item: (int(item["line_count"]), str(item["path"])), reverse=True)

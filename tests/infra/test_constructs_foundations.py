@@ -2,10 +2,22 @@
 
 from pathlib import Path
 
-from brain.identity import EntityRegistry, LineageStore, RegistryRecord
-from brain.identity import generate_semantic_id, is_valid_semantic_id, parse_semantic_id
-from brain.ontology import GlossaryRegistry, OntologyRegistry, SchemaRegistry
-from brain.ontology import ENTITY_SEEDS, RELATION_SEEDS, GLOSSARY_SEEDS
+from brain.identity import (
+    EntityRegistry,
+    LineageStore,
+    RegistryRecord,
+    generate_semantic_id,
+    is_valid_semantic_id,
+    parse_semantic_id,
+)
+from brain.ontology import (
+    ENTITY_SEEDS,
+    GLOSSARY_SEEDS,
+    RELATION_SEEDS,
+    GlossaryRegistry,
+    OntologyRegistry,
+    SchemaRegistry,
+)
 from brain.security import ConsentStore, redact_text
 from brain.state import run_migrations
 
@@ -153,10 +165,10 @@ def test_seed_data_completeness():
 
     for r in RELATION_SEEDS:
         assert r["from_entity_type"] in entity_types, (
-            f"Relation '{r['relation_type']}' references unknown from_entity_type '{r['from_entity_type']}'"
+            f"Relation '{r['relation_type']}' references unknown from_entity_type '{r['from_entity_type']}'"  # noqa: E501
         )
         assert r["to_entity_type"] in entity_types, (
-            f"Relation '{r['relation_type']}' references unknown to_entity_type '{r['to_entity_type']}'"
+            f"Relation '{r['relation_type']}' references unknown to_entity_type '{r['to_entity_type']}'"  # noqa: E501
         )
 
     canonical_ids = [g["canonical_id"] for g in GLOSSARY_SEEDS]

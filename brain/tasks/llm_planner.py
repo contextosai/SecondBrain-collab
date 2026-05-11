@@ -12,8 +12,8 @@ import json
 import logging
 from typing import Any
 
-from brain.eval.prompt_runtime import generate_with_prompt
 from brain.config import get_settings
+from brain.eval.prompt_runtime import generate_with_prompt
 from brain.institutional import InstitutionalMemoryStore
 from brain.prompts import PromptStore
 

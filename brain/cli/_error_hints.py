@@ -17,7 +17,6 @@ import json
 import sys
 from typing import Any
 
-
 # ── hint registry ─────────────────────────────────────────────────────────────
 
 # (substring_to_match_in_lower_message, error_type, hint)

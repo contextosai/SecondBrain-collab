@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
-import logging
 
 from brain.integrations.music.models import MusicProvider
 from brain.integrations.music.store import MusicStore

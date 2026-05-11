@@ -1,14 +1,14 @@
 """Tests for local-enhancement-pass features."""
 
 from __future__ import annotations
-import pytest
 
 import sqlite3
 
+import pytest
 from typer.testing import CliRunner
 
-from brain.cli import app
 from brain.chat.repl import ChatSessionState
+from brain.cli import app
 from brain.context.compaction import estimate_messages_tokens
 
 pytestmark = [pytest.mark.integration]

@@ -8,9 +8,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
-from brain.state.db import get_connection
 from brain.db.migrator import run_migrations
 from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
+from brain.state.db import get_connection
 
 
 @dataclass
@@ -91,7 +91,7 @@ class IngestSourceStore:
                     label = COALESCE(excluded.label, ingest_sources.label),
                     recursive = excluded.recursive,
                     refresh_interval_minutes = excluded.refresh_interval_minutes
-                """,
+                """,  # noqa: E501
                 (resolved, label, int(recursive), refresh_interval_minutes, now),
             )
             conn.row_factory = sqlite3.Row

@@ -10,13 +10,13 @@ works for "tell me when my scheduled agent finishes" and "tell the travel
 agent that a follow-on issue was filed."
 """
 
+from brain.notifications.emit import notify_agent, notify_user
 from brain.notifications.models import (
     Notification,
     NotificationRecipientType,
     NotificationSeverity,
 )
 from brain.notifications.store import NotificationStore
-from brain.notifications.emit import notify_agent, notify_user
 
 __all__ = [
     "Notification",

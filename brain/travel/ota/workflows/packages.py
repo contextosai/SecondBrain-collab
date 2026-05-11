@@ -30,6 +30,6 @@ def run_workflow(
     )
     if not result.follow_up_questions:
         result.follow_up_questions = [
-            "Which package theme should I prioritize: family, honeymoon, adventure, luxury, or pilgrimage?"
+            "Which package theme should I prioritize: family, honeymoon, adventure, luxury, or pilgrimage?"  # noqa: E501
         ]
     return result

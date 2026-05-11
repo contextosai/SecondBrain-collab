@@ -6,9 +6,9 @@ import hashlib
 import uuid
 from datetime import datetime, timezone
 
+from brain.autotune.ingest import RealFailureIngestor
 from brain.autotune.schemas import BenchmarkCandidate, BenchmarkCase, CandidateRun
 from brain.autotune.store import AutotuneStore
-from brain.autotune.ingest import RealFailureIngestor
 from brain.state import EventLog
 
 _BENCHMARK_CANDIDATE_STATUSES = {

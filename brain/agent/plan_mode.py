@@ -47,12 +47,19 @@ except ImportError:
 _ALWAYS_ALLOW = frozenset(
     {
         "get_context_pack",
+        "checklist_read",
         "local_search",
         "list_directory",
         "read_file",
         "search_vault",
         "search_notes",
         "search_web_cached",
+        "worker_check",
+        "worker_list",
+        "workspace_glob",
+        "workspace_list",
+        "workspace_read",
+        "workspace_search",
     }
 )
 
@@ -290,8 +297,8 @@ def _format_args(arguments: dict[str, Any], max_len: int = 120) -> str:
 def _read_one_char() -> str:
     """Read a single character from stdin without requiring Enter."""
     try:
-        import tty
         import termios
+        import tty
 
         fd = sys.stdin.fileno()
         old = termios.tcgetattr(fd)

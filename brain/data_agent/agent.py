@@ -28,7 +28,7 @@ from brain.data_agent.intent import (
     QueryIntent,
     classify_query_hybrid,
 )
-from brain.data_agent.prompt import get_system_prompt, build_user_prompt
+from brain.data_agent.prompt import build_user_prompt, get_system_prompt
 from brain.data_agent.retrieval import ContextPipeline, augment_question, build_hybrid_retriever
 from brain.data_agent.semantic import SemanticAnalysisPlan, build_semantic_plan
 from brain.eval import generate_with_prompt
@@ -230,7 +230,7 @@ class DataAgent:
         semantic_plan = self._resolve_semantics(question, classified)
 
         plan_steps = [
-            f"intent={classified.intent.value} ({classified.strategy}, confidence={classified.confidence:.0%})",
+            f"intent={classified.intent.value} ({classified.strategy}, confidence={classified.confidence:.0%})",  # noqa: E501
             (
                 "semantic="
                 f"{semantic_plan.analysis_type}"
@@ -2027,14 +2027,14 @@ class DataAgent:
                 )
         if semantic_plan.start_date and semantic_plan.end_date and time_col:
             where_clauses.append(
-                f"date({time_col}) BETWEEN date('{semantic_plan.start_date}') AND date('{semantic_plan.end_date}')"
+                f"date({time_col}) BETWEEN date('{semantic_plan.start_date}') AND date('{semantic_plan.end_date}')"  # noqa: E501
             )
             assumptions.append(
-                f"Applied time filter on '{time_col}' for {semantic_plan.start_date} to {semantic_plan.end_date}."
+                f"Applied time filter on '{time_col}' for {semantic_plan.start_date} to {semantic_plan.end_date}."  # noqa: E501
             )
         elif semantic_plan.time_window and not time_col:
             assumptions.append(
-                f"Time window '{semantic_plan.time_window}' requested but no obvious time column was found."
+                f"Time window '{semantic_plan.time_window}' requested but no obvious time column was found."  # noqa: E501
             )
 
         where_sql = f" WHERE {' AND '.join(where_clauses)}" if where_clauses else ""
@@ -2068,18 +2068,18 @@ class DataAgent:
                 "FROM weekly GROUP BY event_type ORDER BY value DESC LIMIT "
                 f"{summary_limit}"
                 "), recent AS ("
-                "SELECT 'recent_event' AS section, event_type AS item, NULL AS value, ts AS last_seen, "
+                "SELECT 'recent_event' AS section, event_type AS item, NULL AS value, ts AS last_seen, "  # noqa: E501
                 "actor || ' [' || status || ']' AS detail, 1 AS section_order, 0 AS value_sort "
                 "FROM weekly ORDER BY ts DESC LIMIT 5"
                 ") "
                 "SELECT section, item, value, last_seen, detail FROM ("
-                "SELECT section, item, value, last_seen, detail, section_order, value_sort FROM counts "
+                "SELECT section, item, value, last_seen, detail, section_order, value_sort FROM counts "  # noqa: E501
                 "UNION ALL "
-                "SELECT section, item, value, last_seen, detail, section_order, value_sort FROM recent"
+                "SELECT section, item, value, last_seen, detail, section_order, value_sort FROM recent"  # noqa: E501
                 ") ORDER BY section_order ASC, value_sort DESC, last_seen DESC"
             )
             assumptions.append(
-                "Summarized weekly change from completed runtime events by event type plus recent examples."
+                "Summarized weekly change from completed runtime events by event type plus recent examples."  # noqa: E501
             )
             return sql, assumptions
 
@@ -2135,6 +2135,7 @@ class DataAgent:
     ) -> dict[str, Any]:
         """Use the LLM to generate a SQL query from the question + schema."""
         import re
+
         from brain.data_agent.prompt import _temporal_context
 
         tables = list(semantic_plan.candidate_sources[:3])
@@ -2450,7 +2451,7 @@ class DataAgent:
             "name": "alternate_source_review",
             "status": "pass" if alternates else "warn",
             "detail": (
-                f"resolved={resolved_source}; alternates={alternates}; inspected={inspected_sources}"
+                f"resolved={resolved_source}; alternates={alternates}; inspected={inspected_sources}"  # noqa: E501
             ),
         }
 
@@ -2512,7 +2513,7 @@ class DataAgent:
         return {
             "name": "freshness_review",
             "status": status,
-            "detail": f"latest_date={latest_date or 'unknown'}, expected_end={expected_end or 'unknown'}",
+            "detail": f"latest_date={latest_date or 'unknown'}, expected_end={expected_end or 'unknown'}",  # noqa: E501
         }
 
     def _reconcile_aggregate_total(
@@ -2766,6 +2767,7 @@ class DataAgent:
     ) -> dict[str, Any]:
         import json as _json
         import sys
+
         from brain.workflows.executor import SandboxedExecutor
 
         rows = [row for row in (sql_result.get("rows") or []) if isinstance(row, dict)]
@@ -3046,7 +3048,7 @@ else:
         )
 
 Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="utf-8")
-""".strip()
+""".strip()  # noqa: E501
 
     @staticmethod
     def _coerce_number(value: Any) -> float | None:
@@ -3140,7 +3142,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
             {
                 "kind": "query",
                 "label": "Save query",
-                "reason": "Persist the verified SQL, assumptions, and preview rows as a reusable query artifact.",
+                "reason": "Persist the verified SQL, assumptions, and preview rows as a reusable query artifact.",  # noqa: E501
             },
             {
                 "kind": "task",
@@ -3551,7 +3553,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
             f"- Confidence: {confidence:.2f}",
             f"- Packaging profile: {packaging_profile.get('profile')}",
             f"- Privacy mode: {packaging_profile.get('privacy_mode')}",
-            f"- Sources: {', '.join(semantic_plan.candidate_sources) if semantic_plan.candidate_sources else 'unknown'}",
+            f"- Sources: {', '.join(semantic_plan.candidate_sources) if semantic_plan.candidate_sources else 'unknown'}",  # noqa: E501
             "",
             "## SQL",
             "```sql",
@@ -3560,7 +3562,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
             "",
             "## Semantic Plan",
             f"- Metrics: {', '.join(semantic_plan.metrics) if semantic_plan.metrics else 'none'}",
-            f"- Dimensions: {', '.join(semantic_plan.dimensions) if semantic_plan.dimensions else 'none'}",
+            f"- Dimensions: {', '.join(semantic_plan.dimensions) if semantic_plan.dimensions else 'none'}",  # noqa: E501
             f"- Grain: {semantic_plan.grain or 'unspecified'}",
             f"- Time window: {semantic_plan.time_window or 'none'}",
         ]
@@ -3832,8 +3834,8 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
     ) -> tuple[dict[str, Any] | None, str | None]:
         """Run a workflow by ID or auto-select one that matches the question."""
         try:
-            from brain.workflows import WorkflowRegistry, WorkflowRunner
             from brain.agent.tools import AgentToolRegistry
+            from brain.workflows import WorkflowRegistry, WorkflowRunner
 
             registry = WorkflowRegistry(settings=self.settings, db_path=self.db_path)
 
@@ -4057,14 +4059,14 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
             [
                 "",
                 "Key observations:",
-                f"- Highest-volume event type was `{top_type}` with {top_count:,} completed events; latest occurrence was {top_seen}.",
+                f"- Highest-volume event type was `{top_type}` with {top_count:,} completed events; latest occurrence was {top_seen}.",  # noqa: E501
             ]
         )
 
         if len(count_rows) > 1:
             second = count_rows[1]
             lines.append(
-                f"- Next highest was `{second.get('item')}` with {int(second.get('value') or 0):,} completed events."
+                f"- Next highest was `{second.get('item')}` with {int(second.get('value') or 0):,} completed events."  # noqa: E501
             )
 
         active_recent = [
@@ -4140,12 +4142,12 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
 
             if audience == "analyst":
                 lines.append(
-                    f"Trend moved {direction} from {analysis_artifacts.get('first_value')} to {last_value} "
+                    f"Trend moved {direction} from {analysis_artifacts.get('first_value')} to {last_value} "  # noqa: E501
                     f"across {analysis_artifacts.get('row_count')} periods."
                 )
             elif audience == "pm":
                 lines.append(
-                    f"Latest period ({last_period}) closed at {last_value}; the series is trending {direction}."
+                    f"Latest period ({last_period}) closed at {last_value}; the series is trending {direction}."  # noqa: E501
                 )
             elif audience == "vp":
                 lines.append(
@@ -4153,7 +4155,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
                 )
             elif audience == "cfo":
                 lines.append(
-                    f"Latest reported value is {last_value} in {last_period}, with trend {direction} over the selected window."
+                    f"Latest reported value is {last_value} in {last_period}, with trend {direction} over the selected window."  # noqa: E501
                 )
             else:
                 lines.append(
@@ -4166,7 +4168,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
                 lines.append(f"Net change: {delta:+.1f}.")
             if analysis_artifacts.get("anomaly_count"):
                 lines.append(
-                    f"Python analysis flagged {analysis_artifacts.get('anomaly_count')} anomalous periods."
+                    f"Python analysis flagged {analysis_artifacts.get('anomaly_count')} anomalous periods."  # noqa: E501
                 )
             if analysis_artifacts.get("forecast_next_value") is not None:
                 lines.append(
@@ -4175,15 +4177,15 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
                 )
             if analysis_artifacts.get("python_analysis_status") == "failed":
                 lines.append(
-                    f"Advanced Python analysis was unavailable: {analysis_artifacts.get('python_analysis_error', 'unknown error')}."
+                    f"Advanced Python analysis was unavailable: {analysis_artifacts.get('python_analysis_error', 'unknown error')}."  # noqa: E501
                 )
             if analysis_artifacts.get("cohort_retention_change_pct") is not None:
                 lines.append(
-                    f"Cohort retention change across the window: {analysis_artifacts.get('cohort_retention_change_pct'):+.1f}%."
+                    f"Cohort retention change across the window: {analysis_artifacts.get('cohort_retention_change_pct'):+.1f}%."  # noqa: E501
                 )
             lines.append(f"Peak period: {peak_period} ({peak_value}).")
             lines.append(
-                f"Lowest period: {analysis_artifacts.get('trough_period')} ({analysis_artifacts.get('trough_value')})."
+                f"Lowest period: {analysis_artifacts.get('trough_period')} ({analysis_artifacts.get('trough_value')})."  # noqa: E501
             )
         elif (
             semantic_plan.analysis_type == "funnel"
@@ -4230,7 +4232,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
 
             if audience == "analyst":
                 lines.append(
-                    f"Top segment is `{leader}` with {leader_value}; concentration is the main feature of this distribution."
+                    f"Top segment is `{leader}` with {leader_value}; concentration is the main feature of this distribution."  # noqa: E501
                 )
             elif audience == "pm":
                 lines.append(f"`{leader}` is the leading segment with {leader_value}.")
@@ -4247,11 +4249,11 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
                 lines.append(f"Runner-up: `{runner_up}` with {runner_up_value}.")
             if analysis_artifacts.get("top3_share") is not None:
                 lines.append(
-                    f"Top 3 concentration: {analysis_artifacts.get('top3_share'):.1f}% of the returned total."
+                    f"Top 3 concentration: {analysis_artifacts.get('top3_share'):.1f}% of the returned total."  # noqa: E501
                 )
             if analysis_artifacts.get("concentration_hhi") is not None:
                 lines.append(
-                    f"Python concentration score (HHI): {analysis_artifacts.get('concentration_hhi')}."
+                    f"Python concentration score (HHI): {analysis_artifacts.get('concentration_hhi')}."  # noqa: E501
                 )
             if analysis_artifacts.get("segment_bands"):
                 bands = analysis_artifacts.get("segment_bands") or {}
@@ -4264,7 +4266,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
                 lines.append(f"Long-tail segments: {tail}.")
             if analysis_artifacts.get("python_analysis_status") == "failed":
                 lines.append(
-                    f"Advanced Python analysis was unavailable: {analysis_artifacts.get('python_analysis_error', 'unknown error')}."
+                    f"Advanced Python analysis was unavailable: {analysis_artifacts.get('python_analysis_error', 'unknown error')}."  # noqa: E501
                 )
         else:
             return ""

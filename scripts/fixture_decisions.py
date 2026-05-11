@@ -45,7 +45,6 @@ from brain.autodata.contracts import AutoDataConfig  # noqa: E402
 from brain.autodata.fixture_init import scaffold_fixture_from_vault  # noqa: E402
 from brain.autodata.tuning import config_to_autodata_tuning  # noqa: E402
 
-
 # ──────────────────────────────────────────────────────────────────────────────
 # Defaults
 #

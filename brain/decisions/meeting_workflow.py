@@ -6,24 +6,22 @@ import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
-from typing import Literal
-from typing import Any
+from typing import Any, Literal
 
+from brain.actions import GovernedActionStore
 from brain.decisions import DecisionCatalog, RuntimeDecisionRecord, RuntimeDecisionStore
-from brain.decisions.meeting_adk import ADKMeetingAgentOrchestrator, adk_runtime_available
-from brain.decisions.meeting_agents import MeetingAgentOrchestrator
 from brain.decisions.meeting import (
     render_catalog_markdown,
     render_followups_markdown,
     render_owner_pings_markdown,
 )
-from brain.actions import GovernedActionStore
+from brain.decisions.meeting_adk import ADKMeetingAgentOrchestrator, adk_runtime_available
+from brain.decisions.meeting_agents import MeetingAgentOrchestrator
 from brain.graph import PeopleGraphService
 from brain.proactivity import ProactivityLevel, can_auto_send
-from brain.prompts import PromptStore
 from brain.projects.store import ProjectStore
+from brain.prompts import PromptStore
 from brain.workflows.scheduler import Scheduler
-
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -561,7 +559,7 @@ def run_meeting_workflow(
                     status="completed",
                     detail=(
                         f"messages={len(ping_message_ids)}, "
-                        f"pending_approval={len([row for row in governed_actions if row['status'] == 'pending_approval'])}"
+                        f"pending_approval={len([row for row in governed_actions if row['status'] == 'pending_approval'])}"  # noqa: E501
                     ),
                 )
             )

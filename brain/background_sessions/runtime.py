@@ -24,12 +24,12 @@ from brain.superpowers.worker_policy import SuperpowerWorkerPolicy, load_worker_
 from brain.tasks.planner import TaskPlanner
 from brain.tasks.workspaces import TaskWorkspaceManager
 
+from .agent_traces import record_background_session_checkpoint_trace
 from .bridges import (
     ExternalBridgeAdapter,
     ExternalBridgeStep,
     normalize_codex_approval_mode,
 )
-from .agent_traces import record_background_session_checkpoint_trace
 from .health_policy import (
     ENFORCEMENT_METADATA_KEY,
     POLICY_METADATA_KEY,
@@ -241,7 +241,7 @@ def _background_approval_payload(record: BackgroundSessionRecord) -> dict[str, A
     return {
         "display": f"{record.engine} background session",
         "pattern": _approval_pattern(record),
-        "reason": f"{record.engine} background session requires approval before write-capable execution.",
+        "reason": f"{record.engine} background session requires approval before write-capable execution.",  # noqa: E501
         "background_session_id": record.session_id,
         "goal": record.goal,
     }
@@ -1193,7 +1193,7 @@ def run_background_session_once(
                     "reason": (
                         "Prepared a task workspace for write-capable background work."
                         if record.workspace_id
-                        else "Write-capable background work is running without a dedicated hard sandbox."
+                        else "Write-capable background work is running without a dedicated hard sandbox."  # noqa: E501
                     ),
                 },
             )
@@ -1371,7 +1371,7 @@ def run_background_session_once(
                     {
                         "subject": "background_session",
                         "outcome": "approval_required",
-                        "reason": "Native background chat requires approval before the write-capable action can continue.",
+                        "reason": "Native background chat requires approval before the write-capable action can continue.",  # noqa: E501
                         "source": "background_native_chat",
                         "request_id": approval_request_id,
                     },
@@ -1562,7 +1562,7 @@ def run_background_session_once(
                 "approval_required",
                 {
                     "request_id": request_id,
-                    "reason": f"{record.engine} session requires approval before write-capable execution.",
+                    "reason": f"{record.engine} session requires approval before write-capable execution.",  # noqa: E501
                     "tool_name": f"{record.engine}_session",
                 },
             )
@@ -1572,7 +1572,7 @@ def run_background_session_once(
                 {
                     "subject": "background_session",
                     "outcome": "approval_required",
-                    "reason": f"{record.engine} session requires approval before write-capable execution.",
+                    "reason": f"{record.engine} session requires approval before write-capable execution.",  # noqa: E501
                     "source": "background_bridge_policy",
                     "request_id": request_id,
                     "tool_name": f"{record.engine}_session",

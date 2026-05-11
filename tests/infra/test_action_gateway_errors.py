@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import sqlite3
+from dataclasses import dataclass
 
 from brain.adapters import CapabilityContract
-from brain.errors import RuntimeErrorCode
-from brain.orchestrator import ActionGateway
-from brain.kernel import RunContext
-from brain.state import EventLog
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.errors import RuntimeErrorCode
+from brain.kernel import RunContext
+from brain.orchestrator import ActionGateway
+from brain.state import EventLog
 
 
 @dataclass

@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from brain.skills.models import SkillFrontmatter, SkillManifest, SkillLoadState
+from brain.skills.models import SkillFrontmatter, SkillLoadState, SkillManifest
 from brain.skills.validator import parse_frontmatter_raw
 
 _RULE_FILE_SUFFIXES = {".md", ".txt"}

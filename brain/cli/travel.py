@@ -72,7 +72,7 @@ def _render_ota_payload(
             for item in approval_items:
                 if isinstance(item, dict):
                     console.print(
-                        f"  - {item.get('lob', '')}:{item.get('action', '')} -> {item.get('message', '')}"
+                        f"  - {item.get('lob', '')}:{item.get('action', '')} -> {item.get('message', '')}"  # noqa: E501
                     )
 
     if debug_sections:
@@ -497,7 +497,7 @@ def register(app: typer.Typer) -> None:
             fl = p.get("flight", {})
             ht = p.get("hotel", {})
             tbl.add_row(
-                f"{fl.get('airline', '')} {fl.get('departure', '')[-5:] if fl.get('departure') else ''}",
+                f"{fl.get('airline', '')} {fl.get('departure', '')[-5:] if fl.get('departure') else ''}",  # noqa: E501
                 str(ht.get("name", ht.get("hotel_name", ""))),
                 f"₹{p.get('total_cost', 0):,.0f}",
                 f"{p.get('score', 0):.3f}",
@@ -577,22 +577,22 @@ def register(app: typer.Typer) -> None:
         table.add_row(
             "context",
             "ok" if context else "missing",
-            f"confidence={context.get('quality', {}).get('confidence', '-') if isinstance(context, dict) else '-'}",
+            f"confidence={context.get('quality', {}).get('confidence', '-') if isinstance(context, dict) else '-'}",  # noqa: E501
         )
         table.add_row(
             "composition",
             "ok" if composition else "missing",
             (
-                f"steps={len(composition.get('plan', {}).get('steps', [])) if isinstance(composition, dict) else 0}, "
-                f"status={composition.get('execution_preview', {}).get('status', '-') if isinstance(composition, dict) else '-'}"
+                f"steps={len(composition.get('plan', {}).get('steps', [])) if isinstance(composition, dict) else 0}, "  # noqa: E501
+                f"status={composition.get('execution_preview', {}).get('status', '-') if isinstance(composition, dict) else '-'}"  # noqa: E501
             ),
         )
         table.add_row(
             "consideration",
             "ok" if consideration else "missing",
             (
-                f"decision_id={consideration.get('decision_id', '-') if isinstance(consideration, dict) else '-'}, "
-                f"chosen={len(consideration.get('chosen', [])) if isinstance(consideration, dict) else 0}"
+                f"decision_id={consideration.get('decision_id', '-') if isinstance(consideration, dict) else '-'}, "  # noqa: E501
+                f"chosen={len(consideration.get('chosen', [])) if isinstance(consideration, dict) else 0}"  # noqa: E501
             ),
         )
         console.print(table)
@@ -610,7 +610,7 @@ def register(app: typer.Typer) -> None:
                 _render_trip_plans(console, recommendations)
             else:
                 console.print(
-                    f"\n[dim]{len(recommendations)} recommendation(s) available. Use --json to see full details.[/dim]"
+                    f"\n[dim]{len(recommendations)} recommendation(s) available. Use --json to see full details.[/dim]"  # noqa: E501
                 )
 
     # ── ask (holistic assistant) ───────────────────────────────────────
@@ -672,7 +672,7 @@ def register(app: typer.Typer) -> None:
                     table.add_row(
                         str(row.get("stop_city", "")),
                         str(row.get("hotel_name", "")),
-                        f"{row.get('drive_hours_from_origin', '?')}h + {row.get('drive_hours_to_destination', '?')}h",
+                        f"{row.get('drive_hours_from_origin', '?')}h + {row.get('drive_hours_to_destination', '?')}h",  # noqa: E501
                         f"{row.get('currency', 'INR')} {float(row.get('price_total', 0)):.0f}",
                         f"{float(row.get('overall_score', 0)):.3f}",
                     )
@@ -701,7 +701,7 @@ def register(app: typer.Typer) -> None:
                 for row in recommendations:
                     table.add_row(
                         str(row.get("hotel_name", row.get("name", "")))[:28],
-                        f"{row.get('currency', 'INR')} {float(row.get('total_price', row.get('price_total', 0))):.0f}",
+                        f"{row.get('currency', 'INR')} {float(row.get('total_price', row.get('price_total', 0))):.0f}",  # noqa: E501
                         f"{float(row.get('overall_score', row.get('score', 0))):.3f}",
                     )
                 console.print(table)
@@ -736,8 +736,8 @@ def register(app: typer.Typer) -> None:
         """Multi-agent cognitive travel planning with Think → Plan → Act → Reflect."""
         from brain.cli._factory import _ensure_initialized, get_event_log
         from brain.travel.assistant import TravelPocketAssistant
-        from brain.travel.turn_report import resolve_view
         from brain.travel.renderer import render_turn
+        from brain.travel.turn_report import resolve_view
 
         settings = _ensure_initialized()
         date_start, date_end = "", ""
@@ -966,7 +966,7 @@ def register(app: typer.Typer) -> None:
                     table.add_row(
                         str(row.get("hotel_name", row.get("name", "")))[:28],
                         str(row.get("stars", "")),
-                        f"{row.get('currency', 'INR')} {float(row.get('total_price', row.get('price', 0))):.0f}",
+                        f"{row.get('currency', 'INR')} {float(row.get('total_price', row.get('price', 0))):.0f}",  # noqa: E501
                         f"{float(row.get('overall_score', row.get('score', 0))):.3f}",
                     )
             elif "destination" in first or "suggested_destination" in first:
@@ -1041,8 +1041,8 @@ def register(app: typer.Typer) -> None:
                 ht_table.add_row(
                     str(h.get("hotel_name", h.get("name", "")))[:28],
                     str(h.get("stars", h.get("star_rating", ""))),
-                    f"{h.get('currency', 'INR')} {float(h.get('price_per_night', h.get('price', 0))):.0f}",
-                    f"{h.get('currency', 'INR')} {float(h.get('total_price', h.get('price', 0))):.0f}",
+                    f"{h.get('currency', 'INR')} {float(h.get('price_per_night', h.get('price', 0))):.0f}",  # noqa: E501
+                    f"{h.get('currency', 'INR')} {float(h.get('total_price', h.get('price', 0))):.0f}",  # noqa: E501
                     f"{float(h.get('overall_score', h.get('score', 0))):.3f}",
                 )
             console.print(ht_table)
@@ -1074,7 +1074,7 @@ def register(app: typer.Typer) -> None:
             console.print(f"  [dim]Manas salience:[/dim] {result.salience_score:.3f}")
             if result.identity_context:
                 console.print(
-                    f"  [dim]Ahamkara identity:[/dim] {json.dumps(result.identity_context, default=str)[:120]}"
+                    f"  [dim]Ahamkara identity:[/dim] {json.dumps(result.identity_context, default=str)[:120]}"  # noqa: E501
                 )
             if result.goal_alignment:
                 console.print(f"  [dim]Sankalpa goals:[/dim] {len(result.goal_alignment)} active")
@@ -1153,7 +1153,7 @@ def register(app: typer.Typer) -> None:
         console = Console()
         console.print("[dim]Travel chat mode. Type 'exit' to leave.[/dim]")
         console.print(
-            "[dim]Tip: append '\\' then Enter to switch to multiline input, or use Ctrl-X Ctrl-E.[/dim]"
+            "[dim]Tip: append '\\' then Enter to switch to multiline input, or use Ctrl-X Ctrl-E.[/dim]"  # noqa: E501
         )
         while True:
             try:
@@ -1427,7 +1427,7 @@ def register(app: typer.Typer) -> None:
             table.add_row(
                 str(row.get("stop_city", "")),
                 str(row.get("hotel_name", "")),
-                f"{row.get('drive_hours_from_origin', '?')}h + {row.get('drive_hours_to_destination', '?')}h",
+                f"{row.get('drive_hours_from_origin', '?')}h + {row.get('drive_hours_to_destination', '?')}h",  # noqa: E501
                 f"{row.get('currency', 'INR')} {float(row.get('price_total', 0)):.0f}",
                 str(row.get("stars", "")),
                 f"{float(row.get('overall_score', 0)):.3f}",
@@ -1521,7 +1521,7 @@ def register(app: typer.Typer) -> None:
             console.print(f"\n[bold]Events ({len(events)}):[/bold]")
             for evt in events:
                 console.print(
-                    f"  [{evt.created_at}] {evt.event_type}: {json.dumps(evt.payload, default=str)[:80]}"
+                    f"  [{evt.created_at}] {evt.event_type}: {json.dumps(evt.payload, default=str)[:80]}"  # noqa: E501
                 )
 
     # ── simulate ───────────────────────────────────────────────────────
@@ -1599,11 +1599,11 @@ def register(app: typer.Typer) -> None:
         console.print(f"\n[bold green]Recommended Plan:[/bold green] {recommended.plan_id}")
         console.print(f"  Total Cost: {recommended.currency} {recommended.total_cost:.0f}")
         console.print(
-            f"  Score: {recommended.scores.get('adjusted_total', recommended.scores.get('total', 0)):.4f}"
+            f"  Score: {recommended.scores.get('adjusted_total', recommended.scores.get('total', 0)):.4f}"  # noqa: E501
         )
         for comp in recommended.components:
             console.print(
-                f"  [{comp.component_type.upper()}] {comp.provider} - {comp.currency} {comp.cost:.0f}"
+                f"  [{comp.component_type.upper()}] {comp.provider} - {comp.currency} {comp.cost:.0f}"  # noqa: E501
             )
 
     # ── book ───────────────────────────────────────────────────────────
@@ -1831,7 +1831,7 @@ def register(app: typer.Typer) -> None:
 
         for node in results:
             console.print(
-                f"  [{node.get('node_type', '?')}] {node.get('name', '?')} ({node.get('node_id', '')})"
+                f"  [{node.get('node_type', '?')}] {node.get('name', '?')} ({node.get('node_id', '')})"  # noqa: E501
             )
 
     # ── maps-ground (Gemini Grounding with Google Maps) ────────────────
@@ -1860,13 +1860,13 @@ def register(app: typer.Typer) -> None:
         sb travel maps-ground "Cafes open now in Bandra" --lat 19.06 --lng 72.83
         sb travel maps-ground "Things to do in Dharamshala" --widget --json
         """
+        from brain.config import get_settings
         from brain.travel.grounding import (
             GeminiMapsGrounder,
             GroundingCache,
             MapsGroundingRequest,
             needs_maps_grounding,
         )
-        from brain.config import get_settings
 
         settings = get_settings()
         cfg = settings.maps_grounding

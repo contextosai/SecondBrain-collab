@@ -190,7 +190,7 @@ _COMMAND_META: dict[str, tuple[str, str, str]] = {
     "workflow-automations": (
         "Infra",
         "Manage workflow-native recurring automations",
-        '/workflow-automations create "Morning Review" --prompt "Review open loops" --schedule "interval:3600"',
+        '/workflow-automations create "Morning Review" --prompt "Review open loops" --schedule "interval:3600"',  # noqa: E501
     ),
     "travel": (
         "Agents",

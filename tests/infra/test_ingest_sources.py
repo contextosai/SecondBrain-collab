@@ -7,10 +7,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from brain.db.migrator import run_migrations
 from brain.ingest.models import CaptureStatus, RawCapture, SourceType
 from brain.ingest.pipeline import PipelineResult
 from brain.ingest.source_store import IngestSourceStore
-from brain.db.migrator import run_migrations
 
 pytestmark = [pytest.mark.integration]
 

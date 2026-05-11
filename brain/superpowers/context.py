@@ -24,10 +24,10 @@ def build_superpowers_context(
     workspace_block = _render_workspace_block() if include_workspace_context else ""
 
     try:
-        from brain.config import get_settings
-        from brain.state import EventLog
         from brain.cli._factory import get_retriever
+        from brain.config import get_settings
         from brain.context_packs.service import ContextPackService
+        from brain.state import EventLog
 
         settings = get_settings()
         retriever = get_retriever()

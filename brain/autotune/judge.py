@@ -47,7 +47,7 @@ def judge_candidate(
         and len(files_touched) > spec.acceptance.max_files_touched
     ):
         reasons.append(
-            f"files_touched={len(files_touched)} exceeds max_files_touched={spec.acceptance.max_files_touched}"
+            f"files_touched={len(files_touched)} exceeds max_files_touched={spec.acceptance.max_files_touched}"  # noqa: E501
         )
 
     if spec.acceptance.no_guard_regression:
@@ -62,7 +62,7 @@ def judge_candidate(
 
     if effective_primary_gain < spec.acceptance.min_primary_gain:
         reasons.append(
-            f"effective_primary_gain={effective_primary_gain:.6f} below min_primary_gain={spec.acceptance.min_primary_gain:.6f}"
+            f"effective_primary_gain={effective_primary_gain:.6f} below min_primary_gain={spec.acceptance.min_primary_gain:.6f}"  # noqa: E501
         )
 
     accepted = not reasons and not guard_failures
@@ -114,7 +114,7 @@ def _guard_failure(
 
     if guard.direction == "bool":
         if not _compare(candidate, guard.operator, guard.threshold):
-            return f"guard {guard.name!r} expected {guard.operator} {guard.threshold!r}, got {candidate!r}"
+            return f"guard {guard.name!r} expected {guard.operator} {guard.threshold!r}, got {candidate!r}"  # noqa: E501
         return None
 
     if baseline is None:
@@ -131,7 +131,7 @@ def _guard_failure(
         candidate_num - baseline_num if guard.direction == "min" else baseline_num - candidate_num
     )
     if not _compare(regression, guard.operator, threshold_num):
-        return f"guard {guard.name!r} regression {regression:.6f} violates {guard.operator} {threshold_num:.6f}"
+        return f"guard {guard.name!r} regression {regression:.6f} violates {guard.operator} {threshold_num:.6f}"  # noqa: E501
     return None
 
 

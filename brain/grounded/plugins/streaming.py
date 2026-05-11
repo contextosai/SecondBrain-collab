@@ -24,7 +24,6 @@ from typing import Any
 from brain.grounded.harness.lifecycle import LifecycleHook
 from brain.grounded.harness.trajectory import Trajectory, TrajectoryStep
 
-
 # Sentinel used to signal the producer is done. Distinguished from None
 # because None could legitimately appear in event payloads.
 _DONE = object()

@@ -31,7 +31,7 @@ def show_welcome_screen(console: Console) -> None:
             "  [cyan]sb inbox brief[/cyan]     Triage email and calendar context\n"
             "  [cyan]sb meeting prep[/cyan]    Prepare for the next meeting\n"
             "\n"
-            "Run [cyan]sb home[/cyan] for the guided flow, or [cyan]sb --help[/cyan] for all commands.",
+            "Run [cyan]sb home[/cyan] for the guided flow, or [cyan]sb --help[/cyan] for all commands.",  # noqa: E501
             title="Welcome",
             border_style="green",
         )

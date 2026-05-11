@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 from typing import Sequence
 
-from brain.skills.loader import scan_skill_roots, load_skill_body
-from brain.skills.models import SkillManifest, SkillLoadState
+from brain.skills.loader import load_skill_body, scan_skill_roots
+from brain.skills.models import SkillLoadState, SkillManifest
 
 LINKED_FILE_PREFIXES = ("references", "assets", "scripts", "rules")
 

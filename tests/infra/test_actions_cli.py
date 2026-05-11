@@ -1,18 +1,18 @@
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
 from brain.cli._factory import _ensure_initialized
 from brain.config import get_settings
-from brain.drafts import DraftManager, DraftStatus
 from brain.db.topology import StateDatabase, db_path_for
+from brain.drafts import DraftManager, DraftStatus
 
 pytestmark = [pytest.mark.integration]
 

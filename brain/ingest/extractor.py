@@ -34,7 +34,7 @@ _ACTION_PATTERN = re.compile(
     re.I | re.MULTILINE,
 )
 _QUESTION_PATTERN = re.compile(
-    r"(?:^|\n)(.*?\?)\s*$|(?:^|\.\s+|\n)(.*?\b(?:TBD|open question|need to (?:decide|discuss|figure))\b.*?[.\n])",
+    r"(?:^|\n)(.*?\?)\s*$|(?:^|\.\s+|\n)(.*?\b(?:TBD|open question|need to (?:decide|discuss|figure))\b.*?[.\n])",  # noqa: E501
     re.I | re.MULTILINE,
 )
 _URL_PATTERN = re.compile(r"https?://\S+")
@@ -307,10 +307,10 @@ def _enrich_with_meeting_tools(text: str, result: ExtractedStructure) -> Extract
     """Use brain.meeting.tools for richer meeting extraction."""
     try:
         from brain.meeting.tools import (
+            detect_follow_ups,
             detect_owners,
             extract_actions,
             extract_risks,
-            detect_follow_ups,
             summarize_meeting,
         )
     except ImportError:

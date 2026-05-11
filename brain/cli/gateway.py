@@ -14,6 +14,7 @@ import yaml
 
 from brain.agent_runtime import PermissionPolicy
 from brain.config import get_settings
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.gateway import GatewayRuntime, default_gateway_config_path
 from brain.gateway.config import load_gateway_config
 from brain.gateway.doctor import run_gateway_doctor
@@ -22,8 +23,6 @@ from brain.gateway.routing import IdentityRouter
 from brain.security import redact_payload
 from brain.state import run_migrations
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
-
 
 _TEMPLATES_DIR = Path(__file__).resolve().parents[2] / "templates" / "agent"
 _INCIDENT_EXPORT_EVENT_TYPES = (
@@ -585,7 +584,7 @@ def register(app: typer.Typer) -> None:
             typer.echo(
                 f"{row['event_id']} session={row['session_id']} ts={row['ts']} "
                 f"provider={row['provider'] or '-'} model={row['model'] or '-'} "
-                f"prompt_tokens={row['prompt_tokens_estimate']} compaction={row['compaction_triggered']}"
+                f"prompt_tokens={row['prompt_tokens_estimate']} compaction={row['compaction_triggered']}"  # noqa: E501
             )
 
     @events_app.command("summaries")
@@ -615,7 +614,7 @@ def register(app: typer.Typer) -> None:
         for row in rows:
             typer.echo(
                 f"{row['event_id']} session={row['session_id']} ts={row['ts']} "
-                f"covered_until={row['covered_until_event_id']} summary_chars={row['summary_chars']}"
+                f"covered_until={row['covered_until_event_id']} summary_chars={row['summary_chars']}"  # noqa: E501
             )
 
     @events_app.command("approvals")

@@ -18,7 +18,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-from brain.db.topology import DB_FILENAMES, StateDatabase, TABLES_BY_DB
+from brain.db.topology import DB_FILENAMES, TABLES_BY_DB, StateDatabase
 
 _TABLE_JOIN_PATTERN = re.compile(r"\b(?:from|join)\s+([a-zA-Z_][a-zA-Z0-9_\.]*)", re.IGNORECASE)
 

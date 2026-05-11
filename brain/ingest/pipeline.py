@@ -13,8 +13,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .capture_store import CaptureStore
 from .artifact_store import ArtifactStore
+from .capture_store import CaptureStore
 from .classifier import classify_capture
 from .cleaners import clean_capture_text
 from .distillation import distill_capture

@@ -15,14 +15,13 @@ from __future__ import annotations
 
 import importlib
 
-
 # ---------------------------------------------------------------------------
 # 1. Legacy shim
 # ---------------------------------------------------------------------------
 
 
 def test_legacy_span_backward_compat():
-    from brain.obs.tracing import span, Span
+    from brain.obs.tracing import Span, span
 
     with span("test.op", trace_id="abc") as s:
         pass
@@ -71,11 +70,11 @@ def test_init_tracing_disabled(monkeypatch):
 
 def test_init_tracing_dev_mode():
     """init_tracing(dev_mode=True) should return a real OTEL TracerProvider."""
-    from opentelemetry.sdk.trace import TracerProvider
-    import brain.obs.tracing as mod
-
     # Reset global provider so init_tracing is not a no-op
     from opentelemetry import trace as otel_trace
+    from opentelemetry.sdk.trace import TracerProvider
+
+    import brain.obs.tracing as mod
 
     otel_trace._TRACER_PROVIDER = None  # type: ignore[attr-defined]
 
@@ -117,7 +116,7 @@ def test_noop_span_absorbs_all_calls():
 
 
 def test_noop_tracer_returns_noop_span():
-    from brain.obs.tracing import _NoopTracer, _NoopSpan
+    from brain.obs.tracing import _NoopSpan, _NoopTracer
 
     tracer = _NoopTracer()
     with tracer.start_as_current_span("noop.span") as s:
@@ -133,6 +132,7 @@ def test_noop_tracer_returns_noop_span():
 def test_agent_harness_accepts_prompt_metadata():
     """AgentHarness must accept prompt_id and prompt_version without raising."""
     import inspect
+
     from brain.agent.harness import AgentHarness
 
     sig = inspect.signature(AgentHarness.__init__)
@@ -174,7 +174,7 @@ def test_set_llm_span_helpers_do_not_raise_on_noop_span():
 
 
 def test_openinference_semconv_importable():
-    from openinference.semconv.trace import SpanAttributes, OpenInferenceSpanKindValues
+    from openinference.semconv.trace import OpenInferenceSpanKindValues, SpanAttributes
 
     assert SpanAttributes.LLM_MODEL_NAME == "llm.model_name"
     assert SpanAttributes.LLM_TOKEN_COUNT_PROMPT == "llm.token_count.prompt"

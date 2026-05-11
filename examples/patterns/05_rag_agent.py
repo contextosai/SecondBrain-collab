@@ -31,15 +31,15 @@ def _make_provider():
 # In-memory document corpus (simulate a real knowledge base)
 DOCUMENTS = [
     "SecondBrain is a local-first cognitive runtime for knowledge, memory, and safe AI execution.",
-    "The Antahkarana Stack is SecondBrain's 12-layer cognitive architecture inspired by the Vedic inner instrument model.",
-    "SecondBrain's kernel provides RunContext, ToolExecutor, and MemoryBundle for governed agent execution.",
-    "The 6-layer Context Pyramid organises knowledge into MEMORY, INSTITUTIONAL, ANNOTATION, CODE, USAGE, and RUNTIME layers.",
-    "SecondBrain's provider resilience layer supports OpenAI, Anthropic, Gemini, Ollama, and a local echo fallback.",
-    "ReAct agents interleave Thought and Action steps, executing tools and observing results until reaching a Final Answer.",
-    "RAG (Retrieval-Augmented Generation) grounds LLM answers in retrieved evidence, reducing hallucination.",
-    "Plan-and-Execute separates task decomposition from execution, improving performance on multi-step tasks.",
-    "Reflexion agents self-critique their answers and iteratively improve them through structured reflection.",
-    "MultiAgentOrchestrator runs N sub-agents in parallel and synthesizes their outputs via an LLM.",
+    "The Antahkarana Stack is SecondBrain's 12-layer cognitive architecture inspired by the Vedic inner instrument model.",  # noqa: E501
+    "SecondBrain's kernel provides RunContext, ToolExecutor, and MemoryBundle for governed agent execution.",  # noqa: E501
+    "The 6-layer Context Pyramid organises knowledge into MEMORY, INSTITUTIONAL, ANNOTATION, CODE, USAGE, and RUNTIME layers.",  # noqa: E501
+    "SecondBrain's provider resilience layer supports OpenAI, Anthropic, Gemini, Ollama, and a local echo fallback.",  # noqa: E501
+    "ReAct agents interleave Thought and Action steps, executing tools and observing results until reaching a Final Answer.",  # noqa: E501
+    "RAG (Retrieval-Augmented Generation) grounds LLM answers in retrieved evidence, reducing hallucination.",  # noqa: E501
+    "Plan-and-Execute separates task decomposition from execution, improving performance on multi-step tasks.",  # noqa: E501
+    "Reflexion agents self-critique their answers and iteratively improve them through structured reflection.",  # noqa: E501
+    "MultiAgentOrchestrator runs N sub-agents in parallel and synthesizes their outputs via an LLM.",  # noqa: E501
 ]
 
 

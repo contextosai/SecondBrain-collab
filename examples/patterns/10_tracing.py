@@ -15,15 +15,15 @@ Run with:
 
 from __future__ import annotations
 
-from brain.providers import LocalEchoProvider
 from brain.patterns import (
-    ReActAgent,
-    RAGAgent,
-    ReflexionAgent,
     PatternChain,
+    RAGAgent,
+    ReActAgent,
+    ReflexionAgent,
     TracedPattern,
     trace_pattern,
 )
+from brain.providers import LocalEchoProvider
 
 provider = LocalEchoProvider()
 

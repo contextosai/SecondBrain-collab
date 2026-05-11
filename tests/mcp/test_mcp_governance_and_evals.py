@@ -16,7 +16,6 @@ from brain.mcp import (
     CapabilityUsageStats,
     ServerReputationScore,
 )
-
 from tests.mcp.helpers import event_log, mcp_service, migrated_settings, runner, settings
 
 

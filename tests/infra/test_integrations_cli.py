@@ -1,7 +1,6 @@
 """CLI tests for integration registry and inbox sync automation."""
 
 from __future__ import annotations
-import pytest
 
 import hashlib
 import hmac
@@ -12,6 +11,9 @@ import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+from typer.testing import CliRunner
+
 from brain.adapters.mcp.models import MCPCallResult
 from brain.apple.models import (
     AppleMailSearchResult,
@@ -21,8 +23,6 @@ from brain.apple.models import (
     LocalPerson,
     MeetingMailBundle,
 )
-from typer.testing import CliRunner
-
 from brain.cli import app
 from brain.config import get_settings
 from brain.db.topology import StateDatabase, db_path_for
@@ -957,7 +957,7 @@ def test_integrations_sync_outlook_mail_materializes_markdown(monkeypatch, test_
                                                 "resource": {
                                                     "id": "msg_sync_1",
                                                     "subject": "Architecture review",
-                                                    "bodyPreview": "Please pull this into SecondBrain.",
+                                                    "bodyPreview": "Please pull this into SecondBrain.",  # noqa: E501
                                                     "body": {"content": "Full email body"},
                                                     "receivedDateTime": "2026-03-08T12:00:00Z",
                                                     "categories": ["SecondBrain"],

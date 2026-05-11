@@ -7,12 +7,12 @@ activity handling is the presentation adapter for interactive Teams turns.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
+from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 from urllib import error, parse, request
 

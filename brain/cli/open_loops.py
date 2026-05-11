@@ -9,14 +9,14 @@ from typing import Literal, Optional
 import typer
 from rich.table import Table
 
-from brain.config import get_settings
-from brain.open_loops import scan_open_loops, resolve_open_loops
 from brain.cli._factory import (
     console,
     get_artifact_store,
-    get_event_log,
     get_decision_catalog,
+    get_event_log,
 )
+from brain.config import get_settings
+from brain.open_loops import resolve_open_loops, scan_open_loops
 
 
 @dataclass

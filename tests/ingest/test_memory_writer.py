@@ -5,12 +5,11 @@ from __future__ import annotations
 from unittest.mock import patch
 
 from brain.ingest.memory_writer import (
-    MemoryTier,
     MemoryThresholds,
-    MemoryWriteRequest,
+    MemoryTier,
     MemoryWriter,
+    MemoryWriteRequest,
 )
-
 from tests.memory.helpers import memory_store
 
 

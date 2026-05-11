@@ -13,7 +13,7 @@ import logging
 from typing import Any
 
 from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.contracts import Impulse, Impression, LayerID
+from brain.antahkarana.contracts import Impression, Impulse, LayerID
 from brain.antahkarana.loop import CognitiveResult
 from brain.decisions.record import DecisionStatus, RuntimeDecisionRecord
 from brain.decisions.store import RuntimeDecisionStore

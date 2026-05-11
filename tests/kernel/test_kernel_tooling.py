@@ -8,16 +8,15 @@ import time
 import pytest
 
 from brain.kernel import (
-    RunContext,
+    PolicyAction,
     RunBudget,
+    RunContext,
     ToolErrorCode,
-    ToolRegistry,
     ToolExecutor,
     ToolPolicy,
-    PolicyAction,
+    ToolRegistry,
 )
 from brain.kernel.contracts import SafetyClass, ToolSpec
-
 
 # ---------------------------------------------------------------------------
 # Fixtures

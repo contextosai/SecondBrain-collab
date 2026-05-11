@@ -1,23 +1,23 @@
 """LLM Wiki — persistent, LLM-maintained personal wiki over your vault."""
 
-from .models import (
-    WikiPage,
-    WikiRelationship,
-    WikiPageType,
-    WikiIngestResult,
-    WikiQueryResult,
-    WikiLintResult,
-    WikiLintIssue,
-    WikiGraphStats,
-    WikiCompareResult,
-)
-from .service import WikiService
+from .graph import WikiGraph
 from .index import WikiIndex
 from .ingest import WikiIngestor
-from .query import WikiQuerier
 from .lint import WikiLinter
-from .graph import WikiGraph
 from .memory_bridge import WIKI_LTM_CATEGORY, WikiMemoryBridge
+from .models import (
+    WikiCompareResult,
+    WikiGraphStats,
+    WikiIngestResult,
+    WikiLintIssue,
+    WikiLintResult,
+    WikiPage,
+    WikiPageType,
+    WikiQueryResult,
+    WikiRelationship,
+)
+from .query import WikiQuerier
+from .service import WikiService
 
 __all__ = [
     "WikiPage",

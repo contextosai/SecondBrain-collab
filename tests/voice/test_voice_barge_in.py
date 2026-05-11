@@ -1,8 +1,8 @@
 from __future__ import annotations
-import pytest
 
 import io
 
+import pytest
 from rich.console import Console
 
 from brain.voice.io import VoiceIO

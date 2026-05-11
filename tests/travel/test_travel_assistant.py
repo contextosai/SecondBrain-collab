@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from concurrent.futures import Future
 import json
+from concurrent.futures import Future
 from typing import Any
 
 import brain.eval.prompt_runtime as prompt_runtime

@@ -6,8 +6,8 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from brain.a2a import A2ABus
-from brain.state import EventLog
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state import EventLog
 
 
 def test_a2a_message_moves_to_dlq_after_max_attempts(test_env):

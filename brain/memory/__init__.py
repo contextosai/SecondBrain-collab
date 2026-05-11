@@ -4,7 +4,27 @@ from __future__ import annotations
 
 from typing import Any
 
+from brain.memory.consolidator import (
+    DecayReport,
+    MemoryConsolidator,
+    SynthesisCandidate,
+    SynthesisReport,
+)
+from brain.memory.embeddings import MemoryEmbeddingBackend, cosine_similarity
+from brain.memory.evals import MemoryGovernanceEvalReport, evaluate_memory_governance
+from brain.memory.extractor import ExtractionResult, MemoryExtractor
+from brain.memory.governance import (
+    build_memory_use_rationale,
+    detect_memory_contradictions,
+    effective_memory_confidence,
+    memory_confidence,
+    memory_provenance,
+)
 from brain.memory.models import (
+    MEMORY_RELATION_DERIVES,
+    MEMORY_RELATION_EXTENDS,
+    MEMORY_RELATION_TYPES,
+    MEMORY_RELATION_UPDATES,
     Episode,
     EpisodicEvent,
     LongTermMemory,
@@ -14,26 +34,6 @@ from brain.memory.models import (
     SourceEvidenceSearchResult,
     SourceEvidenceUnit,
     WorkingMemoryItem,
-    MEMORY_RELATION_DERIVES,
-    MEMORY_RELATION_UPDATES,
-    MEMORY_RELATION_EXTENDS,
-    MEMORY_RELATION_TYPES,
-)
-from brain.memory.store import MemoryStore, content_hash
-from brain.memory.embeddings import MemoryEmbeddingBackend, cosine_similarity
-from brain.memory.retriever import (
-    MemoryRetriever,
-    MemoryRetrievalMode,
-    MemorySemanticIndex,
-    SourceEvidenceRetriever,
-    SourceEvidenceSemanticIndex,
-)
-from brain.memory.extractor import MemoryExtractor, ExtractionResult
-from brain.memory.consolidator import (
-    MemoryConsolidator,
-    SynthesisCandidate,
-    SynthesisReport,
-    DecayReport,
 )
 from brain.memory.policy import MemoryPolicy
 from brain.memory.procedural import (
@@ -41,14 +41,14 @@ from brain.memory.procedural import (
     ProceduralMemoryExtractor,
     ProceduralMemoryResult,
 )
-from brain.memory.evals import MemoryGovernanceEvalReport, evaluate_memory_governance
-from brain.memory.governance import (
-    build_memory_use_rationale,
-    detect_memory_contradictions,
-    effective_memory_confidence,
-    memory_confidence,
-    memory_provenance,
+from brain.memory.retriever import (
+    MemoryRetrievalMode,
+    MemoryRetriever,
+    MemorySemanticIndex,
+    SourceEvidenceRetriever,
+    SourceEvidenceSemanticIndex,
 )
+from brain.memory.store import MemoryStore, content_hash
 
 __all__ = [
     "Episode",

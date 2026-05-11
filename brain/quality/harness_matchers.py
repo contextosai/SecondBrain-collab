@@ -294,7 +294,7 @@ def _http_timeout(path: Path, rel_path: str) -> list[HarnessCandidate]:
                 line=idx,
                 title="HTTP call has no explicit timeout",
                 pattern="HTTP call without timeout",
-                fix_hint="Pass an explicit timeout and include retry/fallback guidance in the error payload.",
+                fix_hint="Pass an explicit timeout and include retry/fallback guidance in the error payload.",  # noqa: E501
             )
         )
     return out
@@ -366,7 +366,7 @@ def _gradient_style(path: Path, rel_path: str) -> list[HarnessCandidate]:
             title="Review gradient-heavy UI styling",
             pattern="gradient background",
             fix_hint=(
-                "For operational surfaces, prefer restrained full-width layouts and verify screenshots "
+                "For operational surfaces, prefer restrained full-width layouts and verify screenshots "  # noqa: E501
                 "at desktop and mobile widths."
             ),
             severity="info",
@@ -399,7 +399,7 @@ def _uncapped_agent_loop(path: Path, rel_path: str) -> list[HarnessCandidate]:
                 line=idx,
                 title="Agent or tool loop appears uncapped",
                 pattern="loop without visible timeout, budget, or limit",
-                fix_hint="Thread a turn budget, deadline token, or explicit max-iteration guard through the loop.",
+                fix_hint="Thread a turn budget, deadline token, or explicit max-iteration guard through the loop.",  # noqa: E501
             )
         )
     return out
@@ -428,7 +428,7 @@ def _prompt_secret_leak(path: Path, rel_path: str) -> list[HarnessCandidate]:
                 line=idx,
                 title="Prompt path may expose secret-bearing values",
                 pattern="prompt contains secret-like variable",
-                fix_hint="Keep secrets out of prompts; pass opaque handles or explicitly redacted metadata instead.",
+                fix_hint="Keep secrets out of prompts; pass opaque handles or explicitly redacted metadata instead.",  # noqa: E501
                 severity="error",
                 gate="BLOCK",
             )
@@ -460,7 +460,7 @@ def _prompt_context_interpolation(path: Path, rel_path: str) -> list[HarnessCand
                 line=idx,
                 title="Prompt construction mixes instructions with untrusted context",
                 pattern="prompt/context interpolation",
-                fix_hint="Separate instructions from user/context payloads and preserve source boundaries in the compiled prompt.",
+                fix_hint="Separate instructions from user/context payloads and preserve source boundaries in the compiled prompt.",  # noqa: E501
             )
         )
     return out
@@ -493,7 +493,7 @@ def _side_effect_tool_handler(path: Path, rel_path: str) -> list[HarnessCandidat
                 line=idx,
                 title="Side-effectful tool handler may need approval policy",
                 pattern="side-effectful tool handler without visible approval guard",
-                fix_hint="Attach an approval, dry-run, or policy gate before exposing this handler to agents.",
+                fix_hint="Attach an approval, dry-run, or policy gate before exposing this handler to agents.",  # noqa: E501
             )
         )
     return out
@@ -523,7 +523,7 @@ def _file_write_boundary(path: Path, rel_path: str) -> list[HarnessCandidate]:
                 line=idx,
                 title="File write/delete path lacks visible boundary check",
                 pattern="file write or delete without visible path guard",
-                fix_hint="Resolve the target path under an allowed root and gate destructive writes through policy.",
+                fix_hint="Resolve the target path under an allowed root and gate destructive writes through policy.",  # noqa: E501
             )
         )
     return out
@@ -553,7 +553,7 @@ def _bridge_timeout(path: Path, rel_path: str) -> list[HarnessCandidate]:
                 line=idx,
                 title="Bridge or session execution has no visible timeout",
                 pattern="bridge/session execution without timeout",
-                fix_hint="Add a bounded timeout and persist enough failure metadata for resumed sessions.",
+                fix_hint="Add a bounded timeout and persist enough failure metadata for resumed sessions.",  # noqa: E501
             )
         )
     return out

@@ -46,10 +46,11 @@ def register(report_app: typer.Typer) -> None:
         answer the question with SQL + LLM synthesis, and renders the result as
         a structured report.
         """
-        from brain.datasets.sqlite_loader import load_file_into_sqlite
         from brain.datasets.profiler import profile_dataset
+        from brain.datasets.sqlite_loader import load_file_into_sqlite
         from brain.reports.builder import report_from_profile
-        from brain.reports.renderer import export as rexport, render_markdown
+        from brain.reports.renderer import export as rexport
+        from brain.reports.renderer import render_markdown
 
         src = Path(source)
         if not src.exists():
@@ -122,7 +123,8 @@ def register(report_app: typer.Typer) -> None:
         """Generate a data-quality profile report for a dataset file."""
         from brain.datasets.profiler import profile_dataset
         from brain.reports.builder import report_from_profile
-        from brain.reports.renderer import export as rexport, render_markdown
+        from brain.reports.renderer import export as rexport
+        from brain.reports.renderer import render_markdown
 
         try:
             profile = profile_dataset(file)
@@ -148,7 +150,8 @@ def register(report_app: typer.Typer) -> None:
         """Generate a join-coverage report before merging two datasets."""
         from brain.datasets.joiner import check_join
         from brain.reports.builder import report_from_join
-        from brain.reports.renderer import export as rexport, render_markdown
+        from brain.reports.renderer import export as rexport
+        from brain.reports.renderer import render_markdown
 
         try:
             jr = check_join(left, right, on)
@@ -170,7 +173,8 @@ def _output_report(
 ) -> None:  # type: ignore[type-arg]
     """Write report to file or stdout."""
     from brain.reports.models import Report
-    from brain.reports.renderer import render_markdown as _md, export as _exp
+    from brain.reports.renderer import export as _exp
+    from brain.reports.renderer import render_markdown as _md
 
     assert isinstance(report, Report)
 
@@ -193,8 +197,8 @@ def _run_data_agent(
 ) -> str:
     """Run DataAgent against the temp SQLite and return the answer text."""
     from brain.config import get_settings
-    from brain.state import EventLog
     from brain.data_agent.agent import DataAgent
+    from brain.state import EventLog
 
     settings = get_settings()
     event_log = EventLog(db_path=settings.paths.runtime_db_path)

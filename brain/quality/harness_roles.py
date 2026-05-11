@@ -95,7 +95,7 @@ class HarnessRoleReviewer:
                 title="Chat stream event contract drift",
                 evidence=evidence,
                 fix_hint=(
-                    "Keep `STREAM_EVENT_TYPES`, `HANDLED_EVENT_TYPES`, the reducer, and UI rendering "
+                    "Keep `STREAM_EVENT_TYPES`, `HANDLED_EVENT_TYPES`, the reducer, and UI rendering "  # noqa: E501
                     "in the same diff."
                 ),
                 gate="BLOCK" if missing_in_client else "HITL",
@@ -197,7 +197,7 @@ def _oversized_findings(oversized: list[dict]) -> list[HarnessFinding]:
             title=f"Agent-hostile file size: {item.get('path')}",
             evidence=item,
             fix_hint=(
-                "Split the file around stable ownership boundaries or add focused local rules/tests "
+                "Split the file around stable ownership boundaries or add focused local rules/tests "  # noqa: E501
                 "so agents can work in smaller contexts."
             ),
             gate="HITL",

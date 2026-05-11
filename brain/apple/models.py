@@ -7,7 +7,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-
 ProviderMode = Literal["native", "mcp", "fallback"]
 ProviderState = Literal["ok", "degraded", "unavailable"]
 IssueSeverity = Literal["info", "warning", "error"]

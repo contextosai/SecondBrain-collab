@@ -36,7 +36,6 @@ from brain.chat.modes import (
 )
 from brain.providers.cost import estimate_cost_usd
 
-
 # ---------------------------------------------------------------------------
 # Print-mode callbacks — emit stream-json events to stdout
 # ---------------------------------------------------------------------------

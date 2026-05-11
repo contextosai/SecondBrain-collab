@@ -6,7 +6,6 @@ import tempfile
 from dataclasses import dataclass
 from unittest.mock import MagicMock
 
-
 from brain.antahkarana.ahamkara.capability_tracker import (
     CapabilityReport,
     DomainCapabilityTracker,
@@ -17,7 +16,6 @@ from brain.antahkarana.chitta.pattern_detector import (
 )
 from brain.antahkarana.config import AntahkaranaConfig
 from brain.antahkarana.prana.load_balancer import CognitiveLoadBalancer, LoadBalanceReport
-
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 

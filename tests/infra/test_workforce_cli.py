@@ -1,16 +1,15 @@
 from __future__ import annotations
-import pytest
 
 import json
 from pathlib import Path
 
+import pytest
 import yaml
-
 from typer.testing import CliRunner
 
 from brain.cli import app
-from brain.projects.store import ProjectStore
 from brain.config import get_settings
+from brain.projects.store import ProjectStore
 from brain.state import run_migrations
 from brain.workforce import WorkforceStore
 

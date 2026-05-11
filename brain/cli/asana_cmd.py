@@ -37,8 +37,9 @@ def register(app: typer.Typer) -> None:
         keys_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
         try:
-            from brain.connectors.asana import AsanaConnector
             import os
+
+            from brain.connectors.asana import AsanaConnector
 
             os.environ["ASANA_PAT"] = pat
             me = AsanaConnector().me()
@@ -63,6 +64,7 @@ def register(app: typer.Typer) -> None:
             sb asana tasks --completed
         """
         from rich.table import Table
+
         from brain.connectors.asana import AsanaConnector
 
         connector = AsanaConnector.from_settings(get_settings().connectors.asana)
@@ -111,6 +113,7 @@ def register(app: typer.Typer) -> None:
             sb asana projects
         """
         from rich.table import Table
+
         from brain.connectors.asana import AsanaConnector
 
         connector = AsanaConnector.from_settings(get_settings().connectors.asana)
@@ -147,9 +150,10 @@ def register(app: typer.Typer) -> None:
         """
         import tempfile
         from pathlib import Path
+
+        from brain.cli._factory import get_event_log, get_file_hash_store, get_vector_store
         from brain.connectors.asana import AsanaConnector
         from brain.ingest import IngestOptions, IngestService
-        from brain.cli._factory import get_event_log, get_vector_store, get_file_hash_store
 
         connector = AsanaConnector.from_settings(get_settings().connectors.asana)
         try:
@@ -197,6 +201,7 @@ def register(app: typer.Typer) -> None:
             sb asana workspaces
         """
         from rich.table import Table
+
         from brain.connectors.asana import AsanaConnector
 
         connector = AsanaConnector.from_settings(get_settings().connectors.asana)

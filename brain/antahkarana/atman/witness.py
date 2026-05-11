@@ -7,9 +7,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from brain.antahkarana.config import AntahkaranaConfig
-from brain.antahkarana.contracts import Impulse, Impression, LayerID
+from brain.antahkarana.contracts import Impression, Impulse, LayerID
 from brain.antahkarana.prompting import complete_json_prompt
-
 
 _MAX_OBSERVATIONS = 100
 

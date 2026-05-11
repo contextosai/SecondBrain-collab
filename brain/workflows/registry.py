@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 
 from brain.config import Settings, get_repo_root, get_settings
-from brain.state.db import get_connection
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import get_connection
 from brain.workflows.spec import (
     ParsedWorkflow,
     WorkflowLintResult,

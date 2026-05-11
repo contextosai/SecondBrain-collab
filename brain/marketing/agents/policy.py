@@ -153,12 +153,12 @@ class PolicyGuardAgent:
                 for phrase in hold_phrases:
                     if phrase in copy.lower() and not hold_confirmed:
                         fixes.append(
-                            f"TRUTHFULNESS: Hold language '{phrase}' found but hold not confirmed by tool."
+                            f"TRUTHFULNESS: Hold language '{phrase}' found but hold not confirmed by tool."  # noqa: E501
                         )
                         guardrails.append(
                             GuardrailSpec(
                                 type=GuardrailType.TRUTHFULNESS,
-                                rule=f"Hold language '{phrase}' requires inventory_hold_tool confirmation.",
+                                rule=f"Hold language '{phrase}' requires inventory_hold_tool confirmation.",  # noqa: E501
                                 severity="block",
                             )
                         )

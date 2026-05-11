@@ -1,17 +1,17 @@
 """Core CLI integration smoke tests."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
 from brain.config import get_settings
-from brain.state import EventLog
 from brain.db.topology import StateDatabase, db_path_for
+from brain.state import EventLog
 
 pytestmark = [pytest.mark.integration]
 

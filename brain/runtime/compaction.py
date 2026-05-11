@@ -36,7 +36,6 @@ from typing import Any, Callable, Iterable, Mapping, Protocol, runtime_checkable
 from brain.errors import TokenBudgetExceededError
 from brain.kernel.events import CompactionTriggered, EventBus
 
-
 __all__ = [
     "CompactionEntry",
     "CompactionResult",

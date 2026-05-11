@@ -1,18 +1,18 @@
 """CLI tests for intent/risk classification commands."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 from typing import Any
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
 from brain.config import get_settings
-from brain.institutional import InstitutionalMemoryRecord, InstitutionalMemoryStore
 from brain.db.topology import StateDatabase, db_path_for
+from brain.institutional import InstitutionalMemoryRecord, InstitutionalMemoryStore
 from brain.tasks import TaskPlanner
 
 pytestmark = [pytest.mark.integration]

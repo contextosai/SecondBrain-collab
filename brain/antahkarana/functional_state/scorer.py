@@ -15,7 +15,6 @@ from __future__ import annotations
 from brain.antahkarana.functional_state.extractor import ExtractedSignals
 from brain.antahkarana.functional_state.schema import FunctionalStateScores, SignalTrigger
 
-
 # ── Score weights — tunable ──────────────────────────────────────────
 # Each entry: (trigger or condition, dimension, weight)
 # Weights are additive; final scores clamped to [0, 1].

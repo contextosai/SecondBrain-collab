@@ -9,28 +9,28 @@ from typing import Any, Literal, Optional
 import typer
 from rich.json import JSON
 
+from brain.adapters import AdapterRegistry
+from brain.cli._factory import (
+    console,
+    get_decision_catalog,
+    get_event_log,
+    get_file_hash_store,
+    get_graph_store,
+    get_memory_retriever,
+    get_retriever,
+    get_vector_store,
+)
+from brain.cli._helpers import _context_pack_to_markdown
 from brain.config import get_settings
 from brain.context import CodifiedContextService, ContextDriftDetector
 from brain.context_packs import (
-    ContextPackService,
     CompilerRequest,
+    ContextPackService,
     build_compiler_from_registry,
     legacy_context_pack_from_v2,
     load_active_policy_bundles,
 )
 from brain.policies import GuardrailPolicy, PolicyBundleEvaluator
-from brain.adapters import AdapterRegistry
-from brain.cli._factory import (
-    console,
-    get_event_log,
-    get_memory_retriever,
-    get_retriever,
-    get_vector_store,
-    get_file_hash_store,
-    get_graph_store,
-    get_decision_catalog,
-)
-from brain.cli._helpers import _context_pack_to_markdown
 
 
 def _memory_preferences(memory_context: Any | None) -> list[str]:

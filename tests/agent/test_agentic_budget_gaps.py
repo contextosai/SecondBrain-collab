@@ -7,10 +7,11 @@
 """
 
 from __future__ import annotations
-import pytest
 
 import threading
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 from brain.config import get_settings
 from brain.institutional import InstitutionalMemoryRecord, InstitutionalMemoryStore
@@ -256,7 +257,7 @@ class TestLLMPlannerTokenSplit:
         mock_provider = MagicMock()
         mock_provider.generate.return_value = ProviderResult(
             text=(
-                '{"steps": [{"step_id": "s1", "description": "Collect context", "tool_id": "tool.ok"}], '
+                '{"steps": [{"step_id": "s1", "description": "Collect context", "tool_id": "tool.ok"}], '  # noqa: E501
                 '"stop_conditions": [], "max_iterations": 1}'
             ),
             input_tokens=20,
@@ -309,7 +310,7 @@ class TestMaxIterationsOverride:
     def test_agentic_runtime_accepts_max_iterations(self):
         """AgenticRuntime.run() accepts max_iterations and caps the loop."""
         from brain.agent.agentic import AgenticRuntime
-        from brain.tasks.model import Plan, Critique
+        from brain.tasks.model import Critique, Plan
 
         mock_plan = Plan(goal="test", steps=[], max_iterations=5)
         mock_critique = Critique(plan_id=mock_plan.plan_id, passed=True)
@@ -340,8 +341,9 @@ class TestMaxIterationsOverride:
     def test_cli_run_wires_max_iterations(self):
         """--max-iterations CLI flag reaches runtime.run()."""
         from typer.testing import CliRunner
+
         from brain.cli import app
-        from brain.tasks.model import Plan, Critique, AgenticRunRecord
+        from brain.tasks.model import AgenticRunRecord, Critique, Plan
 
         plan = Plan(goal="goal", steps=[], max_iterations=5)
         critique = Critique(plan_id=plan.plan_id, passed=True)

@@ -42,7 +42,7 @@ class DiagCommand:
         transport = getattr(ctx, "transport", None)
         if transport is None or not hasattr(transport, "journal"):
             ctx.console.print(
-                "[dim]Transport layer not wired — /diag requires ChatTransport (sb chat >= 2026-04).[/dim]"
+                "[dim]Transport layer not wired — /diag requires ChatTransport (sb chat >= 2026-04).[/dim]"  # noqa: E501
             )
             return False
 

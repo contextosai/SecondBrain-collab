@@ -8,11 +8,11 @@ import time
 import typer
 from rich.table import Table
 
+from brain.agent_runtime.policy import PermissionPolicy
 from brain.background_sessions.automations import (
     BackgroundSessionAutomationRunner,
     BackgroundSessionAutomationStore,
 )
-from brain.agent_runtime.policy import PermissionPolicy
 from brain.background_sessions.models import BackgroundSessionStartRequest
 from brain.background_sessions.runtime import (
     cancel_background_session,
@@ -23,14 +23,14 @@ from brain.background_sessions.runtime import (
 )
 from brain.background_sessions.store import BackgroundSessionStore
 from brain.chat.session_store import SessionStore
+from brain.cli._factory import _ensure_initialized, console, get_event_log
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.errors import SessionError
+from brain.runtime.contracts import RuntimeEventRecord
 from brain.serve.payloads import session_detail_payload
 from brain.serve.services import build_services
 from brain.state import EventLog
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
-from brain.cli._factory import console, _ensure_initialized, get_event_log
-from brain.runtime.contracts import RuntimeEventRecord
 
 
 def _session_event_line(event: dict[str, object]) -> str:

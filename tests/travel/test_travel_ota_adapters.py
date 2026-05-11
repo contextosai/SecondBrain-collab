@@ -27,7 +27,7 @@ def test_flights_adapter_filters_route_mismatch_rows() -> None:
                                     "Departs 2026-03-02 07:25 || FARE: ₹4,200"
                                 ),
                                 (
-                                    "FLIGHT: SpiceJet SG-3402: New Delhi (DEL) → Dharamshala (DHM), "
+                                    "FLIGHT: SpiceJet SG-3402: New Delhi (DEL) → Dharamshala (DHM), "  # noqa: E501
                                     "Departs 2026-03-02 08:40 || FARE: ₹5,100"
                                 ),
                             ]

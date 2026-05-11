@@ -10,7 +10,6 @@ from brain.serve import create_serve_app, ensure_local_auth_token
 
 from ._factory import _ensure_initialized, console
 
-
 _UNSAFE_LOCAL_OVERRIDE_ENV = "SB_UNSAFE_LOCAL_OK"
 
 

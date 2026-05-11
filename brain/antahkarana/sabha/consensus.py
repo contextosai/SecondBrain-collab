@@ -271,7 +271,7 @@ class Sabha:
                 conn.execute(
                     """INSERT OR IGNORE INTO sabha_deliberations
                        (id, impulse_id, approved, consensus_score, votes_json, dissents_json, debate_json)
-                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                       VALUES (?, ?, ?, ?, ?, ?, ?)""",  # noqa: E501
                     (
                         uuid.uuid4().hex[:16],
                         impulse_id,

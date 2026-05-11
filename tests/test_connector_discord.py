@@ -105,7 +105,7 @@ def test_send_message_truncates_to_2000():
 
 
 def test_send_message_no_creds_raises():
-    from brain.connectors.discord import DiscordConnector, DiscordAuthError
+    from brain.connectors.discord import DiscordAuthError, DiscordConnector
 
     c = DiscordConnector(webhook_url="", bot_token="")
     with pytest.raises(DiscordAuthError):

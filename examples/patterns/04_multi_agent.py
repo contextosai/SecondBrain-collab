@@ -30,9 +30,9 @@ def main():
     # Define specialist sub-agents
     def lookup(q: str) -> str:
         db = {
-            "governance": "Governance in AI means policy-enforced, auditable execution with human approval gates.",
-            "memory": "Multi-tier memory combines in-process working memory, SQLite episodic memory, and durable long-term storage.",
-            "retrieval": "Hybrid retrieval combines vector similarity search with keyword (BM25) scoring, layer-weighted by source type.",
+            "governance": "Governance in AI means policy-enforced, auditable execution with human approval gates.",  # noqa: E501
+            "memory": "Multi-tier memory combines in-process working memory, SQLite episodic memory, and durable long-term storage.",  # noqa: E501
+            "retrieval": "Hybrid retrieval combines vector similarity search with keyword (BM25) scoring, layer-weighted by source type.",  # noqa: E501
         }
         for key, val in db.items():
             if key in q.lower():
@@ -42,7 +42,7 @@ def main():
     subtasks = [
         SubTask(
             name="governance_expert",
-            task="Explain what makes SecondBrain's governance layer unique compared to other AI frameworks",
+            task="Explain what makes SecondBrain's governance layer unique compared to other AI frameworks",  # noqa: E501
             pattern=ReActAgent(tools={"lookup": lookup}, provider=provider, max_steps=3),
         ),
         SubTask(
@@ -52,14 +52,14 @@ def main():
         ),
         SubTask(
             name="retrieval_expert",
-            task="Explain how SecondBrain's hybrid retrieval works and why it beats pure vector search",
+            task="Explain how SecondBrain's hybrid retrieval works and why it beats pure vector search",  # noqa: E501
             pattern=ReActAgent(tools={"lookup": lookup}, provider=provider, max_steps=3),
         ),
     ]
 
     orch = MultiAgentOrchestrator(provider=provider, timeout_s=30.0)
 
-    task = "Write a technical overview of SecondBrain's three core differentiators for an AI engineer audience"
+    task = "Write a technical overview of SecondBrain's three core differentiators for an AI engineer audience"  # noqa: E501
 
     print("=" * 60)
     print("MultiAgentOrchestrator Demo")

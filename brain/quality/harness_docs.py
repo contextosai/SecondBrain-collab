@@ -56,7 +56,7 @@ def _agents_hygiene(repo_root: Path) -> list[dict[str, Any]]:
                 "path": "AGENTS.md",
                 "severity": "error",
                 "reason": "AGENTS.md is the injected routing table for coding agents",
-                "fix_hint": "Restore AGENTS.md with routing links to docs/INDEX.md and contributor workflow docs.",
+                "fix_hint": "Restore AGENTS.md with routing links to docs/INDEX.md and contributor workflow docs.",  # noqa: E501
             }
         ]
 
@@ -68,8 +68,8 @@ def _agents_hygiene(repo_root: Path) -> list[dict[str, Any]]:
                 "category": "agents_too_large",
                 "path": "AGENTS.md",
                 "severity": "warning",
-                "reason": "AGENTS.md should route agents to indexed docs instead of becoming a manual",
-                "fix_hint": "Move durable details into docs/ and keep AGENTS.md as a short routing table.",
+                "reason": "AGENTS.md should route agents to indexed docs instead of becoming a manual",  # noqa: E501
+                "fix_hint": "Move durable details into docs/ and keep AGENTS.md as a short routing table.",  # noqa: E501
             }
         )
     if "docs/INDEX.md" not in text:
@@ -113,7 +113,7 @@ def _docs_index_hygiene(repo_root: Path) -> list[dict[str, Any]]:
             "path": "docs/INDEX.md",
             "severity": "warning",
             "reason": "docs/INDEX.md does not match the current docs tree",
-            "fix_hint": "Run `sb codebase docs-index --write` after adding, removing, or renaming docs.",
+            "fix_hint": "Run `sb codebase docs-index --write` after adding, removing, or renaming docs.",  # noqa: E501
         }
     ]
 

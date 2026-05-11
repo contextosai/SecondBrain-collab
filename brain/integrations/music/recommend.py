@@ -1,10 +1,10 @@
 """Music recommendation logic, deterministic heuristic based."""
 
-from typing import Dict, FrozenSet, List, Optional, Set
 from dataclasses import dataclass
+from typing import Dict, FrozenSet, List, Optional, Set
 
-from brain.integrations.music.store import MusicStore
 from brain.integrations.music.models import MusicTrack
+from brain.integrations.music.store import MusicStore
 
 # Mood → genre affinity mapping.  A track whose artist genres overlap
 # with the target set scores higher.  Keys are user-facing mood labels.
@@ -165,7 +165,7 @@ def _build_rationale(best_track: MusicTrack, profile: dict, mood: str) -> str:
                 if genre not in track_genres:
                     track_genres.append(genre)
         if track_genres:
-            base = f"This track matches the artist profile in your library ({', '.join(track_genres[:3])})."
+            base = f"This track matches the artist profile in your library ({', '.join(track_genres[:3])})."  # noqa: E501
         else:
             recent_vibe = profile.get("recent_vibe")
             if recent_vibe and recent_vibe != "mixed":
@@ -200,7 +200,7 @@ class MusicRecommender:
             return RecommendationResult(
                 track=None,
                 candidates=[],
-                rationale="No listening history or derived profile available yet. Run `sb music sync` first.",
+                rationale="No listening history or derived profile available yet. Run `sb music sync` first.",  # noqa: E501
                 vibe="unknown",
             )
 

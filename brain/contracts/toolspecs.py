@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from brain.kernel.contracts import SafetyClass, ToolArgSchema, ToolSpec as KernelToolSpec
-
+from brain.kernel.contracts import SafetyClass, ToolArgSchema
+from brain.kernel.contracts import ToolSpec as KernelToolSpec
 
 ToolFn = Callable[[dict[str, Any]], dict[str, Any]]
 

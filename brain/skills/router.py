@@ -7,7 +7,6 @@ from typing import Sequence
 
 from brain.skills.models import SkillManifest, SkillRouteDecision, SkillRouteReason
 
-
 _WORD_RE = re.compile(r"\b\w{2,}\b")
 _STOPWORDS = frozenset(
     {

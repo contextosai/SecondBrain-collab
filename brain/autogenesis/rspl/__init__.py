@@ -9,9 +9,9 @@ manager, which the SEPL layer drives.
 from __future__ import annotations
 
 from .entity import EntityType, ResourceEntity, ResourceRecord
+from .manager import ContextManager
 from .registry import ResourceRegistry, get_default_registry
 from .version import VersionManager
-from .manager import ContextManager
 
 __all__ = [
     "EntityType",

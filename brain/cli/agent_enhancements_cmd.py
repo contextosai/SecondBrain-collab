@@ -9,6 +9,7 @@ sb agent-enhancements harness-info            — print harness feature flags
 from __future__ import annotations
 
 import json
+
 import typer
 
 app = typer.Typer(name="agent-enhancements", help="Agent harness enhancement utilities.")
@@ -23,8 +24,8 @@ def tool_select(
     json_out: bool = typer.Option(False, "--json", help="Output JSON"),
 ) -> None:
     """Score and select the most relevant tools for a query using TF-IDF."""
-    from brain.agent.tool_selector import SemanticToolSelector
     from brain.agent import AgentToolRegistry
+    from brain.agent.tool_selector import SemanticToolSelector
     from brain.cli._factory import get_event_log
 
     try:
@@ -83,8 +84,8 @@ def tool_validate(
     args_json: str = typer.Option("{}", "--args", "-a", help="JSON arguments to validate"),
 ) -> None:
     """Validate arguments against a tool's declared schema."""
-    from brain.agent.tool_validator import ToolArgValidator
     from brain.agent import AgentToolRegistry
+    from brain.agent.tool_validator import ToolArgValidator
     from brain.cli._factory import get_event_log
 
     try:
@@ -207,6 +208,7 @@ def harness_info(
 ) -> None:
     """Show current agent harness enhancement feature flags and defaults."""
     import inspect
+
     from brain.agent.harness import AgentHarness
     from brain.agent.tool_selector import DEFAULT_PINNED_TOOLS, SemanticToolSelector
     from brain.agent.tool_validator import MAX_REPAIR_ATTEMPTS

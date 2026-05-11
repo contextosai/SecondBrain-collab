@@ -257,7 +257,7 @@ def test_meta_with_mock_llm(test_env):
 
         def generate(self, messages, tools, tool_choice="auto"):
             return MockResult(
-                text='[{"feedback_id": "", "rule": "Always validate input", "scope": "global", "confidence": 0.8}]'
+                text='[{"feedback_id": "", "rule": "Always validate input", "scope": "global", "confidence": 0.8}]'  # noqa: E501
             )
 
     _ = store.add(

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
 import unicodedata
+from typing import Any
 
 # Semantic injection markers used by common LLM chat formats.
 # These are stripped from untrusted content to prevent role-escalation attacks.

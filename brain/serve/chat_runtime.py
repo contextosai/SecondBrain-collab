@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import asyncio
-from collections import defaultdict, deque
 import difflib
 import json
 import math
 import os
-from pathlib import Path
 import threading
+from collections import defaultdict, deque
+from pathlib import Path
 from typing import Any, AsyncIterator
 from uuid import uuid4
 
@@ -19,9 +19,19 @@ from fastapi.responses import StreamingResponse
 from rich.console import Console
 
 from brain.agent import AgentHarness, AgentToolRegistry
+from brain.agent.callbacks import PreToolResult
 from brain.agent.prompts import PromptBuilder
 from brain.agent.thinking import ThinkLevel
+from brain.agent.tool_outcomes import (
+    ToolArtifactReference,
+    ToolDenied,
+    ToolExecutionResult,
+    ToolFailure,
+    ToolOutcome,
+    ToolTimeout,
+)
 from brain.chat.agent_traces import chat_turn_trace_id, record_chat_turn_trace
+from brain.chat.antahkarana import build_chat_antahkarana_context
 from brain.chat.commands import CommandContext, build_default_registry
 from brain.chat.modes import (
     ConversationMode,
@@ -32,17 +42,8 @@ from brain.chat.modes import (
 )
 from brain.chat.plan_context import build_plan_grounding_context
 from brain.chat.repl import ChatSessionState
-from brain.chat.antahkarana import build_chat_antahkarana_context
 from brain.chat.session_store import SessionStore
 from brain.context.compaction import CompactionConfig, ContextCompactor, get_effective_budget
-from brain.agent.tool_outcomes import (
-    ToolArtifactReference,
-    ToolDenied,
-    ToolExecutionResult,
-    ToolFailure,
-    ToolOutcome,
-    ToolTimeout,
-)
 from brain.policies import approval_mode_for_permission, parse_mode_token
 from brain.projects.access import project_access_decision
 from brain.projects.store import ProjectStore
@@ -56,8 +57,6 @@ from brain.skills.router import SkillRouter
 from brain.skills.runtime import format_skill_context, load_selected
 from brain.web import ADKSearchClient
 
-from brain.agent.callbacks import PreToolResult
-
 from .models import ChatApprovalResumeRequest, ChatSendRequest
 from .services import (
     ServeServices,
@@ -66,7 +65,6 @@ from .services import (
     retriever,
     vector_store,
 )
-
 
 # Canonical list of every SSE event type this runtime can emit.
 # Keep in sync with QueueCallbacks below.  The web UI fetches this via
@@ -2094,7 +2092,7 @@ async def _stream_turn(
                 "requested_backend": "serve_chat",
                 "resolved_backend": "local_in_process",
                 "isolation": "best_effort",
-                "reason": "Serve chat executes in-process; no hard sandbox was attached to this turn.",
+                "reason": "Serve chat executes in-process; no hard sandbox was attached to this turn.",  # noqa: E501
             }
         )
         applied_payload = _plan_applied_payload(session_state_payload, session_id=session_id)

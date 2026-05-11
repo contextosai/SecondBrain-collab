@@ -18,7 +18,7 @@ class Scorecard:
     recursive_budget_block_rate: float = 0.0
     recursive_budget_block_count: int = 0
     eval_scores: dict[str, float] = field(default_factory=dict)
-    """Mean eval score per evaluator name, e.g. {"faithfulness": 0.83, "retrieval_quality": 0.76}."""
+    """Mean eval score per evaluator name, e.g. {"faithfulness": 0.83, "retrieval_quality": 0.76}."""  # noqa: E501
 
 
 class ScorecardBuilder:
@@ -51,7 +51,7 @@ class ScorecardBuilder:
             "",
             f"- Total events: `{scorecard.total_events}`",
             f"- Failure rate: `{scorecard.failure_rate:.2%}`",
-            f"- Recursive budget blocks: `{scorecard.recursive_budget_block_count}` (`{scorecard.recursive_budget_block_rate:.2%}`)",
+            f"- Recursive budget blocks: `{scorecard.recursive_budget_block_count}` (`{scorecard.recursive_budget_block_rate:.2%}`)",  # noqa: E501
             "",
             "## Event Types",
             "",

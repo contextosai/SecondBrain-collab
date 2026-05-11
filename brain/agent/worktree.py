@@ -28,7 +28,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterator, Optional
 
-
 _SAFE_RUN_ID = re.compile(r"[^A-Za-z0-9._\-]+")
 
 

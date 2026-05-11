@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from datetime import date, timedelta
 import json
 import logging
 import re
+from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import Any
 
 from brain.config import get_settings
@@ -16,8 +16,8 @@ from brain.providers import make_provider
 from brain.state.event_log import EventLog
 from brain.travel.cognitive import CognitiveTravelCoordinator
 from brain.travel.content_retrieval.service import TravelContentRetrievalService
-from brain.travel.context_pack import ContextPackBuilder
 from brain.travel.context_compiler.service import TravelContextCompiler
+from brain.travel.context_pack import ContextPackBuilder
 from brain.travel.decision_catalog.service import TravelDecisionCatalogService
 from brain.travel.goal_store import TravelGoalStore
 from brain.travel.intent_catalog import TRAVEL_INTENT_CATALOG, get_travel_intent
@@ -26,7 +26,7 @@ from brain.travel.models import TravelGoal
 from brain.travel.orchestrator.service import TravelOrchestratorService
 from brain.travel.planner import TravelConstraintChecker, TravelPlanScorer
 from brain.travel.route_advisor import TravelRouteAdvisor
-from brain.travel.scoring import hotel_row, flight_row
+from brain.travel.scoring import flight_row, hotel_row
 from brain.travel.trip_spec import TravelTripSpec, TripSpecTranslator
 from brain.travel.turn_report import CompositionBlock, ConsiderationBlock, ToolCallTrace, TurnReport
 
@@ -1364,7 +1364,7 @@ class TravelPocketAssistant:
         options = list(result.get("options", []))
         confidence = 0.9 if options else 0.3
         summary = (
-            f"Top midpoint stays for {origin} -> {destination} across {result.get('corridor') or 'known corridors'}."
+            f"Top midpoint stays for {origin} -> {destination} across {result.get('corridor') or 'known corridors'}."  # noqa: E501
             if options
             else str(result.get("message") or "No midpoint options found.")
         )
@@ -1508,6 +1508,7 @@ class TravelPocketAssistant:
             return []
 
         import re as _re
+
         from brain.travel.models import FlightSearchResult
 
         results = []
@@ -1667,7 +1668,7 @@ class TravelPocketAssistant:
             "recommendations": plan,
             "confidence": 0.78,
             "assumptions": [
-                "Itinerary is a planning template and should be aligned with opening hours and live availability.",
+                "Itinerary is a planning template and should be aligned with opening hours and live availability.",  # noqa: E501
             ],
             "follow_up_questions": [
                 "Should I include family/kids-friendly activities only?",
@@ -1724,7 +1725,7 @@ class TravelPocketAssistant:
             "recommendations": options[:top_k],
             "confidence": 0.74,
             "assumptions": [
-                "Destination suggestions are heuristic and should be validated for live availability and seasonality.",
+                "Destination suggestions are heuristic and should be validated for live availability and seasonality.",  # noqa: E501
             ],
             "follow_up_questions": [
                 "Should I shortlist only domestic or include international options too?",
@@ -1770,14 +1771,14 @@ class TravelPocketAssistant:
                 }
             )
         assumptions = [
-            "Budget split uses heuristic percentages and should be tuned to route and comfort level."
+            "Budget split uses heuristic percentages and should be tuned to route and comfort level."  # noqa: E501
         ]
         if budget <= 0:
             assumptions.append("Default total budget INR 50000 used when budget was not provided.")
 
         return {
             "intent": "budget_split",
-            "summary": f"Suggested budget split for a {days}-day trip (total INR {total_budget:.0f}).",
+            "summary": f"Suggested budget split for a {days}-day trip (total INR {total_budget:.0f}).",  # noqa: E501
             "recommendations": rows,
             "confidence": 0.8 if budget > 0 else 0.58,
             "assumptions": assumptions,
@@ -1795,16 +1796,16 @@ class TravelPocketAssistant:
             topics.append(
                 {
                     "topic": "refund_and_cancellation",
-                    "guidance": "Prefer refundable fares and verify cancellation windows before payment.",
+                    "guidance": "Prefer refundable fares and verify cancellation windows before payment.",  # noqa: E501
                     "risk_level": "medium",
-                    "next_step": "Compare refund penalty and cut-off times across shortlisted options.",
+                    "next_step": "Compare refund penalty and cut-off times across shortlisted options.",  # noqa: E501
                 }
             )
         if "baggage" in lowered:
             topics.append(
                 {
                     "topic": "baggage_policy",
-                    "guidance": "Baggage allowance differs by fare family; verify cabin and check-in limits.",
+                    "guidance": "Baggage allowance differs by fare family; verify cabin and check-in limits.",  # noqa: E501
                     "risk_level": "medium",
                     "next_step": "Confirm included baggage before selecting the lowest fare.",
                 }
@@ -1813,7 +1814,7 @@ class TravelPocketAssistant:
             topics.append(
                 {
                     "topic": "visa_requirements",
-                    "guidance": "Transit and destination entry requirements depend on nationality and routing.",
+                    "guidance": "Transit and destination entry requirements depend on nationality and routing.",  # noqa: E501
                     "risk_level": "high",
                     "next_step": "Validate official consular guidance before finalizing tickets.",
                 }
@@ -1822,7 +1823,7 @@ class TravelPocketAssistant:
             topics = [
                 {
                     "topic": "policy_checklist",
-                    "guidance": "Validate refundability, baggage, check-in windows, and ID/visa requirements.",
+                    "guidance": "Validate refundability, baggage, check-in windows, and ID/visa requirements.",  # noqa: E501
                     "risk_level": "medium",
                     "next_step": "Run a final policy checklist before booking.",
                 }
@@ -1857,7 +1858,7 @@ class TravelPocketAssistant:
             checklist = [
                 {
                     "priority": 1,
-                    "step": "Contact carrier support desk immediately for protection on next segment.",
+                    "step": "Contact carrier support desk immediately for protection on next segment.",  # noqa: E501
                 },
                 {
                     "priority": 2,
@@ -1920,7 +1921,7 @@ class TravelPocketAssistant:
             "recommendations": action_steps,
             "confidence": 0.8 if goal_id and plan_id else 0.6,
             "assumptions": [
-                "High-risk actions require explicit confirmation through Action Gateway before execution."
+                "High-risk actions require explicit confirmation through Action Gateway before execution."  # noqa: E501
             ],
             "follow_up_questions": [
                 "Should I proceed with booking once you confirm goal_id and plan_id?",

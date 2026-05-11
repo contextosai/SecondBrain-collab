@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import threading
 
-
-from brain.travel.message_bus import AgentMessageBus, AgentMessage
+from brain.travel.message_bus import AgentMessage, AgentMessageBus
 
 
 class TestAgentMessageBus:

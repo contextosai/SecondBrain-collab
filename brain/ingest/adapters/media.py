@@ -12,7 +12,6 @@ from brain.capture.transcriber import transcribe_chunk
 from brain.ingest.models import RawCapture, SourceType, UserIntent
 from brain.kernel.tools.vision import vision_analyze
 
-
 _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 
 

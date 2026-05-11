@@ -9,7 +9,6 @@ from unittest.mock import MagicMock
 
 import pytest
 
-
 # ─────────────────────────────────────────────────────────────────────────────
 # Helpers
 # ─────────────────────────────────────────────────────────────────────────────
@@ -264,8 +263,9 @@ class TestCalibrationTracker:
         assert report.mean_outcome > 0  # only accepted counted
 
     def test_to_dict_is_serialisable(self, tmp_path: Path):
-        from brain.antahkarana.buddhi.calibration_tracker import CalibrationTracker
         import json
+
+        from brain.antahkarana.buddhi.calibration_tracker import CalibrationTracker
 
         db = _ak_db(tmp_path)
         tracker = CalibrationTracker(db)
@@ -427,8 +427,8 @@ class TestSlice3LoopIntegration:
         assert result == []
 
     def test_calibration_recording_enabled(self, tmp_path: Path):
-        from brain.antahkarana.builder import build_stack
         from brain.antahkarana.buddhi.calibration_tracker import CalibrationTracker
+        from brain.antahkarana.builder import build_stack
         from brain.antahkarana.loop import CognitiveLoop, CognitiveResult
 
         db = str(tmp_path / "ak.db")
@@ -450,8 +450,8 @@ class TestSlice3LoopIntegration:
         assert stats["accepted_count"] == 1
 
     def test_autotune_uses_calibration_tracker(self, tmp_path: Path):
-        from brain.antahkarana.builder import build_stack
         from brain.antahkarana.buddhi.calibration_tracker import CalibrationTracker
+        from brain.antahkarana.builder import build_stack
         from brain.antahkarana.loop import CognitiveLoop
 
         db = str(tmp_path / "ak.db")

@@ -21,20 +21,19 @@ from rich.markup import escape as rich_escape
 from rich.panel import Panel
 
 from brain.ask_my_life import AntahkaranaBriefingBridge, BriefingPack
-from brain.config import get_settings
-from brain.context_packs import ContextPackService
 from brain.cli._factory import (
     console,
     get_event_log,
     get_retriever,
 )
 from brain.cli._helpers import _get_provider
-
+from brain.config import get_settings
+from brain.context_packs import ContextPackService
 
 # ── Name extraction heuristic ─────────────────────────────────────────
 
 _WITH_PERSON_RE = re.compile(
-    r"\b(?:call|meeting|chat|talk|sync|catch[- ]?up|interview)\s+(?:with\s+)?([A-Z][a-z]+(?: [A-Z][a-z]+)?)",
+    r"\b(?:call|meeting|chat|talk|sync|catch[- ]?up|interview)\s+(?:with\s+)?([A-Z][a-z]+(?: [A-Z][a-z]+)?)",  # noqa: E501
     re.IGNORECASE,
 )
 

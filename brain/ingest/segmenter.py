@@ -8,7 +8,6 @@ from dataclasses import dataclass
 from .normalizer import boilerplate_fraction, normalize_text, quoted_fraction
 from .types import NormalizedSegment, RawArtifact, SegmentType
 
-
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+)$")
 _TRANSCRIPT_RE = re.compile(r"^([A-Z][A-Za-z0-9_. -]{0,40}):\s+(.+)$")
 _FENCE_RE = re.compile(r"^```([\w-]+)?\s*$")

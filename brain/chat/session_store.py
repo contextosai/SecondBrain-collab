@@ -566,7 +566,7 @@ class SessionStore:
                     web_mode=excluded.web_mode,
                     title=excluded.title,
                     updated_at=excluded.updated_at
-                """,
+                """,  # noqa: E501
                 (session_id, created_at, provider, model, web_mode, title, updated_at),
             )
 

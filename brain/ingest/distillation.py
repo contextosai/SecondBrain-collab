@@ -7,7 +7,7 @@ import re
 from brain.memory import MemoryStore
 
 from .artifact_store import ArtifactStore
-from .memory_writer import MemoryTier, MemoryWriteRequest, MemoryWriter
+from .memory_writer import MemoryTier, MemoryWriter, MemoryWriteRequest
 from .models import (
     DistilledArtifact,
     DistilledArtifactType,

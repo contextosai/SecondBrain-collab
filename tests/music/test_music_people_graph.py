@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any, Dict
 from unittest.mock import patch
 
-
 from brain.graph.models import GraphNode
 from brain.graph.people import (
     MUSIC_PROFILE_NODE_TYPE,
@@ -23,7 +22,6 @@ from brain.integrations.music.models import (
 )
 from brain.integrations.music.store import MusicStore
 from brain.integrations.music.sync import MusicSyncService
-
 
 # ---------------------------------------------------------------------------
 # Helpers — lightweight DB setup

@@ -191,7 +191,7 @@ def build_user_prompt(
         if semantic_plan.get("time_window"):
             semantic_lines.append(
                 f"Time window: {semantic_plan['time_window']} "
-                f"({semantic_plan.get('start_date') or '?'} to {semantic_plan.get('end_date') or '?'})"
+                f"({semantic_plan.get('start_date') or '?'} to {semantic_plan.get('end_date') or '?'})"  # noqa: E501
             )
         if semantic_plan.get("ambiguity_flags"):
             semantic_lines.append(f"Ambiguities: {semantic_plan['ambiguity_flags']}")
@@ -245,7 +245,7 @@ def build_user_prompt(
         context_pack_lines.append("## Role Context Pack")
         metadata = context_pack.get("metadata") or {}
         context_pack_lines.append(
-            f"Pack type: {metadata.get('pack_type', 'unknown')} for {metadata.get('subject', question)}"
+            f"Pack type: {metadata.get('pack_type', 'unknown')} for {metadata.get('subject', question)}"  # noqa: E501
         )
         preferences = context_pack.get("preferences") or []
         if preferences:
@@ -286,7 +286,7 @@ def build_user_prompt(
         packaging_lines.append(f"Profile: {packaging_profile.get('profile', 'detailed_analysis')}")
         packaging_lines.append(f"Privacy mode: {packaging_profile.get('privacy_mode', 'standard')}")
         packaging_lines.append(
-            f"Preview rows: {'enabled' if packaging_profile.get('include_preview_rows', True) else 'withheld'}"
+            f"Preview rows: {'enabled' if packaging_profile.get('include_preview_rows', True) else 'withheld'}"  # noqa: E501
         )
         packaging_lines.append(
             f"Preview row limit: {packaging_profile.get('preview_row_limit', 15)}"

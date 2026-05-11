@@ -1,13 +1,18 @@
 """Tests for the grounded reasoning subsystem."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from unittest.mock import MagicMock
 
+import pytest
+
+from brain.grounded.evals.judges.citations import grade_citations
+from brain.grounded.evals.judges.nuggets import grade_nuggets
+from brain.grounded.evals.suite import load_eval_tasks
+from brain.grounded.evals.tasks import Nugget, TaskFamily
 from brain.grounded.harness.agent import GroundedAgent
-from brain.grounded.serving.aggregator import aggregate_answers
+from brain.grounded.harness.strategy import DefaultStrategy
 from brain.grounded.harness.trajectory import (
     Citation,
     CompressionEvent,
@@ -15,31 +20,27 @@ from brain.grounded.harness.trajectory import (
     StepKind,
     Trajectory,
 )
+from brain.grounded.observability.metrics import compute_suite_metrics, compute_trajectory_metrics
+from brain.grounded.plugins.budgets import StepBudgetPlugin, TerminationPlugin, ToolBudgetPlugin
+from brain.grounded.plugins.citations import CitationEnforcementPlugin
+from brain.grounded.plugins.compression import CompressionPlugin
 from brain.grounded.retrieval.contracts import (
     RetrievalRequest,
     RetrievalResponse,
     RetrievedChunk,
 )
-from brain.grounded.plugins.budgets import StepBudgetPlugin, ToolBudgetPlugin, TerminationPlugin
-from brain.grounded.plugins.compression import CompressionPlugin
-from brain.grounded.plugins.citations import CitationEnforcementPlugin
-from brain.grounded.evals.judges.nuggets import grade_nuggets
-from brain.grounded.evals.tasks import Nugget, TaskFamily
-from brain.grounded.evals.judges.citations import grade_citations
-from brain.grounded.evals.suite import load_eval_tasks
-from brain.grounded.store.rollouts import RolloutStore
-from brain.grounded.observability.metrics import compute_trajectory_metrics, compute_suite_metrics
+from brain.grounded.retrieval.index_manifest import CorpusManifest, IndexManifest
 from brain.grounded.rewards.base import CompositeReward
-from brain.grounded.rewards.nugget import NuggetReward
 from brain.grounded.rewards.citation import CitationReward
 from brain.grounded.rewards.efficiency import EfficiencyReward
-from brain.grounded.harness.strategy import DefaultStrategy
-from brain.grounded.retrieval.index_manifest import CorpusManifest, IndexManifest
+from brain.grounded.rewards.nugget import NuggetReward
+from brain.grounded.serving.aggregator import aggregate_answers
+from brain.grounded.store.rollouts import RolloutStore
 from brain.grounded.synthesis.dedup import dedup_qa_pairs
 from brain.grounded.synthesis.qa_generator import SyntheticQA
 from brain.grounded.synthesis.quality_filter import filter_rollouts
 from brain.grounded.synthesis.solver_rollouts import RolloutResult
-from brain.grounded.training.export import export_jsonl, export_supervised, export_reward_labeled
+from brain.grounded.training.export import export_jsonl, export_reward_labeled, export_supervised
 from brain.providers.base import ProviderResult
 
 pytestmark = [pytest.mark.integration]

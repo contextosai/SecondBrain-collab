@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import importlib
 
-
 EXPECTED_PUBLIC_IMPORTS = {
     "brain.patterns": [
         "BasePattern",

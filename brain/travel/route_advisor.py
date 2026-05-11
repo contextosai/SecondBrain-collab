@@ -208,7 +208,7 @@ class TravelRouteAdvisor:
 
         overall_score = (0.5 * midpoint_score) + (0.3 * value_score) + (0.2 * cost_score)
         rationale = (
-            f"{stop_city} splits the drive into ~{hours_from_origin:.1f}h + {hours_to_destination:.1f}h; "
+            f"{stop_city} splits the drive into ~{hours_from_origin:.1f}h + {hours_to_destination:.1f}h; "  # noqa: E501
             f"{hotel.name} is {hotel.stars}★ at {hotel.currency} {hotel.total_price:.0f}."
         )
         return {

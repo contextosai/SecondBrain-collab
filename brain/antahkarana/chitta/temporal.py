@@ -30,7 +30,8 @@ from typing import Any
 
 from brain.antahkarana.chitta.models import ChittaMemory
 from brain.antahkarana.db import get_connection
-from brain.antahkarana.utils.text_clustering import jaccard as _jaccard, keywords as _kw
+from brain.antahkarana.utils.text_clustering import jaccard as _jaccard
+from brain.antahkarana.utils.text_clustering import keywords as _kw
 
 log = logging.getLogger(__name__)
 

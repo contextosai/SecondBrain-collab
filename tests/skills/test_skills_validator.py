@@ -4,11 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-
 from brain.skills.validator import (
     SkillValidationSeverity,
-    validate_skill_folder,
     parse_frontmatter_raw,
+    validate_skill_folder,
 )
 
 
@@ -217,7 +216,7 @@ class TestValidateSkillFolder:
     def test_strict_warns_for_weak_trigger_guidance(self, tmp_path):
         d = _write_skill(
             tmp_path / "weak-triggers",
-            'name: weak-triggers\ndescription: "Use when testing weak triggers."\ntriggers:\n  - "TODO add trigger phrase"',
+            'name: weak-triggers\ndescription: "Use when testing weak triggers."\ntriggers:\n  - "TODO add trigger phrase"',  # noqa: E501
         )
         errors = validate_skill_folder(d, strict=True)
         warning_rules = {e.rule for e in errors if e.severity == SkillValidationSeverity.WARNING}

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from .models import QualityCoverageRow
 
-
 QUALITY_COVERAGE_MATRIX: tuple[QualityCoverageRow, ...] = (
     QualityCoverageRow(
         surface="chat",

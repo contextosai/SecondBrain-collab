@@ -1,11 +1,11 @@
 """CLI tests for context indexing commands."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
@@ -50,7 +50,7 @@ def test_context_sources_groups_by_source_and_filters_layer(test_env) -> None:
             INSERT OR REPLACE INTO context_items (
                 id, layer, type, title, body, metadata_json, source_uri, hash, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
+            """,  # noqa: E501
             (
                 "code_module",
                 "CODE_ENRICHMENT",
@@ -69,7 +69,7 @@ def test_context_sources_groups_by_source_and_filters_layer(test_env) -> None:
             INSERT OR REPLACE INTO context_items (
                 id, layer, type, title, body, metadata_json, source_uri, hash, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
+            """,  # noqa: E501
             (
                 "code_symbol",
                 "CODE_ENRICHMENT",
@@ -88,7 +88,7 @@ def test_context_sources_groups_by_source_and_filters_layer(test_env) -> None:
             INSERT OR REPLACE INTO context_items (
                 id, layer, type, title, body, metadata_json, source_uri, hash, created_at, updated_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
+            """,  # noqa: E501
             (
                 "decision_one",
                 "DECISION",

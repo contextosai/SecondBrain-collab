@@ -7,7 +7,7 @@ from typing import Any
 
 from brain.contracts.envelopes import Citation, compute_chunk_hash, now_iso
 from brain.institutional import MemoryWriteItem, MemoryWriteProposal
-from brain.memory.review_queue import MemoryReviewQueueStore, MemoryReviewProposal
+from brain.memory.review_queue import MemoryReviewProposal, MemoryReviewQueueStore
 from brain.state.event_log import EventLog
 
 from .assimilation_store import KnowledgeAssimilationStore

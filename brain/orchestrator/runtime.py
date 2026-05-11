@@ -15,12 +15,12 @@ from brain.config import get_settings
 from brain.institutional import InstitutionalMemoryStore
 from brain.institutional.models import DecisionRight
 from brain.institutional.protocols import load_role_protocols
-from brain.obs import DecisionTraceStore, GLOBAL_METRICS
+from brain.institutional.runtime import build_task_graph_artifacts, merge_institutional_metadata
 from brain.kernel import RunContext
+from brain.memory.review_queue import MemoryReviewQueueStore
+from brain.obs import GLOBAL_METRICS, DecisionTraceStore
 from brain.state import EventLog
 from brain.tasks import TaskGraph, TaskPlanner
-from brain.institutional.runtime import build_task_graph_artifacts, merge_institutional_metadata
-from brain.memory.review_queue import MemoryReviewQueueStore
 
 from .action_gateway import ActionGateway
 from .budgets import BudgetPolicy, BudgetTracker
@@ -185,7 +185,7 @@ class OrchestratorRuntime:
                         "status": call_status,
                         "latency_ms": step_latency_ms,
                         "step_id": step.step_id,
-                        "trace_id": f"{session_id or graph.task_graph_id}:{capability_used or 'none'}:{step.step_id}",
+                        "trace_id": f"{session_id or graph.task_graph_id}:{capability_used or 'none'}:{step.step_id}",  # noqa: E501
                     }
                 )
                 self._finalize_run(task_graph_id, session_id, status="failed", tracker=tracker)
@@ -240,7 +240,7 @@ class OrchestratorRuntime:
                         "status": call_status,
                         "latency_ms": step_latency_ms,
                         "step_id": step.step_id,
-                        "trace_id": f"{session_id or graph.task_graph_id}:{capability_used or 'none'}:{step.step_id}",
+                        "trace_id": f"{session_id or graph.task_graph_id}:{capability_used or 'none'}:{step.step_id}",  # noqa: E501
                     }
                 )
                 trace_error = {
@@ -296,7 +296,7 @@ class OrchestratorRuntime:
                     "status": call_status,
                     "latency_ms": step_latency_ms,
                     "step_id": step.step_id,
-                    "trace_id": f"{session_id or graph.task_graph_id}:{capability_used or 'none'}:{step.step_id}",
+                    "trace_id": f"{session_id or graph.task_graph_id}:{capability_used or 'none'}:{step.step_id}",  # noqa: E501
                 }
             )
 

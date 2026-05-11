@@ -142,7 +142,7 @@ def _render_inbox_brief(payload: dict[str, Any]) -> None:
             if row.get("thread_message_count"):
                 console.print(
                     "    "
-                    f"[dim]thread={row.get('thread_message_count')} latest={row.get('latest_direction') or '-'}[/dim]"
+                    f"[dim]thread={row.get('thread_message_count')} latest={row.get('latest_direction') or '-'}[/dim]"  # noqa: E501
                 )
             for item in list(row.get("derived_commitments") or [])[:2]:
                 due = f" due={item.get('due_hint')}" if item.get("due_hint") else ""
@@ -286,5 +286,5 @@ def register(app: typer.Typer) -> None:
                 else ""
             )
             console.print(
-                f"  • {row.get('status')}: {row.get('commitment_title')}{due}{commitment_id}{reminder}"
+                f"  • {row.get('status')}: {row.get('commitment_title')}{due}{commitment_id}{reminder}"  # noqa: E501
             )

@@ -57,7 +57,7 @@ class ConnectorStateStore:
                 DO UPDATE SET cursor_value = excluded.cursor_value,
                               extra_json = excluded.extra_json,
                               updated_at = excluded.updated_at
-                """,
+                """,  # noqa: E501
                 (
                     connector,
                     source_key,

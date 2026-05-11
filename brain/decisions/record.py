@@ -145,7 +145,7 @@ class RuntimeDecisionRecord(BaseModel):
         """Soft schema-drift guard: log a warning when confidence < 1.0 but rationale is empty."""
         if self.confidence < 1.0 and not self.rationale:
             log.warning(
-                "Decision %s has confidence=%.2f but empty rationale — consider documenting reasoning",
+                "Decision %s has confidence=%.2f but empty rationale — consider documenting reasoning",  # noqa: E501
                 self.decision_key,
                 self.confidence,
             )

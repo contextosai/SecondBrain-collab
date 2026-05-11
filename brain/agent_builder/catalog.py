@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
+from ._catalog_tools import ADVISORY_READ_ONLY_BLOCKED_TOOLS, READ_ONLY_TOOL_POLICIES
 from .models import (
     AgentManifest,
     CapabilitiesSpec,
@@ -14,8 +15,6 @@ from .models import (
     RuntimeSpec,
     ToolsSpec,
 )
-from ._catalog_tools import ADVISORY_READ_ONLY_BLOCKED_TOOLS, READ_ONLY_TOOL_POLICIES
-
 
 ADVISORY_READ_ONLY_TAG = "advisory-read-only"
 CAPABILITY_CATALOG_TAG = "capability-catalog"
@@ -332,7 +331,7 @@ _CATALOG: tuple[BuiltinAgentDefinition, ...] = (
         patterns=("hitl", "reflexion"),
         tool_policies=("code",),
         safety_notes=(
-            "Do not exploit systems, exfiltrate secrets, bypass controls, or provide offensive instructions.",
+            "Do not exploit systems, exfiltrate secrets, bypass controls, or provide offensive instructions.",  # noqa: E501
         ),
     ),
     _definition(

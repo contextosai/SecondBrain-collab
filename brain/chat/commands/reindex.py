@@ -46,9 +46,9 @@ class ReindexCommand:
         if not confirm_mutating_command(state, ctx, command_name="/reindex", force_yes=force_yes):
             return False
 
+        from brain.cli._factory import get_file_hash_store, get_vector_store
         from brain.config import get_settings
         from brain.ingest import IngestOptions, IngestService
-        from brain.cli._factory import get_vector_store, get_file_hash_store
 
         settings = get_settings()
         target_path = Path(target_path_str) if target_path_str else settings.paths.vault

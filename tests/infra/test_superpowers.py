@@ -1,7 +1,6 @@
 """Tests for brain.superpowers — ClaudeBridge, CodexBridge, and CLI integration."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import os
@@ -9,17 +8,18 @@ import subprocess
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.superpowers.claude_bridge import (
+    _CLAUDE_KEEP_AUTH_ENV,
     BridgeResult,
     ClaudeBridge,
-    _CLAUDE_KEEP_AUTH_ENV,
 )
 from brain.superpowers.codex_bridge import (
+    _CODEX_KEEP_AUTH_ENV,
     APPROVAL_MODES,
     CodexBridge,
-    _CODEX_KEEP_AUTH_ENV,
 )
 
 pytestmark = [pytest.mark.integration]
@@ -638,6 +638,7 @@ class TestCodexBridgeRun:
 def _make_cli():
     """Build a minimal Typer app with just the superpowers commands registered."""
     import typer
+
     from brain.cli.superpowers_cmd import register_claude, register_codex
 
     app = typer.Typer()

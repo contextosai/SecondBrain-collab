@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from brain.config import PromotionSettings
+from brain.db.migrator import run_migrations
+from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
 from brain.decisions.catalog import DecisionCatalog
 from brain.ingest.artifact_store import ArtifactStore
 from brain.ingest.models import DistilledArtifact, DistilledArtifactType, OpenLoopItem
@@ -22,11 +24,9 @@ from brain.knowledge import (
 )
 from brain.memory.store import MemoryStore
 from brain.state.db import get_connection
-from brain.db.migrator import run_migrations
-from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
 
 from .contract_validator import RefineryContractValidator
-from .memory_writer import MemoryTier, MemoryWriteRequest, MemoryWriter
+from .memory_writer import MemoryTier, MemoryWriter, MemoryWriteRequest
 from .types import (
     ClassificationLabel,
     NormalizedSegment,

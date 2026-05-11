@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from brain.sdk.snapshot import Snapshot, SnapshotFilters, SnapshotRetriever, PRESET_SOURCES
+from brain.sdk.snapshot import PRESET_SOURCES, Snapshot, SnapshotFilters, SnapshotRetriever
 
 
 @pytest.fixture
 def minimal_retriever(test_env):
     """SnapshotRetriever backed only by a real EventLog; all other stores absent."""
-    from brain.state import EventLog, run_migrations
     from pathlib import Path
+
+    from brain.state import EventLog, run_migrations
 
     db_path = Path(test_env["state"]) / "events.db"
     run_migrations(db_path)

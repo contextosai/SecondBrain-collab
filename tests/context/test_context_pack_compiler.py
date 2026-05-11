@@ -13,9 +13,9 @@ from brain.context_packs import (
     load_active_policy_bundles,
 )
 from brain.context_packs.schema_v2 import RelevantFactV2
+from brain.db.topology import StateDatabase, db_path_for
 from brain.policies import GuardrailPolicy, PolicyBundleEvaluator
 from brain.state import run_migrations
-from brain.db.topology import StateDatabase, db_path_for
 
 
 def test_compiler_builds_envelope_with_manifests_and_controls() -> None:
@@ -97,7 +97,7 @@ def test_compiler_applies_bundle_prohibitions_and_approval_gates(test_env) -> No
             """
             INSERT INTO policy_bundles (bundle_id, version, priority, status, definition_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-            """,
+            """,  # noqa: E501
             ("bundle_returns", 1, 10, "active", json.dumps(definition)),
         )
         conn.commit()
@@ -194,21 +194,21 @@ def test_load_active_policy_bundles_filters_by_scope(test_env) -> None:
             """
             INSERT INTO policy_bundles (bundle_id, version, priority, status, definition_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-            """,
+            """,  # noqa: E501
             ("bundle_scope_high", 1, 30, "active", json.dumps(scoped_high)),
         )
         conn.execute(
             """
             INSERT INTO policy_bundles (bundle_id, version, priority, status, definition_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-            """,
+            """,  # noqa: E501
             ("bundle_scope_low", 1, 20, "active", json.dumps(scoped_low)),
         )
         conn.execute(
             """
             INSERT INTO policy_bundles (bundle_id, version, priority, status, definition_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-            """,
+            """,  # noqa: E501
             ("bundle_scope_intent", 1, 10, "active", json.dumps(scoped_intent)),
         )
         conn.commit()

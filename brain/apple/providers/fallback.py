@@ -24,7 +24,7 @@ class FallbackAppleProvider(AppleDataProvider):
                     code="fallback_active",
                     severity="error",
                     message=self._issue_message,
-                    remediation="Enable Apple integration on macOS or configure a local Apple MCP server.",
+                    remediation="Enable Apple integration on macOS or configure a local Apple MCP server.",  # noqa: E501
                 )
             ],
         )

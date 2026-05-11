@@ -15,7 +15,6 @@ from brain.agent_runtime.policy import PermissionPolicy
 from brain.context.compaction import estimate_messages_tokens
 from brain.runtime.quota import QuotaLedger, QuotaManager, QuotaPolicy, UsageBreakdown
 
-
 ChatHealthPolicyAction = Literal["approval", "pause"]
 ChatHealthGateStatus = Literal["ready", "observing", "awaiting_approval", "paused"]
 
@@ -760,7 +759,7 @@ def evaluate_chat_health(
                 code="no_evidence_budget",
                 label="No-evidence budget",
                 severity="critical",
-                detail=f"{turns_without_evidence} recent turn(s) completed without tool or retrieval evidence.",
+                detail=f"{turns_without_evidence} recent turn(s) completed without tool or retrieval evidence.",  # noqa: E501
                 value=turns_without_evidence,
                 threshold=policy.max_turns_without_evidence,
             )
@@ -870,7 +869,7 @@ def _recovery_hint(
             else "Resolve the pending approval."
         )
     if status == "paused":
-        return "Run /health resume to approve the current risk fingerprint once, or /health observe to disable enforcement."
+        return "Run /health resume to approve the current risk fingerprint once, or /health observe to disable enforcement."  # noqa: E501
     if evaluation.breaches:
         return "Inspect /health risks before continuing."
     return "No recovery action needed."

@@ -13,8 +13,8 @@ from rich.table import Table
 from brain.cli._factory import (
     _ensure_initialized,
     console,
-    get_settings,
     get_runtime_decision_store,
+    get_settings,
 )
 
 
@@ -191,7 +191,7 @@ def register(app: typer.Typer) -> None:
         Examples::
 
             sb drafts generate --to "Alice <alice@example.com>" --subject "Follow-up" --context "project proposal"
-        """
+        """  # noqa: E501
 
         manager = _get_manager()
         body = ""
@@ -233,7 +233,7 @@ def register(app: typer.Typer) -> None:
             sb drafts meeting-followup --to "team@example.com"
             sb drafts meeting-followup "Sprint Sync" --to "team@example.com" --project-id <project_id>
             sb drafts meeting-followup --to "team@example.com" --no-llm --json
-        """
+        """  # noqa: E501
 
         settings = get_settings()
         selected = _select_closed_meeting(selector=selector, project_id=project_id)
@@ -246,7 +246,7 @@ def register(app: typer.Typer) -> None:
             meeting_row=selected,
             project_id=project_id,
         )
-        subject = f"{subject_prefix} {meeting_payload['meeting_title']} ({meeting_payload['meeting_date']})"
+        subject = f"{subject_prefix} {meeting_payload['meeting_title']} ({meeting_payload['meeting_date']})"  # noqa: E501
         body = (
             _generate_meeting_followup_body_llm(
                 to=to, subject=subject, payload=meeting_payload, settings=settings
@@ -305,7 +305,7 @@ def register(app: typer.Typer) -> None:
     def inbox_reply(
         selector: Optional[str] = typer.Argument(
             None,
-            help="Optional Gmail message id or text selector; defaults to the newest unread message.",
+            help="Optional Gmail message id or text selector; defaults to the newest unread message.",  # noqa: E501
         ),
         to: Optional[str] = typer.Option(
             None, "--to", help="Override recipient; defaults to the selected sender"
@@ -508,7 +508,7 @@ def register(app: typer.Typer) -> None:
         to: str = typer.Option(..., "--to", help="Recipient email or label"),
         selector: Optional[str] = typer.Argument(
             None,
-            help="Optional decision id or text selector; defaults to the latest catalogued decision.",
+            help="Optional decision id or text selector; defaults to the latest catalogued decision.",  # noqa: E501
         ),
         project: Optional[str] = typer.Option(
             None, "--project", help="Optional project filter for decision lookup"
@@ -627,7 +627,7 @@ def register(app: typer.Typer) -> None:
 
         if not governed and not force and not can_generate_drafts(level):
             console.print(
-                f"[yellow]Proactivity level '{level.value}' doesn't allow sending drafts.[/yellow]\n"
+                f"[yellow]Proactivity level '{level.value}' doesn't allow sending drafts.[/yellow]\n"  # noqa: E501
                 "Use --force or run: sb proactivity set assistant"
             )
             raise typer.Exit(1)
@@ -651,7 +651,7 @@ def register(app: typer.Typer) -> None:
                 typer.echo(json.dumps(payload, indent=2))
                 return
             console.print(
-                f"[green]Queued governed send action:[/green] {payload['action_id']} for draft {draft.id}"
+                f"[green]Queued governed send action:[/green] {payload['action_id']} for draft {draft.id}"  # noqa: E501
             )
             console.print("[dim]Approve with:[/dim] sb actions approve " + payload["action_id"])
             return
@@ -795,7 +795,7 @@ def register(app: typer.Typer) -> None:
             raise typer.Exit(1)
         if str(latest.get("approval_status") or "") != "denied":
             console.print(
-                "[red]The latest governed send was not denied, so there is nothing to requeue.[/red]"
+                "[red]The latest governed send was not denied, so there is nothing to requeue.[/red]"  # noqa: E501
             )
             raise typer.Exit(1)
 
@@ -810,7 +810,7 @@ def register(app: typer.Typer) -> None:
             typer.echo(json.dumps(payload, indent=2))
             return
         console.print(
-            f"[green]Requeued governed send action:[/green] {payload['action_id']} for draft {draft.id}"
+            f"[green]Requeued governed send action:[/green] {payload['action_id']} for draft {draft.id}"  # noqa: E501
         )
         console.print(f"[dim]Previous denied action:[/dim] {payload['requeued_from_action_id']}")
 
@@ -832,8 +832,8 @@ def register(app: typer.Typer) -> None:
 
 
 def _get_manager():
-    from brain.drafts import DraftManager
     from brain.config import get_settings, get_vault_dir
+    from brain.drafts import DraftManager
 
     settings = get_settings()
     d = settings.drafts
@@ -1081,8 +1081,8 @@ def _compact_timestamp(value: str) -> str:
 
 def _generate_body(to: str, subject: str, context: str, settings) -> str:
     """Generate draft body with LLM in user's voice."""
-    from brain.profile import load_profile
     from brain.config import get_vault_dir
+    from brain.profile import load_profile
 
     profile = load_profile(get_vault_dir())
     sender_name = profile.display_name
@@ -1091,7 +1091,7 @@ def _generate_body(to: str, subject: str, context: str, settings) -> str:
     if context:
         prompt += f"Context: {context}\n"
     prompt += (
-        "\nWrite a professional, warm, and concise email body (no subject line, no 'Dear ...' opener needed). "
+        "\nWrite a professional, warm, and concise email body (no subject line, no 'Dear ...' opener needed). "  # noqa: E501
         "3-5 sentences. Sign off with the sender's name."
     )
 
@@ -1226,14 +1226,14 @@ def _parse_followup_questions(path_value: Any) -> list[str]:
 
 
 def _render_meeting_followup_body(payload: dict[str, Any]) -> str:
-    from brain.profile import load_profile
     from brain.config import get_vault_dir
+    from brain.profile import load_profile
 
     sender_name = load_profile(get_vault_dir()).display_name
     lines = [
         "Hi,",
         "",
-        f"Thanks for the time on {payload['meeting_title']} on {payload['meeting_date']}. Here is a quick follow-up with the current decisions and commitments.",
+        f"Thanks for the time on {payload['meeting_title']} on {payload['meeting_date']}. Here is a quick follow-up with the current decisions and commitments.",  # noqa: E501
         "",
     ]
 
@@ -1287,7 +1287,7 @@ def _generate_meeting_followup_body_llm(
         f"Commitments: {json.dumps(payload.get('commitments') or [])}\n"
         f"Open questions: {json.dumps(payload.get('questions') or [])}\n"
         f"Project continuity: {json.dumps(payload.get('project_commitments') or [])}\n"
-        "Write a professional, warm, concise follow-up email body only. Include a short recap and clear next steps."
+        "Write a professional, warm, concise follow-up email body only. Include a short recap and clear next steps."  # noqa: E501
     )
     try:
         from brain.cli._helpers import _get_provider
@@ -1341,8 +1341,8 @@ def _build_project_update_payload(
 
 
 def _render_project_update_body(payload: dict[str, Any]) -> str:
-    from brain.profile import load_profile
     from brain.config import get_vault_dir
+    from brain.profile import load_profile
 
     sender_name = load_profile(get_vault_dir()).display_name
     project = payload["project"]
@@ -1367,10 +1367,10 @@ def _render_project_update_body(payload: dict[str, Any]) -> str:
     if latest_meeting:
         lines.append("Latest meeting")
         lines.append(
-            f"- {latest_meeting.get('meeting_title') or '(untitled)'} on {latest_meeting.get('meeting_date') or 'unknown date'}"
+            f"- {latest_meeting.get('meeting_title') or '(untitled)'} on {latest_meeting.get('meeting_date') or 'unknown date'}"  # noqa: E501
         )
         lines.append(
-            f"- Decisions: {latest_meeting.get('decision_count') or 0}, commitments: {latest_meeting.get('action_count') or 0}, questions: {latest_meeting.get('question_count') or 0}"
+            f"- Decisions: {latest_meeting.get('decision_count') or 0}, commitments: {latest_meeting.get('action_count') or 0}, questions: {latest_meeting.get('question_count') or 0}"  # noqa: E501
         )
         lines.append("")
 
@@ -1407,7 +1407,7 @@ def _generate_project_update_body_llm(
         f"Latest meeting: {json.dumps(payload.get('latest_meeting') or {})}\n"
         f"Recent decisions: {json.dumps(payload.get('recent_decisions') or [])}\n"
         f"Next actions: {json.dumps(payload.get('next_actions') or [])}\n"
-        "Write a professional, concise stakeholder update email body only. Include status, important decisions, and clear next actions."
+        "Write a professional, concise stakeholder update email body only. Include status, important decisions, and clear next actions."  # noqa: E501
     )
     try:
         from brain.cli._helpers import _get_provider
@@ -1491,8 +1491,8 @@ def _source_excerpt(source_path: str, line_no: int, radius: int = 3) -> list[str
 
 
 def _render_decision_memo_body(payload: dict[str, Any]) -> str:
-    from brain.profile import load_profile
     from brain.config import get_vault_dir
+    from brain.profile import load_profile
 
     sender_name = load_profile(get_vault_dir()).display_name
     lines = [
@@ -1557,7 +1557,7 @@ def _generate_decision_memo_body_llm(
         f"Alternatives: {json.dumps(payload.get('alternatives') or [])}\n"
         f"Impacted entities: {json.dumps(payload.get('impacted_entities') or [])}\n"
         f"Source context: {json.dumps(payload.get('source_excerpt') or [])}\n"
-        "Write a professional, concise decision memo body only. Summarize the decision, why it was made, and the practical implications."
+        "Write a professional, concise decision memo body only. Summarize the decision, why it was made, and the practical implications."  # noqa: E501
     )
     try:
         from brain.cli._helpers import _get_provider
@@ -1676,8 +1676,8 @@ def _extract_email(value: str) -> str:
 
 
 def _render_inbox_reply_body(payload: dict[str, Any]) -> str:
-    from brain.profile import load_profile
     from brain.config import get_vault_dir
+    from brain.profile import load_profile
 
     sender_name = load_profile(get_vault_dir()).display_name
     lines = [
@@ -1695,7 +1695,7 @@ def _render_inbox_reply_body(payload: dict[str, Any]) -> str:
     thread_messages = payload.get("thread_messages") or []
     if len(thread_messages) > 1:
         lines.append(
-            f"I also looked through the recent thread history ({len(thread_messages)} messages) so the reply stays aligned with the conversation."
+            f"I also looked through the recent thread history ({len(thread_messages)} messages) so the reply stays aligned with the conversation."  # noqa: E501
         )
 
     lines.extend(
@@ -1723,7 +1723,7 @@ def _generate_inbox_reply_body_llm(
         f"Latest message snippet: {payload.get('snippet') or ''}\n"
         f"Latest message body: {payload.get('body_text') or ''}\n"
         f"Thread messages: {json.dumps(payload.get('thread_messages') or [])}\n"
-        "Write a professional, warm, concise reply body only. Acknowledge the thread context and propose a clear next step."
+        "Write a professional, warm, concise reply body only. Acknowledge the thread context and propose a clear next step."  # noqa: E501
     )
     try:
         from brain.cli._helpers import _get_provider

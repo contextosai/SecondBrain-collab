@@ -10,8 +10,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from brain.state.db import get_connection
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import get_connection
 
 
 def _hash_id(prefix: str, *parts: str) -> str:
@@ -515,7 +515,7 @@ class PersonRepository:
                     source_ref=excluded.source_ref,
                     metadata_json=excluded.metadata_json,
                     updated_at=datetime('now')
-                """,
+                """,  # noqa: E501
                 (
                     record.relationship_id,
                     record.from_person_id,
@@ -793,7 +793,7 @@ def relationship_strength_rows(
             conn.row_factory = sqlite3.Row
             # Guard: table may not exist in all DB versions
             tbl = conn.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='person_observations' LIMIT 1"
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='person_observations' LIMIT 1"  # noqa: E501
             ).fetchone()
             if tbl is None:
                 return []

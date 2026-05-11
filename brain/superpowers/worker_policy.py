@@ -8,7 +8,6 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field
 
-
 WorkerEngine = Literal["native", "claude", "codex"]
 CodexApprovalMode = Literal["suggest", "auto-edit", "full-auto"]
 

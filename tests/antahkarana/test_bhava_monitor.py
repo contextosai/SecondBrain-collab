@@ -34,7 +34,6 @@ from brain.antahkarana.functional_state.scorer import estimate_confidence, score
 from brain.antahkarana.functional_state.telemetry import emit_span_attributes
 from brain.contracts.paths import runtime_contract_path
 
-
 # ── Fixtures ─────────────────────────────────────────────────────────
 
 
@@ -819,7 +818,7 @@ class TestLLMAssist:
                 mv.response = {
                     "recovery_mode": "plan_rebase",
                     "instruction": "LLM-tailored: stop, restate goal, rebuild plan from scratch.",
-                    "disclosure": "The current approach has stalled. I am restarting from a clean state.",
+                    "disclosure": "The current approach has stalled. I am restarting from a clean state.",  # noqa: E501
                     "reasoning": "plan_rebase fits repeated failure pattern",
                 }
             else:

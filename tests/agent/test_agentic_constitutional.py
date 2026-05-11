@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-
 from brain.agent.agentic import _AgenticCritic
 from brain.kernel.run_context import RunContext
 from brain.providers.base import ProviderResult

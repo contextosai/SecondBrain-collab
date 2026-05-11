@@ -3,10 +3,10 @@ from __future__ import annotations
 from brain.autotune.judge import judge_candidate
 from brain.autotune.schemas import (
     AcceptanceSpec,
+    BudgetSpec,
     EvaluationResult,
     GuardSpec,
     LaneSpec,
-    BudgetSpec,
     MetricSpec,
 )
 

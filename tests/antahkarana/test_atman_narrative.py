@@ -20,7 +20,6 @@ from brain.antahkarana.karma.models import KarmaEntry
 from brain.antahkarana.sankalpa.models import Goal
 from brain.antahkarana.sankalpa.registry import GoalRegistry
 
-
 # ── Fixtures ────────────────────────────────────────────────────────
 
 
@@ -194,7 +193,7 @@ class TestLLMCompose:
         provider = _FakeProvider(
             payload={
                 "theme": "I notice the witness is asked to compose itself.",
-                "arc": "Three threads converge: a goal in motion, a witness watching, and a loop ready to listen.",
+                "arc": "Three threads converge: a goal in motion, a witness watching, and a loop ready to listen.",  # noqa: E501
                 "tensions": ["composer paradox: writing about myself"],
                 "priors": {
                     "topic_boosts": {"narrative": 0.08, "witness": 0.05},

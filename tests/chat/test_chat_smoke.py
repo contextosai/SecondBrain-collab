@@ -5,6 +5,7 @@ from __future__ import annotations
 from brain.cli import app
 from brain.tasks import TaskPlanner
 from brain.workforce import WorkforceStore
+
 from .helpers import initialized_settings, runner
 
 
@@ -116,7 +117,7 @@ def test_chat_work_and_tasks_plan_slash_commands(test_env):
         ["chat", "--provider", "local", "--session", "work_plan_1"],
         input=(
             "/work research MCP adapters for secondbrain\n"
-            "/tasks plan route delegated step --delegate-step s2 --a2a-to-agent researcher --a2a-via local\n"
+            "/tasks plan route delegated step --delegate-step s2 --a2a-to-agent researcher --a2a-via local\n"  # noqa: E501
             "/exit\n"
         ),
     )

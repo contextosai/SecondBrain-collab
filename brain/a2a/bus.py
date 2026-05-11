@@ -15,13 +15,12 @@ from uuid import uuid4
 
 from pydantic_core import to_jsonable_python
 
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.obs import GLOBAL_METRICS
 from brain.state import EventLog
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
 
 from .live_events import A2ALiveEventBroker, A2ALiveTaskEvent, get_a2a_live_event_broker
-from .push_delivery import A2APushDeliveryEngine
 from .models import (
     A2AConsumeBatchResult,
     A2AConsumeResult,
@@ -37,6 +36,7 @@ from .models import (
     A2ATaskState,
     A2ATaskStatusUpdateEvent,
 )
+from .push_delivery import A2APushDeliveryEngine
 
 
 @dataclass
@@ -1041,7 +1041,7 @@ class A2ABus:
                 INSERT INTO a2a_push_notification_configs (
                     id, task_id, url, token, authentication_json, metadata_json, created_at, updated_at
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     config.id,
                     config.task_id,

@@ -82,12 +82,12 @@ class CompositeQualityGateEvaluator:
             if min_judge < self.block_judge_threshold:
                 gate = "BLOCK"
                 reasons.append(
-                    f"Judge score dropped below block threshold ({min_judge:.2f} < {self.block_judge_threshold:.2f})"
+                    f"Judge score dropped below block threshold ({min_judge:.2f} < {self.block_judge_threshold:.2f})"  # noqa: E501
                 )
             elif gate not in {"BLOCK", "HITL"} and min_judge < self.degrade_judge_threshold:
                 gate = "DEGRADE"
                 reasons.append(
-                    f"Judge score dropped below degrade threshold ({min_judge:.2f} < {self.degrade_judge_threshold:.2f})"
+                    f"Judge score dropped below degrade threshold ({min_judge:.2f} < {self.degrade_judge_threshold:.2f})"  # noqa: E501
                 )
 
         if gate != "BLOCK" and gate_input.regression_flags and gate not in {"HITL"}:

@@ -1,9 +1,9 @@
 from __future__ import annotations
-import pytest
 
 import json
 from datetime import UTC, datetime
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.apple.models import (
@@ -204,7 +204,7 @@ class _FakeAppleService:
             def model_dump(self, mode: str = "json"):
                 return {
                     "provider": "native",
-                    "summary": "1 upcoming event(s) in the next day; 1 unread message(s) from attendees.",
+                    "summary": "1 upcoming event(s) in the next day; 1 unread message(s) from attendees.",  # noqa: E501
                     "events": [
                         {
                             "title": "Architecture sync",

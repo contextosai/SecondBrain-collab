@@ -31,7 +31,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from brain.ingest.memory_writer import MemoryTier, MemoryWriteRequest, MemoryWriter
+from brain.ingest.memory_writer import MemoryTier, MemoryWriter, MemoryWriteRequest
 from brain.memory import content_hash
 
 from .models import WikiPage

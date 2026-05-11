@@ -19,8 +19,7 @@ from typing import Optional
 import typer
 from rich.table import Table
 
-from brain.cli._factory import console, _ensure_initialized
-
+from brain.cli._factory import _ensure_initialized, console
 
 # ---------------------------------------------------------------------------
 # Dataset commands
@@ -101,7 +100,7 @@ def register_dataset(dataset_app: typer.Typer) -> None:
         existing = [r for r in list_datasets() if r["name"] == "qa-baseline"]
         if existing and not force:
             console.print(
-                f"[yellow]qa-baseline already exists (v{max(r['version'] for r in existing)}).[/yellow]"
+                f"[yellow]qa-baseline already exists (v{max(r['version'] for r in existing)}).[/yellow]"  # noqa: E501
             )
             console.print("Use [cyan]--force[/cyan] to create a new version.")
             return
@@ -220,7 +219,7 @@ def register_experiment(experiment_app: typer.Typer) -> None:
             for s in r.scores:
                 icon = "✓" if s["score"] >= 0.5 else "✗"
                 console.print(
-                    f"  {icon} {s['name']}={s['score']:.2f} ({s['label']}) — {s['explanation'][:80]}"
+                    f"  {icon} {s['name']}={s['score']:.2f} ({s['label']}) — {s['explanation'][:80]}"  # noqa: E501
                 )
             if r.error:
                 console.print(f"  [red]error:[/red] {r.error[:120]}")
@@ -335,14 +334,14 @@ def _build_qa_baseline_examples():
         DatasetExample(
             input={"query": "What caused the auth timeout spike in February 2026?"},
             output={
-                "expected": "Cache invalidation and DB connection saturation after release 2026.02.12-rc1."
+                "expected": "Cache invalidation and DB connection saturation after release 2026.02.12-rc1."  # noqa: E501
             },
             metadata={"domain": "incidents", "difficulty": "medium"},
         ),
         DatasetExample(
             input={"query": "What open loops exist in Project Alpha?"},
             output={
-                "expected": "Security team review of auth architecture and capacity planning from DevOps."
+                "expected": "Security team review of auth architecture and capacity planning from DevOps."  # noqa: E501
             },
             metadata={"domain": "open_loops", "difficulty": "medium"},
         ),

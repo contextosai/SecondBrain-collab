@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
+
 import pytest
 
 pytestmark = [pytest.mark.slow]
 
 
 def test_missing_pat_raises_auth_error():
-    from brain.connectors.asana import AsanaConnector, AsanaAuthError
+    from brain.connectors.asana import AsanaAuthError, AsanaConnector
 
     connector = AsanaConnector(pat="")
     with pytest.raises(AsanaAuthError, match="personal access token missing"):

@@ -34,8 +34,9 @@ def test_parse_message():
 
 
 def test_extract_body_nested():
-    from brain.connectors.gmail import _extract_body
     import base64
+
+    from brain.connectors.gmail import _extract_body
 
     text = base64.urlsafe_b64encode(b"Nested body").decode()
     payload = {
@@ -58,8 +59,9 @@ def test_extract_body_empty():
 
 
 def test_connector_from_settings():
-    from brain.connectors.gmail import GmailConnector
     from unittest.mock import MagicMock
+
+    from brain.connectors.gmail import GmailConnector
 
     settings = MagicMock()
     settings.credentials_path = Path("/tmp/creds.json")

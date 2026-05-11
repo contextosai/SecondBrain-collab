@@ -152,7 +152,7 @@ class KarmaLedger:
             cur = conn.execute("PRAGMA table_info(karma_ledger)")
             columns = {r[1] for r in cur.fetchall()}
             if "purified" in columns:
-                query = "SELECT * FROM karma_ledger WHERE regret = 1 AND purified = 0 ORDER BY created_at DESC"
+                query = "SELECT * FROM karma_ledger WHERE regret = 1 AND purified = 0 ORDER BY created_at DESC"  # noqa: E501
             else:
                 query = "SELECT * FROM karma_ledger WHERE regret = 1 ORDER BY created_at DESC"
             if limit is not None:
@@ -166,7 +166,7 @@ class KarmaLedger:
         """Return all historical regrets and lessons, including purified ones (Sanchit)."""
         with self._conn() as conn:
             rows = conn.execute(
-                "SELECT * FROM karma_ledger WHERE regret = 1 OR lesson IS NOT NULL ORDER BY created_at DESC",
+                "SELECT * FROM karma_ledger WHERE regret = 1 OR lesson IS NOT NULL ORDER BY created_at DESC",  # noqa: E501
             ).fetchall()
             return [self._row_to_entry(r) for r in rows]
 
@@ -197,7 +197,7 @@ class KarmaLedger:
 
             if successes >= (recent_limit * 0.8) and avg_conf >= confidence_threshold:
                 oldest_regret = conn.execute(
-                    "SELECT id FROM karma_ledger WHERE regret = 1 AND purified = 0 ORDER BY created_at ASC LIMIT 1"
+                    "SELECT id FROM karma_ledger WHERE regret = 1 AND purified = 0 ORDER BY created_at ASC LIMIT 1"  # noqa: E501
                 ).fetchone()
 
                 if oldest_regret:
@@ -303,7 +303,7 @@ class KarmaLedger:
         """Mark a next-action as done. Returns True if row was updated."""
         with self._conn() as conn:
             cur = conn.execute(
-                "UPDATE karma_next_actions SET status = 'done', completed_at = ? WHERE id = ? AND status = 'pending'",
+                "UPDATE karma_next_actions SET status = 'done', completed_at = ? WHERE id = ? AND status = 'pending'",  # noqa: E501
                 (datetime.now(timezone.utc).isoformat(), action_id),
             )
             conn.commit()
@@ -313,7 +313,7 @@ class KarmaLedger:
         """Dismiss a next-action (no longer relevant). Returns True if row was updated."""
         with self._conn() as conn:
             cur = conn.execute(
-                "UPDATE karma_next_actions SET status = 'dismissed', completed_at = ? WHERE id = ? AND status = 'pending'",
+                "UPDATE karma_next_actions SET status = 'dismissed', completed_at = ? WHERE id = ? AND status = 'pending'",  # noqa: E501
                 (datetime.now(timezone.utc).isoformat(), action_id),
             )
             conn.commit()

@@ -41,7 +41,7 @@ def build_nididhyasan_record(
     }
     memory_upgrade = {
         "eligible_for_long_term_memory": True,
-        "reason": "The knowledge has been reflected on and converted into an explicit practice loop.",
+        "reason": "The knowledge has been reflected on and converted into an explicit practice loop.",  # noqa: E501
     }
     return NididhyasanRecord(
         linked_manan_id=manan.manan_id,

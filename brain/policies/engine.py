@@ -29,7 +29,7 @@ class PermissionMode(str, Enum):
     PLAN = "plan"
     AUTO_EDIT = "auto_edit"
     BYPASS = "bypass"
-    AUTO = "auto"  # Auto-classify by SafetyClass: READ_ONLY/LOCAL_WRITE auto-allow, NETWORK/DESTRUCTIVE prompt
+    AUTO = "auto"  # Auto-classify by SafetyClass: READ_ONLY/LOCAL_WRITE auto-allow, NETWORK/DESTRUCTIVE prompt  # noqa: E501
 
 
 RuleEffect = Literal["deny", "ask", "allow"]

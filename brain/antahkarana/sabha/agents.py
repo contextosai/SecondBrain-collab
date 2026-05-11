@@ -31,7 +31,7 @@ class HistorianAgent:
             return AgentVote(
                 role="historian",
                 approve=False,
-                reason=f"prior regret on '{action_type}': {matching_regrets[0].lesson or 'no lesson'}",
+                reason=f"prior regret on '{action_type}': {matching_regrets[0].lesson or 'no lesson'}",  # noqa: E501
                 confidence=0.7,
             )
 

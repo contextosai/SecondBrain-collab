@@ -6,8 +6,7 @@ import json
 
 import pytest
 
-from brain.output.json_mode import parse_with_retry, StreamEventType, StreamEvent, print_result
-
+from brain.output.json_mode import StreamEvent, StreamEventType, parse_with_retry, print_result
 
 # ---------------------------------------------------------------------------
 # parse_with_retry

@@ -1,9 +1,10 @@
 """Offline-safety checks for pattern examples and docs."""
 
 from __future__ import annotations
-import pytest
 
 from pathlib import Path
+
+import pytest
 
 pytestmark = [pytest.mark.integration]
 

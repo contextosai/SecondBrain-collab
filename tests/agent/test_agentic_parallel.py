@@ -7,11 +7,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from brain.agent.agentic import _compute_waves, _execute_plan, _run_step, AgenticRuntime
+from brain.agent.agentic import AgenticRuntime, _compute_waves, _execute_plan, _run_step
+from brain.institutional.models import AgentRole, DecisionRight
 from brain.kernel.run_context import RunBudget, RunContext
 from brain.tasks.model import Plan, PlanStep
-from brain.institutional.models import AgentRole, DecisionRight
-
 
 # ---------------------------------------------------------------------------
 # _compute_waves unit tests

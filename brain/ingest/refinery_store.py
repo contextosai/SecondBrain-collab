@@ -7,8 +7,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 
-from brain.state.db import get_connection
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import get_connection
 
 from .types import (
     ClassificationLabel,
@@ -295,7 +295,7 @@ class RefineryStore:
         where = ""
         params: list[Any] = []
         if artifact_id:
-            where = "WHERE segment_id IN (SELECT segment_id FROM normalized_segments WHERE artifact_id = ?)"
+            where = "WHERE segment_id IN (SELECT segment_id FROM normalized_segments WHERE artifact_id = ?)"  # noqa: E501
             params.append(artifact_id)
         params.append(max(1, int(limit)))
         with self._conn() as conn:
@@ -419,7 +419,7 @@ class RefineryStore:
                 GROUP BY raw_artifacts.artifact_id, raw_artifacts.source_type, label
                 ORDER BY promotion_count DESC, high_signal_segment_count DESC, segment_count DESC, label ASC
                 LIMIT 10
-                """,
+                """,  # noqa: E501
                 (
                     ClassificationLabel.PROMOTE_TO_FACT.value,
                     ClassificationLabel.PROMOTE_TO_DECISION.value,

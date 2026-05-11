@@ -16,14 +16,13 @@ from brain.apple.models import (
     HealthIssue,
     LocalAttendee,
     LocalCalendarEvent,
-    LocalMailMessage,
     LocalMailbox,
+    LocalMailMessage,
     LocalPerson,
     LocalReminder,
     ProviderHealth,
 )
 from brain.apple.providers.base import AppleDataProvider, ApplePermissionError, AppleProviderError
-
 
 ScriptRunner = Callable[[str], dict[str, Any]]
 
@@ -118,7 +117,7 @@ class NativeAppleDataProvider(AppleDataProvider):
                     code="mail_app_missing",
                     severity="error",
                     message="Apple Mail.app was not found.",
-                    remediation="Install or restore Apple Mail and enable the Exchange account in Internet Accounts.",
+                    remediation="Install or restore Apple Mail and enable the Exchange account in Internet Accounts.",  # noqa: E501
                 )
             )
         if not calendar_app_found:
@@ -127,7 +126,7 @@ class NativeAppleDataProvider(AppleDataProvider):
                     code="calendar_app_missing",
                     severity="error",
                     message="Apple Calendar.app was not found.",
-                    remediation="Install or restore Apple Calendar and enable the Exchange account in Internet Accounts.",
+                    remediation="Install or restore Apple Calendar and enable the Exchange account in Internet Accounts.",  # noqa: E501
                 )
             )
 
@@ -163,7 +162,7 @@ class NativeAppleDataProvider(AppleDataProvider):
                             code="mail_accounts_missing",
                             severity="error",
                             message="No accounts were found in Apple Mail.",
-                            remediation="Enable Microsoft Exchange under System Settings -> Internet Accounts and turn Mail on.",
+                            remediation="Enable Microsoft Exchange under System Settings -> Internet Accounts and turn Mail on.",  # noqa: E501
                         )
                     )
                 if calendar_count == 0:
@@ -172,7 +171,7 @@ class NativeAppleDataProvider(AppleDataProvider):
                             code="calendar_missing",
                             severity="warning",
                             message="No calendars were found in Apple Calendar.",
-                            remediation="Enable Calendar for the synced Exchange account and let Calendar finish syncing.",
+                            remediation="Enable Calendar for the synced Exchange account and let Calendar finish syncing.",  # noqa: E501
                         )
                     )
                 if mail_index_ready is False:
@@ -180,8 +179,8 @@ class NativeAppleDataProvider(AppleDataProvider):
                         HealthIssue(
                             code="mail_not_indexed",
                             severity="warning",
-                            message="Apple Mail appears present but has little or no locally indexed content yet.",
-                            remediation="Open Apple Mail and allow the account to finish downloading/indexing.",
+                            message="Apple Mail appears present but has little or no locally indexed content yet.",  # noqa: E501
+                            remediation="Open Apple Mail and allow the account to finish downloading/indexing.",  # noqa: E501
                         )
                     )
             except ApplePermissionError as exc:
@@ -190,7 +189,7 @@ class NativeAppleDataProvider(AppleDataProvider):
                         code="automation_permission_denied",
                         severity="error",
                         message=str(exc),
-                        remediation="Grant Automation permission for Terminal/iTerm/Codex to control Mail and Calendar in System Settings -> Privacy & Security -> Automation.",
+                        remediation="Grant Automation permission for Terminal/iTerm/Codex to control Mail and Calendar in System Settings -> Privacy & Security -> Automation.",  # noqa: E501
                     )
                 )
             except AppleProviderError as exc:
@@ -674,7 +673,7 @@ function run() {{
   }});
   return JSON.stringify({{messages: rows}});
 }}
-"""
+"""  # noqa: E501
 
 
 def _get_message_script(*, identifier: str, body_preview_limit: int) -> str:
@@ -734,7 +733,7 @@ function run() {{
   }}
   return JSON.stringify({{message: null}});
 }}
-"""
+"""  # noqa: E501
 
 
 def _list_events_script(
@@ -792,7 +791,7 @@ function run() {{
   rows.sort(function(a, b) {{ return String(a.startAt).localeCompare(String(b.startAt)); }});
   return JSON.stringify({{events: rows.slice(0, maxResults)}});
 }}
-"""
+"""  # noqa: E501
 
 
 def _get_event_script(*, identifier: str) -> str:
@@ -917,7 +916,7 @@ function run() {{
   }}
   return JSON.stringify({{reminders: rows}});
 }}
-"""
+"""  # noqa: E501
 
 
 def _get_reminder_script(*, identifier: str) -> str:

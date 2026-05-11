@@ -105,7 +105,7 @@ def demo_marketer():
                 f"[bold]Campaign ID:[/bold] {result.campaign_id}\n"
                 f"[bold]Run ID:[/bold] {result.run_id}\n"
                 f"[bold]Mode:[/bold] {result.mode}\n"
-                f"[bold]Channels:[/bold] {', '.join(str(c) for c in summary.get('channels', [])[:3]) or 'TBD'}\n"
+                f"[bold]Channels:[/bold] {', '.join(str(c) for c in summary.get('channels', [])[:3]) or 'TBD'}\n"  # noqa: E501
                 f"[bold]Guardrails:[/bold] {'PASS' if summary.get('guardrails_pass') else 'FAIL'}\n"
                 f"[bold]Duration:[/bold] {result.duration_ms} ms",
                 title="Marketer — Campaign Plan",
@@ -121,12 +121,12 @@ def demo_marketer():
 def demo_kernel():
     console.rule("[bold yellow]DEMO 3: Kernel Layer (RunContext + ToolExecutor)[/bold yellow]")
     from brain.kernel import (
-        RunContext,
         RunBudget,
-        ToolRegistry,
+        RunContext,
+        SafetyMode,
         ToolExecutor,
         ToolPolicy,
-        SafetyMode,
+        ToolRegistry,
     )
     from brain.kernel.contracts import SafetyClass
 
@@ -162,7 +162,7 @@ def demo_kernel():
             f"[bold]Run ID:[/bold] {ctx.run_id}\n"
             f"[bold]Agent:[/bold] {ctx.agent_name}\n"
             f"[bold]Safety Mode:[/bold] {ctx.safety_mode.value}\n"
-            f"[bold]Tool calls used:[/bold] {ctx.budget.tool_calls_used}/{ctx.budget.max_tool_calls}",
+            f"[bold]Tool calls used:[/bold] {ctx.budget.tool_calls_used}/{ctx.budget.max_tool_calls}",  # noqa: E501
             title="Kernel — Run Context",
             border_style="yellow",
         )

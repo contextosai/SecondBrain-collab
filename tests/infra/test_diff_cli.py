@@ -1,11 +1,11 @@
 """CLI tests for git diff command."""
 
 from __future__ import annotations
-import pytest
 
 import os
 import subprocess
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

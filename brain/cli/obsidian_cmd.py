@@ -22,6 +22,7 @@ def register(app: typer.Typer) -> None:
             sb obsidian status
         """
         import json
+
         from brain.connectors.obsidian import ObsidianConnector
 
         settings = get_settings()
@@ -70,9 +71,10 @@ def register(app: typer.Typer) -> None:
             sb obsidian ingest --incremental --hours 48
         """
         from datetime import datetime, timedelta, timezone
+
+        from brain.cli._factory import get_event_log, get_file_hash_store, get_vector_store
         from brain.connectors.obsidian import ObsidianConnector
         from brain.ingest import IngestOptions, IngestService
-        from brain.cli._factory import get_event_log, get_vector_store, get_file_hash_store
 
         settings = get_settings()
         connector = ObsidianConnector.from_settings(settings.connectors.obsidian)
@@ -135,9 +137,10 @@ def register(app: typer.Typer) -> None:
         """
         import time
         from datetime import datetime, timedelta, timezone
+
+        from brain.cli._factory import get_event_log, get_file_hash_store, get_vector_store
         from brain.connectors.obsidian import ObsidianConnector
         from brain.ingest import IngestOptions, IngestService
-        from brain.cli._factory import get_event_log, get_vector_store, get_file_hash_store
 
         settings = get_settings()
         connector = ObsidianConnector.from_settings(settings.connectors.obsidian)
@@ -171,7 +174,7 @@ def register(app: typer.Typer) -> None:
                     if summary.indexed_count > 0:
                         console.print(
                             f"[green]{datetime.now().strftime('%H:%M:%S')}[/green] "
-                            f"Ingested {summary.indexed_count} notes ({summary.total_chunks} chunks)"
+                            f"Ingested {summary.indexed_count} notes ({summary.total_chunks} chunks)"  # noqa: E501
                         )
                 except Exception as exc:
                     console.print(f"[yellow]Ingest error: {exc}[/yellow]")

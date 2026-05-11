@@ -2,21 +2,21 @@
 
 import json
 import sqlite3
-from typing import List, Optional, Any, Dict
-from uuid import uuid4
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any, Dict, List, Optional
+from uuid import uuid4
 
-from brain.state.db import get_connection
 from brain.db.migrator import run_migrations
 from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
 from brain.integrations.music.models import (
     MusicArtist,
-    MusicTrack,
     MusicListeningEvent,
+    MusicTrack,
     PodcastEpisode,
     PodcastShow,
 )
+from brain.state.db import get_connection
 
 
 def _utc_now() -> str:
@@ -92,7 +92,7 @@ class MusicStore:
                 """
                 INSERT INTO music_sync_run (run_id, provider_name, status, started_at, ended_at, stats_json, error_text)
                 VALUES (?, ?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     run_id,
                     provider_name,
@@ -151,7 +151,7 @@ class MusicStore:
                     duration_ms = excluded.duration_ms,
                     album_name = excluded.album_name,
                     metadata_json = excluded.metadata_json
-                """,
+                """,  # noqa: E501
                 (
                     track.provider_name,
                     track.track_id,
@@ -188,7 +188,7 @@ class MusicStore:
                 SELECT a.* FROM music_artist a
                 JOIN music_track_artist t on a.provider_name = t.provider_name AND a.artist_id = t.artist_id
                 WHERE t.provider_name = ? AND t.track_id = ?
-                """,
+                """,  # noqa: E501
                 (provider_name, track_id),
             ).fetchall()
 
@@ -226,7 +226,7 @@ class MusicStore:
                     INSERT OR IGNORE INTO music_listening_event (
                         event_id, provider_name, track_id, played_at, context_type, context_uri, duration_played_ms, created_at
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
+                    """,  # noqa: E501
                     (
                         ev.event_id,
                         ev.provider_name,
@@ -246,7 +246,7 @@ class MusicStore:
             conn.row_factory = sqlite3.Row
             if provider_name:
                 rows = conn.execute(
-                    "SELECT * FROM music_listening_event WHERE provider_name = ? ORDER BY played_at DESC LIMIT ?",
+                    "SELECT * FROM music_listening_event WHERE provider_name = ? ORDER BY played_at DESC LIMIT ?",  # noqa: E501
                     (provider_name, limit),
                 ).fetchall()
             else:
@@ -282,7 +282,7 @@ class MusicStore:
                     INSERT INTO music_top_item_snapshot (
                         snapshot_id, provider_name, item_type, time_range, item_id, rank_position, snapshot_date, created_at
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
+                    """,  # noqa: E501
                     (
                         f"snap_{uuid4().hex[:12]}",
                         provider_name,
@@ -315,7 +315,7 @@ class MusicStore:
     def get_latest_profile_snapshot(self, provider_name: str) -> Optional[Dict[str, Any]]:
         with get_connection(self.db_path) as conn:
             row = conn.execute(
-                "SELECT profile_json FROM music_profile_snapshot WHERE provider_name = ? ORDER BY snapshot_date DESC LIMIT 1",
+                "SELECT profile_json FROM music_profile_snapshot WHERE provider_name = ? ORDER BY snapshot_date DESC LIMIT 1",  # noqa: E501
                 (provider_name,),
             ).fetchone()
             if row:
@@ -410,7 +410,7 @@ class MusicStore:
         with get_connection(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
-                "SELECT * FROM music_podcast_episode WHERE provider_name = ? ORDER BY release_date DESC LIMIT ?",
+                "SELECT * FROM music_podcast_episode WHERE provider_name = ? ORDER BY release_date DESC LIMIT ?",  # noqa: E501
                 (provider_name, limit),
             ).fetchall()
             return [

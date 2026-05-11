@@ -28,20 +28,20 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Callable
 
-from brain.agent_harness.turn_traces import record_agent_harness_turn_trace
 from brain.agent.thinking import (
-    ThinkLevel,
     ThinkingConfig,
     ThinkingManager,
+    ThinkLevel,
 )
 from brain.agent.tools import AgentToolRegistry
+from brain.agent_harness.turn_traces import record_agent_harness_turn_trace
 from brain.decisions.store import RuntimeDecisionStore
 from brain.obs.tracing import get_tracer as _get_tracer
+from brain.prompts import PromptStore
 from brain.providers import LLMProvider
 from brain.providers.base import ProviderResult, ToolCall
-from brain.prompts import PromptStore
 from brain.runtime.quota import UsageBreakdown
 from brain.state import EventLog
 
@@ -54,7 +54,7 @@ _PROMPT_STORE = PromptStore(allow_overrides=False)
 def _set_llm_span_input(otel_span: Any, *, model_name: str) -> None:
     """Set OpenInference LLM span input attributes. Best-effort — never raises."""
     try:
-        from openinference.semconv.trace import SpanAttributes, OpenInferenceSpanKindValues
+        from openinference.semconv.trace import OpenInferenceSpanKindValues, SpanAttributes
 
         otel_span.set_attribute(
             SpanAttributes.OPENINFERENCE_SPAN_KIND,
@@ -80,42 +80,40 @@ def _set_llm_span_output(otel_span: Any, *, result: ProviderResult) -> None:
 
 
 if TYPE_CHECKING:
-    from brain.memory import MemoryExtractor, MemoryRetriever
     from brain.intelligence import AutonomousResearchLearner
-
-from brain.agent.callbacks import AgentCallbacks, NullCallbacks  # noqa: E402
-from brain.agent.tool_validator import ToolArgValidator, MAX_REPAIR_ATTEMPTS  # noqa: E402
-from brain.agent.tool_selector import SemanticToolSelector  # noqa: E402
-from brain.chat.checkpoints import CheckpointStore  # noqa: E402
-from brain.chat.cost_tracker import SessionCostTracker  # noqa: E402
-from brain.context.compaction import (  # noqa: E402
-    ContextWarningTracker,
-    ContextCompactor,
-    DEFAULT_CONTEXT_WARNING_BUDGET,
-    get_effective_budget,
-)
+    from brain.memory import MemoryExtractor, MemoryRetriever
 
 # Production-grade collaborators
 from brain.agent.artifact_store import ArtifactStore, get_global_artifact_store  # noqa: E402
-from brain.agent.replay_control import ReplayControl  # noqa: E402
-from brain.agent.tool_scheduler import ToolScheduler  # noqa: E402
+from brain.agent.callbacks import AgentCallbacks, NullCallbacks  # noqa: E402
 from brain.agent.loop_guard import AgentLoopGuard  # noqa: E402
+from brain.agent.reflection_engine import ReflectionEngine  # noqa: E402
+from brain.agent.replay_control import ReplayControl  # noqa: E402
+from brain.agent.tool_executor_v2 import BoundedToolExecutor  # noqa: E402
 from brain.agent.tool_outcomes import (  # noqa: E402
-    ToolOutcome,
     ToolDenied,
     ToolExecutionResult,
-    outcome_to_model_content,
-    outcome_is_error,
+    ToolOutcome,
     outcome_blocks_tool,
+    outcome_is_error,
+    outcome_to_model_content,
     outcome_type_label,
 )
+from brain.agent.tool_scheduler import ToolScheduler  # noqa: E402
+from brain.agent.tool_selector import SemanticToolSelector  # noqa: E402
+from brain.agent.tool_validator import MAX_REPAIR_ATTEMPTS, ToolArgValidator  # noqa: E402
 from brain.agent.turn_budget import TurnBudget  # noqa: E402
-from brain.agent.turn_state import TurnRuntimeState  # noqa: E402
-from brain.agent.turn_preparer import TurnPreparer  # noqa: E402
-from brain.agent.tool_executor_v2 import BoundedToolExecutor  # noqa: E402
-from brain.agent.reflection_engine import ReflectionEngine  # noqa: E402
 from brain.agent.turn_finalizer import TurnFinalizer  # noqa: E402
-
+from brain.agent.turn_preparer import TurnPreparer  # noqa: E402
+from brain.agent.turn_state import TurnRuntimeState  # noqa: E402
+from brain.chat.checkpoints import CheckpointStore  # noqa: E402
+from brain.chat.cost_tracker import SessionCostTracker  # noqa: E402
+from brain.context.compaction import (  # noqa: E402
+    DEFAULT_CONTEXT_WARNING_BUDGET,
+    ContextCompactor,
+    ContextWarningTracker,
+    get_effective_budget,
+)
 
 SYSTEM_PROMPT: str = _PROMPT_STORE.resolve("agent.profile.default").text or ""
 
@@ -624,7 +622,7 @@ class AgentHarness:
         state.prompt_render_hash = prep.prompt_render_hash
         self._prompt_render_hash = prep.prompt_render_hash  # for OTEL span attributes
 
-        # Align context warning thresholds with model window (same math as ``get_effective_budget``).
+        # Align context warning thresholds with model window (same math as ``get_effective_budget``).  # noqa: E501
         if self._context_token_budget is not None:
             self._context_budget = self._context_token_budget
         else:
@@ -722,7 +720,7 @@ class AgentHarness:
         runtime_model: str = "",
         skill_context: str | None = None,
     ) -> TurnResult:
-        """Like :meth:`run_turn`, but when the model finishes without tool calls, enforce *response_schema* via :class:`StructuredOutputEngine`."""
+        """Like :meth:`run_turn`, but when the model finishes without tool calls, enforce *response_schema* via :class:`StructuredOutputEngine`."""  # noqa: E501
         return self.run_turn(
             session_id=session_id,
             history=history,
@@ -1116,7 +1114,7 @@ class AgentHarness:
                         details=f"'{tc.name}' produced a non-retryable failure earlier this turn.",
                     )
 
-                # 3. Pre-hook (optional global lock so callbacks are not concurrent in parallel waves)
+                # 3. Pre-hook (optional global lock so callbacks are not concurrent in parallel waves)  # noqa: E501
                 if self._serialize_parallel_pre_tool_callbacks:
                     with self._pre_tool_serial_lock:
                         pre_result = self.callbacks.on_pre_tool_use(tc.name, tc.arguments)

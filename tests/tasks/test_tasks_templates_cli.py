@@ -1,11 +1,11 @@
 """CLI tests for task template catalog listing."""
 
 from __future__ import annotations
-import pytest
 
 import json
 from typing import Any
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

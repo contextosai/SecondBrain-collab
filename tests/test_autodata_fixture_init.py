@@ -181,6 +181,7 @@ def test_evaluator_runs_against_absolute_fixture_path(tmp_path: Path):
 
 def test_cli_fixture_init_writes_file_and_reports(tmp_path: Path):
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     _seed_vault(tmp_path)
@@ -207,6 +208,7 @@ def test_cli_fixture_init_writes_file_and_reports(tmp_path: Path):
 
 def test_cli_fixture_init_json_emits_path_and_count(tmp_path: Path):
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     _seed_vault(tmp_path)
@@ -233,6 +235,7 @@ def test_cli_fixture_init_json_emits_path_and_count(tmp_path: Path):
 
 def test_cli_fixture_init_errors_on_no_matches(tmp_path: Path):
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     runner = CliRunner()

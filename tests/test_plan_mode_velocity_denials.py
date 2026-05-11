@@ -22,13 +22,13 @@ import pytest
 
 from brain.agent.callbacks import TerminalCallbacks
 from brain.agent.plan_mode import (
-    PlanModeCallbacks,
     _ALWAYS_ALLOW,
+    PlanModeCallbacks,
     _format_args,
 )
-from brain.agent.turn_state import TurnRuntimeState
 from brain.agent.turn_budget import TurnBudget
 from brain.agent.turn_finalizer import TurnFinalizer
+from brain.agent.turn_state import TurnRuntimeState
 
 pytestmark = [pytest.mark.integration]
 
@@ -629,6 +629,7 @@ class TestPrintModeRunner:
 
     def test_json_output_contains_required_fields(self):
         import json as _json
+
         from brain.chat.print_mode import PrintModeRunner
 
         captured: list[str] = []
@@ -740,6 +741,7 @@ class _FakeShellRepl:
 
     def _handle_shell_escape(self, user_input: str, state: _FakeShellState) -> bool:
         import subprocess as _sp
+
         from rich.panel import Panel
 
         stripped = user_input.strip()

@@ -23,7 +23,6 @@ import pytest
 from brain.contracts.envelopes import Citation, compute_chunk_hash, now_iso
 from brain.retrieve.hybrid import SearchResult
 
-
 # ---- Citation envelope shape ----
 
 

@@ -9,7 +9,6 @@ from brain.db.topology import StateDatabase, db_path_for
 from brain.memory import MemoryPolicy, MemoryStore
 from brain.state import EventLog, run_migrations
 
-
 runner = CliRunner()
 
 

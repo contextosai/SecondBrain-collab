@@ -1,12 +1,12 @@
 """CLI tests for task explain command."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 from typing import Any
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
@@ -99,7 +99,7 @@ def test_tasks_explain_surfaces_pending_approval_gate(test_env) -> None:
             """
             INSERT INTO policy_bundles (bundle_id, version, priority, status, definition_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-            """,
+            """,  # noqa: E501
             ("bundle_explain_gate_decision_lookup", 1, 70, "active", json.dumps(definition)),
         )
         conn.commit()
@@ -156,7 +156,7 @@ def test_tasks_explain_next_only_keeps_gate_blocked_frontier_step(test_env) -> N
             """
             INSERT INTO policy_bundles (bundle_id, version, priority, status, definition_json, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))
-            """,
+            """,  # noqa: E501
             ("bundle_explain_next_only_gate", 1, 70, "active", json.dumps(definition)),
         )
         conn.commit()

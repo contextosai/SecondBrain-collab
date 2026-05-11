@@ -17,7 +17,7 @@ Demo script
 
     # Print trip pack
     sb concierge pack --session <session_id>
-"""
+"""  # noqa: E501
 
 from __future__ import annotations
 
@@ -34,12 +34,12 @@ from rich.table import Table
 console = Console()
 
 
-def register(app: typer.Typer) -> None:  # noqa: WPS210
+def register(app: typer.Typer) -> None:
     @app.command("plan")
     def plan(
         query: str = typer.Argument(
             ...,
-            help='Trip planning prompt, e.g. "Plan a weekend from Delhi to Dharamshala for 2 adults."',
+            help='Trip planning prompt, e.g. "Plan a weekend from Delhi to Dharamshala for 2 adults."',  # noqa: E501
         ),
         user_id: str = typer.Option("default", "--user", "-u", help="User ID for memory recall"),
         session_id: Optional[str] = typer.Option(
@@ -65,7 +65,7 @@ def register(app: typer.Typer) -> None:  # noqa: WPS210
             sb concierge plan "Plan a long weekend from Delhi to Dharamshala for 2 adults. Vegetarian, low hassle."
             sb concierge plan "Book Goa trip for 4 nights, budget ₹60 000, 4-star hotel" --user alice
             sb concierge plan "Rishikesh 3-day yoga retreat" --session abc123 --json
-        """
+        """  # noqa: E501
         svc = _build_service()
         if svc is None:
             return
@@ -165,13 +165,13 @@ def register(app: typer.Typer) -> None:  # noqa: WPS210
 
             sb concierge replan "Hotel is unavailable — rebook without breaking the plan." --session abc123
             sb concierge replan "Flight delayed by 3 hours" --session abc123 --json
-        """
+        """  # noqa: E501
         svc = _build_service()
         if svc is None:
             return
 
         console.print(
-            f"[bold cyan]Travel Concierge[/bold cyan] — replanning for: [italic]{disruption}[/italic]\n"
+            f"[bold cyan]Travel Concierge[/bold cyan] — replanning for: [italic]{disruption}[/italic]\n"  # noqa: E501
         )
 
         try:
@@ -191,7 +191,7 @@ def register(app: typer.Typer) -> None:  # noqa: WPS210
         )
         console.print(
             Panel(
-                f"[bold]{ev.event_type.replace('_', ' ').title()}[/bold]  [{sev_color}]{ev.severity}[/{sev_color}]\n"
+                f"[bold]{ev.event_type.replace('_', ' ').title()}[/bold]  [{sev_color}]{ev.severity}[/{sev_color}]\n"  # noqa: E501
                 f"{ev.description}",
                 title="[bold red]Disruption[/bold red]",
                 border_style="red",

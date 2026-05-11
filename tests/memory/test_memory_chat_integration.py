@@ -7,7 +7,6 @@ import sqlite3
 from brain.cli import app
 from brain.memory import LongTermMemory, content_hash
 from brain.providers.base import ProviderResult
-
 from tests.memory.helpers import database_path, memory_store, runner
 
 

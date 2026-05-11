@@ -68,21 +68,21 @@ class ReleaseGateEvaluator:
             reasons.append(f"Insufficient sample size ({total} < {self.min_samples})")
         if failure_rate >= self.block_failure_rate:
             reasons.append(
-                f"Failure rate {failure_rate:.1%} exceeds block threshold {self.block_failure_rate:.1%}"
+                f"Failure rate {failure_rate:.1%} exceeds block threshold {self.block_failure_rate:.1%}"  # noqa: E501
             )
         elif failure_rate >= self.degrade_failure_rate:
             reasons.append(
-                f"Failure rate {failure_rate:.1%} exceeds degrade threshold {self.degrade_failure_rate:.1%}"
+                f"Failure rate {failure_rate:.1%} exceeds degrade threshold {self.degrade_failure_rate:.1%}"  # noqa: E501
             )
 
         if blocked_rate >= self.degrade_blocked_rate:
             reasons.append(
-                f"Blocked rate {blocked_rate:.1%} exceeds degrade threshold {self.degrade_blocked_rate:.1%}"
+                f"Blocked rate {blocked_rate:.1%} exceeds degrade threshold {self.degrade_blocked_rate:.1%}"  # noqa: E501
             )
         if recursive_budget_block_rate >= self.degrade_recursive_budget_block_rate:
             reasons.append(
                 "Recursive budget block rate "
-                f"{recursive_budget_block_rate:.1%} ({recursive_budget_blocked}/{total}) exceeds degrade threshold "
+                f"{recursive_budget_block_rate:.1%} ({recursive_budget_blocked}/{total}) exceeds degrade threshold "  # noqa: E501
                 f"{self.degrade_recursive_budget_block_rate:.1%}"
             )
 

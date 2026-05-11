@@ -363,7 +363,7 @@ def _write_decision_records(
     5. hold_promise_allowed
     6. guardrail_pass_fail
     """
-    from brain.decisions.record import RuntimeDecisionRecord, DecisionStatus
+    from brain.decisions.record import DecisionStatus, RuntimeDecisionRecord
 
     lineage = {"run_id": run_id}
     if lineage_override:
@@ -492,8 +492,8 @@ def _write_decision_records(
 def _persist_decision_records(records: list[Any]) -> None:
     """Persist decision records to SQLite store (best-effort)."""
     try:
-        from brain.decisions.store import RuntimeDecisionStore
         from brain.config import get_settings
+        from brain.decisions.store import RuntimeDecisionStore
 
         db_path = get_settings().paths.runtime_db_path
         if not db_path.exists():
@@ -512,8 +512,8 @@ def _persist_decision_records(records: list[Any]) -> None:
 def _log_event(spec: CampaignSpec, run_id: str, eval_report: EvaluationReport) -> None:
     """Log marketer run to event log (best-effort)."""
     try:
-        from brain.state import EventLog
         from brain.config import get_settings
+        from brain.state import EventLog
 
         db_path = get_settings().paths.runtime_db_path
         if not db_path.exists():

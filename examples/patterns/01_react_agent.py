@@ -29,10 +29,10 @@ def _make_provider():
 # Define some simple tools
 # --------------------------------------------------------------------------
 _KNOWLEDGE_BASE = {
-    "python": "Python is a high-level, interpreted programming language created by Guido van Rossum in 1991.",
-    "rag": "RAG (Retrieval-Augmented Generation) combines document retrieval with LLM generation to produce grounded answers.",
-    "llm": "Large Language Models (LLMs) are neural networks trained on vast text corpora to generate human-like text.",
-    "react": "ReAct is an agent pattern that interleaves reasoning (Thought) with action (Action/Observation) steps.",
+    "python": "Python is a high-level, interpreted programming language created by Guido van Rossum in 1991.",  # noqa: E501
+    "rag": "RAG (Retrieval-Augmented Generation) combines document retrieval with LLM generation to produce grounded answers.",  # noqa: E501
+    "llm": "Large Language Models (LLMs) are neural networks trained on vast text corpora to generate human-like text.",  # noqa: E501
+    "react": "ReAct is an agent pattern that interleaves reasoning (Thought) with action (Action/Observation) steps.",  # noqa: E501
 }
 
 

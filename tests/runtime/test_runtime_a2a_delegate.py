@@ -11,9 +11,9 @@ from brain.agent_builder.models import AgentManifest, CapabilitiesSpec
 from brain.agent_builder.registry import AgentRegistry
 from brain.agent_builder.runtime import AgentRuntime
 from brain.config import get_settings
+from brain.db.topology import StateDatabase, db_path_for
 from brain.orchestrator import OrchestratorRuntime
 from brain.state import EventLog, run_migrations
-from brain.db.topology import StateDatabase, db_path_for
 from brain.tasks import TaskPlanner
 
 

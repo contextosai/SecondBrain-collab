@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-import re
 from typing import Any
 from uuid import uuid4
 
@@ -15,8 +15,8 @@ from brain.memory.json_repair import parse_lenient_json_array
 from brain.memory.models import Episode, EpisodicEvent, LongTermMemory, MemoryLink
 from brain.memory.policy import MemoryPolicy
 from brain.memory.store import MemoryStore, content_hash
-from brain.providers.embedding_factory import build_embedding_backend
 from brain.prompts import PromptStore
+from brain.providers.embedding_factory import build_embedding_backend
 
 _PROMPT_STORE = PromptStore(allow_overrides=False)
 
@@ -664,7 +664,7 @@ class MemoryConsolidator:
                 variables={"session_summaries": session_summaries},
                 tools=[],
                 tool_choice="none",
-                request_text="Synthesize recurring long-term memories from recent session summaries.",
+                request_text="Synthesize recurring long-term memories from recent session summaries.",  # noqa: E501
                 context_text=session_summaries,
                 callsite="memory.consolidator.synthesize_long_term",
                 event_log=self.event_log,

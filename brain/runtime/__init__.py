@@ -4,6 +4,16 @@
 Import it via ``from brain.kernel import RunContext``.
 """
 
+from .compaction import (
+    CompactionEntry,
+    CompactionResult,
+    Compactor,
+    HeuristicCompactor,
+    LLMCompactor,
+    compact_history,
+    estimate_tokens,
+    with_compaction_retry,
+)
 from .contracts import DelegationBudget, ToolCallBudget, ToolResult
 from .quota import QuotaDecision, QuotaLedger, QuotaManager, QuotaPolicy, UsageBreakdown
 from .session_env import (
@@ -17,16 +27,6 @@ from .session_env import (
     make_in_memory_env,
     make_local_env,
 )
-from .compaction import (
-    CompactionEntry,
-    CompactionResult,
-    Compactor,
-    HeuristicCompactor,
-    LLMCompactor,
-    compact_history,
-    estimate_tokens,
-    with_compaction_retry,
-)
 from .triggers import (
     BuildArtifact,
     BuildPlan,
@@ -37,6 +37,18 @@ from .triggers import (
     TriggerValidationError,
     build_plan,
 )
+from .workspace_backend import (
+    SessionWorkspaceBackend,
+    WorkspaceBackend,
+    WorkspaceEditResult,
+    WorkspaceEntry,
+    WorkspaceOperationError,
+    WorkspacePathError,
+    WorkspaceSearchMatch,
+    WorkspaceSearchResult,
+    WorkspaceWriteResult,
+)
+from .workspace_composite import CompositeWorkspaceBackend
 
 __all__ = [
     "BuildArtifact",
@@ -44,6 +56,7 @@ __all__ = [
     "BuildTarget",
     "CompactionEntry",
     "CompactionResult",
+    "CompositeWorkspaceBackend",
     "Compactor",
     "DelegationBudget",
     "EnvStat",
@@ -59,6 +72,7 @@ __all__ = [
     "SessionEnv",
     "SessionEnvExecNotSupported",
     "SessionEnvPathError",
+    "SessionWorkspaceBackend",
     "ToolCallBudget",
     "ToolResult",
     "TriggerKind",
@@ -66,6 +80,14 @@ __all__ = [
     "TriggerSpec",
     "TriggerValidationError",
     "UsageBreakdown",
+    "WorkspaceBackend",
+    "WorkspaceEditResult",
+    "WorkspaceEntry",
+    "WorkspaceOperationError",
+    "WorkspacePathError",
+    "WorkspaceSearchMatch",
+    "WorkspaceSearchResult",
+    "WorkspaceWriteResult",
     "build_plan",
     "compact_history",
     "estimate_tokens",

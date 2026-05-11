@@ -8,7 +8,7 @@ from typing import Any, Optional
 import typer
 from rich.table import Table
 
-from brain.cli._factory import console, _ensure_initialized
+from brain.cli._factory import _ensure_initialized, console
 from brain.projects.followthrough import (
     conversation_commitments_ready_for_reminder,
     meeting_commitments_ready_for_reminder,
@@ -169,7 +169,7 @@ def register(app: typer.Typer) -> None:
             typer.echo(json.dumps(payload, indent=2))
             return
         console.print(
-            f"[green]Queued commitment reminder:[/green] {action.action_id} for {commitment.commitment_id}"
+            f"[green]Queued commitment reminder:[/green] {action.action_id} for {commitment.commitment_id}"  # noqa: E501
         )
         console.print("[dim]Approve with:[/dim] sb actions approve " + action.action_id)
 

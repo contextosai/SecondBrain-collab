@@ -1,10 +1,10 @@
 """Unit tests for brain.capture.models — no hardware or optional packages needed."""
 
 from __future__ import annotations
-import pytest
 
 from datetime import datetime, timedelta
 
+import pytest
 
 from brain.capture.models import CaptureConfig, SessionSummary, TranscriptChunk
 

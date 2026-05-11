@@ -1,13 +1,13 @@
 """CLI integration tests for the shared primitive surfaces."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import sqlite3
 import subprocess
 from pathlib import Path
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.agent_builder.models import AgentManifest, CapabilitiesSpec

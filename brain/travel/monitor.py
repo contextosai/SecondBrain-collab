@@ -150,8 +150,9 @@ class TripMonitor:
             return {"source": "unavailable", "reason": "missing_route_info", "alternatives": []}
 
         try:
-            from brain.travel.flights_mcp import FlightsMCPClient
             import uuid as _uuid
+
+            from brain.travel.flights_mcp import FlightsMCPClient
 
             client = FlightsMCPClient.from_config()
             if not client.is_available():

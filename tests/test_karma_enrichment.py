@@ -14,7 +14,6 @@ etc.) and proves the bulk-enrichment path skips non-karma candidates.
 
 from __future__ import annotations
 
-
 import pytest
 
 from brain.autotune.benchmarks import BenchmarkManager
@@ -25,7 +24,6 @@ from brain.autotune.karma_enrichment import (
 )
 from brain.autotune.schemas import BenchmarkCandidate
 from brain.autotune.store import AutotuneStore
-
 
 # ── enrich_from_lesson — pure heuristic ────────────────────────────────────
 

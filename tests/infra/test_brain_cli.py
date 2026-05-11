@@ -1,10 +1,10 @@
 """CLI coverage for sb brain commands."""
 
 from __future__ import annotations
-import pytest
 
 import json
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
@@ -34,7 +34,7 @@ def test_brain_insights_query_returns_relevant_matches(test_env):
             title="Deployment incident cluster",
             content="Rollback incidents often follow schema drift during deployment.",
             content_hash=content_hash(
-                "Deployment incident cluster: Rollback incidents often follow schema drift during deployment."
+                "Deployment incident cluster: Rollback incidents often follow schema drift during deployment."  # noqa: E501
             ),
             importance=0.6,
         )

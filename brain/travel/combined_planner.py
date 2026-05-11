@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Literal
 
-from brain.state.event_log import EventLog
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.event_log import EventLog
 from brain.travel.assistant import TravelPocketAssistant
 from brain.travel.ota.service import OTATravelPlannerService
 
@@ -114,7 +114,7 @@ class CombinedTravelPlannerService:
             if not isinstance(warnings, list):
                 warnings = []
             warnings.append(
-                f"Agentic cognitive synthesis unavailable; continuing with OTA plan. ({str(exc)[:120]})"
+                f"Agentic cognitive synthesis unavailable; continuing with OTA plan. ({str(exc)[:120]})"  # noqa: E501
             )
             payload["warnings"] = warnings
             trace["agentic"] = {

@@ -331,11 +331,11 @@ def test_multi_intent_lobs(query: str, min_intents: int, required_lobs: set[Trav
     result = _router.route(query)
     detected_lobs = {intent.lob for intent in result.intents}
     assert len(result.intents) >= min_intents, (
-        f"query={query!r}\n  expected ≥{min_intents} intents, got {len(result.intents)}: {detected_lobs}"
+        f"query={query!r}\n  expected ≥{min_intents} intents, got {len(result.intents)}: {detected_lobs}"  # noqa: E501
     )
     missing = required_lobs - detected_lobs
     assert not missing, (
-        f"query={query!r}\n  LOBs not detected: {[lob.value for lob in missing]}\n  detected: {[lob.value for lob in detected_lobs]}"
+        f"query={query!r}\n  LOBs not detected: {[lob.value for lob in missing]}\n  detected: {[lob.value for lob in detected_lobs]}"  # noqa: E501
     )
 
 

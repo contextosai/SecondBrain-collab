@@ -11,8 +11,8 @@ from brain.agent.sql_connection import (
     open_query_connection,
     table_to_db,
 )
-from brain.state import run_migrations
 from brain.db.topology import StateDatabase
+from brain.state import run_migrations
 
 
 def test_normalize_table_name_strips_schema_and_quotes() -> None:

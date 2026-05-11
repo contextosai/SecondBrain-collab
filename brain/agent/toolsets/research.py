@@ -7,7 +7,7 @@ import re
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from brain.providers.setup_hints import provider_setup_hint
 
@@ -29,7 +29,7 @@ def register_research_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["summarize_document"] = ToolSpec(
         name="summarize_document",
-        description="Produce a structured summary (bullets, executive, or detailed) from a file or vault query.",
+        description="Produce a structured summary (bullets, executive, or detailed) from a file or vault query.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {
@@ -99,7 +99,7 @@ def register_research_tools(registry: "AgentToolRegistry") -> None:
 
     registry.tools["web_search"] = ToolSpec(
         name="web_search",
-        description="Search the web for information. Returns structured results with titles, snippets, and URLs.",
+        description="Search the web for information. Returns structured results with titles, snippets, and URLs.",  # noqa: E501
         parameters={
             "type": "object",
             "properties": {

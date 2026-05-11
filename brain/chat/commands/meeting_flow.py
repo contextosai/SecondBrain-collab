@@ -10,12 +10,12 @@ from rich.table import Table
 from brain.a2a import A2ABus
 from brain.decisions import DecisionCatalog, RuntimeDecisionStore
 from brain.decisions.meeting import MeetingNotesExtractor
-from brain.interactive_prompt import ValidationFn, prompt_confirm, prompt_text
 from brain.decisions.meeting_workflow import (
     MeetingWorkflowRequest,
     is_valid_meeting_date,
     run_meeting_workflow,
 )
+from brain.interactive_prompt import ValidationFn, prompt_confirm, prompt_text
 
 from .base import CommandContext, confirm_mutating_command
 from .parsing import FlagSpec, parse_flags
@@ -25,7 +25,7 @@ class MeetingFlowCommand:
     name = "meeting-flow"
     aliases: tuple[str, ...] = ("meeting",)
     help_text = (
-        "/meeting-flow [review] <transcript_path> [--meeting-title <title>] [--meeting-date YYYY-MM-DD] "
+        "/meeting-flow [review] <transcript_path> [--meeting-title <title>] [--meeting-date YYYY-MM-DD] "  # noqa: E501
         "[--project <label>] [--project-id <id>] [--engine auto|local|adk] "
         "[--adk-model <model>] [--no-ping-owners] [--a2a-pings] [--yes] [--guided]"
     )

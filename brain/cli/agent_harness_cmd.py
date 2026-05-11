@@ -11,16 +11,18 @@ import typer
 from rich.table import Table
 
 from brain.agent_harness import (
+    AgentRunnerKind,
     AgentRunStatus,
     AgentRunTraceEvent,
     AgentRunTraceStore,
-    AgentRunnerKind,
     Checkpoint,
     CheckpointType,
     TaskRun,
-    VerificationCheckResult as TraceVerificationCheckResult,
     VerificationResultBridge,
     VerificationStatus,
+)
+from brain.agent_harness import (
+    VerificationCheckResult as TraceVerificationCheckResult,
 )
 from brain.background_sessions import BackgroundSessionStore
 from brain.background_sessions.file_checkpoints import (

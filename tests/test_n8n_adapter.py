@@ -7,7 +7,6 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-
 # ---------------------------------------------------------------------------
 # Contracts
 # ---------------------------------------------------------------------------
@@ -196,9 +195,9 @@ def test_registry_bridge_registers_tool(monkeypatch):
     monkeypatch.setenv("SB_N8N_BASE_URL", "http://localhost:5678")
     monkeypatch.setenv("SB_N8N_API_KEY", "key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
-    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
     from brain.integrations.n8n.contracts import N8nWorkflowSpec, SideEffectLevel
+    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     bridge = N8nRegistryBridge(registry)
@@ -221,10 +220,10 @@ def test_registry_bridge_destructive_maps_to_destructive(monkeypatch):
     monkeypatch.setenv("SB_N8N_BASE_URL", "http://localhost:5678")
     monkeypatch.setenv("SB_N8N_API_KEY", "key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
-    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
     from brain.integrations.n8n.contracts import N8nWorkflowSpec, SideEffectLevel
+    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
     from brain.kernel.contracts import SafetyClass
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     bridge = N8nRegistryBridge(registry)
@@ -244,10 +243,10 @@ def test_registry_bridge_requires_approval_overrides_network(monkeypatch):
     monkeypatch.setenv("SB_N8N_BASE_URL", "http://localhost:5678")
     monkeypatch.setenv("SB_N8N_API_KEY", "key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
-    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
     from brain.integrations.n8n.contracts import N8nWorkflowSpec, SideEffectLevel
+    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
     from brain.kernel.contracts import SafetyClass
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     bridge = N8nRegistryBridge(registry)
@@ -268,10 +267,10 @@ def test_registry_bridge_callable_invokes_client(monkeypatch):
     monkeypatch.setenv("SB_N8N_BASE_URL", "http://localhost:5678")
     monkeypatch.setenv("SB_N8N_API_KEY", "key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
-    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
-    from brain.integrations.n8n.contracts import N8nWorkflowSpec, N8nResult, SideEffectLevel
     from brain.integrations.n8n.client import N8nClient
+    from brain.integrations.n8n.contracts import N8nResult, N8nWorkflowSpec, SideEffectLevel
+    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     mock_client = MagicMock(spec=N8nClient)
@@ -414,10 +413,10 @@ def test_registry_bridge_callable_raises_on_failure(monkeypatch):
     monkeypatch.setenv("SB_N8N_BASE_URL", "http://localhost:5678")
     monkeypatch.setenv("SB_N8N_API_KEY", "key")
 
-    from brain.kernel.tooling.registry import ToolRegistry
-    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
-    from brain.integrations.n8n.contracts import N8nWorkflowSpec, N8nResult, SideEffectLevel
     from brain.integrations.n8n.client import N8nClient
+    from brain.integrations.n8n.contracts import N8nResult, N8nWorkflowSpec, SideEffectLevel
+    from brain.integrations.n8n.registry_bridge import N8nRegistryBridge
+    from brain.kernel.tooling.registry import ToolRegistry
 
     registry = ToolRegistry()
     mock_client = MagicMock(spec=N8nClient)

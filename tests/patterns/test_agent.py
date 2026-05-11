@@ -5,7 +5,6 @@ from __future__ import annotations
 from brain.patterns import Agent
 from brain.patterns.testing import MockProvider
 
-
 # ---------------------------------------------------------------------------
 # Pattern auto-selection
 # ---------------------------------------------------------------------------

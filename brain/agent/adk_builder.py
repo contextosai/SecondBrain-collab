@@ -118,7 +118,9 @@ def adk_builder_runtime_available(*, require_api_key: bool = False) -> tuple[boo
         from google.adk.agents import LlmAgent as _LlmAgent  # noqa: F401
         from google.adk.agents import SequentialAgent as _SequentialAgent  # noqa: F401
         from google.adk.runners import Runner as _Runner  # noqa: F401
-        from google.adk.sessions import InMemorySessionService as _InMemorySessionService  # noqa: F401
+        from google.adk.sessions import (
+            InMemorySessionService as _InMemorySessionService,  # noqa: F401
+        )
         from google.genai import types as _types  # noqa: F401
     except Exception as exc:
         return False, f"ADK runtime unavailable: {exc}"
@@ -322,7 +324,7 @@ def _build_role_specs(
         {
             "role_id": "intake_architect",
             "title": "Intake Architect",
-            "purpose": "Translate the objective into explicit requirements, constraints, and success tests.",
+            "purpose": "Translate the objective into explicit requirements, constraints, and success tests.",  # noqa: E501
             "depends_on": (),
             "output_key": "intake_output",
             "output_schema": {
@@ -364,7 +366,7 @@ def _build_role_specs(
         {
             "role_id": "workflow_architect",
             "title": "Workflow Architect",
-            "purpose": "Design the ADK execution topology, including sequential and parallel stages.",
+            "purpose": "Design the ADK execution topology, including sequential and parallel stages.",  # noqa: E501
             "depends_on": ("intake_architect",),
             "output_key": "workflow_output",
             "output_schema": {
@@ -385,7 +387,7 @@ def _build_role_specs(
         {
             "role_id": "toolsmith",
             "title": "Toolsmith",
-            "purpose": "Map each role to SecondBrain capabilities, tools, and A2A integration paths.",
+            "purpose": "Map each role to SecondBrain capabilities, tools, and A2A integration paths.",  # noqa: E501
             "depends_on": ("intake_architect",),
             "output_key": "tooling_output",
             "output_schema": {
@@ -406,7 +408,7 @@ def _build_role_specs(
         {
             "role_id": "guardrail_engineer",
             "title": "Guardrail Engineer",
-            "purpose": "Define policy gates, approval rules, and rollback controls for safe execution.",
+            "purpose": "Define policy gates, approval rules, and rollback controls for safe execution.",  # noqa: E501
             "depends_on": ("role_designer", "workflow_architect", "toolsmith"),
             "output_key": "guardrail_output",
             "output_schema": {
@@ -427,7 +429,7 @@ def _build_role_specs(
         {
             "role_id": "evaluator",
             "title": "Evaluator",
-            "purpose": "Create scenario tests, red-team checks, and release gates for the designed team.",
+            "purpose": "Create scenario tests, red-team checks, and release gates for the designed team.",  # noqa: E501
             "depends_on": ("guardrail_engineer", "workflow_architect"),
             "output_key": "evaluation_output",
             "output_schema": {
@@ -637,10 +639,10 @@ def render_adk_team_python(blueprint: ADKAgentBlueprint) -> str:
         "    runner = Runner(app_name=APP_NAME, agent=team, session_service=service)\n"
         '    user_id = "secondbrain"\n'
         '    session_id = f"builder_{uuid.uuid4().hex[:12]}"\n'
-        "    service.create_session_sync(app_name=APP_NAME, user_id=user_id, session_id=session_id)\n"
+        "    service.create_session_sync(app_name=APP_NAME, user_id=user_id, session_id=session_id)\n"  # noqa: E501
         '    msg = genai_types.Content(role="user", parts=[genai_types.Part(text=objective)])\n'
         "    _ = list(runner.run(user_id=user_id, session_id=session_id, new_message=msg))\n"
-        "    session = service.get_session_sync(app_name=APP_NAME, user_id=user_id, session_id=session_id)\n"
+        "    session = service.get_session_sync(app_name=APP_NAME, user_id=user_id, session_id=session_id)\n"  # noqa: E501
         "    state = dict(session.state) if session and session.state else {}\n"
         "    return {\n"
         '        "session_id": session_id,\n'

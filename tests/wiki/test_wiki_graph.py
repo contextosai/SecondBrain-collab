@@ -22,8 +22,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from brain.wiki.graph import EDGE_TYPED_RELATION, WikiGraph, _extract_wikilinks
-from brain.wiki.models import WikiRelationship
-from brain.wiki.models import WikiPageType
+from brain.wiki.models import WikiPageType, WikiRelationship
 from brain.wiki.service import WikiService
 
 pytestmark = [pytest.mark.integration]
@@ -554,6 +553,7 @@ class TestQuerierGraphExpansion:
 class TestWikiGraphCLI:
     def test_graph_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -563,6 +563,7 @@ class TestWikiGraphCLI:
 
     def test_compare_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -571,6 +572,7 @@ class TestWikiGraphCLI:
 
     def test_synthesize_help(self):
         from typer.testing import CliRunner
+
         from brain.cli import app
 
         runner = CliRunner()
@@ -580,6 +582,7 @@ class TestWikiGraphCLI:
     def test_graph_json_empty(self, tmp_path: Path, monkeypatch):
         """Graph command returns valid JSON on an empty wiki."""
         from typer.testing import CliRunner
+
         from brain.cli import app
         from brain.config import get_settings
 
@@ -593,6 +596,7 @@ class TestWikiGraphCLI:
 
     def test_compare_missing_page_exits_nonzero(self, tmp_path: Path, monkeypatch):
         from typer.testing import CliRunner
+
         from brain.cli import app
         from brain.config import get_settings
 

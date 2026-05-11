@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
+from brain.agent.toolsets import code as code_tools
 from brain.agent.toolsets._output_policy import (
     DEFAULT_VIEW_WINDOW,
     cap_entries,
@@ -16,9 +17,7 @@ from brain.agent.toolsets._output_policy import (
     set_view_cursor,
     window_file,
 )
-from brain.agent.toolsets import code as code_tools
 from brain.kernel import RunContext
-
 
 # ---------------------------------------------------------------------------
 # format_lines

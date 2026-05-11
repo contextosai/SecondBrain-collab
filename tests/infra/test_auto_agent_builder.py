@@ -6,8 +6,8 @@ No real LLM or API calls are made — all LLM interactions are mocked.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from dataclasses import replace
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -302,7 +302,9 @@ def test_cli_dry_run_shows_manifest_no_files_written(
 ):
     """dry-run: exit 0, manifest name in stdout, agent NOT in registry."""
     import types
+
     from typer.testing import CliRunner
+
     import brain.cli.agents as _agents_module
     from brain.cli import app
 

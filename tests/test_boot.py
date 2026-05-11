@@ -5,10 +5,8 @@ from __future__ import annotations
 import os
 from unittest.mock import patch
 
-
-from brain.boot.env_guard import EnvVarCheck, EnvGuardResult, check_required_env
+from brain.boot.env_guard import EnvGuardResult, EnvVarCheck, check_required_env
 from brain.boot.graph import BootGraph, BootReport, StageName, StageResult, run_boot_graph
-
 
 # ---------------------------------------------------------------------------
 # EnvVarCheck

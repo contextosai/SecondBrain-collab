@@ -231,6 +231,7 @@ def test_profile_run_returns_data_profile(tmp_path: Path):
 
 def test_cli_to_dataset_writes_jsonl(tmp_path: Path):
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     run_dir = tmp_path / "run"
@@ -246,6 +247,7 @@ def test_cli_to_dataset_writes_jsonl(tmp_path: Path):
 
 def test_cli_profile_runs_end_to_end(tmp_path: Path):
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     run_dir = tmp_path / "run"
@@ -259,6 +261,7 @@ def test_cli_profile_runs_end_to_end(tmp_path: Path):
 
 def test_cli_to_dataset_missing_run_dir_errors(tmp_path: Path):
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     runner = CliRunner()

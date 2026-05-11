@@ -9,10 +9,9 @@ from pathlib import Path
 
 import pytest
 
+from brain.reports.builder import ReportBuilder, report_from_join, report_from_profile
 from brain.reports.models import Report
-from brain.reports.builder import ReportBuilder, report_from_profile, report_from_join
-from brain.reports.renderer import render_markdown, render_html, render_docx, export
-
+from brain.reports.renderer import export, render_docx, render_html, render_markdown
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -38,8 +37,9 @@ def simple_report() -> Report:
 
 @pytest.fixture
 def sample_profile():
-    from brain.datasets.profiler import profile_dataset
     import csv as _csv
+
+    from brain.datasets.profiler import profile_dataset
 
     with tempfile.TemporaryDirectory() as tmpdir:
         path = Path(tmpdir) / "data.csv"
@@ -57,8 +57,9 @@ def sample_profile():
 
 @pytest.fixture
 def sample_join():
-    from brain.datasets.joiner import check_join
     import csv as _csv
+
+    from brain.datasets.joiner import check_join
 
     with tempfile.TemporaryDirectory() as tmpdir:
         left = Path(tmpdir) / "left.csv"

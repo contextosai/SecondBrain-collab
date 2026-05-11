@@ -138,8 +138,8 @@ class BootGraph:
 
     def _stage_db_migrate(self):
         try:
-            from brain.state import run_migrations
             from brain.config import get_settings
+            from brain.state import run_migrations
 
             settings = get_settings()
             run_migrations(settings.paths.db_path)
@@ -151,8 +151,8 @@ class BootGraph:
 
     def _stage_provider_probe(self):
         try:
-            from brain.providers import make_provider  # noqa: F401
             from brain.config import get_settings
+            from brain.providers import make_provider  # noqa: F401
 
             settings = get_settings()
             providers = list(settings.resilience.providers)
@@ -175,8 +175,9 @@ class BootGraph:
 
     def _stage_plugin_load(self):
         try:
-            import brain.cli as cli_pkg
             import pkgutil
+
+            import brain.cli as cli_pkg
 
             cli_path = list(getattr(cli_pkg, "__path__", []))
             modules: list[str] = []

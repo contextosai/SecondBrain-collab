@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-import uuid
 from typing import Any
 
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.decisions.record import RuntimeDecisionRecord
 from brain.decisions.store import RuntimeDecisionStore
 from brain.state.event_log import EventLog
-from brain.db.topology import StateDatabase, resolve_db_path
 from brain.travel.decision_catalog.schemas import DecisionCandidate, TravelDecisionRecord
 
 

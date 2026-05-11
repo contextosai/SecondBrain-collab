@@ -3,8 +3,8 @@
 
 import os
 import sys
-from textwrap import dedent
 from pathlib import Path
+from textwrap import dedent
 
 
 def _bootstrap_env() -> None:
@@ -48,133 +48,134 @@ if os.environ.get("SB_VERBOSE_EMBEDDINGS", "").lower() not in {"1", "true", "yes
 
 import typer
 
+from brain.autotune import cli as _autotune_cli
+from brain.cli import a2a as _a2a
+from brain.cli import actions_cmd as _actions_cmd
+from brain.cli import agent_enhancements_cmd as _agent_enhancements_cmd
+from brain.cli import agent_harness_cmd as _agent_harness_cmd
+from brain.cli import agentic_cmd as _agentic_cmd
+from brain.cli import agents as _agents
+from brain.cli import antahkarana_cmd as _antahkarana_cmd
+from brain.cli import apple_cmd as _apple_cmd
+from brain.cli import approvals_cmd as _approvals_cmd
+from brain.cli import asana_cmd as _asana_cmd
+from brain.cli import ask as _ask
+from brain.cli import autodata_cmd as _autodata_cmd
+from brain.cli import autogenesis_cmd as _autogenesis_cmd
+from brain.cli import automations as _automations
+from brain.cli import backup_cmd as _backup_cmd
+from brain.cli import bench_cmd as _bench_cmd
+from brain.cli import boot_cmd as _boot_cmd
+from brain.cli import brain_cmds as _brain_cmds
+
 # Register commands from sub-modules.
 from brain.cli import brief_cmd as _brief_cmd
-from brain.cli import config_cmd as _config_cmd
-from brain.cli import context as _context
-from brain.cli import dev as _dev
-from brain.cli import doctor as _doctor
-from brain.cli import a2a as _a2a
-from brain.cli import apple_cmd as _apple_cmd
-from brain.cli import agents as _agents
-from brain.cli import actions_cmd as _actions_cmd
-from brain.cli import ask as _ask
-from brain.cli import automations as _automations
+from brain.cli import cache_cmd as _cache_cmd
+from brain.cli import capture_cmd as _capture_cmd
 from brain.cli import chat as _chat
 from brain.cli import code as _code
+from brain.cli import codebase_cmd as _codebase_cmd
+from brain.cli import commitments as _commitments
+from brain.cli import concierge_cmd as _concierge_cmd
+from brain.cli import config_cmd as _config_cmd
 from brain.cli import connectors as _connectors
+from brain.cli import context as _context
+from brain.cli import daily_cmd as _daily_cmd
+from brain.cli import data_agent_cmd as _data_agent_cmd
+from brain.cli import dataset_profile_cmd as _dataset_profile_cmd
+from brain.cli import decide_cmd as _decide_cmd
 from brain.cli import decision_records as _decision_records
 from brain.cli import decisions as _decisions
+from brain.cli import dev as _dev
+from brain.cli import dify_cmd as _dify_cmd
+from brain.cli import discord_cmd as _discord_cmd
+from brain.cli import docs_cmd as _docs_cmd
+from brain.cli import doctor as _doctor
+from brain.cli import drafts_cmd as _drafts_cmd
+from brain.cli import embeddings_cmd as _embeddings_cmd
 from brain.cli import eval_cmds as _eval_cmds
 from brain.cli import eval_patterns_cmd as _eval_patterns_cmd
 from brain.cli import experiment_cmds as _experiment_cmds
-from brain.cli import prompt_cmds as _prompt_cmds
-from brain.cli import run_pattern as _run_pattern
 from brain.cli import gateway as _gateway
+from brain.cli import gcal_cmd as _gcal_cmd
+from brain.cli import gmail_cmd as _gmail_cmd
 from brain.cli import graph as _graph
+from brain.cli import grounded_cmd as _grounded_cmd
+from brain.cli import habits_cmd as _habits_cmd
+from brain.cli import harness_cmd as _harness_cmd
+from brain.cli import heartbeat_cmd as _heartbeat_cmd
+from brain.cli import home as _home
+from brain.cli import hooks_cmd as _hooks_cmd
 from brain.cli import identity as _identity
+from brain.cli import improve as _improve
+from brain.cli import inbox_cmd as _inbox_cmd
+from brain.cli import indriya_cmd as _indriya_cmd
 from brain.cli import ingest as _ingest
 from brain.cli import integrations as _integrations
+from brain.cli import kernel_cmd as _kernel_cmd
+from brain.cli import keys_cmd as _keys_cmd
 from brain.cli import knowledge as _knowledge
+from brain.cli import linear_cmd as _linear_cmd
+from brain.cli import listen as _listen_cmd
+from brain.cli import marketer as _marketer
 from brain.cli import mcp as _mcp
+from brain.cli import meet_cmd as _meet_cmd
+from brain.cli import meeting_cmd as _meeting_cmd
 from brain.cli import memory as _memory
+from brain.cli import music as _music
+from brain.cli import n8n_cmd as _n8n_cmd
+from brain.cli import obsidian_cmd as _obsidian_cmd
+from brain.cli import ollama_cmd as _ollama_cmd
+from brain.cli import onboard as _onboard
 from brain.cli import ontology as _ontology
 from brain.cli import open_loops as _open_loops
-from brain.cli import onboard as _onboard
+from brain.cli import ops_cmd as _ops_cmd
 from brain.cli import pack as _pack
-from brain.cli import projects as _projects
-from brain.cli import commitments as _commitments
-from brain.cli import registry as _registry
-from brain.cli import reindex as _reindex
-from brain.cli import research as _research
-from brain.cli import security as _security
-from brain.cli import sessions as _sessions
-from brain.cli import serve as _serve
-from brain.cli import serve_token as _serve_token
-from brain.cli import skills as _skills
-from brain.cli import docs_cmd as _docs_cmd
-from brain.cli import plugins as _plugins
-from brain.cli import tasks as _tasks
-from brain.cli import tools as _tools
-from brain.cli import traces as _traces
-from brain.cli import brain_cmds as _brain_cmds
-from brain.cli import concierge_cmd as _concierge_cmd
-from brain.cli import travel as _travel
-from brain.cli import marketer as _marketer
-from brain.cli import ui_schema as _ui_schema
-from brain.cli import voice as _voice
-from brain.cli import routines as _routines
-from brain.cli import workflow as _workflow
-from brain.cli import workforce as _workforce
-from brain.cli import meeting_cmd as _meeting_cmd
-from brain.cli import kernel_cmd as _kernel_cmd
-from brain.cli import listen as _listen_cmd
-from brain.cli import agentic_cmd as _agentic_cmd
-from brain.cli import agent_harness_cmd as _agent_harness_cmd
-from brain.cli import improve as _improve
-from brain.cli import snapshot_cmd as _snapshot_cmd
-from brain.cli import simulate as _simulate
-from brain.cli import data_agent_cmd as _data_agent_cmd
-from brain.cli import embeddings_cmd as _embeddings_cmd
-from brain.cli import superpowers_cmd as _superpowers_cmd
-from brain.cli import harness_cmd as _harness_cmd
-from brain.cli import keys_cmd as _keys_cmd
-from brain.cli import grounded_cmd as _grounded_cmd
-from brain.cli import autodata_cmd as _autodata_cmd
-from brain.cli import backup_cmd as _backup_cmd
-from brain.cli import bench_cmd as _bench_cmd
-from brain.cli import providers_cmd as _providers_cmd
-from brain.cli import capture_cmd as _capture_cmd
-from brain.cli import meet_cmd as _meet_cmd
-from brain.cli import antahkarana_cmd as _antahkarana_cmd
-from brain.cli import codebase_cmd as _codebase_cmd
-from brain.cli import project as _project_cmd
-from brain.cli import autogenesis_cmd as _autogenesis_cmd
-from brain.cli import today_cmd as _today_cmd
-from brain.cli import week_cmd as _week_cmd
-from brain.cli import decide_cmd as _decide_cmd
-from brain.cli import reflect_cmd as _reflect_cmd
-from brain.cli import home as _home
-from brain.cli import indriya_cmd as _indriya_cmd
-from brain.autotune import cli as _autotune_cli
-from brain.cli import music as _music
-from brain.cli import route_cmd as _route_cmd
-from brain.cli import boot_cmd as _boot_cmd
 from brain.cli import parity_cmd as _parity_cmd
-from brain.cli import wiki_cmd as _wiki_cmd
-from brain.cli import daily_cmd as _daily_cmd
+from brain.cli import plugins as _plugins
+from brain.cli import policy_cmd as _policy_cmd
+from brain.cli import privacy_cmd as _privacy_cmd
+from brain.cli import proactivity_cmd as _proactivity_cmd
+from brain.cli import profile_cmd as _profile_cmd
+from brain.cli import project as _project_cmd
+from brain.cli import projects as _projects
+from brain.cli import prompt_cmds as _prompt_cmds
+from brain.cli import providers_cmd as _providers_cmd
 from brain.cli import quality as _quality
 from brain.cli import quota_cmd as _quota_cmd
-from brain.cli import policy_cmd as _policy_cmd
-from brain.cli import approvals_cmd as _approvals_cmd
-from brain.cli import profile_cmd as _profile_cmd
-from brain.cli import proactivity_cmd as _proactivity_cmd
-from brain.cli import habits_cmd as _habits_cmd
-from brain.cli import drafts_cmd as _drafts_cmd
-from brain.cli import inbox_cmd as _inbox_cmd
-from brain.cli import ops_cmd as _ops_cmd
-from brain.cli import gmail_cmd as _gmail_cmd
-from brain.cli import gcal_cmd as _gcal_cmd
-from brain.cli import slack_cmd as _slack_cmd
-from brain.cli import teams_cmd as _teams_cmd
-from brain.cli import hooks_cmd as _hooks_cmd
-from brain.cli import heartbeat_cmd as _heartbeat_cmd
-from brain.cli import linear_cmd as _linear_cmd
-from brain.cli import asana_cmd as _asana_cmd
-from brain.cli import discord_cmd as _discord_cmd
-from brain.cli import obsidian_cmd as _obsidian_cmd
-from brain.cli import privacy_cmd as _privacy_cmd
-from brain.cli import dataset_profile_cmd as _dataset_profile_cmd
+from brain.cli import reflect_cmd as _reflect_cmd
+from brain.cli import registry as _registry
+from brain.cli import reindex as _reindex
 from brain.cli import report_cmd as _report_cmd
-from brain.cli import agent_enhancements_cmd as _agent_enhancements_cmd
-from brain.cli import n8n_cmd as _n8n_cmd
-from brain.cli import dify_cmd as _dify_cmd
-from brain.cli import ollama_cmd as _ollama_cmd
-from brain.cli import stack_cmd as _stack_cmd
-from brain.cli import vault_cmd as _vault_cmd
-from brain.cli import cache_cmd as _cache_cmd
-from brain.cli import sdk_cmd as _sdk_cmd
+from brain.cli import research as _research
+from brain.cli import route_cmd as _route_cmd
+from brain.cli import routines as _routines
 from brain.cli import routines_templates_cmd as _routines_templates_cmd
+from brain.cli import run_pattern as _run_pattern
+from brain.cli import sdk_cmd as _sdk_cmd
+from brain.cli import security as _security
+from brain.cli import serve as _serve
+from brain.cli import serve_token as _serve_token
+from brain.cli import sessions as _sessions
+from brain.cli import simulate as _simulate
+from brain.cli import skills as _skills
+from brain.cli import slack_cmd as _slack_cmd
+from brain.cli import snapshot_cmd as _snapshot_cmd
+from brain.cli import stack_cmd as _stack_cmd
+from brain.cli import superpowers_cmd as _superpowers_cmd
+from brain.cli import tasks as _tasks
+from brain.cli import teams_cmd as _teams_cmd
+from brain.cli import today_cmd as _today_cmd
+from brain.cli import tools as _tools
+from brain.cli import traces as _traces
+from brain.cli import travel as _travel
+from brain.cli import ui_schema as _ui_schema
+from brain.cli import vault_cmd as _vault_cmd
+from brain.cli import voice as _voice
+from brain.cli import week_cmd as _week_cmd
+from brain.cli import wiki_cmd as _wiki_cmd
+from brain.cli import workflow as _workflow
+from brain.cli import workforce as _workforce
 
 app = typer.Typer(
     name="sb",
@@ -210,8 +211,9 @@ def _main_callback(
     if ctx.invoked_subcommand is not None:
         return
 
-    from brain.cli._welcome import detect_first_run, show_welcome_screen, show_returning_banner
     from rich.console import Console
+
+    from brain.cli._welcome import detect_first_run, show_returning_banner, show_welcome_screen
 
     console = Console()
     if sys.stdin.isatty() and not json_mode:
@@ -288,7 +290,7 @@ data_agent_app = typer.Typer(
     help="Data Agent — advanced grounded answers with explicit plan/debug output."
 )
 harness_app = typer.Typer(
-    help="Harness Router — unified interface for Claude Code, Codex, and Gemini CLI with auto-selection."
+    help="Harness Router — unified interface for Claude Code, Codex, and Gemini CLI with auto-selection."  # noqa: E501
 )
 keys_app = typer.Typer(
     help="Keys — OS keychain management for provider API keys (store, retrieve, delete)."
@@ -309,7 +311,7 @@ workspace_app = typer.Typer(
     help="Multi-tenant workspace registry — workspaces and bearer tokens (Phase 3)."
 )
 notifications_app = typer.Typer(
-    help="Typed notifications — first-party SB inbox (session completions, decisions, autopilot runs)."
+    help="Typed notifications — first-party SB inbox (session completions, decisions, autopilot runs)."  # noqa: E501
 )
 daemon_app = typer.Typer(
     help="SB daemon — long-running background worker (sweeper, task queue, harness refresh)."
@@ -318,7 +320,7 @@ grounded_app = typer.Typer(
     help="Grounded reasoning — KARL-inspired closed-corpus QA, eval, and synthesis."
 )
 autodata_app = typer.Typer(
-    help="AutoData — agentic self-instruct that creates high-quality QA datasets from grounded sources."
+    help="AutoData — agentic self-instruct that creates high-quality QA datasets from grounded sources."  # noqa: E501
 )
 autotune_app = typer.Typer(
     help="Constrained autotuning for prompts, retrieval, routers, and planners."
@@ -332,7 +334,7 @@ codebase_app = typer.Typer(
     help="Codebase sensor — index, search, and promote local source files into the brain."
 )
 project_app = typer.Typer(
-    help="Project mode — long-horizon coding-agent scaffolding (.sb/ + features.json + progress.md)."
+    help="Project mode — long-horizon coding-agent scaffolding (.sb/ + features.json + progress.md)."  # noqa: E501
 )
 indriya_app = typer.Typer(
     help="Indriya — operational local-first source runtime and control plane."

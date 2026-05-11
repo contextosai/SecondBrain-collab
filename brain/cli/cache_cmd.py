@@ -25,8 +25,8 @@ def cache_status() -> None:
     """Show cache statistics."""
     try:
         import rich
-        from rich.table import Table
         from rich import print as rprint
+        from rich.table import Table
     except ImportError:
         rich = None  # type: ignore[assignment]
 

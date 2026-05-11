@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field as dataclass_field
+from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from pathlib import PurePosixPath
 from typing import Any, Literal
 
@@ -13,7 +14,6 @@ from .catalog import (
     CAPABILITY_CATALOG_TAG,
 )
 from .models import AgentManifest, PromptPackManifest
-
 
 Severity = Literal["error", "warning"]
 

@@ -29,7 +29,6 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-
 # ── Domain vocabulary ─────────────────────────────────────────────────────────
 
 _TOPICS: list[tuple[str, list[str]]] = [

@@ -36,14 +36,15 @@ class ScreenMonitor:
         """
         Takes a screenshot, extracts accessibility properties, or falls back to OCR.
         """
+        import os
         import subprocess
         import tempfile
-        import os
+
         from brain.capture.text_extractor import TextExtractor
 
         # 1. Get active App Name via JXA (Doesn't trigger Accessibility prompts)
         app_name = "Unknown App"
-        jxa_script = "ObjC.import('AppKit'); $.NSWorkspace.sharedWorkspace.frontmostApplication.localizedName.js;"
+        jxa_script = "ObjC.import('AppKit'); $.NSWorkspace.sharedWorkspace.frontmostApplication.localizedName.js;"  # noqa: E501
         try:
             result = subprocess.run(
                 ["osascript", "-l", "JavaScript", "-e", jxa_script],

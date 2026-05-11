@@ -12,9 +12,10 @@ from typing import Any
 
 from fastapi import HTTPException
 
-from brain.background_sessions.runtime import BackgroundSessionSupervisor
 from brain.agent_runtime.policy import PermissionPolicy
+from brain.background_sessions.runtime import BackgroundSessionSupervisor
 from brain.config import get_settings
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.integrations import IntegrationService, IntegrationStore
 from brain.memory import MemoryStore
 from brain.obs import DecisionTraceStore, RuntimeObservationStore
@@ -22,7 +23,6 @@ from brain.providers.provider_registry import get_provider_spec
 from brain.providers.setup_hints import provider_requirement_status
 from brain.retrieve import HybridRetriever
 from brain.state import EventLog, FileHashStore, VectorStore, assert_split_ready, run_migrations
-from brain.db.topology import StateDatabase, resolve_db_path
 from brain.ui_schema import CLI_SCHEMA_PATH, generate_cli_schema, load_cli_schema
 
 

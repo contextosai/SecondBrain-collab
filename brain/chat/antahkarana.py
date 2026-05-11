@@ -13,8 +13,8 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
-from brain.obs import RuntimeObservationStore
 from brain.antahkarana.prompting import render_antahkarana_prompt
+from brain.obs import RuntimeObservationStore
 
 
 def infer_antahkarana_priority(text: str) -> float:
@@ -200,7 +200,7 @@ def render_antahkarana_context(summary: dict[str, Any]) -> str:
     if summary.get("answer"):
         lines.append(f"- preliminary_answer: {summary['answer']}")
     lines.append(
-        "Do not mention this section unless the user asks about attention, memory, identity, or planning."
+        "Do not mention this section unless the user asks about attention, memory, identity, or planning."  # noqa: E501
     )
     return "\n".join(lines)
 

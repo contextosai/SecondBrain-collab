@@ -16,8 +16,8 @@ _MISSING_DEPS = (
 )
 
 try:
-    from google.oauth2.credentials import Credentials
     from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
     from google_auth_oauthlib.flow import InstalledAppFlow
 
     _GOOGLE_AVAILABLE = True
@@ -77,7 +77,7 @@ def ensure_credentials(
     if not credentials_path.exists():
         raise GoogleAuthError(
             f"Google credentials file not found: {credentials_path}\n"
-            "Download your OAuth2 client credentials from Google Cloud Console and save them there.\n"
+            "Download your OAuth2 client credentials from Google Cloud Console and save them there.\n"  # noqa: E501
             "Then run: sb gmail auth  (or sb gcal auth)"
         )
 

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Optional
 
 import typer
@@ -19,6 +19,7 @@ from brain.cli._factory import (
     get_file_hash_store,
     get_vector_store,
 )
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.integrations import (
     IntegrationService,
     IntegrationStore,
@@ -26,7 +27,6 @@ from brain.integrations import (
     list_mcp_integration_presets,
 )
 from brain.kernel import RunContext
-from brain.db.topology import StateDatabase, resolve_db_path
 
 
 def register(integrations_app: typer.Typer) -> None:
@@ -221,7 +221,7 @@ def register(integrations_app: typer.Typer) -> None:
             f"[green]Integration upserted:[/green] {record.name} ({record.integration_id})"
         )
         console.print(
-            f"type={record.integration_type} status={record.status} path={record.config.get('path')}"
+            f"type={record.integration_type} status={record.status} path={record.config.get('path')}"  # noqa: E501
         )
 
     @integrations_app.command("add-github")
@@ -267,7 +267,7 @@ def register(integrations_app: typer.Typer) -> None:
             f"[green]Integration upserted:[/green] {record.name} ({record.integration_id})"
         )
         console.print(
-            f"type={record.integration_type} status={record.status} repo={record.config.get('repo')} "
+            f"type={record.integration_type} status={record.status} repo={record.config.get('repo')} "  # noqa: E501
             f"events_file={record.config.get('events_path')}"
         )
 
@@ -347,7 +347,7 @@ def register(integrations_app: typer.Typer) -> None:
             f"[green]Integration upserted:[/green] {record.name} ({record.integration_id})"
         )
         console.print(
-            f"type={record.integration_type} status={record.status} server={record.config.get('server')} "
+            f"type={record.integration_type} status={record.status} server={record.config.get('server')} "  # noqa: E501
             f"tool={record.config.get('tool')}"
         )
 
@@ -441,7 +441,7 @@ def register(integrations_app: typer.Typer) -> None:
             f"[green]Integration upserted:[/green] {record.name} ({record.integration_id})"
         )
         console.print(
-            f"type={record.integration_type} status={record.status} preset={record.config.get('preset')} "
+            f"type={record.integration_type} status={record.status} preset={record.config.get('preset')} "  # noqa: E501
             f"server={record.config.get('server')} tool={record.config.get('tool')}"
         )
 
@@ -519,8 +519,8 @@ def register(integrations_app: typer.Typer) -> None:
             f"[green]Integration upserted:[/green] {record.name} ({record.integration_id})"
         )
         console.print(
-            f"type={record.integration_type} status={record.status} server={record.config.get('server')} "
-            f"query={record.config.get('query')} categories={json.dumps(record.config.get('categories', []), ensure_ascii=True)} "
+            f"type={record.integration_type} status={record.status} server={record.config.get('server')} "  # noqa: E501
+            f"query={record.config.get('query')} categories={json.dumps(record.config.get('categories', []), ensure_ascii=True)} "  # noqa: E501
             f"flagged_only={record.config.get('flagged_only')}"
         )
 
@@ -589,8 +589,8 @@ def register(integrations_app: typer.Typer) -> None:
             f"[green]Integration upserted:[/green] {record.name} ({record.integration_id})"
         )
         console.print(
-            f"type={record.integration_type} status={record.status} account={record.config.get('account') or '*'} "
-            f"mailbox={record.config.get('mailbox') or '*'} days={record.config.get('days')} only_new={record.config.get('only_new')}"
+            f"type={record.integration_type} status={record.status} account={record.config.get('account') or '*'} "  # noqa: E501
+            f"mailbox={record.config.get('mailbox') or '*'} days={record.config.get('days')} only_new={record.config.get('only_new')}"  # noqa: E501
         )
 
     @integrations_app.command("add-apple-next-meeting")
@@ -630,7 +630,7 @@ def register(integrations_app: typer.Typer) -> None:
             f"[green]Integration upserted:[/green] {record.name} ({record.integration_id})"
         )
         console.print(
-            f"type={record.integration_type} status={record.status} project={record.config.get('project') or '-'}"
+            f"type={record.integration_type} status={record.status} project={record.config.get('project') or '-'}"  # noqa: E501
         )
 
     @integrations_app.command("github-poll")
@@ -668,7 +668,7 @@ def register(integrations_app: typer.Typer) -> None:
             typer.echo(json.dumps(result, indent=2))
             return
         console.print(
-            f"[green]GitHub poll completed:[/green] {result.get('name')} repo={result.get('repo')}\n"
+            f"[green]GitHub poll completed:[/green] {result.get('name')} repo={result.get('repo')}\n"  # noqa: E501
             f"fetched={result.get('fetched_count')} appended={result.get('appended_count')} "
             f"sync_after_poll={result.get('sync_after_poll')}"
         )
@@ -725,7 +725,7 @@ def register(integrations_app: typer.Typer) -> None:
         console.print(
             f"[green]GitHub webhook ingested:[/green] {result.get('name')} "
             f"event={result.get('event_type')} delivery={result.get('delivery_id')}\n"
-            f"verified_signature={result.get('verified_signature')} appended={result.get('appended')} "
+            f"verified_signature={result.get('verified_signature')} appended={result.get('appended')} "  # noqa: E501
             f"sync_after_ingest={result.get('sync_after_ingest')}"
         )
 
@@ -772,9 +772,9 @@ def register(integrations_app: typer.Typer) -> None:
             typer.echo(json.dumps(result, indent=2))
             return
         console.print(
-            f"[green]GitHub backfill completed:[/green] {result.get('name')} repo={result.get('repo')}\n"
-            f"kind={result.get('kind')} fetched={json.dumps(result.get('fetched_counts', {}), ensure_ascii=True)} "
-            f"appended={result.get('appended_count')} sync_after_backfill={result.get('sync_after_backfill')}"
+            f"[green]GitHub backfill completed:[/green] {result.get('name')} repo={result.get('repo')}\n"  # noqa: E501
+            f"kind={result.get('kind')} fetched={json.dumps(result.get('fetched_counts', {}), ensure_ascii=True)} "  # noqa: E501
+            f"appended={result.get('appended_count')} sync_after_backfill={result.get('sync_after_backfill')}"  # noqa: E501
         )
 
     @integrations_app.command("list")
@@ -935,7 +935,7 @@ def register(integrations_app: typer.Typer) -> None:
 
         integration = payload.get("integration") or {}
         console.print(
-            f"[bold]Integration test:[/bold] {integration.get('name')} ({integration.get('integration_id')}) "
+            f"[bold]Integration test:[/bold] {integration.get('name')} ({integration.get('integration_id')}) "  # noqa: E501
             f"type={integration.get('integration_type')}"
         )
         for item in payload.get("checks", []):
@@ -1332,7 +1332,7 @@ def register(integrations_app: typer.Typer) -> None:
             typer.echo(json.dumps(updated.to_dict(), indent=2))
             return
         console.print(
-            f"[green]Integration cursor reset:[/green] {updated.name} cursor_line={updated.config.get('cursor_line')}"
+            f"[green]Integration cursor reset:[/green] {updated.name} cursor_line={updated.config.get('cursor_line')}"  # noqa: E501
         )
 
     def _set_status(*, identifier: str, status: str, json_out: bool) -> None:

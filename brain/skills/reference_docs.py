@@ -9,7 +9,6 @@ from typing import Any, Iterable
 from brain.skills.loader import scan_skill_roots
 from brain.skills.models import SkillManifest
 
-
 DEFAULT_SKILLS_REFERENCE = Path("docs/reference/skills.md")
 
 HEADER = """# Skills Reference

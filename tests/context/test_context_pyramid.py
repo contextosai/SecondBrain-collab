@@ -8,12 +8,12 @@ from pathlib import Path
 from brain.context.compiler import ContextCompiler
 from brain.context.models import RetrievalQuery
 from brain.context.retriever import ContextRetriever
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.decisions import DecisionCatalog
 from brain.ingest import ArtifactStore, OpenLoopItem
 from brain.knowledge import FactRecord, FactRepository, WorkflowAsset, WorkflowRepository
 from brain.memory import LongTermMemory, MemoryStore, content_hash
 from brain.state import run_migrations
-from brain.db.topology import StateDatabase, resolve_db_path
 
 
 def test_context_compiler_and_retriever_are_deterministic(tmp_path: Path) -> None:
@@ -49,7 +49,7 @@ def test_context_compiler_and_retriever_are_deterministic(tmp_path: Path) -> Non
                 ('s1', 'inspect_data', '{}', '{}', 'ok', 10, datetime('now')),
                 ('s1', 'validate_join_keys', '{}', '{}', 'ok', 8, datetime('now')),
                 ('s2', 'inspect_data', '{}', '{}', 'ok', 7, datetime('now'))
-            """
+            """  # noqa: E501
         )
         conn.commit()
 
@@ -153,7 +153,7 @@ def test_context_compiler_emits_structured_llm_friendly_items(tmp_path: Path) ->
                 ('s1', 'inspect_data', '{}', '{}', 'ok', 10, datetime('now')),
                 ('s1', 'validate_join_keys', '{}', '{}', 'ok', 8, datetime('now')),
                 ('s2', 'inspect_data', '{}', '{}', 'ok', 7, datetime('now'))
-            """
+            """  # noqa: E501
         )
         conn.commit()
 
@@ -213,7 +213,7 @@ def test_context_compiler_includes_promoted_knowledge_layers(tmp_path: Path) -> 
             title="Migration workflow",
             workflow_type="runbook",
             trigger_patterns=["migration", "alembic"],
-            steps_markdown="1. Run `uv run alembic upgrade head`\n2. Run `sb ingest-pipeline docs/`",
+            steps_markdown="1. Run `uv run alembic upgrade head`\n2. Run `sb ingest-pipeline docs/`",  # noqa: E501
             confidence=0.92,
         )
     )

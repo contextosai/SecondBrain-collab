@@ -6,8 +6,8 @@ so the kernel can consume context produced by the compile-inject pipeline.
 
 from __future__ import annotations
 
-from brain.kernel.contracts import CompiledContextItem
 from brain.context_packs.injection import InjectionPlan, PromptBlock
+from brain.kernel.contracts import CompiledContextItem
 
 
 def _block_to_item(block: PromptBlock, bucket: str = "system") -> CompiledContextItem:

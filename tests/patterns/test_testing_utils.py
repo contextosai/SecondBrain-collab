@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from brain.patterns.base import PatternResult, Step
 from brain.patterns.testing import (
     AgentHarness,
     MockProvider,
@@ -15,8 +16,6 @@ from brain.patterns.testing import (
     assert_tool_called,
     capture_events,
 )
-from brain.patterns.base import PatternResult, Step
-
 
 # ---------------------------------------------------------------------------
 # MockProvider
@@ -275,7 +274,7 @@ class TestCaptureEvents:
         assert len(events) > 0
 
     def test_final_event_present(self):
-        from brain.patterns import StreamingReActAgent, EventKind
+        from brain.patterns import EventKind, StreamingReActAgent
 
         p = MockProvider(responses=["Final Answer: Done."])
         agent = StreamingReActAgent(tools={}, provider=p, max_steps=3)

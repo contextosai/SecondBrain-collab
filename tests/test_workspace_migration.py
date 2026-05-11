@@ -5,9 +5,10 @@ second call, system directories left in place, conflict-safe behaviour.
 """
 
 from __future__ import annotations
-import pytest
 
 from pathlib import Path
+
+import pytest
 
 from brain.workspaces.migration import migrate_to_default
 from brain.workspaces.registry import DEFAULT_WORKSPACE_ID, WorkspaceRegistry

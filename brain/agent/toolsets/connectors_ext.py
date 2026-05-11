@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from brain.runtime.auth_http import AuthProfileStore, http_request
 
@@ -319,7 +319,7 @@ def _tasks_list_items(registry: "AgentToolRegistry", arguments: dict[str, Any]) 
     query = {"query": "{ issues(first: %d) { nodes { id title url } } }" % limit}
     if project:
         query["query"] = (
-            "{ issues(first: %d, filter: { project: { name: { eq: %s } } }) { nodes { id title url } } }"
+            "{ issues(first: %d, filter: { project: { name: { eq: %s } } }) { nodes { id title url } } }"  # noqa: E501
             % (limit, json.dumps(project))
         )
     return http_request(profile=profile, path_or_url="/graphql", method="POST", json_body=query)
@@ -347,7 +347,7 @@ def _tasks_create_item(registry: "AgentToolRegistry", arguments: dict[str, Any])
             },
         )
     mutation = (
-        "mutation { issueCreate(input: { title: %s, description: %s }) { success issue { id title url } } }"
+        "mutation { issueCreate(input: { title: %s, description: %s }) { success issue { id title url } } }"  # noqa: E501
         % (json.dumps(title), json.dumps(description or ""))
     )
     return http_request(

@@ -8,10 +8,10 @@ from typing import Any
 
 from rich.table import Table
 
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.integrations import IntegrationService, IntegrationStore
 from brain.kernel import RunContext
 from brain.state import FileHashStore, VectorStore
-from brain.db.topology import StateDatabase, resolve_db_path
 
 from .base import CommandContext, confirm_mutating_command
 
@@ -480,7 +480,7 @@ class IntegrationTestCommand:
                 )
             for failure in failures:
                 ctx.console.print(
-                    f"[red]test error:[/red] {failure.get('name')} ({failure.get('integration_id')}) "
+                    f"[red]test error:[/red] {failure.get('name')} ({failure.get('integration_id')}) "  # noqa: E501
                     f"{failure.get('error')}"
                 )
             return False
@@ -505,7 +505,7 @@ class IntegrationTestCommand:
         integration = payload.get("integration") or {}
         title_color = "green" if payload.get("ok") else "yellow"
         ctx.console.print(
-            f"[{title_color}]Integration test {('passed' if payload.get('ok') else 'reported issues')}:[/{title_color}] "
+            f"[{title_color}]Integration test {('passed' if payload.get('ok') else 'reported issues')}:[/{title_color}] "  # noqa: E501
             f"{integration.get('name')} ({integration.get('integration_id')})"
         )
         for item in payload.get("checks", []):
@@ -527,7 +527,7 @@ class IntegrationTestCommand:
 class IntegrationSyncAllCommand:
     name = "integration-sync-all"
     aliases: tuple[str, ...] = ()
-    help_text = "/integration-sync-all [--due-only] [--dry-run] [--force] [--type <type>] [--limit <n>] [--yes]"
+    help_text = "/integration-sync-all [--due-only] [--dry-run] [--force] [--type <type>] [--limit <n>] [--yes]"  # noqa: E501
 
     def __init__(self, ctx: CommandContext) -> None:
         _ = ctx
@@ -819,7 +819,7 @@ class AutomationRemoveCommand:
     aliases: tuple[str, ...] = ()
     help_text = (
         "/automation-remove <integration_id_or_name> [--delete-runs] [--dry-run] [--yes] "
-        "| /automation-remove --all [--type <type>] [--status <status>] [--delete-runs] [--dry-run] [--yes]"
+        "| /automation-remove --all [--type <type>] [--status <status>] [--delete-runs] [--dry-run] [--yes]"  # noqa: E501
     )
 
     def __init__(self, ctx: CommandContext) -> None:
@@ -884,14 +884,14 @@ class AutomationRemoveCommand:
                 return False
             if identifier is not None:
                 ctx.console.print(
-                    "[red]Usage:[/red] /automation-remove <integration_id_or_name> [--delete-runs] [--dry-run] [--yes]"
+                    "[red]Usage:[/red] /automation-remove <integration_id_or_name> [--delete-runs] [--dry-run] [--yes]"  # noqa: E501
                 )
                 return False
             identifier = token
             i += 1
         if not remove_all and not identifier:
             ctx.console.print(
-                "[red]Usage:[/red] /automation-remove <integration_id_or_name> [--delete-runs] [--dry-run] [--yes]"
+                "[red]Usage:[/red] /automation-remove <integration_id_or_name> [--delete-runs] [--dry-run] [--yes]"  # noqa: E501
             )
             return False
 
@@ -1000,7 +1000,7 @@ class AutomationRemoveCommand:
         if dry_run:
             ctx.console.print(
                 f"[green]Removal preview:[/green] {integration.get('name')} "
-                f"({integration.get('integration_id')}) runs={result.get('run_count_before_delete')}"
+                f"({integration.get('integration_id')}) runs={result.get('run_count_before_delete')}"  # noqa: E501
             )
             return False
         ctx.console.print(
@@ -1207,7 +1207,7 @@ class AutomationPauseCommand:
             )
             return False
         ctx.console.print(
-            f"[green]Automation paused:[/green] {integration.get('name')} ({integration.get('integration_id')})"
+            f"[green]Automation paused:[/green] {integration.get('name')} ({integration.get('integration_id')})"  # noqa: E501
         )
         return False
 
@@ -1403,7 +1403,7 @@ class AutomationResumeCommand:
             )
             return False
         ctx.console.print(
-            f"[green]Automation resumed:[/green] {integration.get('name')} ({integration.get('integration_id')})"
+            f"[green]Automation resumed:[/green] {integration.get('name')} ({integration.get('integration_id')})"  # noqa: E501
         )
         return False
 
@@ -1875,8 +1875,8 @@ class AutomationFixCommand:
     name = "automation-fix"
     aliases: tuple[str, ...] = ()
     help_text = (
-        "/automation-fix [--type <type>] [--limit <n>] [--only <failing|stale>] [--apply] [--write-sync] "
-        "[--force] [--skip-tests] [--skip-runs] [--max-actions <n>] [--stop-on-error] [--retries <n>] [--yes]"
+        "/automation-fix [--type <type>] [--limit <n>] [--only <failing|stale>] [--apply] [--write-sync] "  # noqa: E501
+        "[--force] [--skip-tests] [--skip-runs] [--max-actions <n>] [--stop-on-error] [--retries <n>] [--yes]"  # noqa: E501
     )
 
     def __init__(self, ctx: CommandContext) -> None:
@@ -2354,7 +2354,7 @@ class AutomationFixesCommand:
 class AutomationsCommand:
     name = "automations"
     aliases: tuple[str, ...] = ()
-    help_text = "/automations <list|run|test|pause|resume|remove|cleanup|runs|failures|doctor|fix|fixes|health> ..."
+    help_text = "/automations <list|run|test|pause|resume|remove|cleanup|runs|failures|doctor|fix|fixes|health> ..."  # noqa: E501
 
     def __init__(self, ctx: CommandContext) -> None:
         self._delegates: dict[str, Any] = {
@@ -2507,7 +2507,7 @@ class AutomationsCommand:
         if target_key is None:
             ctx.console.print(
                 "[red]Unknown /automations subcommand.[/red] "
-                "Use list|run|test|pause|resume|remove|cleanup|runs|failures|doctor|fix|fixes|health"
+                "Use list|run|test|pause|resume|remove|cleanup|runs|failures|doctor|fix|fixes|health"  # noqa: E501
             )
             return False
         delegated_tokens = [

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-
 from brain.connectors.notion.comments import NotionCommentClient, _extract_comment_text
 
 

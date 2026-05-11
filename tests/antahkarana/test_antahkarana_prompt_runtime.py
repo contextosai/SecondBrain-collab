@@ -5,8 +5,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import brain.eval.prompt_runtime as prompt_runtime
-from brain.antahkarana.prompting import complete_json_prompt
-from brain.antahkarana.prompting import _parse_json_object
+from brain.antahkarana.prompting import _parse_json_object, complete_json_prompt
 from brain.providers.base import ProviderResult
 
 

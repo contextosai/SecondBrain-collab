@@ -19,7 +19,6 @@ from .helpers import (
     runtime_db_path,
 )
 
-
 pytestmark = pytest.mark.integration
 
 
@@ -90,7 +89,7 @@ class ContextWindowErrorProvider:
     def generate(self, messages, tools, tool_choice="auto", stream=False, timeout_s=60):
         _ = (messages, tools, tool_choice, stream, timeout_s)
         raise RuntimeError(
-            "Error code: 400 - {'error': {'message': 'Your input exceeds the context window of this model.', "
+            "Error code: 400 - {'error': {'message': 'Your input exceeds the context window of this model.', "  # noqa: E501
             "'type': 'invalid_request_error', 'param': 'input', 'code': 'context_length_exceeded'}}"
         )
 

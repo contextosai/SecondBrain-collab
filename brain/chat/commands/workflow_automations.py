@@ -215,8 +215,8 @@ class WorkflowAutomationsCommand:
             if subcommand == "create":
                 if len(positionals) != 1 or not flags["prompt"] or not flags["schedule"]:
                     ctx.console.print(
-                        "[red]Usage:[/red] /workflow-automations create <name> --prompt <text> --schedule <schedule> "
-                        "[--priority <low|medium|high|critical>] [--project <id>] [--paused] [--yes] [--json]"
+                        "[red]Usage:[/red] /workflow-automations create <name> --prompt <text> --schedule <schedule> "  # noqa: E501
+                        "[--priority <low|medium|high|critical>] [--project <id>] [--paused] [--yes] [--json]"  # noqa: E501
                     )
                     return False
                 if not confirm_mutating_command(
@@ -245,14 +245,14 @@ class WorkflowAutomationsCommand:
             if subcommand == "run":
                 if flags["due_only"] and positionals:
                     ctx.console.print(
-                        "[red]Usage:[/red] /workflow-automations run <automation_id> [--dry-run] [--as-of <iso>] [--json] "
-                        "| /workflow-automations run --due-only [--dry-run] [--limit <n>] [--as-of <iso>] [--yes] [--json]"
+                        "[red]Usage:[/red] /workflow-automations run <automation_id> [--dry-run] [--as-of <iso>] [--json] "  # noqa: E501
+                        "| /workflow-automations run --due-only [--dry-run] [--limit <n>] [--as-of <iso>] [--yes] [--json]"  # noqa: E501
                     )
                     return False
                 if not flags["due_only"] and len(positionals) != 1:
                     ctx.console.print(
-                        "[red]Usage:[/red] /workflow-automations run <automation_id> [--dry-run] [--as-of <iso>] [--json] "
-                        "| /workflow-automations run --due-only [--dry-run] [--limit <n>] [--as-of <iso>] [--yes] [--json]"
+                        "[red]Usage:[/red] /workflow-automations run <automation_id> [--dry-run] [--as-of <iso>] [--json] "  # noqa: E501
+                        "| /workflow-automations run --due-only [--dry-run] [--limit <n>] [--as-of <iso>] [--yes] [--json]"  # noqa: E501
                     )
                     return False
                 if not flags["dry_run"] and not confirm_mutating_command(
@@ -298,7 +298,7 @@ class WorkflowAutomationsCommand:
             if subcommand in {"pause", "resume", "delete"}:
                 if len(positionals) != 1:
                     ctx.console.print(
-                        f"[red]Usage:[/red] /workflow-automations {subcommand} <automation_id> [--yes] [--json]"
+                        f"[red]Usage:[/red] /workflow-automations {subcommand} <automation_id> [--yes] [--json]"  # noqa: E501
                     )
                     return False
                 if not confirm_mutating_command(
@@ -319,7 +319,7 @@ class WorkflowAutomationsCommand:
                     ctx.print_json(payload)
                 else:
                     ctx.console.print(
-                        f"[green]{subcommand.title()}d workflow automation:[/green] {positionals[0]}"
+                        f"[green]{subcommand.title()}d workflow automation:[/green] {positionals[0]}"  # noqa: E501
                     )
                 return False
         except ValueError as exc:

@@ -85,7 +85,7 @@ class PathSettings(BaseModel):
 
     @property
     def migrations_dir(self) -> Path:
-        from brain.db.topology import domain_migrations_dir, StateDatabase
+        from brain.db.topology import StateDatabase, domain_migrations_dir
 
         return domain_migrations_dir(StateDatabase.RUNTIME).parent
 

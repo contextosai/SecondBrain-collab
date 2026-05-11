@@ -25,7 +25,6 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable
 
-
 __all__ = [
     # Events
     "AgentEvent",

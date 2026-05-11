@@ -21,6 +21,16 @@ load_prompt_pack()      — load prompt files from disk
 render_template()       — {var} substitution
 """
 
+from .agent import AgentBuilderAgent
+from .auto_builder import AutoAgentBuilder, AutoBuildError, AutoBuildResult
+from .catalog import (
+    AgentCapabilityProfile,
+    BuiltinAgentDefinition,
+    build_builtin_agent_manifest,
+    get_builtin_agent_definition,
+    iter_builtin_agent_definitions,
+)
+from .demo_runner import AgentDemoRunner, DemoResult
 from .models import (
     A2AEnvelope,
     A2AProtocol,
@@ -38,22 +48,11 @@ from .models import (
     SubagentsSpec,
     ToolsSpec,
 )
-from .catalog import (
-    AgentCapabilityProfile,
-    BuiltinAgentDefinition,
-    build_builtin_agent_manifest,
-    get_builtin_agent_definition,
-    iter_builtin_agent_definitions,
-)
-from .registry import AgentRegistry
 from .prompt_pack import PromptPack, load_prompt_pack, render_template
-from .scaffolder import AgentScaffolder, ScaffoldResult
+from .registry import AgentRegistry
 from .runtime import AgentRuntime, CallResult, ExecutionResult, SendMessageResult
-from .wizard import AgentBuilderWizard, WizardResult, WizardSession
-from .agent import AgentBuilderAgent
-from .auto_builder import AutoAgentBuilder, AutoBuildError, AutoBuildResult
-from .demo_runner import AgentDemoRunner, DemoResult
-from .seed import seed_builtin_agents, SEED_VERSION
+from .scaffolder import AgentScaffolder, ScaffoldResult
+from .seed import SEED_VERSION, seed_builtin_agents
 from .validation import (
     AgentValidationError,
     AgentValidationIssue,
@@ -61,6 +60,7 @@ from .validation import (
     advisory_read_only_blocked_tools,
     validate_agent_registration,
 )
+from .wizard import AgentBuilderWizard, WizardResult, WizardSession
 
 __all__ = [
     # Models

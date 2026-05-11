@@ -2,16 +2,16 @@
 
 import json
 from pathlib import Path
-import pytest
 from unittest.mock import patch
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app
 from brain.config import reset_settings
+from brain.ingest.adapters.watch_folder import write_watch_manifest
 from brain.ingest.models import CaptureStatus, RawCapture, SourceType
 from brain.ingest.pipeline import PipelineResult
-from brain.ingest.adapters.watch_folder import write_watch_manifest
 
 pytestmark = [pytest.mark.integration]
 

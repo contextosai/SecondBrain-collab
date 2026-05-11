@@ -1,8 +1,8 @@
 """Tests for sb meet CLI command."""
 
 import json
-import pytest
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

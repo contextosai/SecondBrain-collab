@@ -18,6 +18,7 @@ from brain.connectors.teams_helpers import (
     with_auth_header,
 )
 from brain.runtime.auth_http import AuthProfile, http_request
+
 from .teams_auth import (
     DEFAULT_CLIENT_ID_ENV,
     DEFAULT_DEVICE_SCOPES,

@@ -1,4 +1,4 @@
-"""Tests for SOTA code toolset additions (grep, find_references, find_definition, analyze_dependencies, superpowers)."""
+"""Tests for SOTA code toolset additions (grep, find_references, find_definition, analyze_dependencies, superpowers)."""  # noqa: E501
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
+
 from brain.agent.tools import AgentToolRegistry
 from brain.background_sessions.file_checkpoints import FileCheckpointManager
 from brain.codebase.index import CodebaseIndex

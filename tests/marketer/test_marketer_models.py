@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import pytest
 
-from brain.marketing.agents.extractor import BriefExtractorAgent
 from brain.marketing.agents.audience import AudiencePlannerAgent
-from brain.marketing.agents.offer import OfferAndEligibilityAgent
-from brain.marketing.agents.policy import PolicyGuardAgent
 from brain.marketing.agents.creative import CreativeStudioAgent
 from brain.marketing.agents.experiment import ExperimentDesignerAgent
+from brain.marketing.agents.extractor import BriefExtractorAgent
+from brain.marketing.agents.offer import OfferAndEligibilityAgent
+from brain.marketing.agents.policy import PolicyGuardAgent
 from brain.marketing.context_packs import ContextPackCompiler
 from brain.marketing.models import Channel, GuardrailType
 
@@ -317,7 +317,8 @@ class TestTruthfulnessHoldPromise:
 
     def test_policy_guard_blocks_unconfirmed_hold_language(self, context_pack):
         """PolicyGuardAgent blocks hold language when not confirmed."""
-        from brain.marketing.models import ChannelCreatives, PushCreative, Channel as Ch
+        from brain.marketing.models import Channel as Ch
+        from brain.marketing.models import ChannelCreatives, PushCreative
 
         brief = "Push alert for BOM-DEL."
         extractor = BriefExtractorAgent()

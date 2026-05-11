@@ -131,14 +131,14 @@ class TestTriggerCorpora:
 
     SKILL_CREATOR = _manifest(
         "skill-creator",
-        "Create new SecondBrain skills. Use when the user wants to create, build, or scaffold a skill.",
+        "Create new SecondBrain skills. Use when the user wants to create, build, or scaffold a skill.",  # noqa: E501
         triggers=["create a skill", "new skill", "build a skill", "scaffold skill"],
         negative_triggers=["delete skill", "remove skill"],
     )
 
     DOC_WRITER = _manifest(
         "doc-writer",
-        "Write project documentation. Use when the user wants to write docs, update README, or create guides.",
+        "Write project documentation. Use when the user wants to write docs, update README, or create guides.",  # noqa: E501
         triggers=["write documentation", "update the README", "create a user guide"],
         negative_triggers=["delete docs"],
     )

@@ -14,9 +14,8 @@ from brain.travel.content_retrieval.schemas import (
 from brain.travel.knowledge_graph import TravelKnowledgeGraph
 from brain.travel.trip_spec import TravelTripSpec
 
-
 _POLICY_TEXT = {
-    "refundability_preferred": "Prefer refundable options and verify fare-family cancellation terms before payment.",
+    "refundability_preferred": "Prefer refundable options and verify fare-family cancellation terms before payment.",  # noqa: E501
     "refundable_only": "Only refundable inventory should be shortlisted.",
     "no_early_morning_departure": "Avoid departures before 08:00 local time for this itinerary.",
 }

@@ -27,7 +27,6 @@ from __future__ import annotations
 
 import json
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
@@ -152,8 +151,9 @@ def test_dataset_load_latest(tmp_path):
 
 
 def test_dataset_load_missing_raises(tmp_path):
-    from brain.eval.datasets import Dataset
     import pytest
+
+    from brain.eval.datasets import Dataset
 
     ds_root, _ = _tmp_roots(tmp_path)
     with pytest.raises(FileNotFoundError):
@@ -186,8 +186,9 @@ def test_list_datasets(tmp_path):
 
 
 def test_dataset_invalid_name_raises(tmp_path):
-    from brain.eval.datasets import Dataset
     import pytest
+
+    from brain.eval.datasets import Dataset
 
     ds_root, _ = _tmp_roots(tmp_path)
     with pytest.raises(ValueError):
@@ -336,7 +337,7 @@ def test_run_experiment_handles_evaluator_exceptions(tmp_path):
 
 def test_experiment_run_save_load(tmp_path):
     from brain.eval.datasets import Dataset
-    from brain.eval.experiments import run_experiment, ExperimentRun
+    from brain.eval.experiments import ExperimentRun, run_experiment
     from brain.eval.llm_eval import EvalScore
 
     ds_root, exp_root = _tmp_roots(tmp_path)
@@ -364,7 +365,7 @@ def test_experiment_run_save_load(tmp_path):
 
 def test_list_experiments(tmp_path):
     from brain.eval.datasets import Dataset
-    from brain.eval.experiments import run_experiment, list_experiments
+    from brain.eval.experiments import list_experiments, run_experiment
 
     ds_root, exp_root = _tmp_roots(tmp_path)
     ds = Dataset.create("list-test", _make_examples(2), root=ds_root)
@@ -385,7 +386,7 @@ def test_list_experiments(tmp_path):
 
 def test_compare_experiments_winner_b(tmp_path):
     from brain.eval.datasets import Dataset
-    from brain.eval.experiments import run_experiment, compare_experiments
+    from brain.eval.experiments import compare_experiments, run_experiment
     from brain.eval.llm_eval import EvalScore
 
     ds_root, exp_root = _tmp_roots(tmp_path)
@@ -407,7 +408,7 @@ def test_compare_experiments_winner_b(tmp_path):
 
 def test_compare_experiments_tie(tmp_path):
     from brain.eval.datasets import Dataset
-    from brain.eval.experiments import run_experiment, compare_experiments
+    from brain.eval.experiments import compare_experiments, run_experiment
     from brain.eval.llm_eval import EvalScore
 
     ds_root, exp_root = _tmp_roots(tmp_path)

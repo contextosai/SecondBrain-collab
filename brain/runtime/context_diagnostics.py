@@ -296,7 +296,7 @@ def context_doctor_report(
                    OR (last_accessed_at IS NULL AND importance < 0.25)
                 ORDER BY importance ASC, updated_at ASC
                 LIMIT 25
-                """
+                """  # noqa: E501
             ).fetchall()
             stale_memories = [
                 {

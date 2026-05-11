@@ -3,9 +3,9 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from brain.state import apply_split, run_migrations, split_check
 from brain.db.migrator import Migrator
 from brain.db.topology import StateDatabase, db_path_for, read_topology_meta
+from brain.state import apply_split, run_migrations, split_check
 
 
 def _monolith_migrations_dir() -> Path:
@@ -161,7 +161,7 @@ def test_run_migrations_drops_unused_session_v2_tables_from_runtime_db(tmp_path)
             INSERT INTO context_compactions (
                 session_id, compacted_at, messages_before, messages_after, tokens_before, tokens_after, summary
             ) VALUES (?, ?, ?, ?, ?, ?, ?)
-            """,
+            """,  # noqa: E501
             ("sess_dead", "2026-03-28T00:00:00Z", 4, 2, 100, 40, "dead path"),
         )
         conn.commit()
@@ -408,7 +408,7 @@ def test_apply_split_moves_legacy_rows_and_archives_monolith(tmp_path) -> None:
             INSERT INTO karma_next_actions (
                 id, karma_id, description, status, due_date, goal_id, source, created_at, completed_at
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
+            """,  # noqa: E501
             (
                 "karma_action_1",
                 "karma_1",

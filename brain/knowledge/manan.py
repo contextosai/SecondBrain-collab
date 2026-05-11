@@ -7,7 +7,6 @@ from typing import Iterable
 
 from .schemas import MananRecord, ShravanRecord
 
-
 _SENTENCE_RE = re.compile(r"(?<=[.!?])\s+|\n+")
 _PRINCIPLE_MARKERS = (" should ", " must ", " need ", " needs ", " no ", " every ", " always ")
 

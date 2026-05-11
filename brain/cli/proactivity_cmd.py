@@ -11,7 +11,6 @@ from brain.cli._factory import console
 from brain.cli.ops_cmd import build_ops_snapshot_payload
 from brain.proactivity import ProactivityLevel
 
-
 _DESCRIPTIONS = {
     "observer": "Logs and indexes only — no side effects, no briefings",
     "advisor": "Generates briefings and suggestions — no sending (default)",
@@ -108,7 +107,7 @@ def register(app: typer.Typer) -> None:
             console.print("\n[bold]Stale Commitments[/bold]")
             for row in review["stale_commitments"][:5]:
                 console.print(
-                    f"  • {row['title']} [dim](overdue={row.get('days_overdue')}d owner={row.get('owner') or '-'})[/dim]"
+                    f"  • {row['title']} [dim](overdue={row.get('days_overdue')}d owner={row.get('owner') or '-'})[/dim]"  # noqa: E501
                 )
         if review["dormant_projects"]:
             console.print("\n[bold]Dormant Projects[/bold]")
@@ -151,6 +150,7 @@ def _current_level() -> str:
 def _update_proactivity(level: str) -> None:
     """Update proactivity.level in the user config.yaml."""
     import yaml
+
     from brain.config import get_config_path
 
     config_path = get_config_path()

@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
+import inspect
+import json
+import re
 import threading
 import uuid
-import inspect
 from concurrent.futures import CancelledError, Future, TimeoutError
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from enum import Enum
-import json
-import re
 from typing import Any, Callable
 
 from brain.a2a import A2ABus
@@ -19,8 +19,8 @@ from brain.agent.delegation import (
     render_child_delegation_context,
 )
 from brain.agent.lanes import LaneManager, LaneTask
-from brain.errors import SubAgentError
 from brain.agent.subagent_store import SubAgentStore
+from brain.errors import SubAgentError
 
 
 class SubAgentStatus(Enum):
@@ -632,7 +632,7 @@ class SubAgentRegistry:
                                 "max_tool_calls": normalized_config.max_tool_calls,
                                 "max_wall_time_sec": normalized_config.max_wall_time_sec,
                                 "memory_write_scope": normalized_config.memory_write_scope,
-                                "allow_external_side_effects": normalized_config.allow_external_side_effects,
+                                "allow_external_side_effects": normalized_config.allow_external_side_effects,  # noqa: E501
                             }
                         }
                     ],

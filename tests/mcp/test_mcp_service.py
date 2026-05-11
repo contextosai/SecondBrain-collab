@@ -15,7 +15,6 @@ from brain.mcp import (
     MCPServerRegistry,
     SafetyMeta,
 )
-
 from tests.mcp.helpers import event_log, mcp_service, runner, settings
 
 

@@ -18,7 +18,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-
 # ---------------------------------------------------------------------------
 # Domain → Lane mapping  (extend as more lanes are registered)
 # ---------------------------------------------------------------------------

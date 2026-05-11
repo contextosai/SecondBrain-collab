@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from fnmatch import fnmatch
 import logging
 import os
 import time
+from fnmatch import fnmatch
 from typing import Any
 
 from brain.config import get_settings
@@ -80,7 +80,7 @@ def starter_workflow_specs() -> list[N8nWorkflowSpec]:
         N8nWorkflowSpec(
             workflow_id="send_summary",
             workflow_name="Send Summary",
-            description="Send a formatted summary to an external recipient through governed n8n automation.",
+            description="Send a formatted summary to an external recipient through governed n8n automation.",  # noqa: E501
             webhook_path="/webhook/send-summary",
             input_schema={
                 "type": "object",
@@ -110,7 +110,7 @@ def starter_workflow_specs() -> list[N8nWorkflowSpec]:
         N8nWorkflowSpec(
             workflow_id="trigger_ingestion",
             workflow_name="Trigger Ingestion",
-            description="Trigger an external ingestion fetch or import job under SecondBrain policy control.",
+            description="Trigger an external ingestion fetch or import job under SecondBrain policy control.",  # noqa: E501
             webhook_path="/webhook/trigger-ingestion",
             input_schema={
                 "type": "object",

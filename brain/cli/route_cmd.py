@@ -14,7 +14,7 @@ def register(app: typer.Typer) -> None:
         query_tokens: list[str] = typer.Argument(
             ...,
             metavar="QUERY",
-            help="Natural-language query to route. Prefix with 'query' for compatibility if desired.",
+            help="Natural-language query to route. Prefix with 'query' for compatibility if desired.",  # noqa: E501
         ),
         limit: int = typer.Option(5, "--limit", "-n"),
         json_out: bool = typer.Option(False, "--json"),

@@ -13,7 +13,6 @@ from typing import Any, Iterable
 
 from brain.codebase.models import CodebaseSymbol, SymbolKind
 
-
 # LSP SymbolKind enum values (per spec):
 # 1=File 2=Module 3=Namespace 4=Package 5=Class 6=Method 7=Property 8=Field
 # 9=Constructor 10=Enum 11=Interface 12=Function 13=Variable 14=Constant

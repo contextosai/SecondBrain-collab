@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import hashlib
 import json
 import logging
 import os
 import re
+from datetime import datetime, timezone
 from typing import Any
 
 from brain.travel.ota.models import (
@@ -373,7 +373,7 @@ class WebSearchAdapter:
             status="unavailable",
             action="search",
             input_payload=input_payload,
-            error="Web grounding unavailable; continue with local knowledge and provider confirmation.",
+            error="Web grounding unavailable; continue with local knowledge and provider confirmation.",  # noqa: E501
         )
 
 

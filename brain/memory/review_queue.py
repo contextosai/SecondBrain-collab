@@ -10,15 +10,15 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from brain.db.migrator import run_migrations
+from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
 from brain.institutional import MemoryWriteItem, MemoryWriteProposal
-from brain.memory.models import LongTermMemory
 from brain.memory.governance import detect_memory_contradictions
+from brain.memory.models import LongTermMemory
 from brain.memory.store import MemoryStore, content_hash
 from brain.orchestrator.approvals import ApprovalStore
 from brain.state.db import get_connection
 from brain.state.event_log import EventLog
-from brain.db.migrator import run_migrations
-from brain.db.topology import StateDatabase, domain_migrations_dir, resolve_db_path
 
 
 def _utc_now() -> str:

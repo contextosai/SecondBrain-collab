@@ -6,16 +6,16 @@ import time
 from datetime import UTC, datetime, timedelta
 from typing import Any, Callable, TypeVar
 
-from brain.apple.index_store import AppleMailIndexStore
 from brain.adapters.mcp import MCPHost
 from brain.adapters.mcp.transports import StdioMCPTransport, StreamableHTTPMCPTransport
+from brain.apple.index_store import AppleMailIndexStore
 from brain.apple.models import (
     AppleEventListResult,
     AppleMailSearchResult,
     DayMailSummary,
     LocalCalendarEvent,
-    LocalMailMessage,
     LocalMailbox,
+    LocalMailMessage,
     LocalReminder,
     MeetingMailBundle,
     ProviderHealth,
@@ -841,7 +841,7 @@ class AppleIntegrationService:
         if last_error is not None:
             if len(attempts) > 1:
                 raise AppleProviderError(
-                    f"All Apple providers failed after fallback ({' -> '.join(attempts)}): {last_error}"
+                    f"All Apple providers failed after fallback ({' -> '.join(attempts)}): {last_error}"  # noqa: E501
                 ) from last_error
             raise last_error
         raise AppleProviderError("No Apple provider is currently available.")

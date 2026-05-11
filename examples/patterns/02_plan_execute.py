@@ -25,10 +25,10 @@ def _make_provider():
 def web_search(query: str) -> str:
     """Simulated web search."""
     results = {
-        "langchain": "LangChain is an open-source framework for building LLM applications with chains and agents.",
-        "crewai": "CrewAI is a multi-agent framework focused on role-based collaboration between AI agents.",
-        "autogen": "AutoGen is Microsoft's framework for building LLM applications with conversational agents.",
-        "secondbrain": "SecondBrain is a local-first cognitive runtime for knowledge, memory, and safe AI execution.",
+        "langchain": "LangChain is an open-source framework for building LLM applications with chains and agents.",  # noqa: E501
+        "crewai": "CrewAI is a multi-agent framework focused on role-based collaboration between AI agents.",  # noqa: E501
+        "autogen": "AutoGen is Microsoft's framework for building LLM applications with conversational agents.",  # noqa: E501
+        "secondbrain": "SecondBrain is a local-first cognitive runtime for knowledge, memory, and safe AI execution.",  # noqa: E501
     }
     for key, val in results.items():
         if key.lower() in query.lower():

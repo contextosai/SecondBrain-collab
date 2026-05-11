@@ -8,6 +8,7 @@ from typing import Optional
 
 import typer
 
+from brain.apple.providers import AppleProviderError
 from brain.cli._factory import (
     console,
     get_apple_service,
@@ -15,7 +16,6 @@ from brain.cli._factory import (
     get_event_log,
     get_vector_store,
 )
-from brain.apple.providers import AppleProviderError
 from brain.config import get_settings
 from brain.ingest.adapters import (
     capture_from_apple_calendar_event,
@@ -44,7 +44,7 @@ def _require_mail_index(service) -> None:
         return
     console.print(
         "[red]Apple Mail CLI defaults to the local mail index for responsiveness. "
-        "Run `sb apple index rebuild --days 30` first, or pass `--live` for a direct Apple Mail query.[/red]"
+        "Run `sb apple index rebuild --days 30` first, or pass `--live` for a direct Apple Mail query.[/red]"  # noqa: E501
     )
     raise typer.Exit(1)
 
@@ -135,7 +135,7 @@ def register(apple_app: typer.Typer) -> None:
             typer.echo(json.dumps(payload, indent=2))
             return
         console.print(
-            f"[bold]Provider:[/bold] {payload.get('provider')}  [bold]Matches:[/bold] {len(payload.get('messages', []))}"
+            f"[bold]Provider:[/bold] {payload.get('provider')}  [bold]Matches:[/bold] {len(payload.get('messages', []))}"  # noqa: E501
         )
         for item in result.messages:
             console.print(
@@ -301,7 +301,7 @@ def register(apple_app: typer.Typer) -> None:
         console.print(f"[bold]Ingested:[/bold] {len(payload)} mail capture(s)")
         for item in payload:
             console.print(
-                f"- {item.get('capture_id')} | {item.get('status')} | {item.get('vault_path') or '-'}"
+                f"- {item.get('capture_id')} | {item.get('status')} | {item.get('vault_path') or '-'}"  # noqa: E501
             )
 
     @mail_app.command("ingest-flagged")
@@ -364,7 +364,7 @@ def register(apple_app: typer.Typer) -> None:
         console.print(f"[bold]Ingested:[/bold] {len(payload)} flagged mail capture(s)")
         for item in payload:
             console.print(
-                f"- {item.get('capture_id')} | {item.get('status')} | {item.get('vault_path') or '-'}"
+                f"- {item.get('capture_id')} | {item.get('status')} | {item.get('vault_path') or '-'}"  # noqa: E501
             )
 
     calendar_app = typer.Typer(help="Local Apple Calendar operations.")
@@ -426,7 +426,7 @@ def register(apple_app: typer.Typer) -> None:
             return
         for item in result.events:
             console.print(
-                f"- {item.title} | {_format_display_datetime(item.start_at)} | {item.calendar_name or '-'}"
+                f"- {item.title} | {_format_display_datetime(item.start_at)} | {item.calendar_name or '-'}"  # noqa: E501
             )
 
     @calendar_app.command("get")
@@ -524,7 +524,7 @@ def register(apple_app: typer.Typer) -> None:
             return
         for item in reminders:
             console.print(
-                f"- {item.title} | {item.list_name or '-'} | {_format_display_datetime(item.due_at)}"
+                f"- {item.title} | {item.list_name or '-'} | {_format_display_datetime(item.due_at)}"  # noqa: E501
             )
 
     @reminders_app.command("completed")
@@ -553,7 +553,7 @@ def register(apple_app: typer.Typer) -> None:
             return
         for item in reminders:
             console.print(
-                f"- {item.title} | {item.list_name or '-'} | {_format_display_datetime(item.completed_at)}"
+                f"- {item.title} | {item.list_name or '-'} | {_format_display_datetime(item.completed_at)}"  # noqa: E501
             )
 
     @reminders_app.command("get")
@@ -705,7 +705,7 @@ def register(apple_app: typer.Typer) -> None:
         console.print(
             f"[bold]enabled:[/bold] {payload.get('enabled')}  "
             f"[bold]messages:[/bold] {payload.get('total_messages')}  "
-            f"[bold]last_indexed_at:[/bold] {_format_display_datetime(payload.get('last_indexed_at'))}"
+            f"[bold]last_indexed_at:[/bold] {_format_display_datetime(payload.get('last_indexed_at'))}"  # noqa: E501
         )
 
     @index_app.command("rebuild")

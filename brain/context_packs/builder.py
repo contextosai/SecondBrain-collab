@@ -12,6 +12,7 @@ from .schema import ContextPack, RelevantFact
 if TYPE_CHECKING:
     from brain.memory import MemoryContext
     from brain.ontology.service import OntologyService
+
     from .schema_v2 import ContextPackV2
 
 

@@ -15,7 +15,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 CONTRACTS_DIR = Path(__file__).parent / "runtime"
 LEGACY_CONTRACTS_DIR = Path(__file__).parent / "contextos"
 

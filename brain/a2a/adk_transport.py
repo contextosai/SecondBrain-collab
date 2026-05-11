@@ -22,12 +22,16 @@ class ADKA2ATransport:
         if not resolve_gemini_api_key():
             return False, gemini_missing_key_message(feature="ADK A2A transport")
         try:
-            from google.adk.agents.llm_agent import Agent as _Agent  # noqa: F401
-            from google.adk.agents.remote_a2a_agent import RemoteA2aAgent as _RemoteA2aAgent  # noqa: F401
-            from google.adk.runners import Runner as _Runner  # noqa: F401
-            from google.adk.sessions import InMemorySessionService as _InMemorySessionService  # noqa: F401
-            from google.genai import types as _genai_types  # noqa: F401
             from a2a.types import AgentCard as _A2AAgentCard  # noqa: F401
+            from google.adk.agents.llm_agent import Agent as _Agent  # noqa: F401
+            from google.adk.agents.remote_a2a_agent import (
+                RemoteA2aAgent as _RemoteA2aAgent,  # noqa: F401
+            )
+            from google.adk.runners import Runner as _Runner  # noqa: F401
+            from google.adk.sessions import (
+                InMemorySessionService as _InMemorySessionService,  # noqa: F401
+            )
+            from google.genai import types as _genai_types  # noqa: F401
         except Exception:
             return (
                 False,

@@ -76,7 +76,7 @@ class LaneHealthManager:
             return
         if health.status == "paused" and health.paused_until and health.paused_until > _utc_now():
             raise RuntimeError(
-                f"lane {spec.name!r} is paused until {health.paused_until.isoformat()} due to repeated failures"
+                f"lane {spec.name!r} is paused until {health.paused_until.isoformat()} due to repeated failures"  # noqa: E501
             )
 
     def invalidate_dependents(

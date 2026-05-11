@@ -18,7 +18,6 @@ from brain.serve.tokens import (
 
 from ._factory import console
 
-
 serve_token_app = typer.Typer(
     help="Manage the local serve bearer token without exposing it by default."
 )

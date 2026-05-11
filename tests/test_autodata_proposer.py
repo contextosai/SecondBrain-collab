@@ -185,6 +185,7 @@ def test_render_diff_shows_changed_lines():
 
 def test_cli_propose_validate_help_runs():
     from typer.testing import CliRunner
+
     from brain.cli import app
 
     runner = CliRunner()

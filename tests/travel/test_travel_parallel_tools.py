@@ -15,7 +15,6 @@ from brain.state import run_migrations
 from brain.travel.assistant import TravelPocketAssistant, _UserPrefs
 from brain.travel.models import FlightSearchResult, HotelSearchResult
 
-
 # ── Helpers ───────────────────────────────────────────────────────────
 
 

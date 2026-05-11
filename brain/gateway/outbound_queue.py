@@ -8,9 +8,9 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.security import redact_text
 from brain.state.db import get_connection
-from brain.db.topology import StateDatabase, resolve_db_path
 
 
 def _utc_now() -> str:

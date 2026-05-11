@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 from brain.mcp.marketplace import (
     CATEGORIES,
     TRUST_LEVELS,
@@ -10,7 +9,6 @@ from brain.mcp.marketplace import (
     list_servers,
     search_servers,
 )
-
 
 # ---------------------------------------------------------------------------
 # Registry structure

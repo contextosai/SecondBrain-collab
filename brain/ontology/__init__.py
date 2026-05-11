@@ -1,7 +1,7 @@
 """Ontology and schema registry services."""
 
-from .registry import OntologyRegistry, GlossaryRegistry, SchemaRegistry
-from .seeds import ENTITY_SEEDS, RELATION_SEEDS, GLOSSARY_SEEDS
+from .registry import GlossaryRegistry, OntologyRegistry, SchemaRegistry
+from .seeds import ENTITY_SEEDS, GLOSSARY_SEEDS, RELATION_SEEDS
 from .service import OntologyService
 
 __all__ = [

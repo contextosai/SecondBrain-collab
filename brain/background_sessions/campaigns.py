@@ -8,7 +8,6 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field, model_validator
 
-
 CampaignWorkspacePolicy = Literal["task_workspace", "read_only", "none"]
 
 

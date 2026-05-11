@@ -14,8 +14,8 @@ from brain.orchestrator.approvals import ApprovalStore
 # Optional rich imports for terminal callbacks
 try:
     from rich.console import Console
-    from rich.spinner import Spinner
     from rich.live import Live
+    from rich.spinner import Spinner
 
     HAS_RICH = True
 except ImportError:
@@ -698,7 +698,7 @@ class TerminalCallbacks:
             return "deny"
 
         self.console.print(
-            "[dim]Approve once [o], allow for agent [a], allow for person [p], allow globally [g], deny [n][/dim] ",
+            "[dim]Approve once [o], allow for agent [a], allow for person [p], allow globally [g], deny [n][/dim] ",  # noqa: E501
             end="",
         )
         try:
@@ -777,7 +777,7 @@ class TerminalCallbacks:
             return
         if selected_tools < total_tools:
             self.console.print(
-                f"[dim]  [tool-select] {selected_tools}/{total_tools} tools selected for query[/dim]"
+                f"[dim]  [tool-select] {selected_tools}/{total_tools} tools selected for query[/dim]"  # noqa: E501
             )
 
     def on_step_progress(self, step_id: str, description: str, status: str, wave: int) -> None:

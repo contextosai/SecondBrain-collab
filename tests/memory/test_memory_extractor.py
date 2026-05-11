@@ -9,7 +9,6 @@ from typing import Any
 import brain.eval.prompt_runtime as prompt_runtime
 from brain.memory import MemoryExtractor, MemoryStore
 from brain.providers.base import ProviderResult
-
 from tests.memory.helpers import memory_store
 
 

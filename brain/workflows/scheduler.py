@@ -6,8 +6,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Optional
 
-from brain.state.db import WriteQueue, get_connection, get_write_queue
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.state.db import WriteQueue, get_connection, get_write_queue
 
 
 class Scheduler:

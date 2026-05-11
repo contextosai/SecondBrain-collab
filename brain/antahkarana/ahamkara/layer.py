@@ -112,7 +112,7 @@ class AhamkaraLayer:
 
             def _insert(field: str, content: str, source: str = "save_model") -> None:
                 conn.execute(
-                    "INSERT INTO ahamkara_profile (id, user_id, field, content, confidence, source, active) "
+                    "INSERT INTO ahamkara_profile (id, user_id, field, content, confidence, source, active) "  # noqa: E501
                     "VALUES (?, ?, ?, ?, ?, ?, 1)",
                     (uuid.uuid4().hex[:16], model.user_id, field, content, 0.5, source),
                 )
@@ -146,7 +146,7 @@ class AhamkaraLayer:
         """Insert a single profile field row."""
         with self._connect() as conn:
             conn.execute(
-                "INSERT INTO ahamkara_profile (id, user_id, field, content, confidence, source, active) "
+                "INSERT INTO ahamkara_profile (id, user_id, field, content, confidence, source, active) "  # noqa: E501
                 "VALUES (?, ?, ?, ?, ?, ?, 1)",
                 (uuid.uuid4().hex[:16], self.self_model.user_id, field, content, 0.5, source),
             )
@@ -168,7 +168,7 @@ class AhamkaraLayer:
         """Insert a person into the social graph."""
         with self._connect() as conn:
             conn.execute(
-                "INSERT INTO ahamkara_social_graph (id, person, relationship, strength, last_interaction, context) "
+                "INSERT INTO ahamkara_social_graph (id, person, relationship, strength, last_interaction, context) "  # noqa: E501
                 "VALUES (?, ?, ?, ?, datetime('now'), ?)",
                 (uuid.uuid4().hex[:16], person, relationship, strength, context),
             )

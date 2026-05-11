@@ -1,9 +1,9 @@
 from __future__ import annotations
-import pytest
 
 import json
 from unittest.mock import patch
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

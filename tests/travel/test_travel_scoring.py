@@ -4,13 +4,12 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-
 from brain.travel.scoring import (
     _amenity_bonus,
-    score_hotel,
-    score_flight,
-    hotel_row,
     flight_row,
+    hotel_row,
+    score_flight,
+    score_hotel,
 )
 
 

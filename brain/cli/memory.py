@@ -21,15 +21,16 @@ from brain.evals.memory import (
     load_cases,
     load_memory_benchmark_report,
 )
+from brain.institutional import MemoryWriteItem, MemoryWriteProposal
 from brain.memory import (
     Episode,
     EpisodicEvent,
     LongTermMemory,
-    MemoryReviewQueueStore,
-    MemoryLink,
     MemoryConsolidator,
+    MemoryLink,
     MemoryPolicy,
     MemoryRetriever,
+    MemoryReviewQueueStore,
     MemorySemanticIndex,
     MemoryStore,
     SourceEvidenceRetriever,
@@ -38,7 +39,6 @@ from brain.memory import (
     content_hash,
     evaluate_memory_governance,
 )
-from brain.institutional import MemoryWriteItem, MemoryWriteProposal
 from brain.state.db import get_connection
 
 
@@ -321,7 +321,7 @@ def _render_export_markdown(payload: dict[str, Any]) -> str:
     for row in _as_list(payload.get("long_term_memories")):
         item = _as_dict(row)
         lines.append(
-            f"- `{item.get('memory_id', '')}` [{item.get('status', '')}/{item.get('category', '')}] "
+            f"- `{item.get('memory_id', '')}` [{item.get('status', '')}/{item.get('category', '')}] "  # noqa: E501
             f"{str(item.get('content', ''))}"
         )
     if not _as_list(payload.get("long_term_memories")):
@@ -431,6 +431,7 @@ def register(memory_app: typer.Typer) -> None:
     ) -> None:
         """Migrate vectors from one backend to another (e.g. Chroma → LanceDB)."""
         from pathlib import Path as _Path
+
         from brain.memory.indexes.factory import build_backend, is_backend_available
         from brain.memory.indexes.migration import DEFAULT_COLLECTION_LAYOUT, copy_backend
 
@@ -513,7 +514,7 @@ def register(memory_app: typer.Typer) -> None:
         for r in report:
             verb = "would copy" if dry_run else "copied"
             console.print(
-                f"  {r['sub']}/{r['collection']}: {verb} {r.get('wrote', r['rows'])}/{r['rows']} rows"
+                f"  {r['sub']}/{r['collection']}: {verb} {r.get('wrote', r['rows'])}/{r['rows']} rows"  # noqa: E501
                 + (f" (skipped {r['skipped']})" if r.get("skipped") else "")
             )
 
@@ -1361,11 +1362,11 @@ def register(memory_app: typer.Typer) -> None:
                 console.print(f"+ [{candidate.category}] {candidate.content}")
             for row in dedup.merges[:20]:
                 console.print(
-                    f"≈ merge {row['canonical_id']} <- {row['deprecated_id']} (sim={row['similarity']})"
+                    f"≈ merge {row['canonical_id']} <- {row['deprecated_id']} (sim={row['similarity']})"  # noqa: E501
                 )
             for row in decay.decayed[:20]:
                 console.print(
-                    f"~ {row['memory_id']} importance {row['old_importance']:.2f} -> {row['new_importance']:.2f}"
+                    f"~ {row['memory_id']} importance {row['old_importance']:.2f} -> {row['new_importance']:.2f}"  # noqa: E501
                 )
             for memory_id in decay.pruned[:20]:
                 console.print(f"- {memory_id} (would deprecate)")
@@ -1418,7 +1419,7 @@ def register(memory_app: typer.Typer) -> None:
             typer.echo(json.dumps(payload, indent=2))
             return
         console.print(
-            f"[green]Decay complete:[/green] adjusted={len(report.decayed)} pruned={len(report.pruned)}"
+            f"[green]Decay complete:[/green] adjusted={len(report.decayed)} pruned={len(report.pruned)}"  # noqa: E501
         )
 
     @memory_app.command("dedup")

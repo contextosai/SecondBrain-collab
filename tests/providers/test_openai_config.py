@@ -9,8 +9,8 @@ from brain.providers.openai_config import (
     create_openai_client,
     normalize_openai_api_base_url,
     resolve_openai_api_base_url,
-    resolve_openai_client_config,
     resolve_openai_api_region,
+    resolve_openai_client_config,
     resolve_openai_max_retries,
 )
 from brain.providers.openai_responses import OpenAIResponsesProvider

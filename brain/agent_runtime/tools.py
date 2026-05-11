@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from brain.contracts import FunctionToolSpec as ToolSpec
 from brain.agent_runtime.policy import PermissionPolicy
+from brain.contracts import FunctionToolSpec as ToolSpec
 from brain.mutation_checkpoints import create_mutation_checkpoint
 from brain.web.adk_search import ADKSearchClient, WebSearchUnavailableError
 

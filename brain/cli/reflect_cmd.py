@@ -43,8 +43,8 @@ def _build_stack():
 
 def _gather_reflection(stack, period_days: int = 1) -> dict:
     """Pull recent activity from all Antahkarana layers."""
-    from brain.antahkarana.contracts import LayerID
     from brain.antahkarana.chitta.evals import ChittaEvalHarness
+    from brain.antahkarana.contracts import LayerID
 
     ctx: dict = {
         "reflected_at": datetime.now(timezone.utc).isoformat(),
@@ -223,7 +223,7 @@ def _render_deterministic(ctx: dict) -> str:
             lines.append(f"  Stale commitments: {len(stale_commitments)}")
             for row in stale_commitments[:3]:
                 lines.append(
-                    f"    overdue {row['title'][:56]} ({row.get('days_overdue')}d, owner={row.get('owner') or '-'})"
+                    f"    overdue {row['title'][:56]} ({row.get('days_overdue')}d, owner={row.get('owner') or '-'})"  # noqa: E501
                 )
         if pending_governed:
             lines.append(f"  Pending approvals: {len(pending_governed)}")
@@ -243,8 +243,8 @@ def _render_deterministic(ctx: dict) -> str:
                 lines.append(
                     "    review "
                     f"{row['title'][:48]} "
-                    f"(assessment={row.get('assessment')} stale={row.get('stale_commitment_count', 0)} "
-                    f"pending={row.get('pending_action_count', 0)} denied={row.get('denied_action_count', 0)})"
+                    f"(assessment={row.get('assessment')} stale={row.get('stale_commitment_count', 0)} "  # noqa: E501
+                    f"pending={row.get('pending_action_count', 0)} denied={row.get('denied_action_count', 0)})"  # noqa: E501
                 )
         lines.append("")
 

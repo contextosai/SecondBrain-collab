@@ -1,8 +1,8 @@
 """GET /v1/cognitive/uplift — JSON-window aggregation of cognitive counters."""
 
 from __future__ import annotations
-import pytest
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.serve import create_serve_app

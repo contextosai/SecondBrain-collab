@@ -9,7 +9,7 @@ from rich.json import JSON
 from rich.table import Table
 
 from brain.adapters.service import AdapterInventoryService
-from brain.cli._factory import console, get_mcp_service, _ensure_initialized
+from brain.cli._factory import _ensure_initialized, console, get_mcp_service
 from brain.mcp.client import configured_mcp_protocol_version
 
 
@@ -587,7 +587,7 @@ def register(mcp_app: typer.Typer) -> None:
         json_out: bool = typer.Option(False, "--json", help="Output JSON"),
     ) -> None:
         """Browse the curated SecondBrain MCP marketplace."""
-        from brain.mcp.marketplace import list_servers, CATEGORIES
+        from brain.mcp.marketplace import CATEGORIES, list_servers
 
         entries = list_servers(
             category=category or None,
@@ -669,8 +669,9 @@ def register(mcp_app: typer.Typer) -> None:
         json_out: bool = typer.Option(False, "--json", help="Output JSON"),
     ) -> None:
         """Show full details and install instructions for an MCP server."""
-        from brain.mcp.marketplace import get_server
         from rich.panel import Panel
+
+        from brain.mcp.marketplace import get_server
 
         entry = get_server(server_id)
         if entry is None:

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 import time
+from datetime import datetime, timezone
 
 from .auth import auth_readiness
 from .cache import get_runtime_state, update_runtime_state

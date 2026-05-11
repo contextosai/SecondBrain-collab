@@ -1,12 +1,12 @@
 """Serve API coverage for versioned content editing."""
 
 from __future__ import annotations
-import pytest
 
 import base64
 import subprocess
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from brain.serve import create_serve_app

@@ -3,31 +3,44 @@
 import hashlib
 import json
 import subprocess
-from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Optional
 
 import typer
 from rich.json import JSON
 from rich.table import Table
 
+from brain.adapters import AdapterRegistry
 from brain.agent_harness import (
+    AgentRunnerKind,
     AgentRunStatus,
     AgentRunTraceEvent,
     AgentRunTraceStore,
-    AgentRunnerKind,
     TaskRun,
+)
+from brain.cli._factory import (
+    _ensure_initialized,
+    console,
+    get_a2a_bus,
+    get_consent_store,
+    get_decision_catalog,
+    get_event_log,
+    get_file_hash_store,
+    get_graph_store,
+    get_retriever,
+    get_trace_store,
+    get_vector_store,
 )
 from brain.config import Settings
 from brain.context import CodifiedContextService, ContextDriftDetector
 from brain.context_packs import (
-    ContextPackService,
     CompilerRequest,
+    ContextPackService,
     build_compiler_from_registry,
     load_active_policy_bundles,
 )
-from brain.tasks import IntentRiskClassifier, TaskPlanner, list_task_templates
-from brain.tasks.workspaces import TaskWorkspaceManager
+from brain.db.topology import StateDatabase, resolve_db_path
 from brain.orchestrator import (
     ActionCache,
     ActionGateway,
@@ -35,7 +48,6 @@ from brain.orchestrator import (
     BudgetPolicy,
     OrchestratorRuntime,
 )
-from brain.adapters import AdapterRegistry
 from brain.policies import (
     BundleRule,
     BundleThen,
@@ -49,21 +61,8 @@ from brain.policies import (
 from brain.policies.approval_mode import parse_permission_mode
 from brain.retrieve import HybridRetriever
 from brain.state import EventLog
-from brain.db.topology import StateDatabase, resolve_db_path
-from brain.cli._factory import (
-    console,
-    _ensure_initialized,
-    get_event_log,
-    get_retriever,
-    get_graph_store,
-    get_decision_catalog,
-    get_vector_store,
-    get_file_hash_store,
-    get_consent_store,
-    get_a2a_bus,
-    get_trace_store,
-)
-
+from brain.tasks import IntentRiskClassifier, TaskPlanner, list_task_templates
+from brain.tasks.workspaces import TaskWorkspaceManager
 
 # ---------- private helpers ----------
 
@@ -78,7 +77,7 @@ def _resolve_permission_mode_and_rules(
         mode = parse_permission_mode(mode_value)
     except ValueError:
         console.print(
-            f"[red]Invalid permission mode:[/red] {mode_value}. Use ask, plan_only, auto_read, auto_edit_local, auto_safe, dangerous_requires_approval, or bypass."
+            f"[red]Invalid permission mode:[/red] {mode_value}. Use ask, plan_only, auto_read, auto_edit_local, auto_safe, dangerous_requires_approval, or bypass."  # noqa: E501
         )
         raise typer.Exit(1)
 
@@ -1408,7 +1407,7 @@ def register(
             return
         console.print(f"[green]Task graph:[/green] {graph.task_graph_id} (risk={graph.risk_level})")
         console.print(
-            f"[dim]Plan artifact:[/dim] id={graph.task_graph_id} status={(plan_artifact or {}).get('status', 'planned')}"
+            f"[dim]Plan artifact:[/dim] id={graph.task_graph_id} status={(plan_artifact or {}).get('status', 'planned')}"  # noqa: E501
         )
         for step in graph.steps:
             deps = f" deps={','.join(step.dependencies)}" if step.dependencies else ""
@@ -1684,7 +1683,7 @@ def register(
         if artifact:
             console.print(
                 f"[bold]Plan artifact:[/bold] {artifact.get('status')} "
-                f"(approved_at={artifact.get('approved_at')}, executed_at={artifact.get('executed_at')})"
+                f"(approved_at={artifact.get('approved_at')}, executed_at={artifact.get('executed_at')})"  # noqa: E501
             )
         table = Table(title="Task Steps")
         table.add_column("Step", style="cyan")

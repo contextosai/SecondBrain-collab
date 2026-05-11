@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict
-from datetime import datetime, timezone
 import hashlib
 import json
 import random
 import threading
 import time
-from typing import Any
 import uuid
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import asdict
+from datetime import datetime, timezone
+from typing import Any
 
 from brain.state.event_log import EventLog
 from brain.travel.evolution import prompts

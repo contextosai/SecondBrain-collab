@@ -4,9 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock, patch
 
-
 from brain.voice.llm_clean import refine_transcript, rewrite_for_speech
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -43,7 +41,7 @@ class TestRewriteForSpeech:
 
     def test_uses_provider_argument(self):
         prov = _mock_provider("The answer is forty-two.")
-        text = "The answer is **42**. See [docs](https://example.com) for more details and check `/path/to/repo/vault/notes.md`."
+        text = "The answer is **42**. See [docs](https://example.com) for more details and check `/path/to/repo/vault/notes.md`."  # noqa: E501
         result = rewrite_for_speech(text, provider=prov)
         assert result == "The answer is forty-two."
         prov.generate.assert_called_once()
@@ -56,7 +54,7 @@ class TestRewriteForSpeech:
         prov = _mock_provider("Spoken version.")
         with patch("brain.providers.make_provider", return_value=prov) as mp:
             result = rewrite_for_speech(
-                "A long text with **markdown** and [links](http://x.com) that needs rewriting for speech output.",
+                "A long text with **markdown** and [links](http://x.com) that needs rewriting for speech output.",  # noqa: E501
                 provider_name="gemini",
                 model="gemini-flash-latest",
             )
@@ -66,7 +64,7 @@ class TestRewriteForSpeech:
     def test_llm_failure_falls_back_to_regex(self):
         prov = MagicMock()
         prov.generate.side_effect = RuntimeError("API down")
-        text = "A long text with **bold** and [link](http://x.com) formatting that needs processing for voice."
+        text = "A long text with **bold** and [link](http://x.com) formatting that needs processing for voice."  # noqa: E501
         result = rewrite_for_speech(text, provider=prov)
         # Should get regex-cleaned version (no markdown).
         assert "**" not in result
@@ -85,7 +83,7 @@ class TestRewriteForSpeech:
         prov = _mock_provider("ok")
         with patch("brain.providers.make_provider", return_value=prov) as mp:
             rewrite_for_speech(
-                "A long enough text to trigger the LLM path for processing voice output speech synthesis.",
+                "A long enough text to trigger the LLM path for processing voice output speech synthesis.",  # noqa: E501
             )
         mp.assert_called_once_with("gemini", None)
 

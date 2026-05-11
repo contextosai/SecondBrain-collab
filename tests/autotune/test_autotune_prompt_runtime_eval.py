@@ -130,8 +130,8 @@ def test_prompt_runtime_evaluator_core_pack_rewards_follow_up_context(temp_dir) 
             "text: |\n"
             "  You are SecondBrain's local-first assistant.\n"
             "  - Prefer local_search/get_context_pack before web_search.\n"
-            "  - When the user requests a schema or JSON object, return exactly that format and avoid extra wrapper text.\n"
-            "  - In follow-up questions in the same session, carry forward the key entity from the prior turn and answer the new part explicitly instead of replying with a fragment.\n"
+            "  - When the user requests a schema or JSON object, return exactly that format and avoid extra wrapper text.\n"  # noqa: E501
+            "  - In follow-up questions in the same session, carry forward the key entity from the prior turn and answer the new part explicitly instead of replying with a fragment.\n"  # noqa: E501
             "  - Keep responses concise.\n"
         ),
         encoding="utf-8",

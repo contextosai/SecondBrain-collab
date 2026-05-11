@@ -15,7 +15,6 @@ from brain.mcp.protocol import (
 from .models import MCPCallResult, MCPPrompt, MCPResource, MCPServerConfig, MCPServerStatus, MCPTool
 from .transports import MCPTransport, StdioMCPTransport, StreamableHTTPMCPTransport
 
-
 TransportFactory = Callable[[MCPServerConfig], MCPTransport]
 
 
@@ -190,7 +189,7 @@ class MCPHost:
         elif not compatible:
             reason = (
                 "protocol mismatch "
-                f"({protocol_mismatch_message(server_protocol_version=cfg.protocol_version, expected_protocol_version=self.protocol_version)})"
+                f"({protocol_mismatch_message(server_protocol_version=cfg.protocol_version, expected_protocol_version=self.protocol_version)})"  # noqa: E501
             )
         return MCPServerStatus(
             server=cfg.name,

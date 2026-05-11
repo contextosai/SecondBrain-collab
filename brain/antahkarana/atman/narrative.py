@@ -271,7 +271,7 @@ class AtmanNarrator:
                 sorted({getattr(k, "action_type", "?") for k in karma[:5]})[:4]
             )
             arc_parts.append(
-                f"I notice {karma_count} recent action(s) across {recent_types or 'unspecified work'}."
+                f"I notice {karma_count} recent action(s) across {recent_types or 'unspecified work'}."  # noqa: E501
             )
         if regret_count:
             top_lesson = ""
@@ -294,7 +294,7 @@ class AtmanNarrator:
             )
         if memory_count:
             arc_parts.append(
-                f"Semantic memory holds {memory_count} consolidated insight(s) the next loop can lean on."
+                f"Semantic memory holds {memory_count} consolidated insight(s) the next loop can lean on."  # noqa: E501
             )
         if not arc_parts:
             arc_parts.append("There is little to integrate yet — the loop is fresh.")

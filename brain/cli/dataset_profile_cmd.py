@@ -57,7 +57,8 @@ def register(dataset_app: typer.Typer) -> None:  # noqa: C901
 
         if report:
             from brain.reports.builder import report_from_profile
-            from brain.reports.renderer import export as rexport, render_markdown
+            from brain.reports.renderer import export as rexport
+            from brain.reports.renderer import render_markdown
 
             r = report_from_profile(profile)
             if output:
@@ -146,7 +147,8 @@ def register(dataset_app: typer.Typer) -> None:  # noqa: C901
 
         if report:
             from brain.reports.builder import report_from_join
-            from brain.reports.renderer import export as rexport, render_markdown
+            from brain.reports.renderer import export as rexport
+            from brain.reports.renderer import render_markdown
 
             r = report_from_join(join_report)
             if output:

@@ -1,12 +1,12 @@
 """Tests for travel-scoped Mind Evolution + RCC module."""
 
 from __future__ import annotations
-import pytest
 
 import json
 import random
 from typing import Any
 
+import pytest
 from typer.testing import CliRunner
 
 from brain.cli import app

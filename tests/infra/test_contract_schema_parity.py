@@ -7,19 +7,18 @@ from pathlib import Path
 
 from brain.config import get_settings, reset_settings
 from brain.config_types_runtime import ControlPlaneSettings
+from brain.context_packs.contracts import (
+    export_decision_spec_schema,
+    export_preference_pack_schema,
+)
 from brain.contracts.paths import (
     marketing_campaign_schema_path,
     runtime_contracts_dir,
     workflow_schema_path,
 )
 from brain.contracts.schema_exports import canonical_runtime_schemas, diff_runtime_schemas
-from brain.context_packs.contracts import (
-    export_decision_spec_schema,
-    export_preference_pack_schema,
-)
 from brain.marketing.contracts import export_campaign_spec_schema
 from brain.workflows.spec import WorkflowSpec
-
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 CONTRACTS_DIR = REPO_ROOT / "contracts" / "runtime"

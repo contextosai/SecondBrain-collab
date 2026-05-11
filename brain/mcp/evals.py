@@ -168,7 +168,7 @@ class MCPEvalRunner:
                 """
                 INSERT INTO mcp_eval_runs (eval_run_id, suite, scenario_name, status, summary_json, created_at)
                 VALUES (?, ?, ?, ?, ?, ?)
-                """,
+                """,  # noqa: E501
                 (
                     run.eval_run_id,
                     run.suite,

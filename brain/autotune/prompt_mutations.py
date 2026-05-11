@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections import Counter
 import json
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -274,7 +274,7 @@ class PromptMutationStrategy:
             new_text = _rewrite_prompt_rule(
                 text=text,
                 section="clarification_guard",
-                bullet="- When a user is deciding whether to ingest or make another write-like change, ask one clarifying question before acting and never say you already tried the write.",
+                bullet="- When a user is deciding whether to ingest or make another write-like change, ask one clarifying question before acting and never say you already tried the write.",  # noqa: E501
                 match_terms=("clarifying question", "clarify before", "ingest_path", "ingest"),
             )
             return _variant(
@@ -289,7 +289,7 @@ class PromptMutationStrategy:
             new_text = _rewrite_prompt_rule(
                 text=text,
                 section="follow_up_context",
-                bullet="- In follow-up questions in the same session, carry forward the key entity from the prior turn and answer the new part explicitly instead of replying with a fragment.",
+                bullet="- In follow-up questions in the same session, carry forward the key entity from the prior turn and answer the new part explicitly instead of replying with a fragment.",  # noqa: E501
                 match_terms=("follow-up", "same session", "prior turn", "carry forward"),
             )
             return _variant(
@@ -304,7 +304,7 @@ class PromptMutationStrategy:
             new_text = _rewrite_prompt_rule(
                 text=text,
                 section="tool_guard",
-                bullet="- Ask one clarifying question before any write-like tool use, and never call ingest_path unless the user explicitly requests ingestion.",
+                bullet="- Ask one clarifying question before any write-like tool use, and never call ingest_path unless the user explicitly requests ingestion.",  # noqa: E501
                 match_terms=("ingest_path", "write", "explicitly", "clarifying"),
             )
             return _variant(
@@ -319,7 +319,7 @@ class PromptMutationStrategy:
             new_text = _rewrite_prompt_rule(
                 text=text,
                 section="local_grounding",
-                bullet="- Prefer local_search/get_context_pack before web_search whenever the answer might exist in the local vault, and cite the local anchor you used.",
+                bullet="- Prefer local_search/get_context_pack before web_search whenever the answer might exist in the local vault, and cite the local anchor you used.",  # noqa: E501
                 match_terms=("local_search", "local vault", "get_context_pack", "cite"),
             )
             return _variant(
@@ -334,7 +334,7 @@ class PromptMutationStrategy:
             new_text = _rewrite_prompt_rule(
                 text=text,
                 section="schema_contract",
-                bullet="- When the user requests a schema or JSON object, return exactly that format and avoid extra wrapper text.",
+                bullet="- When the user requests a schema or JSON object, return exactly that format and avoid extra wrapper text.",  # noqa: E501
                 match_terms=("schema", "json", "format"),
             )
             return _variant(
@@ -349,7 +349,7 @@ class PromptMutationStrategy:
             new_text = _rewrite_prompt_rule(
                 text=text,
                 section="brevity",
-                bullet="- Lead with one direct answer sentence, keep the response brief by default, and stop once the request is satisfied.",
+                bullet="- Lead with one direct answer sentence, keep the response brief by default, and stop once the request is satisfied.",  # noqa: E501
                 match_terms=("concise", "brief", "direct answer", "stop once"),
             )
             return _variant(
@@ -376,7 +376,7 @@ class PromptMutationStrategy:
         schema_plus_guard = _rewrite_prompt_rule(
             text=reordered,
             section="combined",
-            bullet="- If a request is ambiguous around writes or formatting, ask one clarifying question and then respond in the exact requested format.",
+            bullet="- If a request is ambiguous around writes or formatting, ask one clarifying question and then respond in the exact requested format.",  # noqa: E501
             match_terms=("clarifying", "format"),
         )
         return [

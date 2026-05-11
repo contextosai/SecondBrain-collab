@@ -1,8 +1,11 @@
 """Promoted knowledge records and repositories."""
 
-from .facts import FactRecord
 from .assimilation_store import KnowledgeAssimilationStore
+from .facts import FactRecord
 from .maturity import score_knowledge_maturity
+from .open_loops import OpenLoopItem
+from .provenance import EvidenceLink
+from .repositories import EvidenceRepository, FactRepository, WorkflowRepository
 from .schemas import (
     ImplementationType,
     KnowledgeMaturity,
@@ -12,10 +15,7 @@ from .schemas import (
     ShravanRecord,
     SourceAuthority,
 )
-from .provenance import EvidenceLink
-from .repositories import EvidenceRepository, FactRepository, WorkflowRepository
 from .workflows import WorkflowAsset
-from .open_loops import OpenLoopItem
 
 __all__ = [
     "FactRecord",

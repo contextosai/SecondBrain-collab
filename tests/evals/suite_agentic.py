@@ -75,6 +75,7 @@ _CASES.append(("case01", "Extract action items from transcript", *_case01()))
 def _case02():
     def run():
         from brain.retrieval.hybrid import HybridRetriever
+
         from brain.config import get_settings
 
         settings = get_settings()
@@ -103,8 +104,8 @@ _CASES.append(("case02", "Answer question from vault (ask pipeline)", *_case02()
 # ---------------------------------------------------------------------------
 def _case03():
     def run():
-        from brain.tasks.llm_planner import LLMPlanner
         from brain.kernel.run_context import RunContext
+        from brain.tasks.llm_planner import LLMPlanner
 
         goal = "Plan a round-trip flight and hotel for NYC next week"
         ctx = RunContext.create(agent_name="agentic", intent=goal)
@@ -188,6 +189,7 @@ _CASES.append(("case05", "Summarize meeting", *_case05()))
 def _case06():
     def run():
         from brain.open_loops.agent import OpenLoopsAgent
+
         from brain.config import get_settings
 
         try:
@@ -258,7 +260,7 @@ def _case08():
         ok = record is not None and record.plan is not None
         return (
             ok,
-            f"plan_steps={len(record.plan.steps) if ok else 0} passed={getattr(record.critique, 'passed', False)}",
+            f"plan_steps={len(record.plan.steps) if ok else 0} passed={getattr(record.critique, 'passed', False)}",  # noqa: E501
         )
 
     return run, check
@@ -314,7 +316,7 @@ _CASES.append(("case10", "Model router: deep tier returns provider", *_case10())
 # ---------------------------------------------------------------------------
 def _case11():
     def run():
-        from brain.kernel.run_context import RunContext, RunBudget
+        from brain.kernel.run_context import RunBudget, RunContext
 
         ctx = RunContext.create(
             agent_name="agentic",
@@ -338,9 +340,10 @@ _CASES.append(("case11", "Model router: budget exhausted detection", *_case11())
 # ---------------------------------------------------------------------------
 def _case12():
     def run():
-        from brain.prompts.registry import PromptRegistryV2
-        import tempfile
         import pathlib
+        import tempfile
+
+        from brain.prompts.registry import PromptRegistryV2
 
         tmp = pathlib.Path(tempfile.mkdtemp()) / "_registry.json"
         reg = PromptRegistryV2(registry_path=tmp)
@@ -367,9 +370,10 @@ _CASES.append(("case12", "Prompt fingerprint stable", *_case12()))
 # ---------------------------------------------------------------------------
 def _case13():
     def run():
-        from brain.prompts.registry import PromptRegistryV2
-        import tempfile
         import pathlib
+        import tempfile
+
+        from brain.prompts.registry import PromptRegistryV2
 
         tmp = pathlib.Path(tempfile.mkdtemp()) / "_registry.json"
         reg = PromptRegistryV2(registry_path=tmp)
@@ -419,8 +423,8 @@ _CASES.append(("case14", "Dry-run returns plan only", *_case14()))
 def _case15():
     def run():
         from brain.agent.agentic import _AgenticCritic
-        from brain.tasks.model import Plan, PlanStep, StepArtifact
         from brain.kernel.run_context import RunContext
+        from brain.tasks.model import Plan, PlanStep, StepArtifact
 
         plan = Plan(
             goal="Test bounded repair",

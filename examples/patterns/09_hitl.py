@@ -15,9 +15,9 @@ Run with:
 
 from __future__ import annotations
 
-from brain.providers import LocalEchoProvider
 from brain.patterns import HITLAgent, allow_all, block_all
-from brain.patterns.human_in_loop import Verdict, HITLStep
+from brain.patterns.human_in_loop import HITLStep, Verdict
+from brain.providers import LocalEchoProvider
 
 provider = LocalEchoProvider()
 
