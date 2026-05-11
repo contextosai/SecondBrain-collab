@@ -27,6 +27,8 @@ from typing import Any
 
 from prometheus_client import REGISTRY, CollectorRegistry, Counter, Gauge, Histogram
 
+from brain.kernel.metrics import set_tool_call_recorder
+
 logger = logging.getLogger(__name__)
 
 # ── Memory API-specific metrics ─────────────────────────────────────────────
@@ -223,6 +225,13 @@ def record_tool_call(tool_id: str, status: str) -> None:
     """Bump the tool call counter. Called from ``ToolExecutor.execute``
     when a tool completes (success / failed / rejected)."""
     TOOL_CALLS_TOTAL.labels(tool_id=str(tool_id or "unknown"), status=str(status)).inc()
+
+
+def _record_tool_call_from_kernel(tool_id: str, status: str) -> None:
+    record_tool_call(tool_id, status)
+
+
+set_tool_call_recorder(_record_tool_call_from_kernel)
 
 
 def record_vector_search(backend: str, seconds: float) -> None:

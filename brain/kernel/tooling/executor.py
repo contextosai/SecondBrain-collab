@@ -23,6 +23,7 @@ from typing import Any, Callable
 
 from brain.kernel.contracts import ToolErrorCode, ToolResult, ToolSpec
 from brain.kernel.hook_registry import HookRegistry, get_hook_registry
+from brain.kernel.metrics import record_tool_call
 from brain.kernel.run_context import RunContext
 from brain.kernel.tooling.permissions import PolicyAction, ToolPolicy
 from brain.kernel.tooling.registry import ToolRegistry
@@ -316,25 +317,18 @@ class ToolExecutor:
             ctx.trace_id,
         )
 
-        # Bump the Prometheus counter — best-effort, never block tool exec
-        # on metrics import or registry mutation. ``status`` collapses the
-        # ToolResult outcome into the three buckets the dashboard cares
-        # about (success / rejected by policy / failed for any other reason).
-        try:
-            from brain.serve.metrics import record_tool_call
-
-            if result.success:
-                status_label = "success"
-            elif result.error_code in {
-                ToolErrorCode.PERMISSION_DENIED,
-                ToolErrorCode.NOT_FOUND,
-            }:
-                status_label = "rejected"
-            else:
-                status_label = "failed"
-            record_tool_call(tool_id, status_label)
-        except Exception:  # noqa: BLE001
-            pass
+        # Best-effort metrics hook owned by the kernel. Serve registers the
+        # Prometheus implementation without making this layer import upward.
+        if result.success:
+            status_label = "success"
+        elif result.error_code in {
+            ToolErrorCode.PERMISSION_DENIED,
+            ToolErrorCode.NOT_FOUND,
+        }:
+            status_label = "rejected"
+        else:
+            status_label = "failed"
+        record_tool_call(tool_id, status_label)
         if self._event_log is not None:
             try:
                 approval_required = decision is not None and (
