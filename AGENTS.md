@@ -13,6 +13,29 @@ repo root as cwd).
   - `docs/contributor/quickstart.md`
   - `docs/testing_strategy.md`
 
+## Behavior contract
+
+Agent instructions in this repo are failure-mode guardrails, not a preference
+dump. When changing `AGENTS.md`, `CLAUDE.md`, or agent prompts, keep each rule
+short, enforceable, and tied to a concrete mistake it prevents.
+
+- Read nearby code, tests, and routed docs before writing; do not invent APIs,
+  file paths, or conventions.
+- Keep changes surgical. Do not refactor, rename, reformat, or "clean up"
+  adjacent code unless the task requires it.
+- Surface conflicting patterns instead of blending them. If two local
+  conventions disagree, say which options exist and follow the narrower owner.
+- Keep deterministic policy in code, not in model judgment. Routing, retries,
+  thresholds, budgets, and safety gates should be explicit and testable.
+- For multi-step work, checkpoint after meaningful steps with what changed, what
+  remains, and what verification says.
+- Tests must assert behavior and intent, not just exercise code paths or make
+  coverage pass.
+- Fail visibly. Report skipped work, partial success, unrun checks, swallowed
+  errors, and assumptions that materially affect the result.
+- Convention beats novelty in established code. Prefer the existing local
+  pattern even when a different pattern looks cleaner in isolation.
+
 ## Repo map
 
 - `brain/` is the Python package. The top-level `sb` CLI is assembled in
