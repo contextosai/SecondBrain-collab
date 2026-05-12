@@ -11,7 +11,9 @@ Adds:
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
+import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -33,6 +35,40 @@ logger = logging.getLogger(__name__)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 _CLAUDE_MD = REPO_ROOT / "CLAUDE.md"
+
+# Env vars that conflict with a Claude Code parent's keychain auth. When the
+# SDK spawns the ``claude`` subprocess under a Claude Code parent (CLAUDECODE=1)
+# and inherits these vars (commonly loaded from ``.env`` files by CLI startup),
+# the subprocess sees two auth sources and exits 1.
+_CONFLICTING_AUTH_ENV_VARS: tuple[str, ...] = (
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+)
+
+
+@contextlib.contextmanager
+def _scrubbed_subprocess_env():
+    """Temporarily strip env vars that would clash with the parent's auth.
+
+    No-op when not running under a Claude Code parent — standalone SDK callers
+    legitimately rely on ANTHROPIC_API_KEY for auth.
+    """
+    if os.environ.get("CLAUDECODE") != "1":
+        yield
+        return
+    saved: dict[str, str] = {}
+    for key in _CONFLICTING_AUTH_ENV_VARS:
+        if key in os.environ:
+            saved[key] = os.environ.pop(key)
+    if saved:
+        logger.debug(
+            "SecondBrainRunner scrubbed conflicting env vars: %s", sorted(saved)
+        )
+    try:
+        yield
+    finally:
+        for key, value in saved.items():
+            os.environ[key] = value
 _PYTHON = str(REPO_ROOT / ".venv" / "bin" / "python")
 
 
@@ -105,8 +141,9 @@ class SecondBrainRunner:
     ) -> AsyncIterator[AssistantMessage | SystemMessage | ResultMessage]:
         """Yield SDK messages as they arrive. Caller handles aggregation."""
         opts = self._build_options(resume=resume, max_turns=max_turns, fork_session=fork_session)
-        async for msg in query(prompt=prompt, options=opts):
-            yield msg
+        with _scrubbed_subprocess_env():
+            async for msg in query(prompt=prompt, options=opts):
+                yield msg
 
     async def run(
         self,
@@ -127,23 +164,24 @@ class SecondBrainRunner:
         output_tokens = 0
         stop_reason = "unknown"
 
-        async for msg in query(prompt=prompt, options=opts):
-            messages.append(msg)
-            if isinstance(msg, SystemMessage) and getattr(msg, "subtype", "") == "init":
-                session_id = getattr(msg, "session_id", "")
-            elif isinstance(msg, ResultMessage):
-                result_text = getattr(msg, "result", "") or ""
-                stop_reason = getattr(msg, "stop_reason", "end_turn") or "end_turn"
-                usage = getattr(msg, "usage", None)
-                if usage:
-                    input_tokens = getattr(usage, "input_tokens", 0) or 0
-                    output_tokens = getattr(usage, "output_tokens", 0) or 0
-                cost_obj = getattr(msg, "cost_usd", None)
-                if cost_obj is not None:
-                    try:
-                        cost_usd = float(cost_obj)
-                    except (TypeError, ValueError):
-                        pass
+        with _scrubbed_subprocess_env():
+            async for msg in query(prompt=prompt, options=opts):
+                messages.append(msg)
+                if isinstance(msg, SystemMessage) and getattr(msg, "subtype", "") == "init":
+                    session_id = getattr(msg, "session_id", "")
+                elif isinstance(msg, ResultMessage):
+                    result_text = getattr(msg, "result", "") or ""
+                    stop_reason = getattr(msg, "stop_reason", "end_turn") or "end_turn"
+                    usage = getattr(msg, "usage", None)
+                    if usage:
+                        input_tokens = getattr(usage, "input_tokens", 0) or 0
+                        output_tokens = getattr(usage, "output_tokens", 0) or 0
+                    cost_obj = getattr(msg, "cost_usd", None)
+                    if cost_obj is not None:
+                        try:
+                            cost_usd = float(cost_obj)
+                        except (TypeError, ValueError):
+                            pass
 
         duration_s = time.monotonic() - t0
         result = SecondBrainRunResult(
@@ -216,6 +254,12 @@ class SecondBrainRunner:
             max_turns=max_turns or base.max_turns,
             fork_session=fork_session,
         )
+        # Forward optional transport-level fields when set on the base options
+        # so callers can inspect subprocess stderr, inject env vars, etc.
+        for field_name in ("stderr", "env", "extra_args"):
+            value = getattr(base, field_name, None)
+            if value:
+                kwargs[field_name] = value
         if hooks:
             kwargs["hooks"] = hooks
         if self._agents:

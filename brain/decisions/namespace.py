@@ -37,6 +37,10 @@ DECISION_NAMESPACES: dict[str, list[str]] = {
         "support.meeting.notifier",
         "support.context.injection",
         "support.chat.turn",
+        # research-brief harness agent
+        "support.research.brief",
+        "support.research.gate",
+        "support.research.evaluation",
     ],
     "mkt": [
         "mkt.audience.eligibility",

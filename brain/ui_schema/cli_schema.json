@@ -197,6 +197,7 @@
         "reindex",
         "report",
         "research",
+        "research-brief",
         "resume",
         "rewind",
         "route",
@@ -39519,6 +39520,147 @@
       "subcommands": []
     },
     {
+      "arguments": [],
+      "description": "Run the harness-governed research brief agent (ContextOS phases 0-8).",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "research-brief"
+      ],
+      "path_str": "sb research-brief",
+      "subcommands": [
+        "contract",
+        "manifest",
+        "run"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "Print the IntentContract for support.research.brief as JSON.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "research-brief",
+        "contract"
+      ],
+      "path_str": "sb research-brief contract",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "topic",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Print the ContextPackManifest the agent would compile for *topic*.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "research-brief",
+        "manifest"
+      ],
+      "path_str": "sb research-brief manifest",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "topic",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Run a research brief through all eight harness phases.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "full",
+          "flags": [
+            "--stage"
+          ],
+          "help": "shadow | canary | partial | full",
+          "name": "stage",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--percentage"
+          ],
+          "help": "Override stage default percentage.",
+          "name": "percentage",
+          "required": false,
+          "type": "float"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--kill-switch"
+          ],
+          "help": "Path to a kill-switch sentinel file (if present, agent is bypassed).",
+          "name": "kill_switch",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--no-verify",
+            "--no-no-verify"
+          ],
+          "help": "Skip the critic.verify pre-mark \u2014 exercises the side-effect gate.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "no_verify",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--request-key"
+          ],
+          "help": "Deterministic key for rollout bucket hashing (defaults to topic).",
+          "name": "request_key",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit a structured JSON envelope.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "output_json",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "research-brief",
+        "run"
+      ],
+      "path_str": "sb research-brief run",
+      "subcommands": []
+    },
+    {
       "arguments": [
         {
           "name": "task_graph_id",
@@ -52906,8 +53048,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 923,
-    "groups": 160,
-    "total": 1083
+    "commands": 926,
+    "groups": 161,
+    "total": 1087
   }
 }

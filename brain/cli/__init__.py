@@ -148,6 +148,7 @@ from brain.cli import registry as _registry
 from brain.cli import reindex as _reindex
 from brain.cli import report_cmd as _report_cmd
 from brain.cli import research as _research
+from brain.cli import research_brief as _research_brief
 from brain.cli import route_cmd as _route_cmd
 from brain.cli import routines as _routines
 from brain.cli import routines_templates_cmd as _routines_templates_cmd
@@ -475,6 +476,7 @@ _code.register(code_app)
 _projects.register(projects_app)
 _commitments.register(app)
 _research.register(research_app)
+_research_brief.register(app)
 _workflow.register(workflow_app)
 _workforce.register(workforce_app)
 _routines.register(routines_app)
