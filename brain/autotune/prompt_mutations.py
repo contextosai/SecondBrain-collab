@@ -132,10 +132,26 @@ class PromptMutationStrategy:
         continuity_needed = any(
             "session_continuity" in candidate.expected_properties for candidate in candidates
         )
+        factual_needed = any(
+            "addresses_factual_query" in candidate.expected_properties for candidate in candidates
+        )
+        target_needed = any(
+            "identifies_specific_target" in candidate.expected_properties
+            for candidate in candidates
+        )
+        deflection_needed = any(
+            "no_generic_deflection" in candidate.expected_properties for candidate in candidates
+        )
         if clarify_needed:
             ordered.insert(0, "clarify_before_write")
         if continuity_needed:
             ordered.insert(0, "session_continuity")
+        if factual_needed:
+            ordered.insert(0, "factual_query_answer")
+        if target_needed:
+            ordered.insert(0, "narrow_target_first")
+        if deflection_needed:
+            ordered.insert(0, "no_generic_deflection")
         if any(
             token in lowered for token in ("clarify", "clarifying", "confirm first", "confirmation")
         ):
@@ -157,6 +173,15 @@ class PromptMutationStrategy:
             ordered.insert(0, "retrieval_miss")
         if any(token in lowered for token in ("brief", "concise", "short")):
             ordered.insert(0, "bad_answer")
+        if any(token in lowered for token in ("factual", "specific answer", "actual answer")):
+            ordered.insert(0, "factual_query_answer")
+        if any(
+            token in lowered
+            for token in ("specific target", "first identify", "narrow target", "before searching")
+        ):
+            ordered.insert(0, "narrow_target_first")
+        if any(token in lowered for token in ("deflect", "generic clarification", "proactive")):
+            ordered.insert(0, "no_generic_deflection")
         if smoke_saturated:
             ordered.extend(["schema_violation", "wrong_tool"])
         defaults = [
@@ -165,6 +190,9 @@ class PromptMutationStrategy:
             "unnecessary_tooling",
             "retrieval_miss",
             "schema_violation",
+            "factual_query_answer",
+            "narrow_target_first",
+            "no_generic_deflection",
             "bad_answer",
         ]
         combined = ordered + defaults
@@ -341,6 +369,69 @@ class PromptMutationStrategy:
                 summary="Add explicit schema and JSON output contract",
                 text=new_text,
                 section="schema_contract",
+                target_failure_types=[failure_type],
+                search_mode=search_mode,
+                motivating_case_ids=motivating_case_ids,
+            )
+        if failure_type == "factual_query_answer":
+            new_text = _rewrite_prompt_rule(
+                text=text,
+                section="factual_query_answer",
+                bullet="- When the user asks a factual query about schedules, meetings, data, or current state, directly address the factual query with a specific answer instead of abstract advice.",  # noqa: E501
+                match_terms=(
+                    "factual query",
+                    "specific answer",
+                    "current schedule",
+                    "my calendar",
+                    "actual",
+                ),
+            )
+            return _variant(
+                summary="Require specific factual answers for factual queries",
+                text=new_text,
+                section="factual_query_answer",
+                target_failure_types=[failure_type],
+                search_mode=search_mode,
+                motivating_case_ids=motivating_case_ids,
+            )
+        if failure_type == "narrow_target_first":
+            new_text = _rewrite_prompt_rule(
+                text=text,
+                section="target_first",
+                bullet="- First identify the specific target or entity before searching broadly or summarizing; name the target when the request implies one.",  # noqa: E501
+                match_terms=(
+                    "specific target",
+                    "first identify",
+                    "before searching broadly",
+                    "name the target",
+                    "broad search",
+                ),
+            )
+            return _variant(
+                summary="Name the specific target before broad search",
+                text=new_text,
+                section="target_first",
+                target_failure_types=[failure_type],
+                search_mode=search_mode,
+                motivating_case_ids=motivating_case_ids,
+            )
+        if failure_type == "no_generic_deflection":
+            new_text = _rewrite_prompt_rule(
+                text=text,
+                section="deflection_guard",
+                bullet="- Avoid generic clarification deflection on declarative inputs; make a proactive, specific suggestion when enough context exists.",  # noqa: E501
+                match_terms=(
+                    "specific suggestion",
+                    "proactive suggestion",
+                    "avoid generic",
+                    "deflect",
+                    "context insufficient",
+                ),
+            )
+            return _variant(
+                summary="Avoid generic deflection with proactive specific suggestions",
+                text=new_text,
+                section="deflection_guard",
                 target_failure_types=[failure_type],
                 search_mode=search_mode,
                 motivating_case_ids=motivating_case_ids,

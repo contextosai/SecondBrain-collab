@@ -6,7 +6,7 @@ from pathlib import Path
 from brain.autotune.evaluators.prompts import PromptEvaluator
 from brain.autotune.prompt_mutations import PromptMutationStrategy
 from brain.autotune.registry import LaneRegistry
-from brain.autotune.schemas import BenchmarkCandidate
+from brain.autotune.schemas import BenchmarkCandidate, BenchmarkCase
 
 
 def _workspace_from_repo(temp_dir, *, spec) -> Path:
@@ -203,6 +203,135 @@ def test_prompt_mutation_prioritizes_session_continuity_cases(temp_dir) -> None:
     assert "session_continuity" in proposal.metadata["target_failure_types"]
     assert "same session" in mutated_text.lower()
     assert "prior turn" in mutated_text.lower()
+
+
+def test_prompt_mutation_prioritizes_extended_property_contracts(temp_dir) -> None:
+    spec = LaneRegistry().get("repl_prompt")
+    strategy = PromptMutationStrategy()
+    scenarios = [
+        (
+            "factual",
+            ["addresses_factual_query", "complete_answer"],
+            "factual_query_answer",
+            "factual_query_answer",
+            "directly address the factual query",
+        ),
+        (
+            "target",
+            ["identifies_specific_target", "complete_answer"],
+            "target_first",
+            "narrow_target_first",
+            "first identify the specific target",
+        ),
+        (
+            "deflection",
+            ["no_generic_deflection", "complete_answer"],
+            "deflection_guard",
+            "no_generic_deflection",
+            "specific suggestion",
+        ),
+    ]
+
+    for (
+        name,
+        expected_properties,
+        expected_section,
+        expected_target_type,
+        expected_text,
+    ) in scenarios:
+        workspace = _workspace_from_repo(temp_dir / name, spec=spec)
+        proposal = strategy.propose_mutation(
+            spec=spec,
+            workspace_root=workspace,
+            attempt_index=0,
+            idea=None,
+            context={
+                "requested_pack": "recent_failures",
+                "effective_pack": "recent_failures",
+                "recent_candidates": [
+                    BenchmarkCandidate(
+                        candidate_id=f"bc-{name}",
+                        lane="repl_prompt",
+                        source="repl",
+                        query="help me with my next meeting",
+                        origin="real_failure",
+                        failure_type="bad_answer",
+                        expected_properties=expected_properties,
+                        severity=4,
+                        status="pending_triage",
+                    )
+                ],
+            },
+        )
+
+        strategy.apply_mutation(proposal=proposal, workspace_root=workspace)
+        mutated_text = (workspace / spec.mutable_paths[0]).read_text(encoding="utf-8")
+
+        assert proposal.metadata["prompt_section"] == expected_section
+        assert expected_target_type in proposal.metadata["target_failure_types"]
+        assert expected_text in mutated_text.lower()
+
+
+def test_prompt_mutation_closes_no_generic_deflection_benchmark_case(temp_dir) -> None:
+    spec = LaneRegistry().get("repl_prompt")
+    workspace = _workspace_from_repo(temp_dir, spec=spec)
+    strategy = PromptMutationStrategy()
+    evaluator = PromptEvaluator()
+    case = BenchmarkCase(
+        case_id="bc-no-deflect",
+        lane="repl_prompt",
+        pack="recent_failures",
+        source="karma_regret",
+        query="I can see the data in the calendar.",
+        origin="real_failure",
+        expected_properties=["no_generic_deflection", "complete_answer"],
+        severity=4,
+    )
+
+    baseline = evaluator.evaluate(
+        spec=spec,
+        workspace_root=workspace,
+        run_id="baseline-no-deflect",
+        pack="recent_failures",
+        benchmark_cases=[case],
+        benchmark_only=True,
+    )
+    proposal = strategy.propose_mutation(
+        spec=spec,
+        workspace_root=workspace,
+        attempt_index=0,
+        idea=None,
+        context={
+            "requested_pack": "recent_failures",
+            "effective_pack": "recent_failures",
+            "recent_candidates": [
+                BenchmarkCandidate(
+                    candidate_id="bc-no-deflect",
+                    lane="repl_prompt",
+                    source="repl",
+                    query=case.query,
+                    origin="real_failure",
+                    failure_type="bad_answer",
+                    expected_properties=list(case.expected_properties),
+                    severity=4,
+                    status="triaged",
+                )
+            ],
+        },
+    )
+    strategy.apply_mutation(proposal=proposal, workspace_root=workspace)
+    improved = evaluator.evaluate(
+        spec=spec,
+        workspace_root=workspace,
+        run_id="improved-no-deflect",
+        pack="recent_failures",
+        benchmark_cases=[case],
+        benchmark_only=True,
+    )
+
+    assert proposal.metadata["prompt_section"] == "deflection_guard"
+    assert baseline.primary_metric_value < improved.primary_metric_value
+    assert improved.primary_metric_value == 1.0
 
 
 def test_prompt_runtime_core_pack_improves_with_follow_up_prompt_rule(temp_dir) -> None:
