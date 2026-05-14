@@ -52,10 +52,9 @@ class PromptMutationStrategy:
     def apply_mutation(self, *, proposal: MutationProposal, workspace_root: Path) -> list[str]:
         file_path = workspace_root / proposal.files[0]
         payload = proposal.metadata.get("prompt_payload", {})
-        file_path.write_text(
-            _dump_prompt_payload(payload),
-            encoding="utf-8",
-        )
+        original = file_path.read_text(encoding="utf-8")
+        updated = _replace_text_block(original, str(payload.get("text", "")))
+        file_path.write_text(updated or _dump_prompt_payload(payload), encoding="utf-8")
         # Mutation has been written to disk — Autotune has *landed* it.
         # Confirmation testing happens elsewhere and may roll it back
         # via revert(); that path emits ``reverted`` separately.
@@ -705,3 +704,32 @@ def _dump_prompt_payload(payload: dict[str, Any]) -> str:
         default_flow_style=False,
         width=1000,
     )
+
+
+def _replace_text_block(source: str, text: str) -> str | None:
+    """Replace only a YAML ``text: |`` block, preserving surrounding style."""
+    lines = source.splitlines()
+    for idx, line in enumerate(lines):
+        stripped = line.lstrip()
+        if not stripped.startswith("text:"):
+            continue
+        key_indent = len(line) - len(stripped)
+        marker = stripped[len("text:") :].strip()
+        if not marker.startswith(("|", ">")):
+            continue
+        end = len(lines)
+        for cursor in range(idx + 1, len(lines)):
+            candidate = lines[cursor]
+            if not candidate.strip():
+                continue
+            indent = len(candidate) - len(candidate.lstrip())
+            if indent <= key_indent:
+                end = cursor
+                break
+        block_indent = " " * (key_indent + 2)
+        replacement = [block_indent + item if item else "" for item in text.rstrip().splitlines()]
+        if not replacement:
+            replacement = [block_indent]
+        rendered = [*lines[: idx + 1], *replacement, *lines[end:]]
+        return "\n".join(rendered).rstrip() + "\n"
+    return None

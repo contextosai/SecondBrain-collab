@@ -66,6 +66,44 @@ def test_prompt_mutation_targets_failure_classes_and_stays_bounded(temp_dir) -> 
     assert "json object" in mutated_text.lower()
 
 
+def test_prompt_mutation_preserves_yaml_header_style(temp_dir) -> None:
+    spec = LaneRegistry().get("repl_prompt")
+    workspace = _workspace_from_repo(temp_dir, spec=spec)
+    strategy = PromptMutationStrategy()
+    proposal = strategy.propose_mutation(
+        spec=spec,
+        workspace_root=workspace,
+        attempt_index=0,
+        idea="avoid generic deflection",
+        context={
+            "recent_candidates": [
+                BenchmarkCandidate(
+                    candidate_id="bc-style",
+                    lane="repl_prompt",
+                    source="repl",
+                    query="I can see the data in the calendar.",
+                    origin="real_failure",
+                    failure_type="bad_answer",
+                    expected_properties=["no_generic_deflection"],
+                    severity=4,
+                    status="triaged",
+                )
+            ],
+        },
+    )
+
+    strategy.apply_mutation(proposal=proposal, workspace_root=workspace)
+    mutated_text = (workspace / spec.mutable_paths[0]).read_text(encoding="utf-8")
+
+    assert 'version: "1.0.0"' in mutated_text
+    assert "tags: [production, agent, chat]" in mutated_text
+    assert (
+        "when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]"
+        in mutated_text
+    )
+    assert "specific suggestion" in mutated_text.lower()
+
+
 class _FakeProviderResult:
     def __init__(self, text: str) -> None:
         self.text = text
