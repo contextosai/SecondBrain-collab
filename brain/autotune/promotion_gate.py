@@ -10,11 +10,14 @@ Blocking conditions:
 3. missing_primary_metric: run has no primary metric value
 4. judge_disagreement: judges disagreed and confirmation was not passed
 5. smoke_failed_evidence: run.metadata records an explicit smoke failure
-6. lane_paused: the lane is actively paused
-7. lane_invalidated: the lane was invalidated by upstream dependency changes
+6. insufficient_scientific_evidence: paired-case evidence is required but weak
+7. lane_paused: the lane is actively paused
+8. lane_invalidated: the lane was invalidated by upstream dependency changes
+9. replay_obligation: target-bound replay evidence was missing or failed
 
 Non-blocking warnings:
 - low_judge_confidence: confidence < 0.5 with no disagreement
+- missing_scientific_evidence: legacy run has no paired-case evidence summary
 - lane_was_paused: pause window expired, but status still shows paused
 """
 
@@ -133,6 +136,31 @@ def evaluate_promotion_gate(
             "failure record; do not promote until smoke passes cleanly"
         )
 
+    evidence = run.metadata.get("scientific_evidence") if isinstance(run.metadata, dict) else None
+    checks["scientific_evidence"] = _scientific_evidence_checks(evidence)
+    if isinstance(evidence, dict):
+        required = bool(evidence.get("required", True))
+        promotion_ready = bool(evidence.get("promotion_ready"))
+        reasons = [str(item) for item in evidence.get("reasons", []) if str(item)]
+        if required and not promotion_ready:
+            blocking.append(
+                "insufficient_scientific_evidence: paired-case evidence is not "
+                "strong enough for automatic promotion"
+                + (f" ({'; '.join(reasons[:4])})" if reasons else "")
+            )
+    else:
+        warnings.append(
+            "missing_scientific_evidence: run metadata has no paired-case evidence "
+            "summary; legacy promotions should be reviewed manually"
+        )
+
+    replay_blocks = _replay_obligation_blocks(
+        run.metadata if isinstance(run.metadata, dict) else {}
+    )
+    checks["replay_obligations"] = replay_blocks["checks"]
+    blocking.extend(replay_blocks["blocking"])
+    warnings.extend(replay_blocks["warnings"])
+
     if health is not None:
         checks["lane_health_status"] = health.status
         if health.status == "paused":
@@ -173,3 +201,156 @@ def evaluate_promotion_gate(
         warnings=warnings,
         checks=checks,
     )
+
+
+def _replay_obligation_blocks(metadata: dict[str, Any]) -> dict[str, Any]:
+    plan = metadata.get("target_execution_plan")
+    if not isinstance(plan, dict):
+        plan = {}
+    checks: dict[str, Any] = {
+        "target_plan_present": bool(plan),
+        "required_pack": plan.get("required_pack"),
+        "effective_pack": metadata.get("effective_pack"),
+    }
+    blocking: list[str] = []
+    warnings: list[str] = []
+
+    required_pack = str(plan.get("required_pack") or "").strip()
+    effective_pack = str(
+        metadata.get("effective_pack") or metadata.get("requested_pack") or ""
+    ).strip()
+    if required_pack and effective_pack and required_pack != effective_pack:
+        blocking.append(
+            "missing_target_bound_pack: target required pack "
+            f"{required_pack!r} but run evaluated pack {effective_pack!r}"
+        )
+
+    required_replays = _str_set(plan.get("source_replay_case_ids"))
+    replayed = _str_set(metadata.get("replayed_case_ids")) | _result_case_ids(
+        metadata.get("replay_results")
+    )
+    passed = _str_set(metadata.get("passed_replay_case_ids")) | _passed_result_case_ids(
+        metadata.get("replay_results")
+    )
+    failed = _str_set(metadata.get("failed_replay_case_ids")) | (replayed - passed)
+    checks["required_replay_case_ids"] = sorted(required_replays)
+    checks["replayed_case_ids"] = sorted(replayed)
+    checks["passed_replay_case_ids"] = sorted(passed)
+    if required_replays:
+        missing = sorted(required_replays - replayed)
+        if missing:
+            blocking.append(
+                "missing_replay_reexecution: source replay case(s) were not rerun: "
+                + ", ".join(missing)
+            )
+        not_passing = sorted((required_replays & replayed) - passed)
+        if not_passing:
+            blocking.append(
+                "failed_replay_obligation: source replay case(s) did not pass: "
+                + ", ".join(not_passing)
+            )
+
+    unresolved_suites = _string_list(metadata.get("unresolved_failed_replay_suites"))
+    checks["unresolved_failed_replay_suites"] = unresolved_suites
+    if unresolved_suites:
+        blocking.append(
+            "unresolved_failed_replay_suites: lane has unresolved failed replay suite(s): "
+            + ", ".join(unresolved_suites)
+        )
+
+    source_candidates = _str_set(plan.get("source_candidate_ids"))
+    covered_candidates = _str_set(metadata.get("covered_candidate_ids"))
+    checks["source_candidate_ids"] = sorted(source_candidates)
+    checks["covered_candidate_ids"] = sorted(covered_candidates)
+    if source_candidates and not covered_candidates:
+        blocking.append(
+            "missing_benchmark_candidate_coverage: source benchmark candidate(s) "
+            "had no coverage record: " + ", ".join(sorted(source_candidates))
+        )
+    elif source_candidates and covered_candidates:
+        missing_candidates = sorted(source_candidates - covered_candidates)
+        if missing_candidates:
+            blocking.append(
+                "missing_benchmark_candidate_coverage: source benchmark candidate(s) "
+                "were not covered: " + ", ".join(missing_candidates)
+            )
+
+    unsupported = _string_list(metadata.get("unsupported_candidate_properties"))
+    checks["unsupported_candidate_properties"] = unsupported
+    if unsupported:
+        blocking.append(
+            "unsupported_candidate_properties: candidate properties lack executable "
+            "contracts: " + ", ".join(unsupported)
+        )
+
+    force_promoted = _string_list(metadata.get("force_promoted_candidate_ids"))
+    explicit_review = bool(metadata.get("explicit_candidate_review"))
+    checks["force_promoted_candidate_ids"] = force_promoted
+    checks["explicit_candidate_review"] = explicit_review
+    if force_promoted and not explicit_review:
+        blocking.append(
+            "force_promoted_candidate_without_review: candidate(s) were force-promoted "
+            "without explicit review: " + ", ".join(force_promoted)
+        )
+
+    if failed and not required_replays:
+        warnings.append(
+            "failed_non_required_replay: non-required replay case(s) failed: "
+            + ", ".join(sorted(failed)[:6])
+        )
+    return {"checks": checks, "blocking": blocking, "warnings": warnings}
+
+
+def _str_set(value: Any) -> set[str]:
+    return set(_string_list(value))
+
+
+def _string_list(value: Any) -> list[str]:
+    if isinstance(value, list | tuple | set):
+        return [str(item).strip() for item in value if str(item).strip()]
+    text = str(value or "").strip()
+    return [text] if text else []
+
+
+def _result_case_ids(value: Any) -> set[str]:
+    ids: set[str] = set()
+    for item in value if isinstance(value, list) else []:
+        if not isinstance(item, dict):
+            continue
+        result = item.get("result") if isinstance(item.get("result"), dict) else {}
+        case_id = str(result.get("case_id") or item.get("case_id") or "").strip()
+        if case_id:
+            ids.add(case_id)
+    return ids
+
+
+def _passed_result_case_ids(value: Any) -> set[str]:
+    ids: set[str] = set()
+    for item in value if isinstance(value, list) else []:
+        if not isinstance(item, dict):
+            continue
+        result = item.get("result") if isinstance(item.get("result"), dict) else {}
+        status = str(item.get("status") or result.get("status") or "").strip()
+        passed = bool(result.get("passed")) or status == "passed"
+        case_id = str(result.get("case_id") or item.get("case_id") or "").strip()
+        if passed and case_id:
+            ids.add(case_id)
+    return ids
+
+
+def _scientific_evidence_checks(evidence: Any) -> dict[str, Any] | None:
+    if not isinstance(evidence, dict):
+        return None
+    return {
+        "required": bool(evidence.get("required", True)),
+        "promotion_ready": bool(evidence.get("promotion_ready")),
+        "paired_case_count": evidence.get("paired_case_count"),
+        "min_paired_cases": evidence.get("min_paired_cases"),
+        "primary_delta": evidence.get("primary_delta"),
+        "mean_case_delta": evidence.get("mean_case_delta"),
+        "lower_confidence_bound": evidence.get("lower_confidence_bound"),
+        "case_win_count": evidence.get("case_win_count"),
+        "case_loss_count": evidence.get("case_loss_count"),
+        "case_tie_count": evidence.get("case_tie_count"),
+        "reasons": list(evidence.get("reasons", []) or []),
+    }

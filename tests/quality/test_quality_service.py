@@ -5,6 +5,8 @@ from datetime import datetime, timedelta, timezone
 from brain.autotune.schemas import CandidateRun, ConfirmationResult
 from brain.autotune.store import AutotuneStore
 from brain.config import get_settings
+from brain.db.topology import StateDatabase, resolve_db_path
+from brain.environments import Action, CounterEnvironment, EnvironmentStore
 from brain.eval import EvalStore
 from brain.grounded.harness.trajectory import Trajectory
 from brain.grounded.store.rollouts import RolloutStore
@@ -14,6 +16,7 @@ from brain.improvement.models import (
     SessionImprovementIteration,
     SessionImprovementSummary,
 )
+from brain.memory import MemoryStore, SourceEvidenceUnit, content_hash
 from brain.obs import DecisionTraceStore, RuntimeObservationStore
 from brain.quality import HarnessQualityService, QualityService
 from brain.state import EventLog, run_migrations
@@ -104,6 +107,22 @@ def _seed_grounded_rollout() -> None:
     )
     traj.finished_at = traj.started_at + 1
     store.save(traj, score=0.76)
+
+
+def _seed_failed_environment_episode() -> str:
+    settings = get_settings()
+    store = EnvironmentStore(settings.paths.db_path)
+    env = CounterEnvironment(max_steps=1)
+    initial = env.reset(options={"target": 2})
+    episode = store.start_episode(
+        env_id=env.env_id,
+        initial_observation=initial,
+        task=env.spec.default_task,
+    )
+    action = Action(type="noop")
+    result = env.step(action)
+    store.record_step(episode_id=str(episode.episode_id), action=action, result=result)
+    return str(episode.episode_id)
 
 
 def _seed_autotune_and_improvement(trace_id: str, session_id: str) -> None:
@@ -308,6 +327,516 @@ def test_quality_service_surfaces_memory_benchmark_suites(test_env) -> None:
     assert memory_suite["avg_score"] == 0.91
 
 
+def test_quality_service_surfaces_environment_suites_and_replay_backlog(test_env) -> None:
+    _ = test_env
+    episode_id = _seed_failed_environment_episode()
+    settings = get_settings()
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=DecisionTraceStore(settings.paths.db_path),
+    )
+
+    summary = service.summary(run_limit=20)
+    env_suite = next(
+        item
+        for item in summary["suite_health"]
+        if item["suite_id"] == "environment:counter:counter.reach_target"
+    )
+
+    assert env_suite["status"] == "failed"
+    assert env_suite["avg_score"] == 0.0
+    assert "environments" in env_suite["coverage_targets"]
+    assert env_suite["metadata"]["latest_failed_episode_id"] == episode_id
+
+    replay = next(
+        item
+        for item in summary["replay_backlog"]
+        if item["source_quality_run_id"] == "suite:environment:counter:counter.reach_target"
+    )
+    assert replay["target_suite"] == "internal_replay:environment_counter"
+    assert "suite_failed:environment_counter_counter_reach_target" in replay["failure_signatures"]
+    assert replay["metadata"]["source_metadata"]["latest_failed_episode_id"] == episode_id
+
+    gate = service.latest_gate(relevant_surface="environments")
+    assert gate["gate"] == "BLOCK"
+    assert any("environment_counter_counter_reach_target" in reason for reason in gate["reasons"])
+
+    promoted = service.promote_replay_case(replay["case_id"], notes="promote env replay")
+    assert promoted is not None
+    assert promoted["target_suite"] == "internal_replay:environment_counter"
+    assert promoted["benchmark_candidate_id"]
+    env_candidate = service.autotune_store.get_benchmark_candidate(
+        promoted["benchmark_candidate_id"]
+    )
+    assert env_candidate is not None
+    assert env_candidate.lane == "repl_prompt"
+    assert env_candidate.source_type == "quality_replay_case"
+    assert env_candidate.source_ref == replay["case_id"]
+    assert env_candidate.metadata["source_quality_run_id"] == replay["source_quality_run_id"]
+    assert promoted["replay_case"]["metadata"]["benchmark_candidate_id"] == (
+        env_candidate.candidate_id
+    )
+    replay_suite = next(
+        item
+        for item in service.list_suites()
+        if item["suite_name"] == "internal_replay:environment_counter"
+    )
+    assert "environments" in replay_suite["coverage_targets"]
+    stored_replay = next(
+        item
+        for item in service.list_replay_cases(status="promoted")
+        if item["case_id"] == replay["case_id"]
+    )
+    assert stored_replay["metadata"]["benchmark_candidate_id"] == env_candidate.candidate_id
+
+
+def test_quality_service_runs_environment_replay_case(test_env) -> None:
+    _ = test_env
+    episode_id = _seed_failed_environment_episode()
+    settings = get_settings()
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=DecisionTraceStore(settings.paths.db_path),
+    )
+
+    replay = next(
+        item
+        for item in service.summary(run_limit=20)["replay_backlog"]
+        if item["source_quality_run_id"] == "suite:environment:counter:counter.reach_target"
+    )
+    promoted = service.promote_replay_case(replay["case_id"], notes="execute env replay")
+    assert promoted is not None
+    promoted_eval_run_id = promoted["replay_case"]["eval_run_id"]
+
+    executed = service.run_replay_case(replay["case_id"])
+
+    assert executed is not None
+    assert executed["status"] == "failed"
+    assert executed["eval_run_id"] != promoted_eval_run_id
+    assert executed["result"]["adapter"] == "environment_episode"
+    assert executed["result"]["runnable"] is True
+    assert executed["result"]["actual"]["source_episode_id"] == episode_id
+    assert executed["result"]["actual"]["matched"] is True
+    assert executed["result"]["metrics"]["replay_normalized_reward"] == 0.0
+
+    replay_suite = next(
+        item
+        for item in service.list_suites()
+        if item["suite_name"] == "internal_replay:environment_counter"
+    )
+    assert replay_suite["status"] == "failed"
+    assert replay_suite["failed"] == 1
+    stored = next(
+        item
+        for item in service.list_replay_cases(status="failed")
+        if item["case_id"] == replay["case_id"]
+    )
+    assert stored["metadata"]["latest_replay_result"]["adapter"] == "environment_episode"
+    assert stored["metadata"]["latest_replay_eval_run_id"] == executed["eval_run_id"]
+    assert stored["metadata"]["source_replay_eval_run_id"] == promoted_eval_run_id
+    links = service.list_replay_evidence_links()
+    replay_result_link = next(
+        item for item in links if item["link_id"] == f"qrel_replay_result:{executed['eval_run_id']}"
+    )
+    assert replay_result_link["promotion_state"] == "failed"
+
+
+def test_quality_service_surfaces_self_improvement_cycles(test_env) -> None:
+    _ = test_env
+    settings = get_settings()
+    store = AutotuneStore(
+        db_path=settings.paths.db_path,
+        artifacts_root=settings.paths.state_dir / "artifacts" / "autotune",
+    )
+    store.save_self_improvement_cycle(
+        {
+            "cycle_id": "cycle_quality",
+            "started_at": _now(),
+            "finished_at": _now(),
+            "status": "dry_run",
+            "dry_run": True,
+            "targets_found": 1,
+            "ideas_seeded": 1,
+            "goals_registered": [],
+            "runs_executed": [],
+            "targets": [
+                {
+                    "lane": "repl_prompt",
+                    "signal_type": "environment_score",
+                    "domain": "counter:counter.reach_target",
+                    "evidence": {"latest_episode_id": "env_quality"},
+                }
+            ],
+            "source_episode_ids": ["env_quality"],
+            "errors": [],
+            "result": {
+                "cycle_id": "cycle_quality",
+                "benchmark_candidates_seeded": 1,
+                "benchmark_candidate_ids": ["bc-env-quality"],
+                "experiment_ids": ["siexp-cycle_quality-01-repl_prompt"],
+            },
+        }
+    )
+    store.save_self_improvement_experiment(
+        {
+            "experiment_id": "siexp-cycle_quality-01-repl_prompt",
+            "cycle_id": "cycle_quality",
+            "status": "planned",
+            "verdict": "simulated",
+            "lane": "repl_prompt",
+            "signal_type": "environment_score",
+            "domain": "counter:counter.reach_target",
+            "hypothesis": "environment pressure should drop",
+            "source_evidence": {"target_evidence": {"latest_episode_id": "env_quality"}},
+            "metrics": {
+                "overall_reward": 0.04,
+                "reward": {
+                    "schema_version": 1,
+                    "overall_reward": 0.04,
+                    "components": {"antahkarana_reward": 0.2},
+                },
+            },
+            "metadata": {"dry_run": True},
+        }
+    )
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=DecisionTraceStore(settings.paths.db_path),
+    )
+
+    run = next(
+        item
+        for item in service.list_runs(limit=20)
+        if item["ref"]["source_kind"] == "self_improvement"
+    )
+    assert run["quality_run_id"] == "self_improvement:cycle_quality"
+    assert run["metadata"]["source_episode_ids"] == ["env_quality"]
+    assert run["metadata"]["benchmark_candidates_seeded"] == 1
+    assert run["metadata"]["benchmark_candidate_ids"] == ["bc-env-quality"]
+    assert run["metadata"]["experiment_ids"] == ["siexp-cycle_quality-01-repl_prompt"]
+    assert run["metadata"]["experiments"][0]["verdict"] == "simulated"
+    assert run["metadata"]["experiments"][0]["metrics"]["overall_reward"] == 0.04
+    assert run["overall_score"] == 0.04
+    assert run["dimensions"]["overall_score"] == 0.04
+    assert run["metadata"]["experiment_quality"]["overall_score"] == 0.04
+    assert run["metadata"]["experiment_quality"]["regression_flags"] == []
+    assert run["metadata"]["targets"][0]["signal_type"] == "environment_score"
+
+
+def test_quality_service_flags_penalized_self_improvement_experiments(test_env) -> None:
+    _ = test_env
+    settings = get_settings()
+    store = AutotuneStore(
+        db_path=settings.paths.db_path,
+        artifacts_root=settings.paths.state_dir / "artifacts" / "autotune",
+    )
+    store.save_self_improvement_cycle(
+        {
+            "cycle_id": "cycle_penalized",
+            "started_at": _now(),
+            "finished_at": _now(),
+            "status": "completed",
+            "dry_run": False,
+            "targets_found": 1,
+            "ideas_seeded": 1,
+            "goals_registered": [],
+            "runs_executed": [{"lane": "repl_prompt", "status": "no_change"}],
+            "targets": [
+                {
+                    "lane": "repl_prompt",
+                    "signal_type": "karma_regret",
+                    "domain": "ask",
+                    "evidence": {"regret_count": 1},
+                }
+            ],
+            "errors": [],
+            "result": {
+                "cycle_id": "cycle_penalized",
+                "experiment_ids": ["siexp-cycle_penalized-01-repl_prompt"],
+            },
+        }
+    )
+    store.save_self_improvement_experiment(
+        {
+            "experiment_id": "siexp-cycle_penalized-01-repl_prompt",
+            "cycle_id": "cycle_penalized",
+            "status": "completed_with_findings",
+            "verdict": "failed",
+            "lane": "repl_prompt",
+            "signal_type": "karma_regret",
+            "domain": "ask",
+            "hypothesis": "prompt intervention should close regret",
+            "metrics": {
+                "overall_reward": -0.35,
+                "reward": {
+                    "schema_version": 1,
+                    "overall_reward": -0.35,
+                    "components": {
+                        "task_reward": 0.0,
+                        "quality_gate_reward": 0.0,
+                        "antahkarana_reward": 0.0,
+                        "regression_penalty": 1.0,
+                        "safety_penalty": 1.0,
+                        "complexity_penalty": 0.4,
+                    },
+                },
+            },
+            "metadata": {"dry_run": False},
+        }
+    )
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=DecisionTraceStore(settings.paths.db_path),
+    )
+
+    run = next(
+        item
+        for item in service.list_runs(limit=20)
+        if item["quality_run_id"] == "self_improvement:cycle_penalized"
+    )
+
+    assert run["overall_score"] == 0.0
+    assert run["dimensions"]["failure_rate"] == 1.0
+    assert run["dimensions"]["blocked_rate"] == 1.0
+    assert (
+        "self_improvement_experiment_failed:siexp-cycle_penalized-01-repl_prompt"
+        in run["regression_flags"]
+    )
+    assert (
+        "self_improvement_safety_penalty:siexp-cycle_penalized-01-repl_prompt"
+        in run["regression_flags"]
+    )
+    assert (
+        "self_improvement_regression_penalty:siexp-cycle_penalized-01-repl_prompt"
+        in run["regression_flags"]
+    )
+    assert (
+        "self_improvement_reward_low:siexp-cycle_penalized-01-repl_prompt"
+        in run["regression_flags"]
+    )
+    autotune_gate = service.latest_gate(relevant_surface="autotune")
+    assert autotune_gate["gate"] == "BLOCK"
+    assert (
+        "self_improvement_experiment_failed:siexp-cycle_penalized-01-repl_prompt"
+        in autotune_gate["metrics"]["blocking_regression_flags"]
+    )
+    assert any(
+        "Blocking regression flags detected" in reason for reason in autotune_gate["reasons"]
+    )
+
+    all_gate = service.latest_gate()
+    assert all_gate["gate"] == "BLOCK"
+    assert (
+        "self_improvement_safety_penalty:siexp-cycle_penalized-01-repl_prompt"
+        in all_gate["metrics"]["blocking_regression_flags"]
+    )
+
+    environment_gate = service.latest_gate(relevant_surface="environments")
+    assert not any(
+        flag.startswith("self_improvement_")
+        for flag in environment_gate["metrics"]["active_regression_flags"]
+    )
+
+
+def test_quality_service_flags_missing_or_malformed_self_improvement_experiments(
+    test_env,
+) -> None:
+    _ = test_env
+    settings = get_settings()
+    store = AutotuneStore(
+        db_path=settings.paths.db_path,
+        artifacts_root=settings.paths.state_dir / "artifacts" / "autotune",
+    )
+    store.save_self_improvement_cycle(
+        {
+            "cycle_id": "cycle_incomplete_evidence",
+            "started_at": _now(),
+            "finished_at": _now(),
+            "status": "completed",
+            "dry_run": False,
+            "targets_found": 2,
+            "ideas_seeded": 1,
+            "goals_registered": [],
+            "runs_executed": [{"lane": "repl_prompt", "status": "improved"}],
+            "targets": [
+                {"lane": "repl_prompt", "signal_type": "karma_regret", "domain": "ask"},
+                {
+                    "lane": "vault_retrieval",
+                    "signal_type": "benchmark_pressure",
+                    "domain": "search",
+                },
+            ],
+            "errors": [],
+            "result": {
+                "cycle_id": "cycle_incomplete_evidence",
+                "experiment_ids": [
+                    "siexp-cycle_incomplete_evidence-01-repl_prompt",
+                    "siexp-cycle_incomplete_evidence-02-vault_retrieval",
+                ],
+            },
+        }
+    )
+    store.save_self_improvement_experiment(
+        {
+            "experiment_id": "siexp-cycle_incomplete_evidence-01-repl_prompt",
+            "cycle_id": "cycle_incomplete_evidence",
+            "status": "completed",
+            "verdict": "supported",
+            "lane": "repl_prompt",
+            "signal_type": "karma_regret",
+            "domain": "ask",
+            "hypothesis": "prompt intervention should close regret",
+            "metrics": {"overall_reward": "not-a-number"},
+            "metadata": {"dry_run": False},
+        }
+    )
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=DecisionTraceStore(settings.paths.db_path),
+    )
+
+    run = next(
+        item
+        for item in service.list_runs(limit=20)
+        if item["quality_run_id"] == "self_improvement:cycle_incomplete_evidence"
+    )
+
+    assert run["overall_score"] == 0.0
+    assert run["metadata"]["experiment_quality"]["missing_experiment_ids"] == [
+        "siexp-cycle_incomplete_evidence-02-vault_retrieval"
+    ]
+    assert run["metadata"]["experiment_quality"]["malformed_reward_ids"] == [
+        "siexp-cycle_incomplete_evidence-01-repl_prompt"
+    ]
+    assert (
+        "self_improvement_experiment_missing:siexp-cycle_incomplete_evidence-02-vault_retrieval"
+    ) in run["regression_flags"]
+    assert (
+        "self_improvement_reward_malformed:siexp-cycle_incomplete_evidence-01-repl_prompt"
+    ) in run["regression_flags"]
+
+
+def test_quality_gate_scopes_mixed_self_improvement_flags_to_experiment_lane(
+    test_env,
+) -> None:
+    _ = test_env
+    settings = get_settings()
+    store = AutotuneStore(
+        db_path=settings.paths.db_path,
+        artifacts_root=settings.paths.state_dir / "artifacts" / "autotune",
+    )
+    store.save_self_improvement_cycle(
+        {
+            "cycle_id": "cycle_mixed_surface",
+            "started_at": _now(),
+            "finished_at": _now(),
+            "status": "completed",
+            "dry_run": False,
+            "targets_found": 2,
+            "ideas_seeded": 2,
+            "goals_registered": [],
+            "runs_executed": [
+                {"lane": "repl_prompt", "status": "improved"},
+                {"lane": "vault_retrieval", "status": "no_change"},
+            ],
+            "targets": [
+                {"lane": "repl_prompt", "signal_type": "karma_regret", "domain": "ask"},
+                {
+                    "lane": "vault_retrieval",
+                    "signal_type": "benchmark_pressure",
+                    "domain": "search",
+                },
+            ],
+            "errors": [],
+            "result": {
+                "cycle_id": "cycle_mixed_surface",
+                "experiment_ids": [
+                    "siexp-cycle_mixed_surface-01-repl_prompt",
+                    "siexp-cycle_mixed_surface-02-vault_retrieval",
+                ],
+            },
+        }
+    )
+    store.save_self_improvement_experiment(
+        {
+            "experiment_id": "siexp-cycle_mixed_surface-01-repl_prompt",
+            "cycle_id": "cycle_mixed_surface",
+            "status": "completed",
+            "verdict": "supported",
+            "lane": "repl_prompt",
+            "signal_type": "karma_regret",
+            "domain": "ask",
+            "metrics": {
+                "overall_reward": 1.0,
+                "reward": {
+                    "schema_version": 1,
+                    "overall_reward": 1.0,
+                    "components": {
+                        "task_reward": 1.0,
+                        "quality_gate_reward": 1.0,
+                        "antahkarana_reward": 1.0,
+                    },
+                },
+            },
+        }
+    )
+    store.save_self_improvement_experiment(
+        {
+            "experiment_id": "siexp-cycle_mixed_surface-02-vault_retrieval",
+            "cycle_id": "cycle_mixed_surface",
+            "status": "completed_with_findings",
+            "verdict": "failed",
+            "lane": "vault_retrieval",
+            "signal_type": "benchmark_pressure",
+            "domain": "search",
+            "metrics": {
+                "overall_reward": -0.2,
+                "reward": {
+                    "schema_version": 1,
+                    "overall_reward": -0.2,
+                    "components": {
+                        "task_reward": 0.0,
+                        "quality_gate_reward": 0.0,
+                        "safety_penalty": 1.0,
+                    },
+                },
+            },
+        }
+    )
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=DecisionTraceStore(settings.paths.db_path),
+    )
+
+    run = next(
+        item
+        for item in service.list_runs(limit=20)
+        if item["quality_run_id"] == "self_improvement:cycle_mixed_surface"
+    )
+    failed_flag = "self_improvement_experiment_failed:siexp-cycle_mixed_surface-02-vault_retrieval"
+    assert run["metadata"]["regression_flag_targets"][failed_flag] == [
+        "autotune",
+        "retrieval",
+        "vault_retrieval",
+    ]
+
+    retrieval_gate = service.latest_gate(relevant_surface="retrieval")
+    assert retrieval_gate["gate"] == "BLOCK"
+    assert failed_flag in retrieval_gate["metrics"]["blocking_regression_flags"]
+
+    chat_gate = service.latest_gate(relevant_surface="chat")
+    assert failed_flag not in chat_gate["metrics"]["active_regression_flags"]
+    assert not any(
+        "Blocking regression flags detected" in reason for reason in chat_gate["reasons"]
+    )
+
+
 def test_quality_summary_turns_failed_traces_into_replay_cases(test_env) -> None:
     _ = test_env
     settings = get_settings()
@@ -335,6 +864,8 @@ def test_quality_summary_turns_failed_traces_into_replay_cases(test_env) -> None
     replay = summary["replay_backlog"][0]
 
     assert summary["counts"]["replay_cases"] >= 1
+    assert summary["counts"]["open_replay_pressure"] >= 1
+    assert summary["replay_pressure"]["open"] >= 1
     assert replay["source_quality_run_id"] == f"trace:{trace_id}"
     assert replay["target_suite"] == "internal_replay:repl_prompt"
     assert "status:failed" in replay["failure_signatures"]
@@ -369,8 +900,23 @@ def test_quality_replay_promotion_creates_internal_eval_suite_and_hitl_gate(test
     assert promoted["status"] == "promoted"
     assert promoted["target_suite"] == "internal_replay:repl_prompt"
     assert promoted["eval_run_id"]
-    promoted_cases = service.list_replay_cases(status="promoted", refresh=False)
-    assert any(item["case_id"] == case_id for item in promoted_cases)
+    assert promoted["benchmark_candidate_id"]
+    candidate = service.autotune_store.get_benchmark_candidate(promoted["benchmark_candidate_id"])
+    assert candidate is not None
+    assert candidate.lane == "repl_prompt"
+    assert candidate.source_type == "quality_replay_case"
+    assert candidate.source_ref == case_id
+    assert candidate.origin == "real_failure"
+    assert candidate.status == "pending_triage"
+    assert "recent_failures" in candidate.pack_suggestions
+    promoted_cases = service.list_replay_cases(status="promoted")
+    stored_case = next(item for item in promoted_cases if item["case_id"] == case_id)
+    assert stored_case["metadata"]["benchmark_candidate_id"] == candidate.candidate_id
+    links = service.list_replay_evidence_links()
+    benchmark_link = next(item for item in links if item["link_id"] == f"qrel_benchmark:{case_id}")
+    assert benchmark_link["promotion_state"] == "promoted"
+    assert benchmark_link["eval_run_id"] == promoted["eval_run_id"]
+    assert benchmark_link["metadata"]["benchmark_candidate_id"] == candidate.candidate_id
 
     suites = service.list_suites()
     replay_suite = next(
@@ -384,6 +930,173 @@ def test_quality_replay_promotion_creates_internal_eval_suite_and_hitl_gate(test
     assert gate["gate"] == "HITL"
     assert any("Internal replay suites are pending" in reason for reason in gate["reasons"])
     assert promoted["replay_case"]["trace_id"] == trace_id
+
+    again = service.promote_replay_case(case_id)
+    assert again["status"] == "already_promoted"
+    assert again["benchmark_candidate_id"] == candidate.candidate_id
+    assert again["replay_case"]["metadata"]["benchmark_candidate_id"] == candidate.candidate_id
+    candidates = service.autotune_store.list_benchmark_candidates(
+        lane="repl_prompt",
+        source_type="quality_replay_case",
+        limit=10,
+    )
+    assert [item.candidate_id for item in candidates] == [candidate.candidate_id]
+    links = [
+        item
+        for item in service.list_replay_evidence_links()
+        if item["link_id"] == f"qrel_benchmark:{case_id}"
+    ]
+    assert len(links) == 1
+
+
+def test_quality_service_runs_decision_trace_replay_case(test_env) -> None:
+    _ = test_env
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    trace_store = DecisionTraceStore(settings.paths.db_path)
+    trace_id = trace_store.record(
+        request_id="req_quality_trace_replay",
+        task_graph_id="task_quality_trace_replay",
+        goal="Replay a failed prompt trace",
+        status="failed",
+        started_at="2020-01-01T00:00:00+00:00",
+        ended_at="2020-01-01T00:00:01+00:00",
+        latency_ms=300,
+        session_id="quality-trace-replay-session",
+        step_results=[{"step_id": "respond", "status": "failed"}],
+        error={"message": "prompt regression"},
+        metadata={"decision_summary": "Prompt regression", "route": "repl_prompt"},
+    )
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=trace_store,
+    )
+    case_id = service.summary(run_limit=20)["replay_backlog"][0]["case_id"]
+    promoted = service.promote_replay_case(case_id, notes="trace replay")
+    assert promoted is not None
+
+    executed = service.run_replay_case(case_id)
+
+    assert executed is not None
+    assert executed["status"] == "failed"
+    assert executed["result"]["adapter"] == "decision_trace"
+    assert executed["result"]["runnable"] is True
+    assert executed["result"]["actual"]["trace_id"] == trace_id
+    assert executed["result"]["actual"]["goal"] == "Replay a failed prompt trace"
+    assert executed["result"]["metrics"]["completed"] == 0.0
+    assert "status:failed" in executed["result"]["reason"]
+    replay_suite = next(
+        item
+        for item in service.list_suites()
+        if item["suite_name"] == "internal_replay:repl_prompt"
+    )
+    assert replay_suite["status"] == "failed"
+    stored = next(
+        item for item in service.list_replay_cases(status="failed") if item["case_id"] == case_id
+    )
+    assert stored["metadata"]["latest_replay_result"]["adapter"] == "decision_trace"
+
+
+def test_quality_service_runs_prompt_adapter_for_enriched_replay_case(test_env) -> None:
+    _ = test_env
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    trace_store = DecisionTraceStore(settings.paths.db_path)
+    trace_store.record(
+        request_id="req_quality_prompt_replay",
+        task_graph_id="task_quality_prompt_replay",
+        goal="Replay an enriched prompt case",
+        status="failed",
+        started_at="2020-01-01T00:00:00+00:00",
+        ended_at="2020-01-01T00:00:01+00:00",
+        latency_ms=300,
+        session_id="quality-prompt-replay-session",
+        metadata={"decision_summary": "Prompt regression", "route": "repl_prompt"},
+    )
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=trace_store,
+    )
+    case_id = service.summary(run_limit=20)["replay_backlog"][0]["case_id"]
+    promoted = service.promote_replay_case(case_id, notes="prompt replay")
+    assert promoted is not None
+    candidate = service.autotune_store.get_benchmark_candidate(promoted["benchmark_candidate_id"])
+    assert candidate is not None
+    service.autotune_store.save_benchmark_candidate(
+        candidate.model_copy(
+            update={
+                "query": "Give a concise answer with at least five words.",
+                "expected_properties": ["complete_answer"],
+                "enrichment_status": "complete",
+                "status": "triaged",
+            }
+        )
+    )
+
+    executed = service.run_replay_case(case_id)
+
+    assert executed is not None
+    assert executed["result"]["adapter"] == "runtime_prompt"
+    assert executed["result"]["runnable"] is True
+    assert executed["result"]["actual"]["output_text"] is not None
+
+
+def test_quality_service_runs_retrieval_adapter_for_expected_refs(test_env) -> None:
+    _ = test_env
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    memory = MemoryStore(resolve_db_path(settings.paths.db_path, StateDatabase.MEMORY))
+    evidence = memory.source_evidence_upsert(
+        SourceEvidenceUnit(
+            evidence_id="evidence-quality-replay",
+            source_type="note",
+            source_ref="note-quality-replay",
+            anchor="body",
+            content="alpha replay evidence confirms the local retrieval answer",
+            content_hash=content_hash("alpha replay evidence confirms the local retrieval answer"),
+        )
+    )
+    trace_store = DecisionTraceStore(settings.paths.db_path)
+    trace_store.record(
+        request_id="req_quality_retrieval_replay",
+        task_graph_id="task_quality_retrieval_replay",
+        goal="Replay retrieval evidence",
+        status="failed",
+        started_at="2020-01-01T00:00:00+00:00",
+        ended_at="2020-01-01T00:00:01+00:00",
+        latency_ms=300,
+        session_id="quality-retrieval-replay-session",
+        metadata={"decision_summary": "Retrieval miss", "route": "repl_prompt"},
+    )
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=trace_store,
+    )
+    case_id = service.summary(run_limit=20)["replay_backlog"][0]["case_id"]
+    promoted = service.promote_replay_case(case_id, notes="retrieval replay")
+    assert promoted is not None
+    candidate = service.autotune_store.get_benchmark_candidate(promoted["benchmark_candidate_id"])
+    assert candidate is not None
+    service.autotune_store.save_benchmark_candidate(
+        candidate.model_copy(
+            update={
+                "query": "alpha replay evidence",
+                "expected_refs": [evidence.evidence_id],
+                "enrichment_status": "complete",
+                "status": "triaged",
+            }
+        )
+    )
+
+    executed = service.run_replay_case(case_id)
+
+    assert executed is not None
+    assert executed["status"] == "passed"
+    assert executed["result"]["adapter"] == "retrieval_replay"
+    assert executed["result"]["actual"]["top_refs"][0] == evidence.evidence_id
 
 
 def test_quality_service_prefers_observation_tool_calls_for_trace_metrics(test_env) -> None:

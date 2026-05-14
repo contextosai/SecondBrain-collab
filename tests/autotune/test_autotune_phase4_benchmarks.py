@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from brain.autotune.benchmarks import BenchmarkManager
 from brain.autotune.schemas import BenchmarkCandidate
 from brain.autotune.store import AutotuneStore
@@ -56,6 +58,7 @@ def test_benchmark_enrich_reject_duplicate_and_promote(temp_dir) -> None:
             lane="repl_prompt",
             source="repl",
             source_type="repl_transcript",
+            source_ref="session:phase4:assistant:1",
             query="Return JSON object",
             user_input="Return JSON object",
             normalized_input="return json object",
@@ -118,3 +121,71 @@ def test_benchmark_enrich_reject_duplicate_and_promote(temp_dir) -> None:
     reloaded = store.get_benchmark_candidate(base.candidate_id)
     assert reloaded is not None
     assert reloaded.status == "promoted"
+
+
+def test_benchmark_promotion_rejects_incomplete_or_unknown_properties(temp_dir) -> None:
+    store = _store(temp_dir)
+    manager = BenchmarkManager(store)
+    candidate = store.save_benchmark_candidate(
+        BenchmarkCandidate(
+            candidate_id="bc-unknown-property",
+            lane="repl_prompt",
+            source="quality_replay_case",
+            source_type="quality_replay_case",
+            source_ref="replay:trace:abc",
+            query="Replay prior failure",
+            origin="real_failure",
+            enrichment_status="partial",
+            expected_properties=["quality_replay_regression_fixed"],
+            status="pending_triage",
+            reviewed_by_human=False,
+        )
+    )
+
+    with pytest.raises(ValueError, match="harness-grade"):
+        manager.promote(candidate.candidate_id, pack="recent_failures")
+
+    enriched = manager.enrich(
+        candidate.candidate_id,
+        expected_properties=["complete_answer"],
+        review_notes="replace generic replay property with concrete prompt contract",
+    )
+    # The unknown property remains on the candidate, so promotion must still fail
+    # until an operator removes it or uses an audited force.
+    assert enriched.status == "needs_enrichment"
+    with pytest.raises(ValueError, match="unsupported properties"):
+        manager.promote(candidate.candidate_id, pack="recent_failures")
+
+
+def test_benchmark_promotion_force_records_audit_metadata(temp_dir) -> None:
+    store = _store(temp_dir)
+    manager = BenchmarkManager(store)
+    candidate = store.save_benchmark_candidate(
+        BenchmarkCandidate(
+            candidate_id="bc-force",
+            lane="repl_prompt",
+            source="quality_replay_case",
+            source_type="quality_replay_case",
+            source_ref="replay:trace:def",
+            query="Replay incomplete prior failure",
+            origin="real_failure",
+            enrichment_status="partial",
+            expected_properties=["quality_replay_regression_fixed"],
+            status="pending_triage",
+        )
+    )
+
+    promoted = manager.promote(
+        candidate.candidate_id,
+        pack="recent_failures",
+        force=True,
+        decided_by="test-operator",
+    )
+
+    assert promoted.metadata["promotion_force"]["decided_by"] == "test-operator"
+    assert any(
+        "unsupported properties" in item for item in promoted.metadata["promotion_force"]["issues"]
+    )
+    reloaded = store.get_benchmark_candidate(candidate.candidate_id)
+    assert reloaded is not None
+    assert reloaded.metadata["promotion_force"]["decided_by"] == "test-operator"

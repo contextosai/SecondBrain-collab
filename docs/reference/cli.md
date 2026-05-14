@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1091.
+Total commands documented: 1096.
 
 ## Command families
 
@@ -1753,6 +1753,8 @@ Promote a triaged benchmark candidate into an active benchmark case.
 **Flags:**
 
 - `--pack` — Target pack
+- `--force` — Promote despite incomplete harness-grade validation; records audit metadata.
+- `--by` — Reviewer or automation id
 - `--json` — Output JSON
 
 ### `sb autotune benchmark reject`
@@ -1805,6 +1807,32 @@ Bulk-triage proposed candidates for one lane.
 
 - `--status` — New status
 - `--source` — Optional source_type filter
+- `--json` — Output JSON
+
+### `sb autotune benchmark unresolved`
+
+List benchmark pressure sources not closed by self-improvement.
+
+**Flags:**
+
+- `--lane` — Optional lane filter
+- `--limit` — Candidates to return
+- `--json` — Output JSON
+
+### `sb autotune cycle`
+
+Self-improvement cycle records.
+
+### `sb autotune cycle show`
+
+Show one self-improvement cycle with target-bound lineage.
+
+**Arguments:**
+
+- `cycle_id` (required)
+
+**Flags:**
+
 - `--json` — Output JSON
 
 ### `sb autotune diff`
@@ -1958,6 +1986,7 @@ Run one full self-improvement cycle.
 - `--pack` — Benchmark pack for autotune runs
 - `--ignore-pause` — Allow an operator-driven cycle to bypass temporary lane pause state
 - `--dry-run` — Diagnose and seed ideas but do not execute runs
+- `--explain-plan` — Show target-bound packs and replay obligations without mutating state
 - `--json` — Output JSON
 
 ### `sb autotune lane`
@@ -8056,6 +8085,27 @@ Create a replay case from a quality run, trace, or session.
 - `--trace-id` — Source trace id
 - `--session-id` — Source session id
 - `--notes` — Operator note for the replay case
+- `--json` — Output JSON
+
+### `sb quality replay-results`
+
+List measured replay executions linked into quality evidence.
+
+**Flags:**
+
+- `--limit` — Results to return
+- `--json` — Output JSON
+
+### `sb quality run-replay`
+
+Execute a replay case and persist measured pass/fail evidence.
+
+**Arguments:**
+
+- `case_id` (required)
+
+**Flags:**
+
 - `--json` — Output JSON
 
 ### `sb quality runs`

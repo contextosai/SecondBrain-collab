@@ -7,6 +7,7 @@ import uuid
 from datetime import datetime, timezone
 
 from brain.autotune.ingest import RealFailureIngestor
+from brain.autotune.property_contracts import unsupported_properties
 from brain.autotune.schemas import BenchmarkCandidate, BenchmarkCase, CandidateRun
 from brain.autotune.store import AutotuneStore
 from brain.state import EventLog
@@ -187,10 +188,16 @@ class BenchmarkManager:
         merged_pack_suggestions = sorted(set(candidate.pack_suggestions + (pack_suggestions or [])))
         if merged_pack_suggestions:
             updates["pack_suggestions"] = merged_pack_suggestions
-        complete = any(
+        merged_expected = list(updates["expected_properties"])
+        merged_forbidden = list(updates["forbidden_properties"])
+        unsupported = unsupported_properties(candidate.lane, [*merged_expected, *merged_forbidden])
+        complete = not unsupported and any(
             [
                 updates["expected_properties"],
+                updates["forbidden_properties"],
                 updates["expected_tools"],
+                updates["allowed_tools"],
+                updates["forbidden_tools"],
                 updates["expected_outputs"],
                 updates["expected_refs"],
                 updates["expected_route"],
@@ -237,7 +244,14 @@ class BenchmarkManager:
             raise KeyError(f"Unknown benchmark candidate: {candidate_id}")
         return candidate
 
-    def promote(self, candidate_id: str, *, pack: str) -> BenchmarkCase:
+    def promote(
+        self,
+        candidate_id: str,
+        *,
+        pack: str,
+        force: bool = False,
+        decided_by: str = "manual",
+    ) -> BenchmarkCase:
         candidate = self.store.get_benchmark_candidate(candidate_id)
         if candidate is None:
             raise KeyError(f"Unknown benchmark candidate: {candidate_id}")
@@ -245,6 +259,19 @@ class BenchmarkManager:
             raise ValueError(
                 f"candidate {candidate_id} cannot be promoted from status={candidate.status}"
             )
+        issues = _promotion_issues(candidate)
+        if issues and not force:
+            raise ValueError(
+                f"candidate {candidate_id} cannot be promoted until it is harness-grade: "
+                + "; ".join(issues)
+            )
+        metadata = dict(candidate.metadata)
+        if issues:
+            metadata["promotion_force"] = {
+                "forced_at": _utc_now().isoformat(),
+                "decided_by": decided_by,
+                "issues": issues,
+            }
         promoted = BenchmarkCase(
             case_id=f"case-{uuid.uuid4().hex[:10]}",
             lane=candidate.lane,
@@ -266,7 +293,7 @@ class BenchmarkManager:
             expected_route=candidate.expected_route,
             output_schema=candidate.output_schema,
             provenance=candidate.provenance,
-            metadata=candidate.metadata,
+            metadata=metadata,
             severity=candidate.severity,
             difficulty_score=max(candidate.difficulty_score, float(candidate.severity)),
             reviewed_by_human=candidate.reviewed_by_human,
@@ -282,9 +309,10 @@ class BenchmarkManager:
                     "status": "promoted",
                     "reviewed_by_human": True,
                     "decided_at": _utc_now(),
-                    "decided_by": candidate.decided_by or "manual",
+                    "decided_by": decided_by or candidate.decided_by or "manual",
                     "decision_notes": candidate.decision_notes or candidate.review_notes,
                     "review_notes": candidate.review_notes,
+                    "metadata": metadata,
                 }
             )
         )
@@ -318,6 +346,29 @@ class BenchmarkManager:
             ],
             "active_cases": [case.model_dump(mode="json") for case in cases[:10]],
         }
+
+    def unresolved(
+        self,
+        *,
+        lane: str | None = None,
+        limit: int = 100,
+    ) -> list[BenchmarkCandidate]:
+        """Return open benchmark pressure sources for operator triage."""
+        candidates = self.store.list_benchmark_candidates(lane=lane, limit=max(limit, 1))
+        actionable_statuses = {
+            "proposed",
+            "pending_triage",
+            "triaged",
+            "needs_enrichment",
+            "accepted",
+            "promoted",
+        }
+        return [
+            candidate
+            for candidate in candidates
+            if candidate.status in actionable_statuses
+            and candidate.resolution_status in {"open", "still_failing"}
+        ][:limit]
 
     @staticmethod
     def _dedupe_key(*, lane: str, query: str, expected_refs: list[str]) -> str:
@@ -383,3 +434,60 @@ def _count_by_status(items: list[BenchmarkCandidate]) -> dict[str, int]:
     for item in items:
         counts[item.status] = counts.get(item.status, 0) + 1
     return counts
+
+
+def _promotion_issues(candidate: BenchmarkCandidate) -> list[str]:
+    issues: list[str] = []
+    if candidate.status not in {"triaged", "accepted"}:
+        issues.append(f"status must be triaged or accepted, got {candidate.status!r}")
+    if candidate.enrichment_status not in {"complete", "not_needed"}:
+        issues.append(
+            f"enrichment_status must be complete or not_needed, got {candidate.enrichment_status!r}"
+        )
+    if not candidate.reviewed_by_human:
+        issues.append("candidate must be reviewed before promotion")
+    if not _has_source_link(candidate):
+        issues.append("candidate must retain source provenance or source_ref")
+    if not _has_executable_assertion(candidate):
+        issues.append(
+            "candidate must define at least one executable assertion "
+            "(expected output/ref/property/tool/route/schema or forbidden tool/property)"
+        )
+    unsupported = unsupported_properties(
+        candidate.lane,
+        [
+            *candidate.expected_properties,
+            *candidate.forbidden_properties,
+        ],
+    )
+    if unsupported:
+        issues.append(
+            f"unsupported properties for lane {candidate.lane!r}: {', '.join(sorted(unsupported))}"
+        )
+    return issues
+
+
+def _has_source_link(candidate: BenchmarkCandidate) -> bool:
+    return any(
+        [
+            bool(candidate.source_ref),
+            bool(candidate.provenance),
+            bool(candidate.run_id),
+        ]
+    )
+
+
+def _has_executable_assertion(candidate: BenchmarkCandidate) -> bool:
+    return any(
+        [
+            candidate.expected_outputs,
+            candidate.expected_refs,
+            candidate.expected_properties,
+            candidate.forbidden_properties,
+            candidate.expected_tools,
+            candidate.allowed_tools,
+            candidate.forbidden_tools,
+            candidate.expected_route,
+            candidate.output_schema,
+        ]
+    )

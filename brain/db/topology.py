@@ -180,6 +180,8 @@ WORK_TABLES = [
     "quality_suite_summaries",
     "reports",
     "scheduled_tasks",
+    "self_improvement_cycles",
+    "self_improvement_experiments",
     "skill_registry",
     "task_graphs",
     "task_steps",

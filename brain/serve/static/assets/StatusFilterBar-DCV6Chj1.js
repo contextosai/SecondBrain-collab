@@ -1,1 +1,0 @@
-import{d as e}from"./api-D_xO3Qgb.js";var t=e();function n({value:e,options:n,onChange:r}){return(0,t.jsx)(`div`,{className:`status-filter-bar`,role:`tablist`,children:n.map(n=>(0,t.jsx)(`button`,{type:`button`,className:e===n.value?`active`:``,onClick:()=>r(n.value),children:n.label},n.value))})}export{n as t};

@@ -209,6 +209,110 @@ Counter:
 `secondbrain_karma_to_autotune_total{action_type, lane}` exposes the
 closed-loop signal directly.
 
+### Environment Episodes → Autotune
+
+Replayable environment episodes are another closed-loop signal. Low normalized
+reward or incomplete task groups in `environment_episodes` are surfaced by
+`SelfImprovementPlanner` as `environment_score` targets. The
+`EnvironmentReplayBridge` turns those targets into derived `IdeaRecord` entries
+for existing lanes such as `repl_prompt`, and the self-improvement orchestrator
+can register matching Sankalpa goals before running bounded autotune attempts.
+
+This is intentionally not a dedicated environment mutation lane yet. The
+environment subsystem supplies replayable pressure and evidence; lane contracts
+still decide what files may mutate and how a candidate is scored.
+
+The quality plane also treats environment task groups as scenario suites. A
+failed `environment:<env_id>:<task_id>` suite can block
+`sb quality gate --surface environments` and can be promoted into an
+`internal_replay:environment_<env_id>` suite for future regression pressure.
+The self-improvement bridge also queues pending autotune benchmark candidates
+for those weak environment groups so lane evaluators can gain measurable
+real-failure fixtures after enrichment. Promoting any quality replay case that
+maps to an autotune lane also creates or reuses a pending
+`quality_replay_case` benchmark candidate, keeping the quality replay backlog
+and autotune triage queue linked by source ids. The candidate id is stored on
+the replay case metadata and replay evidence link for later audit. Pending
+real-failure candidates become `benchmark_pressure` targets in
+`sb autotune self-diagnose`, giving the self-improvement planner a deterministic
+lane signal from the quality replay queue.
+
+Replay execution is explicit. `sb quality run-replay <case-id>` records a fresh
+eval result against the replay suite and links it back to the replay case
+evidence chain. Each replay execution gets a new eval run id; the proposal or
+promotion eval id remains source lineage so repeated executions are auditable as
+independent evidence. Replay execution is adapter-based: environment episodes
+replay into fresh fixture environments and score terminal status plus normalized
+reward; enriched repl/chat cases execute through the `repl_prompt` runtime
+prompt evaluator when expected outputs, properties, tools, or schema assertions
+exist; retrieval replays execute against local memory/source-evidence FTS when
+`expected_refs` exist. Prompt replays without executable assertions fall back to
+the decision-trace adapter, which loads the persisted trace envelope and records
+a failed replay result when the source trace still carries failed, blocked,
+error, or failure-signature evidence. Replay families without an executable
+adapter are marked `not_runnable` and recorded as failed evidence instead of
+passing implicitly.
+
+Autotune benchmark promotion is strict by default: a candidate must be reviewed,
+fully enriched, linked to source evidence, and backed by executable assertions.
+Property assertions are accepted only when a lane evaluator has a registered
+contract for that property; unknown or replay-only properties fail closed instead
+of becoming no-op passes. Operators can use `sb autotune benchmark promote
+--force` for exceptional migrations, and the force reason list is persisted in
+case metadata.
+
+Autotune run promotion is also evidence-gated. Each candidate run records a
+`scientific_evidence` summary comparing paired baseline and candidate cases:
+sample size, primary metric delta, case wins/losses/ties, mean case delta, and a
+95% lower confidence bound. Kept runs whose required paired-case evidence is
+underpowered do not create automatic promotion bundles; they remain reviewable
+run artifacts instead of being treated as proven self-improvement.
+
+When `sb autotune improve` runs, the self-improvement cycle is also persisted
+with target evidence, source episode ids, and seeded benchmark candidate ids,
+then projected into quality as a `self_improvement` run. The persisted result
+includes the aggregate Antahkarana outcome for the cycle and the target-to-pack
+execution plan for every selected target. `sb autotune improve --explain-plan`
+prints that plan without mutating state, including source benchmark candidate
+ids, replay case ids, environment episode ids, required pack, and confirmation
+pack. Promotion gates enforce the same plan: a kept run cannot get a
+`PromotionBundle` when required replay cases were not rerun, failed, the wrong
+pack was evaluated, source benchmark candidate coverage is missing, unresolved
+failed replay suites remain, candidate properties lack executable contracts, or
+force-promoted candidates lack explicit review. High-severity target pressure
+escalates to the `hard` pack, and the derived confirmation pack is used by the
+confirmation evaluator rather than only being stored as metadata.
+
+Each selected target also becomes a `self_improvement_experiments` record with
+hypothesis, source evidence, control, intervention, trial runs, confirmation
+evidence, closure decision, metrics, links, deterministic reward components,
+and verdict. Intervention records include exact candidate commits, files
+touched, diff summaries, mutation strategies, models, and token usage when run
+evidence provides them. The reward record keeps task reward, promotion-gate
+reward, Antahkarana outcome reward, pressure-reduction reward, regression
+penalty, safety penalty, complexity penalty, weights, and a bounded overall
+score together with the experiment.
+Cycle statuses are outcome-oriented: `success`, `partial`, `no_effect`,
+`invalid`, `blocked`, `failed`, or `dry_run`. Quality projections include those
+experiment ids and payloads, derive the projected `self_improvement` score from
+experiment rewards, and emit explicit regression flags for missing experiments,
+malformed rewards, failed or underpowered verdicts, and non-dry-run low
+rewards. Those flags carry surface targets, so a mixed cycle can block only the
+affected lane surface plus `autotune` and `all`. Severe flags such as failed,
+missing, malformed, or safety-penalized experiments block the quality gate;
+underpowered, inconclusive, or not-run experiments route to HITL. This makes the
+self-improvement claim inspectable as a scientific experiment. `sb autotune
+cycle show <cycle-id>`, `sb autotune benchmark unresolved --lane <lane>`, and
+`sb quality replay-results` expose the loop state for operators. Benchmark
+candidates carry `resolution_status`, `resolved_by_run_id`, `resolved_at`, and
+`resolution_evidence`; fixed sources stop contributing active pressure, while
+still-failing sources keep recurrence metadata. If the cycle promotes a run for
+a `karma_regret` target,
+matching active Karma regrets are marked purified so the loop records that the
+pressure was addressed. Prior non-dry-run cycles that repeatedly stall without
+promotion are also scanned by `sb autotune self-diagnose` as `cycle_stall`
+targets.
+
 ### Reproduce
 
 ```bash

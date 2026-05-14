@@ -3,6 +3,8 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
+from brain.autotune.schemas import BenchmarkCandidate
+from brain.autotune.store import AutotuneStore
 from brain.config import get_settings
 from brain.eval import EvalStore
 from brain.obs import DecisionTraceStore
@@ -109,6 +111,19 @@ def test_quality_api_promotes_replay_cases(test_env) -> None:
     assert promoted.json()["status"] == "promoted"
     assert promoted.json()["target_suite"] == "internal_replay:repl_prompt"
 
+    replayed = client.post(
+        f"/quality/replay-cases/{case_id}/run",
+        headers=_auth_headers(),
+    )
+    assert replayed.status_code == 200
+    assert replayed.json()["status"] == "failed"
+    assert replayed.json()["result"]["adapter"] == "decision_trace"
+    assert replayed.json()["result"]["runnable"] is True
+
+    results = client.get("/quality/replay-results", headers=_auth_headers())
+    assert results.status_code == 200
+    assert any(row["replay_case_id"] == case_id for row in results.json()["replay_results"])
+
 
 def test_quality_api_creates_replay_case_and_lists_evidence_links(test_env) -> None:
     _ = test_env
@@ -142,3 +157,48 @@ def test_quality_api_creates_replay_case_and_lists_evidence_links(test_env) -> N
     links = client.get("/quality/replay-evidence-links", headers=_auth_headers())
     assert links.status_code == 200
     assert any(row["trace_id"] == trace_id for row in links.json()["evidence_links"])
+
+
+def test_quality_api_exposes_self_improvement_operator_state(test_env) -> None:
+    _ = test_env
+    app = create_serve_app(auth_token="test-token", enforce_approvals=True)
+    client = TestClient(app)
+    settings = get_settings()
+    store = AutotuneStore(
+        db_path=settings.paths.db_path,
+        artifacts_root=settings.paths.state_dir / "artifacts" / "autotune",
+    )
+    store.save_self_improvement_cycle(
+        {
+            "cycle_id": "cycle_api",
+            "status": "partial",
+            "dry_run": False,
+            "runs_executed": [],
+            "targets": [],
+            "metadata": {"pressure_before": {"candidate_ids": ["bc-api"]}},
+        }
+    )
+    store.save_benchmark_candidate(
+        BenchmarkCandidate(
+            candidate_id="bc-api",
+            lane="repl_prompt",
+            source="api-test",
+            source_type="quality_replay_case",
+            source_ref="replay-api",
+            query="answer from local context",
+            status="promoted",
+            resolution_status="open",
+            expected_properties=["complete_answer"],
+        )
+    )
+
+    cycle = client.get("/autotune/cycles/cycle_api", headers=_auth_headers())
+    assert cycle.status_code == 200
+    assert cycle.json()["cycle_id"] == "cycle_api"
+
+    unresolved = client.get(
+        "/autotune/benchmark/unresolved?lane=repl_prompt",
+        headers=_auth_headers(),
+    )
+    assert unresolved.status_code == 200
+    assert any(row["candidate_id"] == "bc-api" for row in unresolved.json()["candidates"])

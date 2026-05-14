@@ -157,6 +157,44 @@ The replay comparator ignores volatile workspace-root values, so a workspace
 episode can be replayed against a fresh in-memory `SessionEnv` while still
 detecting changes in target path, file entries, reward, or terminal status.
 
+## Autotune And Antahkarana
+
+Environment episodes now feed the existing self-improvement loop as diagnostic
+pressure. `SelfImprovementPlanner` scans `environment_episodes` in `work.db` for
+task groups with low normalized reward or incomplete runs and emits
+`environment_score` targets. `EnvironmentReplayBridge` converts those targets
+into derived `IdeaMemory` hypotheses for existing autotune lanes such as
+`repl_prompt`. The same weak task group also queues a pending
+`BenchmarkCandidate` with `source_type="environment_episode"` and
+`origin="real_failure"` so operators can enrich and promote it into
+`recent_failures` for measurable regression pressure. Ideas and candidates are
+deduped by lane plus environment/task tags so repeated scans do not inflate the
+queue for the same weak task group.
+
+`SelfImprovementOrchestrator` uses those targets in the same Antahkarana-backed
+cycle as Karma regrets and grounded trajectory gaps: it can seed ideas, register
+Sankalpa goals, run bounded autotune attempts, and let Chitta record strategy
+priors from the outcome. This does not add a new environment-specific mutation
+lane yet; environment failures are routed into established lane contracts until
+there is a deterministic evaluator and mutation surface for a dedicated lane.
+
+Environment episodes are also projected into the quality control plane. Failed
+or low-reward task groups appear as `environment:*` scenario suites in
+`sb quality summary`, contribute to `sb quality gate --surface environments`,
+and can be promoted into internal replay cases with `sb quality promote-replay`.
+That replay promotion also creates or reuses a pending autotune
+`quality_replay_case` benchmark candidate when the replay maps to a known lane.
+Pending real-failure benchmark candidates are diagnosed as `benchmark_pressure`
+targets, so promoted environment replay pressure can select a lane even before
+another autotune run fails.
+When those failures drive `sb autotune improve`, the resulting
+target execution plan selects the evidence-bound pack (`recent_failures`,
+`hard`, or `regression` as needed) and carries the source episode id through the
+run. The persisted `self_improvement_cycles` record keeps the target-to-pack
+mapping, environment episode ids, seeded ideas, seeded benchmark candidate ids,
+goals, run summaries, and source closure status so a later reviewer can open the
+exact fixture queue entries created by the cycle.
+
 ## Serve API
 
 The serve API exposes environment control routes separately from `/mcp`:
@@ -250,6 +288,8 @@ calls separate from MCP tool calls.
 - `brain/environments/fixtures.py`
 - `brain/environments/workspace_env.py`
 - `brain/environments/store.py`
+- `brain/autotune/environment_bridge.py`
+- `brain/autotune/self_improve.py`
 - `brain/cli/env_cmd.py`
 - `brain/serve/routers/environments.py`
 - `brain/runtime/session_env.py`

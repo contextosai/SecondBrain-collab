@@ -68,6 +68,8 @@ class AutotuneStore:
         self._bootstrap_phase3_schema()
         self._bootstrap_phase4_schema()
         self._bootstrap_phase5_schema()
+        self._bootstrap_phase6_schema()
+        self._bootstrap_phase7_schema()
 
     def save_run(self, run: CandidateRun) -> CandidateRun:
         with get_connection(self.db_path) as conn:
@@ -360,8 +362,9 @@ class AutotuneStore:
                     observed_output_summary, observed_tool_trace_summary, failure_type,
                     failure_reason, provenance_json, metadata_json, severity, difficulty_score,
                     reviewed_by_human, tags_json, status, duplicate_of, dedupe_key, review_notes,
-                    run_id, decided_at, decided_by, decision_notes, pack_suggestions_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    run_id, decided_at, decided_by, decision_notes, pack_suggestions_json,
+                    resolved_by_run_id, resolved_at, resolution_status, resolution_evidence_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,  # noqa: E501
                 (
                     candidate.candidate_id,
@@ -403,6 +406,10 @@ class AutotuneStore:
                     candidate.decided_by,
                     candidate.decision_notes,
                     _json_dumps(candidate.pack_suggestions),
+                    candidate.resolved_by_run_id,
+                    candidate.resolved_at.isoformat() if candidate.resolved_at else None,
+                    candidate.resolution_status,
+                    _json_dumps(candidate.resolution_evidence),
                 ),
             )
         return candidate
@@ -453,6 +460,42 @@ class AutotuneStore:
             (lane, dedupe_key),
         )
         return _decode_benchmark_candidate(row) if row else None
+
+    def update_benchmark_candidate_resolution(
+        self,
+        candidate_id: str,
+        *,
+        resolution_status: str,
+        resolved_by_run_id: str | None = None,
+        evidence: dict[str, Any] | None = None,
+    ) -> BenchmarkCandidate | None:
+        """Update lifecycle closure metadata for one benchmark pressure source."""
+        candidate = self.get_benchmark_candidate(candidate_id)
+        if candidate is None:
+            return None
+        now = datetime.now(timezone.utc)
+        resolution_evidence = dict(candidate.resolution_evidence or {})
+        resolution_evidence.update(evidence or {})
+        metadata = dict(candidate.metadata or {})
+        if resolution_status == "still_failing":
+            metadata["self_improvement_attempt_count"] = (
+                int(metadata.get("self_improvement_attempt_count") or 0) + 1
+            )
+            metadata["last_self_improvement_attempt_at"] = now.isoformat()
+        updated = candidate.model_copy(
+            update={
+                "resolved_by_run_id": resolved_by_run_id
+                if resolution_status == "fixed"
+                else candidate.resolved_by_run_id,
+                "resolved_at": now
+                if resolution_status in {"fixed", "invalid", "superseded"}
+                else None,
+                "resolution_status": resolution_status,
+                "resolution_evidence": resolution_evidence,
+                "metadata": metadata,
+            }
+        )
+        return self.save_benchmark_candidate(updated)
 
     def save_benchmark_case(self, case: BenchmarkCase) -> BenchmarkCase:
         with get_connection(self.db_path) as conn:
@@ -1145,6 +1188,138 @@ class AutotuneStore:
             )
         return _decode_improvement_run(row) if row else None
 
+    def save_self_improvement_cycle(self, cycle: dict[str, Any]) -> dict[str, Any]:
+        """Persist one autotune self-improvement cycle lineage record."""
+        now = _utc_now()
+        cycle_id = str(cycle["cycle_id"])
+        started_at = str(cycle.get("started_at") or now)
+        finished_at = str(cycle.get("finished_at") or "") or None
+        status = str(cycle.get("status") or "completed")
+        with get_connection(self.db_path) as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO self_improvement_cycles (
+                    cycle_id, created_at, started_at, finished_at, status, dry_run,
+                    targets_found, ideas_seeded, goals_registered_json,
+                    runs_executed_json, targets_json, source_episode_ids_json,
+                    errors_json, result_json, metadata_json, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    cycle_id,
+                    str(cycle.get("created_at") or started_at),
+                    started_at,
+                    finished_at,
+                    status,
+                    1 if cycle.get("dry_run") else 0,
+                    int(cycle.get("targets_found") or 0),
+                    int(cycle.get("ideas_seeded") or 0),
+                    _json_dumps(cycle.get("goals_registered") or []),
+                    _json_dumps(cycle.get("runs_executed") or []),
+                    _json_dumps(cycle.get("targets") or []),
+                    _json_dumps(cycle.get("source_episode_ids") or []),
+                    _json_dumps(cycle.get("errors") or []),
+                    _json_dumps(cycle.get("result") or {}),
+                    _json_dumps(cycle.get("metadata") or {}),
+                    now,
+                ),
+            )
+        stored = self.get_self_improvement_cycle(cycle_id)
+        return stored or dict(cycle)
+
+    def get_self_improvement_cycle(self, cycle_id: str) -> dict[str, Any] | None:
+        row = self._fetchone(
+            "SELECT * FROM self_improvement_cycles WHERE cycle_id = ?",
+            (cycle_id,),
+        )
+        return _decode_self_improvement_cycle(row) if row else None
+
+    def list_self_improvement_cycles(self, *, limit: int = 20) -> list[dict[str, Any]]:
+        rows = self._fetchall(
+            """
+            SELECT * FROM self_improvement_cycles
+            ORDER BY started_at DESC
+            LIMIT ?
+            """,
+            (max(1, int(limit)),),
+        )
+        return [_decode_self_improvement_cycle(row) for row in rows]
+
+    def save_self_improvement_experiment(self, experiment: dict[str, Any]) -> dict[str, Any]:
+        """Persist one scientific self-improvement experiment record."""
+        now = _utc_now()
+        experiment_id = str(experiment["experiment_id"])
+        created_at = str(experiment.get("created_at") or now)
+        with get_connection(self.db_path) as conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO self_improvement_experiments (
+                    experiment_id, cycle_id, created_at, updated_at, status, verdict,
+                    lane, signal_type, domain, hypothesis, intervention_json,
+                    source_evidence_json, control_json, trial_runs_json,
+                    confirmation_runs_json, metrics_json, links_json, metadata_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    experiment_id,
+                    str(experiment.get("cycle_id") or ""),
+                    created_at,
+                    str(experiment.get("updated_at") or now),
+                    str(experiment.get("status") or "planned"),
+                    str(experiment.get("verdict") or "inconclusive"),
+                    str(experiment.get("lane") or ""),
+                    str(experiment.get("signal_type") or ""),
+                    str(experiment.get("domain") or ""),
+                    str(experiment.get("hypothesis") or ""),
+                    _json_dumps(experiment.get("intervention") or {}),
+                    _json_dumps(experiment.get("source_evidence") or {}),
+                    _json_dumps(experiment.get("control") or {}),
+                    _json_dumps(experiment.get("trial_runs") or []),
+                    _json_dumps(experiment.get("confirmation_runs") or []),
+                    _json_dumps(experiment.get("metrics") or {}),
+                    _json_dumps(experiment.get("links") or {}),
+                    _json_dumps(experiment.get("metadata") or {}),
+                ),
+            )
+        stored = self.get_self_improvement_experiment(experiment_id)
+        return stored or dict(experiment)
+
+    def save_self_improvement_experiments(
+        self, experiments: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        """Persist multiple scientific self-improvement experiment records."""
+        return [self.save_self_improvement_experiment(item) for item in experiments]
+
+    def get_self_improvement_experiment(self, experiment_id: str) -> dict[str, Any] | None:
+        row = self._fetchone(
+            "SELECT * FROM self_improvement_experiments WHERE experiment_id = ?",
+            (experiment_id,),
+        )
+        return _decode_self_improvement_experiment(row) if row else None
+
+    def list_self_improvement_experiments(
+        self,
+        *,
+        cycle_id: str | None = None,
+        lane: str | None = None,
+        limit: int = 20,
+    ) -> list[dict[str, Any]]:
+        query = "SELECT * FROM self_improvement_experiments"
+        params: list[Any] = []
+        clauses: list[str] = []
+        if cycle_id:
+            clauses.append("cycle_id = ?")
+            params.append(cycle_id)
+        if lane:
+            clauses.append("lane = ?")
+            params.append(lane)
+        if clauses:
+            query += " WHERE " + " AND ".join(clauses)
+        query += " ORDER BY updated_at DESC, experiment_id ASC LIMIT ?"
+        params.append(max(1, int(limit)))
+        rows = self._fetchall(query, tuple(params))
+        return [_decode_self_improvement_experiment(row) for row in rows]
+
     def _fetchone(self, query: str, params: tuple[Any, ...]) -> sqlite3.Row | None:
         with get_connection(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
@@ -1216,6 +1391,10 @@ class AutotuneStore:
                 "decided_by TEXT",
                 "decision_notes TEXT",
                 "pack_suggestions_json TEXT NOT NULL DEFAULT '[]'",
+                "resolved_by_run_id TEXT",
+                "resolved_at TEXT",
+                "resolution_status TEXT NOT NULL DEFAULT 'open'",
+                "resolution_evidence_json TEXT NOT NULL DEFAULT '{}'",
             ],
             "autotune_benchmark_cases": [
                 "source_candidate_id TEXT",
@@ -1331,6 +1510,82 @@ class AutotuneStore:
             """
             CREATE INDEX IF NOT EXISTS idx_improvement_runs_batch_created
             ON improvement_runs (batch_id, created_at DESC)
+            """,
+        ]
+        with get_connection(self.db_path) as conn:
+            for statement in statements:
+                conn.execute(statement)
+
+    def _bootstrap_phase6_schema(self) -> None:
+        statements = [
+            """
+            CREATE TABLE IF NOT EXISTS self_improvement_cycles (
+                cycle_id TEXT PRIMARY KEY,
+                created_at TEXT NOT NULL,
+                started_at TEXT NOT NULL,
+                finished_at TEXT,
+                status TEXT NOT NULL,
+                dry_run INTEGER NOT NULL DEFAULT 0,
+                targets_found INTEGER NOT NULL DEFAULT 0,
+                ideas_seeded INTEGER NOT NULL DEFAULT 0,
+                goals_registered_json TEXT NOT NULL DEFAULT '[]',
+                runs_executed_json TEXT NOT NULL DEFAULT '[]',
+                targets_json TEXT NOT NULL DEFAULT '[]',
+                source_episode_ids_json TEXT NOT NULL DEFAULT '[]',
+                errors_json TEXT NOT NULL DEFAULT '[]',
+                result_json TEXT NOT NULL DEFAULT '{}',
+                metadata_json TEXT NOT NULL DEFAULT '{}',
+                updated_at TEXT NOT NULL
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_self_improvement_cycles_started
+            ON self_improvement_cycles(started_at DESC)
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_self_improvement_cycles_status
+            ON self_improvement_cycles(status, started_at DESC)
+            """,
+        ]
+        with get_connection(self.db_path) as conn:
+            for statement in statements:
+                conn.execute(statement)
+
+    def _bootstrap_phase7_schema(self) -> None:
+        statements = [
+            """
+            CREATE TABLE IF NOT EXISTS self_improvement_experiments (
+                experiment_id TEXT PRIMARY KEY,
+                cycle_id TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                status TEXT NOT NULL,
+                verdict TEXT NOT NULL,
+                lane TEXT NOT NULL,
+                signal_type TEXT NOT NULL,
+                domain TEXT NOT NULL,
+                hypothesis TEXT NOT NULL,
+                intervention_json TEXT NOT NULL DEFAULT '{}',
+                source_evidence_json TEXT NOT NULL DEFAULT '{}',
+                control_json TEXT NOT NULL DEFAULT '{}',
+                trial_runs_json TEXT NOT NULL DEFAULT '[]',
+                confirmation_runs_json TEXT NOT NULL DEFAULT '[]',
+                metrics_json TEXT NOT NULL DEFAULT '{}',
+                links_json TEXT NOT NULL DEFAULT '{}',
+                metadata_json TEXT NOT NULL DEFAULT '{}'
+            )
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_self_improvement_experiments_cycle
+            ON self_improvement_experiments(cycle_id, lane)
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_self_improvement_experiments_lane_verdict
+            ON self_improvement_experiments(lane, verdict, updated_at DESC)
+            """,
+            """
+            CREATE INDEX IF NOT EXISTS idx_self_improvement_experiments_signal
+            ON self_improvement_experiments(signal_type, updated_at DESC)
             """,
         ]
         with get_connection(self.db_path) as conn:
@@ -1497,6 +1752,12 @@ def _decode_benchmark_candidate(row: sqlite3.Row) -> BenchmarkCandidate:
         decided_by=_row_value(row, "decided_by"),
         decision_notes=_row_value(row, "decision_notes"),
         pack_suggestions=_json_loads(_row_value(row, "pack_suggestions_json"), []),
+        resolved_by_run_id=_row_value(row, "resolved_by_run_id"),
+        resolved_at=datetime.fromisoformat(str(_row_value(row, "resolved_at")))
+        if _row_value(row, "resolved_at")
+        else None,
+        resolution_status=str(_row_value(row, "resolution_status", "open") or "open"),
+        resolution_evidence=_json_loads(_row_value(row, "resolution_evidence_json"), {}),
     )
 
 
@@ -1690,6 +1951,50 @@ def _decode_improvement_run(row: sqlite3.Row) -> ImprovementRunReport:
         intake_path=str(row["intake_path"]),
         metadata=_json_loads(row["metadata_json"], {}),
     )
+
+
+def _decode_self_improvement_cycle(row: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "cycle_id": str(row["cycle_id"]),
+        "created_at": str(row["created_at"]),
+        "started_at": str(row["started_at"]),
+        "finished_at": str(row["finished_at"] or "") or None,
+        "status": str(row["status"]),
+        "dry_run": bool(row["dry_run"]),
+        "targets_found": int(row["targets_found"] or 0),
+        "ideas_seeded": int(row["ideas_seeded"] or 0),
+        "goals_registered": _json_loads(row["goals_registered_json"], []),
+        "runs_executed": _json_loads(row["runs_executed_json"], []),
+        "targets": _json_loads(row["targets_json"], []),
+        "source_episode_ids": _json_loads(row["source_episode_ids_json"], []),
+        "errors": _json_loads(row["errors_json"], []),
+        "result": _json_loads(row["result_json"], {}),
+        "metadata": _json_loads(row["metadata_json"], {}),
+        "updated_at": str(row["updated_at"]),
+    }
+
+
+def _decode_self_improvement_experiment(row: sqlite3.Row) -> dict[str, Any]:
+    return {
+        "experiment_id": str(row["experiment_id"]),
+        "cycle_id": str(row["cycle_id"]),
+        "created_at": str(row["created_at"]),
+        "updated_at": str(row["updated_at"]),
+        "status": str(row["status"]),
+        "verdict": str(row["verdict"]),
+        "lane": str(row["lane"]),
+        "signal_type": str(row["signal_type"]),
+        "domain": str(row["domain"]),
+        "hypothesis": str(row["hypothesis"]),
+        "intervention": _json_loads(row["intervention_json"], {}),
+        "source_evidence": _json_loads(row["source_evidence_json"], {}),
+        "control": _json_loads(row["control_json"], {}),
+        "trial_runs": _json_loads(row["trial_runs_json"], []),
+        "confirmation_runs": _json_loads(row["confirmation_runs_json"], []),
+        "metrics": _json_loads(row["metrics_json"], {}),
+        "links": _json_loads(row["links_json"], {}),
+        "metadata": _json_loads(row["metadata_json"], {}),
+    }
 
 
 def _row_value(row: sqlite3.Row, key: str, default: Any = None) -> Any:

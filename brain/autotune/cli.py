@@ -27,6 +27,7 @@ from brain.autotune.self_improve import SelfImprovementPlanner
 from brain.autotune.sessions import SessionManager
 from brain.autotune.store import AutotuneStore
 from brain.cli._factory import _ensure_initialized, console
+from brain.db.topology import StateDatabase, resolve_db_path
 
 
 def register(autotune_app: typer.Typer) -> None:
@@ -34,6 +35,7 @@ def register(autotune_app: typer.Typer) -> None:
     session_app = typer.Typer(help="Legacy compatibility surface for named research sessions.")
     idea_app = typer.Typer(help="Legacy compatibility surface for research idea memory.")
     benchmark_app = typer.Typer(help="Benchmark growth and curation.")
+    cycle_app = typer.Typer(help="Self-improvement cycle records.")
     experience_app = typer.Typer(
         help="Filesystem-backed candidate experience for Meta-Harness-style search."
     )
@@ -47,6 +49,7 @@ def register(autotune_app: typer.Typer) -> None:
     autotune_app.add_typer(session_app, name="session")
     autotune_app.add_typer(idea_app, name="idea")
     autotune_app.add_typer(benchmark_app, name="benchmark")
+    autotune_app.add_typer(cycle_app, name="cycle")
     autotune_app.add_typer(experience_app, name="experience")
     autotune_app.add_typer(promotion_app, name="promotion")
     autotune_app.add_typer(review_app, name="review")
@@ -718,10 +721,16 @@ def register(autotune_app: typer.Typer) -> None:
     def benchmark_promote(
         case_id: str = typer.Argument(..., help="Benchmark candidate id"),
         pack: str = typer.Option("recent_failures", "--pack", help="Target pack"),
+        force: bool = typer.Option(
+            False,
+            "--force",
+            help="Promote despite incomplete harness-grade validation; records audit metadata.",
+        ),
+        decided_by: str = typer.Option("manual", "--by", help="Reviewer or automation id"),
         json_out: bool = typer.Option(False, "--json", help="Output JSON"),
     ) -> None:
         """Promote a triaged benchmark candidate into an active benchmark case."""
-        case = _benchmark_manager().promote(case_id, pack=pack)
+        case = _benchmark_manager().promote(case_id, pack=pack, force=force, decided_by=decided_by)
         _refresh_review_artifacts()
         if json_out:
             typer.echo(case.model_dump_json(indent=2))
@@ -739,6 +748,24 @@ def register(autotune_app: typer.Typer) -> None:
             typer.echo(json.dumps(report, indent=2))
             return
         console.print(json.dumps(report, indent=2))
+
+    @benchmark_app.command("unresolved")
+    def benchmark_unresolved(
+        lane: str | None = typer.Option(None, "--lane", help="Optional lane filter"),
+        limit: int = typer.Option(100, "--limit", min=1, max=500, help="Candidates to return"),
+        json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+    ) -> None:
+        """List benchmark pressure sources not closed by self-improvement."""
+        candidates = _benchmark_manager().unresolved(lane=lane, limit=limit)
+        if json_out:
+            typer.echo(json.dumps([item.model_dump(mode="json") for item in candidates], indent=2))
+            return
+        for item in candidates:
+            console.print(
+                f"{item.candidate_id} lane={item.lane} status={item.status} "
+                f"resolution={item.resolution_status} severity={item.severity} "
+                f"query={item.query}"
+            )
 
     @benchmark_app.command("karma-enrich")
     def benchmark_karma_enrich(
@@ -903,6 +930,20 @@ def register(autotune_app: typer.Typer) -> None:
             return
         console.print(str(path))
 
+    @cycle_app.command("show")
+    def cycle_show(
+        cycle_id: str = typer.Argument(..., help="Self-improvement cycle id"),
+        json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+    ) -> None:
+        """Show one self-improvement cycle with target-bound lineage."""
+        cycle = _store().get_self_improvement_cycle(cycle_id)
+        if cycle is None:
+            raise typer.Exit(1)
+        if json_out:
+            typer.echo(json.dumps(cycle, indent=2))
+            return
+        console.print(json.dumps(cycle, indent=2))
+
     @autotune_app.command("meta")
     def autotune_meta(
         json_out: bool = typer.Option(False, "--json", help="Output JSON"),
@@ -921,13 +962,16 @@ def register(autotune_app: typer.Typer) -> None:
         """Scan all signal sources and list ranked self-improvement targets.
 
         Reads karma regrets, autotune failure rates, grounded trajectory scores,
-        and Sankalpa goal progress to surface the highest-priority lanes to improve.
+        environment episode scores, Sankalpa goal progress, and stalled prior
+        self-improvement cycles, plus benchmark candidate backlog, to surface
+        the highest-priority lanes to improve.
         """
         settings = _ensure_initialized()
         planner = SelfImprovementPlanner(
             antahkarana_db=getattr(settings.paths, "antahkarana_db_path", None),
             autotune_store=_store(),
             grounded_db=_grounded_db_path(settings),
+            environment_db=_environment_db_path(settings),
         )
         targets = planner.scan()
         payload = [
@@ -1019,6 +1063,11 @@ def register(autotune_app: typer.Typer) -> None:
         dry_run: bool = typer.Option(
             False, "--dry-run", help="Diagnose and seed ideas but do not execute runs"
         ),
+        explain_plan: bool = typer.Option(
+            False,
+            "--explain-plan",
+            help="Show target-bound packs and replay obligations without mutating state",
+        ),
         json_out: bool = typer.Option(False, "--json", help="Output JSON"),
     ) -> None:
         """Run one full self-improvement cycle.
@@ -1035,7 +1084,15 @@ def register(autotune_app: typer.Typer) -> None:
             runner=runner,
             antahkarana_db=getattr(settings.paths, "antahkarana_db_path", None),
             grounded_db=_grounded_db_path(settings),
+            environment_db=_environment_db_path(settings),
         )
+        if explain_plan:
+            payload = orch.explain_plan(max_lanes=max_lanes, pack=pack, pin_lane=lane)
+            if json_out:
+                typer.echo(json.dumps(payload, indent=2))
+                return
+            console.print(json.dumps(payload, indent=2))
+            return
         result = orch.cycle(
             dry_run=dry_run,
             max_lanes=max_lanes,
@@ -1053,6 +1110,7 @@ def register(autotune_app: typer.Typer) -> None:
         )
         console.print(f"  Targets found:     {result.targets_found}")
         console.print(f"  Ideas seeded:      {result.ideas_seeded}")
+        console.print(f"  Benchmark cases:   {result.benchmark_candidates_seeded}")
         console.print(f"  Goals registered:  {len(result.goals_registered)}")
         console.print(f"  Chitta memories:   {result.meta_memories_written}")
         console.print(f"  Runs executed:     {len(result.runs_executed)}")
@@ -1074,6 +1132,15 @@ def _grounded_db_path(settings: Any) -> Path | None:
     if state_dir is None:
         return None
     candidate = Path(state_dir) / "grounded.db"
+    return candidate if candidate.exists() else None
+
+
+def _environment_db_path(settings: Any) -> Path | None:
+    """Resolve the work DB path that owns persisted environment episodes."""
+    db_path = getattr(settings.paths, "db_path", None)
+    if db_path is None:
+        return None
+    candidate = resolve_db_path(db_path, StateDatabase.WORK)
     return candidate if candidate.exists() else None
 
 

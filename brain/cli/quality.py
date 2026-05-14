@@ -498,10 +498,69 @@ def register(app: typer.Typer) -> None:
         if json_out:
             typer.echo(json.dumps(payload, indent=2))
             return
+        benchmark_candidate = payload.get("benchmark_candidate_id")
+        benchmark_note = (
+            f" benchmark_candidate={benchmark_candidate}" if benchmark_candidate else ""
+        )
         console.print(
             f"[bold]Promoted replay case[/bold] case={case_id} "
             f"suite={payload.get('target_suite')} eval_run={payload.get('eval_run_id')}"
+            f"{benchmark_note}"
         )
+
+    @quality_app.command("run-replay")
+    def quality_run_replay(
+        case_id: str = typer.Argument(..., help="Replay case id to execute"),
+        json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+    ) -> None:
+        """Execute a replay case and persist measured pass/fail evidence."""
+        payload = _service().run_replay_case(case_id)
+        if payload is None:
+            console.print(f"[red]Replay case not found:[/red] {case_id}")
+            raise typer.Exit(1)
+        if json_out:
+            typer.echo(json.dumps(payload, indent=2))
+            return
+        result = payload.get("result") or {}
+        console.print(
+            f"[bold]Replay executed[/bold] case={case_id} "
+            f"status={payload.get('status')} adapter={result.get('adapter')} "
+            f"eval_run={payload.get('eval_run_id')}"
+        )
+        if result.get("reason"):
+            console.print(f"- {result.get('reason')}")
+
+    @quality_app.command("replay-results")
+    def quality_replay_results(
+        limit: int = typer.Option(50, "--limit", min=1, max=500, help="Results to return"),
+        json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+    ) -> None:
+        """List measured replay executions linked into quality evidence."""
+        links = [
+            row
+            for row in _service().list_replay_evidence_links(limit=limit)
+            if str(row.get("link_id") or "").startswith("qrel_replay_result:")
+        ]
+        if json_out:
+            typer.echo(json.dumps({"replay_results": links}, indent=2))
+            return
+        table = Table(title="Quality Replay Results")
+        table.add_column("Case", style="cyan")
+        table.add_column("State", style="magenta")
+        table.add_column("Eval Run", style="white")
+        table.add_column("Adapter", style="dim")
+        for row in links:
+            metadata = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
+            result = metadata.get("latest_replay_result") if isinstance(metadata, dict) else {}
+            if not isinstance(result, dict):
+                result = {}
+            table.add_row(
+                str(row.get("replay_case_id", "")),
+                str(row.get("promotion_state", "")),
+                str(row.get("eval_run_id", "")),
+                str(result.get("adapter", "")),
+            )
+        console.print(table)
 
     @quality_app.command("replay-create")
     def quality_replay_create(

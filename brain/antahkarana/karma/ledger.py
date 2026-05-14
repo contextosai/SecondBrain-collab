@@ -222,6 +222,20 @@ class KarmaLedger:
             )
             conn.commit()
 
+    def purify_regrets_for_action_type(self, action_type: str) -> int:
+        """Mark active regrets for an action type as purified."""
+        with self._conn() as conn:
+            cur = conn.execute(
+                """UPDATE karma_ledger
+                   SET purified = 1
+                   WHERE regret = 1
+                     AND COALESCE(purified, 0) = 0
+                     AND action_type = ?""",
+                (action_type,),
+            )
+            conn.commit()
+            return int(cur.rowcount or 0)
+
     def add_feedback(self, action_id: str, feedback: str) -> None:
         """Attach user feedback to an action."""
         with self._conn() as conn:
@@ -374,6 +388,7 @@ class KarmaLedger:
                 output_summary=output_summary,
                 outcome=outcome,
                 confidence=payload.get("confidence", 0.5),
+                regret=bool(payload.get("regret", False)),
                 lesson=lesson,
                 trace_id=impulse.trace_id,
             )
@@ -400,8 +415,9 @@ class KarmaLedger:
             next_actions: list[dict[str, Any]] = []
             # LLM-suggested next action
             na_text = reflection.get("next_action") or payload.get("next_action")
+            reflected_regret = bool(reflection.get("regret") or entry.regret)
             if na_text:
-                source = "regret" if reflection.get("regret") else "reflection"
+                source = "regret" if reflected_regret else "reflection"
                 na = self.create_next_action(
                     action_id,
                     str(na_text),
@@ -412,10 +428,11 @@ class KarmaLedger:
                     {"id": na.id, "description": na.description, "source": na.source}
                 )
             # Regret without explicit next_action still gets a corrective action from lesson
-            elif reflection.get("regret") and reflection.get("lesson"):
+            elif reflected_regret and (reflection.get("lesson") or entry.lesson):
+                lesson_text = str(reflection.get("lesson") or entry.lesson)
                 na = self.create_next_action(
                     action_id,
-                    f"Corrective: {reflection['lesson']}",
+                    f"Corrective: {lesson_text}",
                     source="regret",
                     goal_id=payload.get("goal_id"),
                 )

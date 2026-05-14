@@ -40,5 +40,6 @@ def test_decision_trace_store_roundtrip(test_env) -> None:
     replay = store.replay(trace_id)
     assert replay is not None
     assert replay["trace_id"] == trace_id
+    assert replay["goal"] == "Prepare sprint agenda"
     assert replay["plan"] == ["s1"]
     assert replay["manifests"]["policy_manifest"][0]["bundle_id"] == "active_set"

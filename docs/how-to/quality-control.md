@@ -20,6 +20,7 @@ sb quality show <quality-run-id>
 sb quality suites
 sb quality replay-cases
 sb quality promote-replay <replay-case-id>
+sb quality run-replay <replay-case-id>
 sb quality gate --surface all
 sb quality harness audit --json
 sb quality harness review --role reliability --changed-only --json
@@ -39,8 +40,12 @@ The same materialized control-plane data is exposed in `sb serve` at:
 - `GET /quality/runs/{quality_run_id}`
 - `GET /quality/suites`
 - `GET /quality/replay-cases`
+- `GET /quality/replay-results`
 - `POST /quality/replay-cases/{case_id}/promote`
+- `POST /quality/replay-cases/{case_id}/run`
 - `GET /quality/gates/latest`
+- `GET /autotune/cycles/{cycle_id}`
+- `GET /autotune/benchmark/unresolved?lane=<lane>`
 
 The browser UI now prefers the `/quality` route for run health and drill-down. Existing `/runs` and `/traces` routes remain available for compatibility.
 
@@ -113,6 +118,7 @@ Phase 1 keeps raw stores where they already live and adds one normalized quality
 - runtime DB: `events`, `tool_calls`, `decision_traces`
 - work DB: eval runs, autotune runs, improvement artifacts, materialized quality summaries
 - grounded store: persisted grounded reasoning trajectories
+- work DB environment tables: replayable `environment_episodes` and steps
 
 Each control-plane record is summarized into a canonical `QualityRunSummary` keyed by `QualityRunRef`.
 
@@ -155,8 +161,9 @@ Current surfaces:
 | chat | `repl_prompt` | runtime decision traces + prompt judges + improvement runs | improvement synthetic guards | faithfulness / conversation judges | session replay and improvement runs | trace health + judge aggregates + improvement guards |
 | retrieval | `vault_retrieval` | traces + grounded trajectories + prompt judges | retrieval-oriented eval suites | retrieval quality / faithfulness | grounded eval families | trace health + grounded suites + judges |
 | cognition | `antahkarana_loop` | Antahkarana impulse/impression traces + autotune experience artifacts | full-loop cognitive fixtures | optional prompt/layer judges | cognitive-loop benchmark packs | layer outcome rates + safety blocks + trace health |
+| environments | `sb env` / `/environments` | persisted environment episodes in `work.db` | replay comparison and verifier checks | none by default | environment manifests and stored episodes | normalized reward + terminal status + replay result |
 | data | SQL / workflow surfaces | eval harness summaries | golden eval suites | optional runtime judges | artifact scenarios | trace health + deterministic suite status |
-| autotune | benchmark lanes | autotune runs + confirmation reports | confirmation guards | judge summaries | benchmark packs and confirmations | trace health + benchmark and confirmation outcomes |
+| autotune | benchmark lanes | autotune runs + scientific evidence + self-improvement experiments | confirmation guards + paired-case evidence + reward components | judge summaries | benchmark packs, confirmations, and self-improvement experiments | trace health + benchmark, scientific-evidence, reward, and confirmation outcomes |
 
 ## Gate Policy
 
@@ -166,15 +173,33 @@ Possible decisions:
 
 - `ALLOW`: deterministic checks pass and no degrade or block condition is active
 - `DEGRADE`: latency regressed, blocked rate regressed, or judge scores dropped
-- `HITL`: not enough sample size or coverage confidence to trust an automated decision
-- `BLOCK`: relevant deterministic or scenario suites failed, trace coverage is broken, or runtime failure spikes crossed severe thresholds
+- `HITL`: not enough sample size or coverage confidence to trust an automated
+  decision, including underpowered or incomplete self-improvement experiment
+  evidence
+- `BLOCK`: relevant deterministic or scenario suites failed, trace coverage is
+  broken, runtime failure spikes crossed severe thresholds, or a relevant
+  self-improvement experiment is missing, malformed, failed, or safety-blocked
 
 Relevant surface routing:
 
 - chat / prompt changes: prompt judges + improvement guards + trace health
 - retrieval changes: retrieval evals + grounded evals + trace health
 - SQL / data changes: golden eval harness + trace health
-- autotune changes: benchmark packs + confirmation metrics + trace health
+- autotune changes: benchmark packs + confirmation metrics + self-improvement
+  experiment rewards + trace health
+
+Autotune promotion evidence is explicit. Candidate runs carry a
+`scientific_evidence` metadata payload with paired baseline/candidate sample
+size, primary effect, case wins/losses/ties, mean case delta, and a 95% lower
+confidence bound. The promotion gate treats required but underpowered evidence
+as a block, which routes weak or tiny samples to human review instead of
+creating an automatic `PromotionBundle`.
+
+Quality gates consume self-improvement regression flags by surface. A failed
+retrieval-lane experiment can block `retrieval`, `autotune`, and `all` without
+polluting the chat gate. Severe experiment flags block; underpowered,
+inconclusive, or not-run experiment flags route to HITL; lower non-dry-run
+rewards degrade unless a stronger block condition is present.
 
 ## Signal Sources And Join Order
 
@@ -184,8 +209,40 @@ Signals are normalized from:
 - runtime `eval.*` events
 - eval harness runs
 - grounded trajectories
+- environment episodes
 - autotune runs
 - improvement run reports
+- self-improvement cycle history
+
+Environment task groups are summarized as `environment:<env_id>:<task_id>`
+scenario suites. Failed or low-reward groups can enter the replay backlog and
+be promoted into `internal_replay:environment_<env_id>` suites, which are gate
+inputs for `sb quality gate --surface environments`. They also seed pending
+autotune benchmark candidates as real-failure fixtures, giving prompt lanes
+measurable pressure after operator enrichment and promotion.
+
+Self-improvement cycles are persisted as `self_improvement_cycles` records and
+surface as `self_improvement` quality runs. Their metadata links targets,
+source environment episode ids, seeded ideas, seeded benchmark candidate ids,
+Sankalpa goals, and executed autotune runs so the harness can audit the full
+feedback chain. Each cycle also records an aggregate Antahkarana outcome. Each
+selected target becomes a durable `self_improvement_experiments` row with the
+hypothesis, intervention, source evidence, control baseline, trial runs,
+confirmation evidence, measured metrics, deterministic reward components,
+links, and verdict. The reward payload breaks the claim into task reward,
+promotion-gate reward, Antahkarana outcome reward, regression penalty, safety
+penalty, complexity penalty, weights, and a bounded overall score. Quality
+summaries derive the `self_improvement` run score and regression flags from
+those experiment rewards and verdicts. Missing referenced experiments,
+malformed reward payloads, failed or underpowered verdicts, and non-dry-run low
+rewards surface as explicit flags instead of silent gaps. The summaries also
+include the experiment ids and compact experiment payloads, so a claimed
+self-improvement can be audited as a falsifiable experiment instead of a loose
+run note. Promoted cycles that were driven by `karma_regret` targets purify the
+matching active Karma regrets, which gives the next diagnosis pass a
+deterministic closure signal. Repeated non-dry-run cycles that end without
+promotion or with errors become `cycle_stall` planner targets so the
+self-improvement loop can diagnose its own failed improvement attempts.
 
 Join precedence is:
 
@@ -213,7 +270,8 @@ Baseline bundle:
 
 The intended operator loop is:
 
-1. A runtime trace, judge event, or grounded rollout shows a failure or regression.
+1. A runtime trace, judge event, grounded rollout, or environment episode shows
+   a failure or regression.
 2. The control plane materializes that as a quality run with regression flags,
    suite health impact, and a proposed replay case.
 3. Improvement and autotune artifacts linked by `trace_id`, `session_id`, or
@@ -249,12 +307,73 @@ Promote a replay proposal when it should become release-gating pressure:
 ```bash
 sb quality replay-cases --status proposed --json
 sb quality promote-replay replay:trace:<trace-id> --notes "guard regression before prompt changes"
+sb quality run-replay replay:trace:<trace-id> --json
 ```
 
 Promotion creates an `internal_replay:<route-or-lane>` eval run with a proposed
-case. Proposed internal replay suites are treated as `HITL` by the composite
-gate for matching surfaces until they are executed and resolved. Failed replay
-suites block the gate like any other scenario failure.
+case and, when the replay maps to an autotune lane, a pending
+`BenchmarkCandidate` with `source_type="quality_replay_case"`. Proposed
+internal replay suites are treated as `HITL` by the composite gate for matching
+surfaces until they are executed and resolved. `sb quality run-replay` executes
+the best available replay adapter and writes a measured `passed` or `failed`
+eval run. Each execution creates a new eval run and preserves the proposal or
+promotion eval id as source lineage instead of overwriting prior evidence. The
+environment adapter replays stored environment episodes into fresh fixture
+environments. Enriched repl/chat replay cases run through the real
+`repl_prompt` runtime prompt evaluator when they carry executable expected
+outputs, properties, tools, or schema assertions. Retrieval replay cases run
+against local memory/source-evidence FTS when `expected_refs` are present. If a
+prompt replay has no executable benchmark assertion, the decision-trace adapter
+loads the persisted trace envelope and turns historical failed or blocked traces
+into measured failed evidence. Replay families without an executable adapter
+still fail visibly as `not_runnable` instead of passing by convention. Failed
+replay suites block the gate like any other scenario failure. The benchmark
+candidate stays in triage until an operator enriches it and promotes it into an
+autotune pack. The candidate id is persisted on the replay case metadata and
+evidence links so later quality views can trace the handoff. Pending
+real-failure benchmark candidates also appear as `benchmark_pressure` targets
+in `sb autotune self-diagnose`, so replay promotion can pull the lane into the
+self-improvement planner even before another autotune run fails.
+
+Self-improvement cycles execute against the evidence that selected the target.
+Use the explain surface before mutating anything:
+
+```bash
+sb autotune improve --explain-plan --json
+```
+
+The plan records source benchmark candidates, replay case ids, environment
+episode ids, required pack, and confirmation pack. When a target came from
+recent replay or benchmark pressure, the run uses that target-bound pack rather
+than a generic smoke pack; high-severity pressure escalates to `hard`, and the
+derived confirmation pack is passed into the confirmation evaluator. Promotion
+bundles are blocked when required source replay cases were not rerun, did not
+pass, the effective pack does not match the target plan, source benchmark
+candidate coverage is missing, unresolved failed replay suites remain,
+candidate properties lack executable contracts, or force-promoted candidates
+lack explicit review.
+
+After a cycle:
+
+```bash
+sb autotune cycle show <cycle-id> --json
+sb autotune benchmark unresolved --lane repl_prompt --json
+sb quality replay-results --json
+```
+
+Benchmark candidates keep `resolution_status` (`open`, `fixed`,
+`still_failing`, `invalid`, or `superseded`), `resolved_by_run_id`, and
+`resolution_evidence`. Fixed candidates stop contributing active
+`benchmark_pressure`; failed attempts are marked `still_failing` and keep
+recurrence metadata so they become more visible instead of disappearing.
+
+Benchmark promotion is fail-closed. Candidates must be reviewed, completely
+enriched, carry source provenance, and define at least one executable assertion
+whose property names are registered for the target lane. Replay-only labels such
+as `quality_replay_regression_fixed` remain metadata until a replay adapter can
+execute them. `sb autotune benchmark promote --force` is available for audited
+operator exceptions and records the blocked validation issues on the promoted
+case.
 
 ## Typical Workflow
 

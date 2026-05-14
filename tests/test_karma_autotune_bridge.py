@@ -459,6 +459,44 @@ def test_ledger_record_writes_both_idea_and_candidate_when_enabled(tmp_path):
     )
 
 
+def test_karma_execute_respects_explicit_payload_regret(tmp_path):
+    from brain.antahkarana.config import AntahkaranaConfig
+    from brain.antahkarana.contracts import Impulse, LayerID
+    from brain.antahkarana.db import ensure_schema
+    from brain.antahkarana.karma.ledger import KarmaLedger
+
+    db_path = tmp_path / "karma.db"
+    ensure_schema(db_path)
+    ledger = KarmaLedger(db_path, AntahkaranaConfig(karma_autotune_bridge_enabled=False))
+
+    ledger.handle(
+        Impulse(
+            source=LayerID.BUDDHI,
+            target=LayerID.KARMA,
+            kind="execute",
+            trace_id="trace_payload_regret",
+            payload={
+                "action_id": "act_payload_regret",
+                "action_type": "autotune_self_improvement_cycle",
+                "input_summary": "cycle target",
+                "output_summary": "cycle promoted no runs",
+                "outcome": "partial",
+                "regret": True,
+                "lesson": "revisit benchmark coverage",
+            },
+        ),
+        ctx=None,
+    )
+
+    entry = ledger.get_recent(limit=1)[0]
+    assert entry.action_id == "act_payload_regret"
+    assert entry.regret is True
+    assert entry.lesson == "revisit benchmark coverage"
+    actions = ledger.get_actions_for_karma("act_payload_regret")
+    assert actions
+    assert actions[0].source == "regret"
+
+
 # ── prom-counter helper ────────────────────────────────────────────────────
 
 

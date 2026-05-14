@@ -55,6 +55,19 @@ def _passed_confirmation() -> ConfirmationResult:
     return ConfirmationResult(status="passed", triggered=True)
 
 
+def _ready_scientific_evidence() -> dict[str, object]:
+    return {
+        "required": True,
+        "promotion_ready": True,
+        "paired_case_count": 3,
+        "min_paired_cases": 2,
+        "primary_delta": 0.1,
+        "mean_case_delta": 0.1,
+        "lower_confidence_bound": 0.1,
+        "reasons": [],
+    }
+
+
 def test_promotion_gate_blocks_missing_baseline() -> None:
     result = evaluate_promotion_gate(_run(baseline_primary_value=None))
 
@@ -97,6 +110,96 @@ def test_promotion_gate_blocks_explicit_failed_smoke_evidence() -> None:
 
         assert result.allowed is False
         assert any("smoke_failed_evidence" in reason for reason in result.reasons)
+
+
+def test_promotion_gate_blocks_insufficient_scientific_evidence() -> None:
+    result = evaluate_promotion_gate(
+        _run(
+            metadata={
+                "scientific_evidence": {
+                    "required": True,
+                    "promotion_ready": False,
+                    "paired_case_count": 1,
+                    "min_paired_cases": 2,
+                    "primary_delta": 0.1,
+                    "lower_confidence_bound": 0.1,
+                    "reasons": ["paired_case_count_below_min:1<2"],
+                }
+            }
+        )
+    )
+
+    assert result.allowed is False
+    assert result.checks["scientific_evidence"]["paired_case_count"] == 1
+    assert any("insufficient_scientific_evidence" in reason for reason in result.reasons)
+
+
+def test_promotion_gate_allows_ready_scientific_evidence() -> None:
+    result = evaluate_promotion_gate(
+        _run(metadata={"scientific_evidence": _ready_scientific_evidence()})
+    )
+
+    assert result.allowed is True
+    assert result.checks["scientific_evidence"]["promotion_ready"] is True
+
+
+def test_promotion_gate_blocks_missing_source_replay_obligation() -> None:
+    result = evaluate_promotion_gate(
+        _run(
+            metadata={
+                "scientific_evidence": _ready_scientific_evidence(),
+                "effective_pack": "recent_failures",
+                "target_execution_plan": {
+                    "required_pack": "recent_failures",
+                    "source_replay_case_ids": ["qrc_1"],
+                },
+                "replayed_case_ids": [],
+                "passed_replay_case_ids": [],
+            }
+        )
+    )
+
+    assert result.allowed is False
+    assert any("missing_replay_reexecution" in reason for reason in result.reasons)
+    assert result.checks["replay_obligations"]["required_replay_case_ids"] == ["qrc_1"]
+
+
+def test_promotion_gate_allows_passed_source_replay_obligation() -> None:
+    result = evaluate_promotion_gate(
+        _run(
+            metadata={
+                "scientific_evidence": _ready_scientific_evidence(),
+                "effective_pack": "recent_failures",
+                "target_execution_plan": {
+                    "required_pack": "recent_failures",
+                    "source_replay_case_ids": ["qrc_1"],
+                },
+                "replayed_case_ids": ["qrc_1"],
+                "passed_replay_case_ids": ["qrc_1"],
+            }
+        )
+    )
+
+    assert result.allowed is True
+    assert result.checks["replay_obligations"]["passed_replay_case_ids"] == ["qrc_1"]
+
+
+def test_promotion_gate_blocks_missing_candidate_coverage_record() -> None:
+    result = evaluate_promotion_gate(
+        _run(
+            metadata={
+                "scientific_evidence": _ready_scientific_evidence(),
+                "effective_pack": "recent_failures",
+                "target_execution_plan": {
+                    "required_pack": "recent_failures",
+                    "source_candidate_ids": ["bc_1"],
+                },
+            }
+        )
+    )
+
+    assert result.allowed is False
+    assert any("had no coverage record: bc_1" in reason for reason in result.reasons)
 
 
 def test_promotion_gate_blocks_paused_and_invalidated_lanes() -> None:

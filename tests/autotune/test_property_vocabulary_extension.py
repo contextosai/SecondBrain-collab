@@ -158,14 +158,12 @@ def test_bland_output_without_specific_reference_fails():
     assert _check("identifies_specific_target", "Sure, I can help you with that.") is False
 
 
-# ── default-pass on unknown keys is preserved ──────────────────────────────
+# ── unknown keys fail closed ───────────────────────────────────────────────
 
 
-def test_unknown_key_returns_true():
-    """The evaluator must keep its existing default: unknown keys are
-    no-op pass. Otherwise an unknown key in expected_properties would
-    silently fail every case."""
-    assert _check("brand_new_key_we_havent_added_yet", "anything") is True
+def test_unknown_key_returns_false():
+    """Unknown properties must not become vacuous pass conditions."""
+    assert _check("brand_new_key_we_havent_added_yet", "anything") is False
 
 
 # ── existing keys still work after the extension ───────────────────────────

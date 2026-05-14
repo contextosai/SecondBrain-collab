@@ -231,6 +231,7 @@ class DecisionTraceStore:
             "request_id": trace["request_id"],
             "task_graph_id": trace["task_graph_id"],
             "session_id": trace.get("session_id"),
+            "goal": trace.get("goal"),
             "status": trace["status"],
             "started_at": trace["started_at"],
             "ended_at": trace["ended_at"],

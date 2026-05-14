@@ -75,6 +75,13 @@ def test_quality_cli_lists_and_promotes_replay_cases(test_env) -> None:
     assert promoted_payload["status"] == "promoted"
     assert promoted_payload["target_suite"] == "internal_replay:repl_prompt"
 
+    replayed = runner.invoke(app, ["quality", "run-replay", case_id, "--json"])
+    assert replayed.exit_code == 0
+    replayed_payload = json.loads(replayed.stdout)
+    assert replayed_payload["status"] == "failed"
+    assert replayed_payload["result"]["adapter"] == "decision_trace"
+    assert replayed_payload["result"]["runnable"] is True
+
 
 def test_quality_harness_cli_json_surfaces(test_env, monkeypatch) -> None:
     temp_dir = test_env["temp_dir"]

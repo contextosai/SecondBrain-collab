@@ -63,11 +63,41 @@ QUALITY_COVERAGE_MATRIX: tuple[QualityCoverageRow, ...] = (
     QualityCoverageRow(
         surface="autotune",
         route_or_lane="autotune",
-        source_of_truth="autotune_runs + benchmark packs + confirmation results",
-        deterministic_checks=["confirmation results", "benchmark pack regression checks"],
+        source_of_truth=(
+            "autotune_runs + benchmark packs + scientific evidence + self_improvement_experiments"
+        ),
+        deterministic_checks=[
+            "confirmation results",
+            "paired-case scientific evidence",
+            "self-improvement reward components",
+            "benchmark pack regression checks",
+        ],
         judge_checks=["autotune judge summaries"],
-        scenario_checks=["autotune packs", "self-improvement regression candidates"],
-        release_gate_inputs=["trace health", "autotune pack health", "confirmation regressions"],
+        scenario_checks=[
+            "autotune packs",
+            "self-improvement experiments",
+            "self-improvement regression candidates",
+        ],
+        release_gate_inputs=[
+            "trace health",
+            "autotune pack health",
+            "scientific-evidence outcomes",
+            "self-improvement reward regressions",
+            "confirmation regressions",
+        ],
+    ),
+    QualityCoverageRow(
+        surface="environments",
+        route_or_lane="sb env / /environments",
+        source_of_truth="work DB environment_episodes + environment_steps",
+        deterministic_checks=["environment replay comparison", "declarative verifier rewards"],
+        judge_checks=[],
+        scenario_checks=["stored environment episodes", "promoted environment replay packs"],
+        release_gate_inputs=[
+            "normalized reward",
+            "terminal status",
+            "environment replay suite status",
+        ],
     ),
 )
 

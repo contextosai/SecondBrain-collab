@@ -82,7 +82,7 @@ def test_event_ingest_and_promotion_flow(temp_dir) -> None:
     assert candidate.source_ref == event_id
     assert candidate.failure_type == "timeout"
 
-    triaged = manager.triage(candidate.candidate_id, status="triaged", review_notes="promote")
+    triaged = manager.enrich(candidate.candidate_id, review_notes="promote")
     promoted = manager.promote(triaged.candidate_id, pack="recent_failures")
     assert promoted.pack == "recent_failures"
     assert promoted.provenance is not None

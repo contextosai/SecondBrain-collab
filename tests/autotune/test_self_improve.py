@@ -2,9 +2,9 @@
 
 Covers:
   - SelfImprovementPlanner signal scanners (karma, autotune failures,
-    grounded scores, sankalpa goals)
+    grounded scores, environment scores, sankalpa goals)
   - MetaLearner strategy prior extraction and best_strategy_for()
-  - ReplayBridge weak family detection and idea seeding
+  - ReplayBridge / EnvironmentReplayBridge weak task detection and idea seeding
   - SelfImprovementOrchestrator cycle (dry-run) and step isolation
 """
 
@@ -16,11 +16,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock
 
+from brain.autotune.environment_bridge import EnvironmentReplayBridge
 from brain.autotune.ideas import IdeaMemory
 from brain.autotune.meta import MetaLearner
 from brain.autotune.replay_bridge import ReplayBridge, WeakFamily
+from brain.autotune.schemas import BenchmarkCandidate
 from brain.autotune.self_improve import ImprovementTarget, SelfImprovementPlanner
 from brain.autotune.store import AutotuneStore
+from brain.environments import Action, CounterEnvironment, EnvironmentStore
 from brain.state import run_migrations
 
 # ---------------------------------------------------------------------------
@@ -97,6 +100,22 @@ def _make_grounded_db(tmp_path: Path) -> Path:
     return db
 
 
+def _make_environment_db(tmp_path: Path) -> Path:
+    """Create a work.db with one weak environment episode."""
+    store = EnvironmentStore(tmp_path / "environment_state")
+    env = CounterEnvironment(max_steps=3)
+    initial = env.reset(options={"target": 2})
+    episode = store.start_episode(
+        env_id=env.env_id,
+        initial_observation=initial,
+        task=env.spec.default_task,
+    )
+    action = Action(type="noop")
+    result = env.step(action)
+    store.record_step(episode_id=str(episode.episode_id), action=action, result=result)
+    return store.db_path
+
+
 def _insert_karma_entry(
     db: Path,
     action_type: str = "ask",
@@ -152,6 +171,48 @@ def _insert_goal(
             (uuid.uuid4().hex, title, priority, progress, now, now),
         )
         conn.commit()
+
+
+def _save_self_improvement_cycle(
+    store: AutotuneStore,
+    *,
+    cycle_id: str,
+    lane: str = "repl_prompt",
+    status: str = "completed",
+    dry_run: bool = False,
+    promoted: int = 0,
+    cognitive_outcome: str = "partial",
+) -> None:
+    store.save_self_improvement_cycle(
+        {
+            "cycle_id": cycle_id,
+            "started_at": f"2026-05-13T00:00:0{cycle_id[-1]}+00:00",
+            "finished_at": f"2026-05-13T00:00:1{cycle_id[-1]}+00:00",
+            "status": status,
+            "dry_run": dry_run,
+            "targets_found": 1,
+            "ideas_seeded": 0,
+            "goals_registered": [],
+            "runs_executed": [
+                {
+                    "lane": lane,
+                    "status": "improved" if promoted else "no_change",
+                    "promoted": promoted,
+                }
+            ],
+            "targets": [
+                {
+                    "lane": lane,
+                    "signal_type": "environment_score",
+                    "domain": "counter:counter.reach_target",
+                }
+            ],
+            "source_episode_ids": [],
+            "errors": ["candidate failed"] if status == "completed_with_errors" else [],
+            "result": {"cognitive_outcome": {"outcome": cognitive_outcome}},
+            "metadata": {"pack": "smoke"},
+        }
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -266,6 +327,30 @@ class TestSelfImprovementPlannerGrounded:
 
 
 # ---------------------------------------------------------------------------
+# SelfImprovementPlanner — environment scores
+# ---------------------------------------------------------------------------
+
+
+class TestSelfImprovementPlannerEnvironment:
+    def test_detects_low_environment_task_scores(self, tmp_path):
+        db = _make_environment_db(tmp_path)
+        planner = SelfImprovementPlanner(environment_db=db, low_score_threshold=0.75)
+        targets = planner.scan()
+        env_targets = [t for t in targets if t.signal_type == "environment_score"]
+
+        assert env_targets
+        assert env_targets[0].lane == "repl_prompt"
+        assert env_targets[0].domain == "counter:counter.reach_target"
+        assert env_targets[0].evidence["env_id"] == "counter"
+
+    def test_missing_environment_db_returns_empty(self, tmp_path):
+        planner = SelfImprovementPlanner(environment_db=tmp_path / "missing.db")
+        targets = planner.scan()
+        env_targets = [t for t in targets if t.signal_type == "environment_score"]
+        assert env_targets == []
+
+
+# ---------------------------------------------------------------------------
 # SelfImprovementPlanner — sankalpa goals
 # ---------------------------------------------------------------------------
 
@@ -326,6 +411,94 @@ class TestSelfImprovementPlannerPrioritization:
             key = (t.lane, t.signal_type)
             assert key not in seen, f"Duplicate target key: {key}"
             seen.add(key)
+
+
+class TestSelfImprovementPlannerCycleStalls:
+    def test_detects_repeated_stalled_self_improvement_cycles(self, tmp_path):
+        store = AutotuneStore(db_path=tmp_path / "work.db", artifacts_root=tmp_path / "artifacts")
+        _save_self_improvement_cycle(store, cycle_id="cycle_1", lane="repl_prompt")
+        _save_self_improvement_cycle(
+            store,
+            cycle_id="cycle_2",
+            lane="repl_prompt",
+            status="completed_with_errors",
+            cognitive_outcome="failure",
+        )
+
+        planner = SelfImprovementPlanner(autotune_store=store, min_stalled_cycles=2)
+        targets = planner.scan()
+        stalls = [target for target in targets if target.signal_type == "cycle_stall"]
+
+        assert len(stalls) == 1
+        assert stalls[0].lane == "repl_prompt"
+        assert stalls[0].evidence["stalled_cycles"] == 2
+        assert stalls[0].evidence["source_signal_types"] == ["environment_score"]
+
+    def test_cycle_stalls_ignore_dry_runs_and_promotions(self, tmp_path):
+        store = AutotuneStore(db_path=tmp_path / "work.db", artifacts_root=tmp_path / "artifacts")
+        _save_self_improvement_cycle(store, cycle_id="cycle_1", dry_run=True)
+        _save_self_improvement_cycle(
+            store,
+            cycle_id="cycle_2",
+            promoted=1,
+            cognitive_outcome="success",
+        )
+
+        planner = SelfImprovementPlanner(autotune_store=store, min_stalled_cycles=1)
+        targets = planner.scan()
+
+        assert [target for target in targets if target.signal_type == "cycle_stall"] == []
+
+
+class TestSelfImprovementPlannerBenchmarkPressure:
+    def test_detects_pending_real_failure_benchmark_candidates(self, tmp_path):
+        store = AutotuneStore(db_path=tmp_path / "work.db", artifacts_root=tmp_path / "artifacts")
+        store.save_benchmark_candidate(
+            BenchmarkCandidate(
+                candidate_id="bc-quality-replay",
+                lane="repl_prompt",
+                source="quality_replay_case",
+                source_type="quality_replay_case",
+                source_ref="replay:trace:abc",
+                query="Replay quality failure",
+                origin="real_failure",
+                failure_type="bad_answer",
+                severity=4,
+                status="pending_triage",
+                pack_suggestions=["recent_failures"],
+            )
+        )
+
+        planner = SelfImprovementPlanner(autotune_store=store)
+        targets = planner.scan()
+        pressure = [target for target in targets if target.signal_type == "benchmark_pressure"]
+
+        assert len(pressure) == 1
+        assert pressure[0].lane == "repl_prompt"
+        assert pressure[0].suggested_mutation == "prompt"
+        assert pressure[0].evidence["candidate_count"] == 1
+        assert pressure[0].evidence["real_failure_candidates"] == 1
+        assert pressure[0].evidence["candidate_ids"] == ["bc-quality-replay"]
+        assert pressure[0].evidence["source_types"] == {"quality_replay_case": 1}
+
+    def test_ignores_non_actionable_benchmark_candidate_statuses(self, tmp_path):
+        store = AutotuneStore(db_path=tmp_path / "work.db", artifacts_root=tmp_path / "artifacts")
+        store.save_benchmark_candidate(
+            BenchmarkCandidate(
+                candidate_id="bc-promoted",
+                lane="repl_prompt",
+                source="quality_replay_case",
+                source_type="quality_replay_case",
+                query="Already promoted",
+                origin="real_failure",
+                status="promoted",
+            )
+        )
+
+        planner = SelfImprovementPlanner(autotune_store=store)
+        targets = planner.scan()
+
+        assert [target for target in targets if target.signal_type == "benchmark_pressure"] == []
 
 
 # ---------------------------------------------------------------------------
@@ -525,6 +698,80 @@ class TestReplayBridge:
 
 
 # ---------------------------------------------------------------------------
+# EnvironmentReplayBridge
+# ---------------------------------------------------------------------------
+
+
+class TestEnvironmentReplayBridge:
+    def test_returns_empty_for_missing_db(self, tmp_path):
+        bridge = EnvironmentReplayBridge(tmp_path / "nonexistent.db")
+        assert bridge.get_weak_tasks() == []
+
+    def test_detects_weak_environment_tasks(self, tmp_path):
+        db = _make_environment_db(tmp_path)
+        bridge = EnvironmentReplayBridge(db, score_threshold=0.75, min_episodes=1)
+        weak = bridge.get_weak_tasks()
+
+        assert len(weak) == 1
+        assert weak[0].env_id == "counter"
+        assert weak[0].task_id == "counter.reach_target"
+        assert weak[0].lane == "repl_prompt"
+
+    def test_seed_ideas_uses_valid_source_with_real_memory(self, tmp_path):
+        environment_db = _make_environment_db(tmp_path)
+        store = AutotuneStore(db_path=environment_db, artifacts_root=tmp_path / "artifacts")
+
+        created = EnvironmentReplayBridge(environment_db).seed_ideas(IdeaMemory(store))
+
+        assert len(created) == 1
+        assert created[0].source == "derived"
+        assert "environment_replay" in created[0].tags
+        assert "env:counter" in created[0].tags
+
+    def test_environment_ideas_dedupe_by_task_tags(self, tmp_path):
+        environment_db = _make_environment_db(tmp_path)
+        store = AutotuneStore(db_path=environment_db, artifacts_root=tmp_path / "artifacts")
+        bridge = EnvironmentReplayBridge(environment_db)
+        memory = IdeaMemory(store)
+
+        assert len(bridge.seed_ideas(memory)) == 1
+        assert bridge.seed_ideas(memory) == []
+
+        ideas = store.list_ideas(lane="repl_prompt", limit=10)
+        assert len(ideas) == 1
+
+    def test_seeds_benchmark_candidates_for_weak_environment_tasks(self, tmp_path):
+        environment_db = _make_environment_db(tmp_path)
+        store = AutotuneStore(db_path=environment_db, artifacts_root=tmp_path / "artifacts")
+
+        created = EnvironmentReplayBridge(environment_db).seed_benchmark_candidates(store)
+
+        assert len(created) == 1
+        candidate = created[0]
+        assert candidate.source == "environment_episode"
+        assert candidate.source_type == "environment_episode"
+        assert candidate.origin == "real_failure"
+        assert candidate.failure_type == "incomplete_answer"
+        assert candidate.status == "pending_triage"
+        assert candidate.source_ref
+        assert "recent_failures" in candidate.pack_suggestions
+        assert candidate.metadata["env_id"] == "counter"
+        assert candidate.metadata["task_goal"]
+        assert "environment_task_completes" in candidate.metadata["replay_expected_properties"]
+
+    def test_environment_benchmark_candidates_dedupe(self, tmp_path):
+        environment_db = _make_environment_db(tmp_path)
+        store = AutotuneStore(db_path=environment_db, artifacts_root=tmp_path / "artifacts")
+        bridge = EnvironmentReplayBridge(environment_db)
+
+        assert len(bridge.seed_benchmark_candidates(store)) == 1
+        assert bridge.seed_benchmark_candidates(store) == []
+
+        candidates = store.list_benchmark_candidates(lane="repl_prompt", limit=10)
+        assert len(candidates) == 1
+
+
+# ---------------------------------------------------------------------------
 # SelfImprovementOrchestrator — dry-run cycle
 # ---------------------------------------------------------------------------
 
@@ -595,6 +842,80 @@ class TestSelfImprovementOrchestrator:
         orch = SelfImprovementOrchestrator(runner=runner)
         targets = orch.diagnose()
         assert isinstance(targets, list)
+
+    def test_seed_ideas_uses_environment_bridge_for_environment_targets(self, tmp_path):
+        from brain.autotune.orchestrator import SelfImprovementOrchestrator
+
+        db = _make_environment_db(tmp_path)
+        runner = self._make_runner(["repl_prompt"])
+        runner.idea_memory.add.return_value = MagicMock(title="environment idea")
+        orch = SelfImprovementOrchestrator(runner=runner, environment_db=db)
+        created = orch.seed_ideas(
+            [
+                ImprovementTarget(
+                    lane="repl_prompt",
+                    signal_type="environment_score",
+                    domain="counter:counter.reach_target",
+                    priority=0.7,
+                    rationale="test",
+                    suggested_mutation="prompt",
+                )
+            ]
+        )
+
+        assert created == 1
+        runner.idea_memory.add.assert_called_once()
+        assert "environment_replay" in runner.idea_memory.add.call_args.kwargs["tags"]
+
+    def test_seed_ideas_uses_llm_for_benchmark_pressure_targets(self):
+        from brain.autotune.orchestrator import SelfImprovementOrchestrator
+
+        runner = self._make_runner(["repl_prompt"])
+        orch = SelfImprovementOrchestrator(runner=runner)
+        orch._seed_llm_ideas_for_lane = MagicMock(return_value=2)
+
+        created = orch.seed_ideas(
+            [
+                ImprovementTarget(
+                    lane="repl_prompt",
+                    signal_type="benchmark_pressure",
+                    domain="repl_prompt",
+                    priority=0.7,
+                    rationale="pending quality replay candidates",
+                    suggested_mutation="prompt",
+                )
+            ]
+        )
+
+        assert created == 2
+        orch._seed_llm_ideas_for_lane.assert_called_once()
+        assert orch._seed_llm_ideas_for_lane.call_args.kwargs["lane"] == "repl_prompt"
+
+    def test_seed_benchmark_candidates_uses_environment_bridge(self, tmp_path):
+        from brain.autotune.orchestrator import SelfImprovementOrchestrator
+
+        db = _make_environment_db(tmp_path)
+        store = AutotuneStore(db_path=db, artifacts_root=tmp_path / "artifacts")
+        runner = self._make_runner(["repl_prompt"])
+        runner.store = store
+        orch = SelfImprovementOrchestrator(runner=runner, environment_db=db)
+        candidate_ids = orch.seed_benchmark_candidates(
+            [
+                ImprovementTarget(
+                    lane="repl_prompt",
+                    signal_type="environment_score",
+                    domain="counter:counter.reach_target",
+                    priority=0.7,
+                    rationale="test",
+                    suggested_mutation="prompt",
+                )
+            ]
+        )
+
+        assert len(candidate_ids) == 1
+        candidates = store.list_benchmark_candidates(lane="repl_prompt", limit=10)
+        assert candidates[0].candidate_id in candidate_ids
+        assert candidates[0].source == "environment_episode"
 
     def test_advance_meta_learning_returns_dict(self, tmp_path):
         from brain.autotune.orchestrator import SelfImprovementOrchestrator

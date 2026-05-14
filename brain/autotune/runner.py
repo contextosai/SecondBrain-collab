@@ -46,6 +46,7 @@ from brain.autotune.schemas import (
     PromotionBundle,
     RunBatchResult,
 )
+from brain.autotune.scientific_evidence import build_scientific_evidence
 from brain.autotune.store import AutotuneStore
 from brain.autotune.worktrees import ManagedWorkspace, WorktreeManager
 
@@ -167,6 +168,7 @@ class AutotuneRunner:
         pack: str = "core",
         session_id: str | None = None,
         ignore_pause: bool = False,
+        run_context: dict[str, Any] | None = None,
     ) -> RunBatchResult:
         spec = self.registry.get(lane)
         validation = self.validate(lane)
@@ -216,6 +218,7 @@ class AutotuneRunner:
                         explicit_idea=idea,
                         idea_record=None,
                         worker_id=f"w{(attempt_index % parallel) + 1}",
+                        run_context=run_context,
                     )
                 )
             for future in as_completed(futures):
@@ -280,6 +283,7 @@ class AutotuneRunner:
         explicit_idea: str | None,
         idea_record: IdeaRecord | None,
         worker_id: str,
+        run_context: dict[str, Any] | None = None,
     ) -> CandidateRun | None:
         run_id = _run_id(spec.name, attempt_index)
         run_started = datetime.now(timezone.utc)
@@ -314,6 +318,7 @@ class AutotuneRunner:
                 blocked_stage=str(supervision.get("blocked_stage") or "prana"),
                 blocked_reason=str(supervision.get("blocked_reason") or "blocked by supervision"),
                 cognitive_summary=supervision,
+                run_context=run_context,
             )
 
         try:
@@ -381,6 +386,7 @@ class AutotuneRunner:
                     },
                     worktree_path=str(managed.workspace.path),
                     worktree_branch=managed.workspace.branch,
+                    run_context=run_context,
                 )
             changed_files = mutation.apply_mutation(
                 proposal=proposal, workspace_root=managed.workspace.path
@@ -448,6 +454,7 @@ class AutotuneRunner:
                                 **supervision,
                                 "proposal_review": proposal_review,
                             },
+                            run_context=run_context,
                         )
                     )
                     ensemble, evaluation, confirmation_result = self._confirm_candidate(
@@ -460,6 +467,7 @@ class AutotuneRunner:
                         run_id=run_id,
                         diff_stats=diff_stats,
                         confirmation_result=confirmation_result,
+                        target_confirmation_pack=_target_confirmation_pack(run_context),
                     )
                     if not ensemble.accepted:
                         failure_class = "nondeterminism_detected"
@@ -481,6 +489,11 @@ class AutotuneRunner:
                 idea_text=idea_text,
             )
             metadata = dict(evaluation.metadata)
+            metadata["scientific_evidence"] = build_scientific_evidence(
+                spec=spec,
+                baseline=baseline_eval,
+                candidate=evaluation,
+            )
             metadata["status_history"] = (
                 ["pending", "provisional_win", "confirmation_running", status]
                 if confirmation_result.triggered
@@ -492,6 +505,9 @@ class AutotuneRunner:
             metadata["requested_pack"] = pack
             metadata["effective_pack"] = effective_pack
             metadata["trace_id"] = trace_id
+            if run_context:
+                metadata["run_context"] = dict(run_context)
+                metadata.update(run_context)
             metadata.update(ensemble_metrics)
             run = CandidateRun(
                 run_id=run_id,
@@ -610,6 +626,7 @@ class AutotuneRunner:
         run_id: str,
         diff_stats: DiffStats,
         confirmation_result: ConfirmationResult,
+        target_confirmation_pack: str | None = None,
     ) -> tuple[object, EvaluationResult, ConfirmationResult]:
         policy = spec.confirmation_policy
         if policy is None or policy.mode == "none":
@@ -633,7 +650,10 @@ class AutotuneRunner:
                 diff_stats=diff_stats,
                 session_id=None,
                 idea_record=None,
-                pack=policy.expanded_pack_name or policy.pack or "regression",
+                pack=target_confirmation_pack
+                or policy.expanded_pack_name
+                or policy.pack
+                or "regression",
                 worker_id=workspace.lease.worker_id or "",
                 status="confirmation_running",
                 confirmation_result=confirmation_result,
@@ -649,7 +669,7 @@ class AutotuneRunner:
                 initial_pack=candidate.metadata.get("pack")
                 if isinstance(candidate.metadata, dict)
                 else None,
-                fallback_pack=policy.expanded_pack_name or policy.pack,
+                fallback_pack=target_confirmation_pack or policy.expanded_pack_name or policy.pack,
             )
             confirm_cases = self.store.list_benchmark_cases(
                 lane=spec.name, packs=[confirm_pack], active_only=True
@@ -816,9 +836,18 @@ class AutotuneRunner:
         confirmation_result: ConfirmationResult | None,
         trace_id: str | None = None,
         cognitive_summary: dict[str, object] | None = None,
+        run_context: dict[str, Any] | None = None,
     ) -> CandidateRun:
         summary = getattr(proposal, "summary", "autotune candidate")
         metadata = dict(evaluation.metadata)
+        metadata["scientific_evidence"] = build_scientific_evidence(
+            spec=spec,
+            baseline=baseline_eval,
+            candidate=evaluation,
+        )
+        if run_context:
+            metadata["run_context"] = dict(run_context)
+            metadata.update(run_context)
         return CandidateRun(
             run_id=run_id,
             lane=spec.name,
@@ -885,6 +914,29 @@ class AutotuneRunner:
             return
         risk_notes = list(run.failure_reason and [run.failure_reason] or [])
         risk_notes.extend(gate.warnings)
+        reproduction_commands = [
+            f"scripts/sb autotune validate {spec.name}",
+            f"scripts/sb autotune run {spec.name} --resume --attempts 1 --pack {pack}",
+        ]
+        plan = run.metadata.get("target_execution_plan") if isinstance(run.metadata, dict) else None
+        if isinstance(plan, dict):
+            required_pack = str(plan.get("required_pack") or "").strip()
+            if required_pack and required_pack != pack:
+                reproduction_commands.append(
+                    f"scripts/sb autotune run {spec.name} --resume --attempts 1 --pack {required_pack}"
+                )
+            for case_id in plan.get("source_replay_case_ids") or []:
+                replay_id = str(case_id or "").strip()
+                if replay_id:
+                    reproduction_commands.append(
+                        f"scripts/sb quality run-replay {replay_id} --json"
+                    )
+            for candidate_id in plan.get("source_candidate_ids") or []:
+                source_id = str(candidate_id or "").strip()
+                if source_id:
+                    reproduction_commands.append(
+                        f"scripts/sb autotune benchmark show {source_id} --json"
+                    )
         bundle = PromotionBundle(
             promotion_id=f"promo-{run.run_id}",
             lane=spec.name,
@@ -903,10 +955,7 @@ class AutotuneRunner:
                 if spec.name in candidate.depends_on
             ],
             diff_summary=run.diff_summary,
-            reproduction_commands=[
-                f"scripts/sb autotune validate {spec.name}",
-                f"scripts/sb autotune run {spec.name} --resume --attempts 1 --pack {pack}",
-            ],
+            reproduction_commands=list(dict.fromkeys(reproduction_commands)),
             checklist=[
                 "Review bounded mutable files",
                 "Re-run regression pack",
@@ -1165,7 +1214,12 @@ class AutotuneRunner:
         cognitive_summary: dict[str, object],
         worktree_path: str | None = None,
         worktree_branch: str | None = None,
+        run_context: dict[str, Any] | None = None,
     ) -> CandidateRun:
+        metadata = {"trace_id": trace_id, "requested_pack": pack, "effective_pack": pack}
+        if run_context:
+            metadata["run_context"] = dict(run_context)
+            metadata.update(run_context)
         run = CandidateRun(
             run_id=run_id,
             lane=spec.name,
@@ -1195,7 +1249,7 @@ class AutotuneRunner:
             blocked_stage=blocked_stage,
             blocked_reason=blocked_reason,
             cognitive_summary=dict(cognitive_summary),
-            metadata={"trace_id": trace_id, "requested_pack": pack, "effective_pack": pack},
+            metadata=metadata,
         )
         self._write_experience(
             run=run,
@@ -1418,6 +1472,16 @@ def _classify_failure(exc: Exception) -> str:
     if "evaluate" in text or "fixture" in text:
         return "evaluator_error"
     return "scheduler_error"
+
+
+def _target_confirmation_pack(run_context: dict[str, Any] | None) -> str | None:
+    if not isinstance(run_context, dict):
+        return None
+    plan = run_context.get("target_execution_plan")
+    if not isinstance(plan, dict):
+        return None
+    pack = str(plan.get("confirmation_pack") or "").strip()
+    return pack or None
 
 
 def _confirmation_mode(mode: str) -> str:

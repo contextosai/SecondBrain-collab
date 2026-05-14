@@ -2,7 +2,7 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-13T10:53:35.018539+00:00 from `docs` (101 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-13T15:57:25.459871+00:00 from `docs` (101 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 

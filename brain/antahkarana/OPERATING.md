@@ -168,6 +168,18 @@ contains:
 If the baseline already scores perfectly, a candidate that changes thresholds may
 be reverted because it adds complexity without measurable gain. That is expected.
 
+The broader `sb autotune self-diagnose` / `sb autotune improve` path also feeds
+Antahkarana goals from external pressure signals: Karma regrets, grounded
+trajectory gaps, stalled Sankalpa goals, and low-scoring environment episodes in
+`work.db`. Environment episode targets are routed to existing autotune lanes such
+as `repl_prompt`; they do not mutate the environment subsystem directly.
+At the end of an improve cycle, the aggregate cycle outcome is written back
+through Karma, Chitta, and Atman. A promoted cycle that targeted
+`karma_regret` pressure also purifies the matching active Karma regrets, giving
+the next self-diagnosis pass an explicit closure signal. Repeated non-dry-run
+cycles that stall without promotion become `cycle_stall` targets, so the loop
+can notice when its own improvement attempts need different ideas or coverage.
+
 ## Extending A Layer
 
 When changing a layer:

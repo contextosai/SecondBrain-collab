@@ -8,6 +8,20 @@ from brain.eval.release_gates import ReleaseGateEvaluator
 
 from .models import QualityGateDecision, QualityGateInput, utc_now
 
+_BLOCKING_REGRESSION_PREFIXES = (
+    "self_improvement_error:",
+    "self_improvement_experiment_failed:",
+    "self_improvement_experiment_missing:",
+    "self_improvement_reward_malformed:",
+    "self_improvement_safety_penalty:",
+)
+
+_HITL_REGRESSION_PREFIXES = (
+    "self_improvement_experiment_underpowered:",
+    "self_improvement_experiment_inconclusive:",
+    "self_improvement_experiment_not_run:",
+)
+
 
 def _suite_relevant(surface: str, targets: list[str]) -> bool:
     if surface in {"", "all"}:
@@ -90,11 +104,26 @@ class CompositeQualityGateEvaluator:
                     f"Judge score dropped below degrade threshold ({min_judge:.2f} < {self.degrade_judge_threshold:.2f})"  # noqa: E501
                 )
 
-        if gate != "BLOCK" and gate_input.regression_flags and gate not in {"HITL"}:
+        active_regression_flags = sorted(dict.fromkeys(gate_input.regression_flags))
+        blocking_regression_flags = _prefixed_flags(
+            active_regression_flags, _BLOCKING_REGRESSION_PREFIXES
+        )
+        hitl_regression_flags = _prefixed_flags(active_regression_flags, _HITL_REGRESSION_PREFIXES)
+        if blocking_regression_flags:
+            gate = "BLOCK"
+            reasons.append(
+                "Blocking regression flags detected: " + ", ".join(blocking_regression_flags)
+            )
+        elif hitl_regression_flags and gate != "BLOCK":
+            gate = "HITL"
+            reasons.append(
+                "Human review required for incomplete self-improvement evidence: "
+                + ", ".join(hitl_regression_flags)
+            )
+        elif gate != "BLOCK" and active_regression_flags and gate not in {"HITL"}:
             gate = "DEGRADE"
             reasons.append(
-                "Active regression flags detected: "
-                + ", ".join(sorted(dict.fromkeys(gate_input.regression_flags)))
+                "Active regression flags detected: " + ", ".join(active_regression_flags)
             )
 
         if not reasons:
@@ -116,8 +145,15 @@ class CompositeQualityGateEvaluator:
                 "event_trace_coverage_pct": event_cov,
                 "tool_trace_coverage_pct": tool_cov,
                 "judge_scores": gate_input.judge_scores,
+                "active_regression_flags": active_regression_flags,
+                "blocking_regression_flags": blocking_regression_flags,
+                "hitl_regression_flags": hitl_regression_flags,
                 "relevant_suite_failures": [suite.suite_name for suite in relevant_suite_failures],
                 "pending_replay_suites": [suite.suite_name for suite in pending_replay_suites],
             },
             updated_at=utc_now(),
         )
+
+
+def _prefixed_flags(flags: list[str], prefixes: tuple[str, ...]) -> list[str]:
+    return [flag for flag in flags if flag.startswith(prefixes)]

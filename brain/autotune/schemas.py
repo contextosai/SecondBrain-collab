@@ -224,7 +224,15 @@ class EnsembleResult(BaseModel):
 
 
 class RunProvenanceRef(BaseModel):
-    source_type: Literal["repl_transcript", "event_log", "tool_trace", "run_case", "other"]
+    source_type: Literal[
+        "repl_transcript",
+        "event_log",
+        "tool_trace",
+        "run_case",
+        "environment_episode",
+        "quality_replay_case",
+        "other",
+    ]
     source_ref: str
     session_id: str | None = None
     trace_id: str | None = None
@@ -495,9 +503,15 @@ class BenchmarkCandidate(BaseModel):
     created_at: datetime = Field(default_factory=_utc_now)
     source: str
     query: str
-    source_type: Literal["repl_transcript", "event_log", "tool_trace", "run_case", "other"] = (
-        "run_case"
-    )
+    source_type: Literal[
+        "repl_transcript",
+        "event_log",
+        "tool_trace",
+        "run_case",
+        "environment_episode",
+        "quality_replay_case",
+        "other",
+    ] = "run_case"
     source_ref: str | None = None
     user_input: str | None = None
     normalized_input: str | None = None
@@ -544,6 +558,16 @@ class BenchmarkCandidate(BaseModel):
         "promoted",
         "duplicate",
     ] = "pending_triage"
+    resolved_by_run_id: str | None = None
+    resolved_at: datetime | None = None
+    resolution_status: Literal[
+        "open",
+        "fixed",
+        "still_failing",
+        "invalid",
+        "superseded",
+    ] = "open"
+    resolution_evidence: dict[str, Any] = Field(default_factory=dict)
     duplicate_of: str | None = None
     dedupe_key: str | None = None
     review_notes: str | None = None

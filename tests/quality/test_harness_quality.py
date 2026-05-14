@@ -122,7 +122,7 @@ def test_harness_audit_ignores_obsidian_plugin_state(tmp_path: Path) -> None:
 
 def test_harness_audit_reports_docs_hygiene(tmp_path: Path) -> None:
     _write(tmp_path / "AGENTS.md", "# Agents\n\nRead the repo.\n")
-    _write(tmp_path / "docs" / "INDEX.md", "# Documentation Index\n\nstale\n")
+    _write(tmp_path / "docs" / "pages-index.md", "# Documentation Index\n\nstale\n")
     _write(tmp_path / "docs" / "README.md", "# Docs\n\nCurrent docs hub.\n")
     _write(
         tmp_path / "docs" / "plan" / "demo-plan.md",

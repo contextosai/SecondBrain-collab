@@ -701,6 +701,11 @@ export const api = {
     session_id?: string | null;
     notes?: string;
   }) => apiPost<Record<string, unknown>>("/quality/replay-create", body),
+  qualityReplayRun: (caseId: string) =>
+    apiPost<Record<string, unknown>>(
+      `/quality/replay-cases/${encodeURIComponent(caseId)}/run`,
+      {},
+    ),
   replayEvidenceLinks: () =>
     apiFetch<{ evidence_links: Array<Record<string, unknown>> }>("/quality/replay-evidence-links?limit=100"),
   workSummary: () => apiFetch<WorkSummary>("/work/summary"),

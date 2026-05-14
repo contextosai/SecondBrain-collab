@@ -44,10 +44,20 @@ sb autotune run antahkarana_loop --pack smoke
 # Inspect recent outcomes and candidate history.
 sb autotune report repl_prompt --last 8
 sb autotune experience context antahkarana_loop
+
+# Inspect self-improvement pressure before running a cycle.
+sb autotune self-diagnose --json
+sb autotune improve --dry-run --json
 ```
 
 Prefer `--pack smoke` while iterating on lane mechanics. Use `--pack core` or
 the lane's expanded confirmation pack when you need stronger promotion evidence.
+Every candidate run now stores `scientific_evidence` in run metadata: paired
+baseline/candidate case count, directional effect, wins/losses, and a 95% lower
+confidence bound. The promotion gate blocks automatic `PromotionBundle` creation
+when that evidence is marked required but underpowered.
+`self-diagnose` also reads low-scoring environment episodes from `work.db`, so
+`sb env run` check-ins can become improvement pressure without adding a new lane.
 
 ## Lane File Map
 

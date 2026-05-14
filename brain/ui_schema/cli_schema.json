@@ -7359,6 +7359,7 @@
       "subcommands": [
         "bench",
         "benchmark",
+        "cycle",
         "diff",
         "experience",
         "export",
@@ -7448,7 +7449,8 @@
         "reject",
         "report",
         "show",
-        "triage"
+        "triage",
+        "unresolved"
       ]
     },
     {
@@ -7962,6 +7964,28 @@
         {
           "default": false,
           "flags": [
+            "--force"
+          ],
+          "help": "Promote despite incomplete harness-grade validation; records audit metadata.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": "manual",
+          "flags": [
+            "--by"
+          ],
+          "help": "Reviewer or automation id",
+          "name": "decided_by",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
             "--json"
           ],
           "help": "Output JSON",
@@ -8161,6 +8185,107 @@
         "triage"
       ],
       "path_str": "sb autotune benchmark triage",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List benchmark pressure sources not closed by self-improvement.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--lane"
+          ],
+          "help": "Optional lane filter",
+          "name": "lane",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 100,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Candidates to return",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "autotune",
+        "benchmark",
+        "unresolved"
+      ],
+      "path_str": "sb autotune benchmark unresolved",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Self-improvement cycle records.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "autotune",
+        "cycle"
+      ],
+      "path_str": "sb autotune cycle",
+      "subcommands": [
+        "show"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "cycle_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show one self-improvement cycle with target-bound lineage.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "autotune",
+        "cycle",
+        "show"
+      ],
+      "path_str": "sb autotune cycle show",
       "subcommands": []
     },
     {
@@ -8731,6 +8856,18 @@
           "is_bool_flag": true,
           "is_flag": true,
           "name": "dry_run",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--explain-plan"
+          ],
+          "help": "Show target-bound packs and replay obligations without mutating state",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "explain_plan",
           "required": false,
           "type": "boolean"
         },
@@ -9408,7 +9545,7 @@
     },
     {
       "arguments": [],
-      "description": "Scan all signal sources and list ranked self-improvement targets.\n\nReads karma regrets, autotune failure rates, grounded trajectory scores,\nand Sankalpa goal progress to surface the highest-priority lanes to improve.",
+      "description": "Scan all signal sources and list ranked self-improvement targets.\n\nReads karma regrets, autotune failure rates, grounded trajectory scores,\nenvironment episode scores, Sankalpa goal progress, and stalled prior\nself-improvement cycles, plus benchmark candidate backlog, to surface\nthe highest-priority lanes to improve.",
       "effect": "side_effecting",
       "flags": [
         {
@@ -37908,6 +38045,8 @@
         "promote-replay",
         "replay-cases",
         "replay-create",
+        "replay-results",
+        "run-replay",
         "runs",
         "show",
         "suites",
@@ -38648,6 +38787,78 @@
         "replay-create"
       ],
       "path_str": "sb quality replay-create",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List measured replay executions linked into quality evidence.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": 50,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Results to return",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "quality",
+        "replay-results"
+      ],
+      "path_str": "sb quality replay-results",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "case_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Execute a replay case and persist measured pass/fail evidence.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "quality",
+        "run-replay"
+      ],
+      "path_str": "sb quality run-replay",
       "subcommands": []
     },
     {
@@ -53404,8 +53615,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 932,
-    "groups": 162,
-    "total": 1094
+    "commands": 936,
+    "groups": 163,
+    "total": 1099
   }
 }

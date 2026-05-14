@@ -19,6 +19,7 @@ from brain.state import EventLog, run_migrations
 from brain.state.db import get_connection
 
 from .coverage import coverage_rows
+from .environment_suites import collect_environment_suites
 from .gates import CompositeQualityGateEvaluator
 from .models import (
     QualityCoverageRow,
@@ -31,6 +32,9 @@ from .models import (
     QualitySuiteSummary,
     utc_now,
 )
+from .replay_benchmark_bridge import seed_replay_benchmark_candidate
+from .replay_runner import run_quality_replay_case
+from .self_improvement_cycles import collect_self_improvement_runs
 
 
 def _loads(raw: Any, default: Any) -> Any:
@@ -180,7 +184,100 @@ def _replay_coverage_targets(suite_name: str) -> list[str]:
         return ["retrieval", suffix]
     if suffix in {"autotune"}:
         return ["autotune"]
+    if suffix.startswith("environment_"):
+        targets = ["environments", suffix]
+        if suffix == "environment_workspace":
+            targets.append("chat")
+        return targets
     return ["chat", "retrieval", suffix]
+
+
+def _quality_run_relevant_to_surface(row: QualityRunSummary, surface: str) -> bool:
+    if surface in {"", "all"}:
+        return True
+    return surface in _quality_run_targets(row)
+
+
+def _surface_relevant_regression_flags(row: QualityRunSummary, surface: str) -> list[str]:
+    if surface in {"", "all"}:
+        return list(row.regression_flags)
+    metadata = row.metadata if isinstance(row.metadata, dict) else {}
+    flag_targets = metadata.get("regression_flag_targets")
+    if not isinstance(flag_targets, dict):
+        experiment_quality = metadata.get("experiment_quality")
+        if isinstance(experiment_quality, dict):
+            flag_targets = experiment_quality.get("regression_flag_targets")
+    if isinstance(flag_targets, dict):
+        relevant: list[str] = []
+        for flag in row.regression_flags:
+            targets = flag_targets.get(flag)
+            if not isinstance(targets, list):
+                continue
+            if surface in {str(target) for target in targets}:
+                relevant.append(flag)
+        return relevant
+    if _quality_run_relevant_to_surface(row, surface):
+        return list(row.regression_flags)
+    return []
+
+
+def _quality_run_targets(row: QualityRunSummary) -> set[str]:
+    targets = {str(row.ref.source_kind or "").strip()}
+    if row.ref.source_kind in {"autotune", "self_improvement"}:
+        targets.add("autotune")
+    metadata = row.metadata if isinstance(row.metadata, dict) else {}
+    for value in (
+        row.ref.route,
+        row.ref.lane,
+        metadata.get("route"),
+        metadata.get("lane"),
+    ):
+        text = str(value or "").strip()
+        if not text:
+            continue
+        targets.add(text)
+        targets.update(_replay_coverage_targets(f"internal_replay:{text}"))
+    coverage_targets = metadata.get("coverage_targets")
+    if isinstance(coverage_targets, list):
+        for target in coverage_targets:
+            text = str(target or "").strip()
+            if text:
+                targets.add(text)
+    targets_payload = metadata.get("targets")
+    if isinstance(targets_payload, list):
+        for target in targets_payload:
+            if isinstance(target, dict):
+                targets.update(
+                    _replay_coverage_targets(f"internal_replay:{target.get('lane') or ''}")
+                )
+    experiments = metadata.get("experiments")
+    if isinstance(experiments, list):
+        for experiment in experiments:
+            if isinstance(experiment, dict):
+                targets.update(
+                    _replay_coverage_targets(f"internal_replay:{experiment.get('lane') or ''}")
+                )
+    targets.discard("")
+    return targets
+
+
+def _prefer_eval_suite_row(*, current: sqlite3.Row, candidate: sqlite3.Row) -> bool:
+    """Prefer measured replay executions over proposal placeholders."""
+    current_status = str(current["status"] or "unknown")
+    candidate_status = str(candidate["status"] or "unknown")
+    current_rank = _eval_suite_status_rank(current_status)
+    candidate_rank = _eval_suite_status_rank(candidate_status)
+    if candidate_rank != current_rank:
+        return candidate_rank > current_rank
+    return int(candidate["rowid"] or 0) > int(current["rowid"] or 0)
+
+
+def _eval_suite_status_rank(status: str) -> int:
+    if status in {"passed", "failed", "error"}:
+        return 3
+    if status in {"proposed", "not_runnable"}:
+        return 2
+    return 1
 
 
 def _replay_case_from_row(row: dict[str, Any]) -> QualityReplayCase:
@@ -273,12 +370,18 @@ class QualityService:
             session_index=session_index,
             limit=max(10, min(25, run_limit)),
         )
+        for run in collect_self_improvement_runs(
+            autotune_store=self.autotune_store,
+            limit=run_limit,
+        ):
+            runs_by_id[run.quality_run_id] = run
         self._merge_harness_pipeline_runs(runs_by_id=runs_by_id)
 
         suites = []
         suites.extend(self._collect_eval_suites(limit=20))
         suites.extend(self._collect_prompt_judge_suites(limit=300))
         suites.extend(self._collect_grounded_suites(limit=200))
+        suites.extend(collect_environment_suites(work_db_path=self.work_db_path, limit=200))
         suites.extend(self._collect_autotune_pack_suites(limit=200))
         suites.extend(self._collect_improvement_suites(limit=30))
         suites.extend(self._collect_harness_pipeline_suites())
@@ -328,6 +431,7 @@ class QualityService:
         replay_cases = [
             row for row in payload["replay_cases"] if row.status in {"proposed", "accepted"}
         ]
+        replay_pressure = self._replay_pressure_summary(payload["replay_cases"])
         return {
             "counts": {
                 "runs": len(runs),
@@ -335,6 +439,8 @@ class QualityService:
                 "regressions": len(regressions),
                 "coverage_gaps": sum(1 for row in coverage if row.coverage_gap),
                 "replay_cases": len(replay_cases),
+                "open_replay_pressure": replay_pressure["open"],
+                "fixed_replay_pressure": replay_pressure["fixed"],
             },
             "cards": {
                 "overall_score": round(avg_overall or 0.0, 4),
@@ -347,8 +453,49 @@ class QualityService:
             "recent_runs": [row.model_dump(mode="json") for row in runs[:12]],
             "top_regressions": regressions[:10],
             "replay_backlog": [row.model_dump(mode="json") for row in replay_cases[:10]],
+            "replay_pressure": replay_pressure,
             "suite_health": [row.model_dump(mode="json") for row in suites[:16]],
             "coverage": [row.model_dump(mode="json") for row in coverage],
+        }
+
+    def _replay_pressure_summary(self, replay_cases: list[QualityReplayCase]) -> dict[str, Any]:
+        by_status: dict[str, int] = defaultdict(int)
+        by_resolution: dict[str, int] = defaultdict(int)
+        open_count = 0
+        fixed_count = 0
+        invalid_count = 0
+        still_failing_count = 0
+        for replay_case in replay_cases:
+            by_status[replay_case.status] += 1
+            metadata = replay_case.metadata if isinstance(replay_case.metadata, dict) else {}
+            resolution = str(metadata.get("resolution_status") or "").strip()
+            if not resolution:
+                if replay_case.status == "passed":
+                    resolution = "fixed"
+                elif replay_case.status == "not_runnable":
+                    resolution = "invalid"
+                elif replay_case.status == "failed":
+                    resolution = "still_failing"
+                else:
+                    resolution = "open"
+            by_resolution[resolution] += 1
+            if resolution == "fixed":
+                fixed_count += 1
+            elif resolution == "invalid":
+                invalid_count += 1
+            elif resolution == "still_failing":
+                still_failing_count += 1
+                open_count += 1
+            elif resolution == "open":
+                open_count += 1
+        return {
+            "total": len(replay_cases),
+            "open": open_count,
+            "fixed": fixed_count,
+            "invalid": invalid_count,
+            "still_failing": still_failing_count,
+            "by_status": dict(sorted(by_status.items())),
+            "by_resolution_status": dict(sorted(by_resolution.items())),
         }
 
     def list_runs(self, *, limit: int = 50) -> list[dict[str, Any]]:
@@ -444,9 +591,22 @@ class QualityService:
         if replay_case is None:
             return None
         if replay_case.status == "promoted" and replay_case.eval_run_id and not force:
+            benchmark_candidate = self._seed_replay_benchmark_candidate(
+                replay_case,
+                notes=notes,
+            )
+            replay_case = self._record_replay_benchmark_link(
+                replay_case,
+                benchmark_candidate=benchmark_candidate,
+            )
             return {
                 "status": "already_promoted",
                 "eval_run_id": replay_case.eval_run_id,
+                "target_suite": replay_case.target_suite,
+                "benchmark_candidate_id": benchmark_candidate.get("candidate_id")
+                if benchmark_candidate
+                else None,
+                "benchmark_candidate": benchmark_candidate,
                 "replay_case": replay_case.model_dump(mode="json"),
             }
 
@@ -499,12 +659,113 @@ class QualityService:
                 (eval_run_id, notes, replay_case.case_id),
             )
         promoted = self._load_replay_case(replay_case.case_id) or replay_case
+        benchmark_candidate = self._seed_replay_benchmark_candidate(promoted, notes=notes)
+        promoted = self._record_replay_benchmark_link(
+            promoted,
+            benchmark_candidate=benchmark_candidate,
+        )
         return {
             "status": "promoted",
             "eval_run_id": eval_run_id,
             "target_suite": replay_case.target_suite,
+            "benchmark_candidate_id": benchmark_candidate.get("candidate_id")
+            if benchmark_candidate
+            else None,
+            "benchmark_candidate": benchmark_candidate,
             "replay_case": promoted.model_dump(mode="json"),
         }
+
+    def _seed_replay_benchmark_candidate(
+        self,
+        replay_case: QualityReplayCase,
+        *,
+        notes: str = "",
+    ) -> dict[str, Any] | None:
+        candidate = seed_replay_benchmark_candidate(
+            store=self.autotune_store,
+            replay_case=replay_case,
+            notes=notes,
+        )
+        return candidate.model_dump(mode="json") if candidate is not None else None
+
+    def _record_replay_benchmark_link(
+        self,
+        replay_case: QualityReplayCase,
+        *,
+        benchmark_candidate: dict[str, Any] | None,
+    ) -> QualityReplayCase:
+        if not benchmark_candidate:
+            return replay_case
+        candidate_id = str(benchmark_candidate.get("candidate_id") or "").strip()
+        if not candidate_id:
+            return replay_case
+        metadata = {
+            **replay_case.metadata,
+            "benchmark_candidate_id": candidate_id,
+            "benchmark_candidate_lane": benchmark_candidate.get("lane"),
+            "benchmark_candidate_status": benchmark_candidate.get("status"),
+            "benchmark_candidate_source_type": benchmark_candidate.get("source_type"),
+        }
+        updated = replay_case.model_copy(update={"metadata": metadata})
+        now = utc_now()
+        link_id = f"qrel_benchmark:{updated.case_id}"
+        with get_connection(self.work_db_path) as conn:
+            conn.execute(
+                """
+                UPDATE quality_replay_cases
+                SET case_json = ?,
+                    updated_at = ?
+                WHERE case_id = ?
+                """,
+                (updated.model_dump_json(), now, updated.case_id),
+            )
+            conn.execute(
+                """
+                INSERT INTO quality_replay_evidence_links (
+                    link_id, replay_case_id, source_quality_run_id, trace_id, session_id,
+                    failure_signatures_json, eval_run_id, promotion_state, metadata_json,
+                    updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(link_id) DO UPDATE SET
+                    source_quality_run_id=excluded.source_quality_run_id,
+                    trace_id=excluded.trace_id,
+                    session_id=excluded.session_id,
+                    failure_signatures_json=excluded.failure_signatures_json,
+                    eval_run_id=excluded.eval_run_id,
+                    promotion_state=excluded.promotion_state,
+                    metadata_json=excluded.metadata_json,
+                    updated_at=excluded.updated_at
+                """,
+                (
+                    link_id,
+                    updated.case_id,
+                    updated.source_quality_run_id,
+                    updated.trace_id,
+                    updated.session_id,
+                    json.dumps(updated.failure_signatures, ensure_ascii=True, sort_keys=True),
+                    updated.eval_run_id,
+                    updated.status,
+                    json.dumps(metadata, ensure_ascii=True, sort_keys=True),
+                    now,
+                ),
+            )
+        return self._load_replay_case(updated.case_id) or updated
+
+    def run_replay_case(
+        self,
+        case_id: str,
+    ) -> dict[str, Any] | None:
+        """Execute a replay case and record measured pass/fail evidence."""
+        self.refresh(run_limit=100)
+        replay_case = self._load_replay_case(case_id)
+        if replay_case is None:
+            return None
+        return run_quality_replay_case(
+            replay_case=replay_case,
+            settings=self.settings,
+            work_db_path=self.work_db_path,
+            reload_replay_case=self._load_replay_case,
+        )
 
     def create_replay_case(
         self,
@@ -1036,9 +1297,10 @@ class QualityService:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(
                 """
-                SELECT eval_run_id, suite, status, started_at, finished_at, summary_json
+                SELECT rowid AS rowid, eval_run_id, suite, status, started_at, finished_at,
+                       summary_json
                 FROM eval_runs
-                ORDER BY started_at DESC
+                ORDER BY started_at DESC, rowid DESC
                 LIMIT ?
                 """,
                 (limit,),
@@ -1057,7 +1319,9 @@ class QualityService:
             if status in {"pending", "running"}:
                 bucket["active_runs"] = int(bucket["active_runs"]) + 1
                 continue
-            if bucket["chosen"] is None:
+            if bucket["chosen"] is None or _prefer_eval_suite_row(
+                current=bucket["chosen"], candidate=row
+            ):
                 bucket["chosen"] = row
 
         for suite_name, bucket in by_suite.items():
@@ -1490,6 +1754,7 @@ class QualityService:
                 "suite_id": suite.suite_id,
                 "family": suite.family,
                 "coverage_targets": suite.coverage_targets,
+                **suite.metadata,
             },
         )
 
@@ -1543,7 +1808,7 @@ class QualityService:
                     judge_scores.get("clarity", 0.0),
                     float(row.dimensions.clarity),
                 )
-            regression_flags.extend(row.regression_flags)
+            regression_flags.extend(_surface_relevant_regression_flags(row, relevant_surface))
 
         trace_runs = [row for row in runs if row.ref.source_kind == "trace"]
         all_trace_rows = [
@@ -1635,6 +1900,7 @@ class QualityService:
                         "status": row.status,
                         "recurrence": recurrence,
                         "title": row.title,
+                        "source_metadata": row.metadata,
                     },
                 )
             )
@@ -1863,7 +2129,13 @@ class QualityService:
                     target_suite=excluded.target_suite,
                     priority=excluded.priority,
                     failure_signatures_json=excluded.failure_signatures_json,
-                    case_json=excluded.case_json,
+                    case_json=CASE
+                        WHEN quality_replay_cases.status IN (
+                            'promoted', 'passed', 'failed', 'not_runnable'
+                        )
+                        THEN quality_replay_cases.case_json
+                        ELSE excluded.case_json
+                    END,
                     updated_at=excluded.updated_at
                 """,
                 [

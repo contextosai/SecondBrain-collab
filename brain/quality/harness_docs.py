@@ -110,9 +110,9 @@ def _docs_index_hygiene(repo_root: Path) -> list[dict[str, Any]]:
     return [
         {
             "category": "docs_index_stale",
-            "path": "docs/INDEX.md",
+            "path": "docs/pages-index.md",
             "severity": "warning",
-            "reason": "docs/INDEX.md does not match the current docs tree",
+            "reason": "docs/pages-index.md does not match the current docs tree",
             "fix_hint": "Run `sb codebase docs-index --write` after adding, removing, or renaming docs.",  # noqa: E501
         }
     ]

@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from brain.autotune.evaluators.base import BaseEvaluator
+from brain.autotune.property_contracts import is_property_supported
 from brain.autotune.repl_runtime import (
     RuntimePromptCase,
     RuntimePromptFixture,
@@ -254,7 +255,7 @@ def _evaluate_properties(
     lowered = output_text.lower()
     evaluations: dict[str, bool] = {}
     for key in case.expected_properties:
-        evaluations[key] = _property_passes(
+        evaluations[key] = is_property_supported("repl_prompt", key) and _property_passes(
             key=key,
             output_text=output_text,
             lowered=lowered,
@@ -263,7 +264,9 @@ def _evaluate_properties(
             prompt_text=prompt_text,
         )
     for key in case.forbidden_properties:
-        evaluations[f"not:{key}"] = not _property_passes(
+        evaluations[f"not:{key}"] = is_property_supported(
+            "repl_prompt", key
+        ) and not _property_passes(
             key=key,
             output_text=output_text,
             lowered=lowered,
@@ -285,6 +288,8 @@ def _property_passes(
     tools_used: list[str],
     prompt_text: str,
 ) -> bool:
+    if not is_property_supported("repl_prompt", key):
+        return False
     prompt_lower = prompt_text.lower()
     if key == "use_local_context":
         return ("local_search" in prompt_lower or "local vault" in prompt_lower) and (

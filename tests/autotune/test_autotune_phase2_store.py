@@ -76,7 +76,7 @@ def test_benchmark_candidate_dedupe_and_promotion(temp_dir) -> None:
                     "query": "atlas owner",
                     "score": 0.0,
                     "error": None,
-                    "relevant_hits": [],
+                    "relevant_hits": ["atlas.md"],
                 },
             ]
         },
