@@ -2,7 +2,7 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-13T15:57:25.459871+00:00 from `docs` (101 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-14T05:48:03.954633+00:00 from `docs` (102 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 
@@ -138,3 +138,7 @@ Use this as a routing table — read the linked file directly when you need the 
 - [`tutorials/developer-workflow.md`](tutorials/developer-workflow.md) — **Developer Workflow Demo** — This demo is for users who want to evaluate SecondBrain as a builder surface after the personal-knowledge demo works. It stays offline-frie…
 - [`tutorials/personal-knowledge.md`](tutorials/personal-knowledge.md) — **Personal Knowledge Demo** — This is the main new-user demo. It proves that SecondBrain can ingest a small local corpus, build local context, and answer from citations…
 - [`tutorials/quickstart.md`](tutorials/quickstart.md) — **Quickstart** — Get one grounded answer from local demo data in 5 minutes. No provider keys required. After the demo works, decide whether to configure you…
+
+## `user-guides/`
+
+- [`user-guides/improvement-loop/overview.md`](user-guides/improvement-loop/overview.md) — **Environment And Improvement Loop User Guide** — SecondBrain's improvement loop is a local, auditable harness for turning real failures into measured changes. It combines four planes:

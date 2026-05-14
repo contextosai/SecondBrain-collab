@@ -101,6 +101,7 @@ nav:
           - Outlook for Mac: how-to/integrations/outlook.md
           - Music: how-to/integrations/music.md
       - User Guides:
+          - Improvement Loop: user-guides/improvement-loop/overview.md
           - Cognitive Briefs: how-to/user-guides/cognitive-briefs.md
           - Knowledge Assimilation: how-to/user-guides/knowledge-assimilation.md
           - Memory Layer Integrations: how-to/user-guides/memory-layer-integrations.md
