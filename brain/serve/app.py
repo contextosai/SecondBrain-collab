@@ -19,6 +19,7 @@ from .routers import (
     context_packs,
     core,
     diagnostics,
+    environments,
     improvement,
     inbound,
     integrations,
@@ -178,6 +179,7 @@ def create_serve_app(
     app.include_router(content.build_router(services, auth_token))
     app.include_router(chat.build_router(services, auth_token))
     app.include_router(diagnostics.build_router(services, auth_token))
+    app.include_router(environments.build_router(services, auth_token))
     app.include_router(improvement.build_router(services, auth_token))
     app.include_router(search.build_router(services, auth_token))
     app.include_router(sessions.build_router(services, auth_token))

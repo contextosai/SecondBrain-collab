@@ -2,7 +2,7 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-10T15:37:53.000807+00:00 from `docs` (99 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-13T10:53:35.018539+00:00 from `docs` (101 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 
@@ -22,6 +22,7 @@ Use this as a routing table — read the linked file directly when you need the 
 - [`components/antahkarana/api.md`](components/antahkarana/api.md) — **Antahkarana API** — The Antahkarana package exposes the cognitive-loop primitives used by the CLI and chat runtime. Builder integrations should prefer the publ…
 - [`components/antahkarana/overview.md`](components/antahkarana/overview.md) — **Antahkarana** — Antahkarana is the cognitive loop that sits above the core runtime in SecondBrain.
 - [`components/data-agent/api.md`](components/data-agent/api.md) — **Data Agent API** — `DataAgent` is the advanced grounded answer surface for analytical and structured questions.
+- [`components/environments/overview.md`](components/environments/overview.md) — **Environments** — The environment subsystem is SecondBrain's local control plane for replayable agent-task episodes: reset a bounded state, apply structured…
 - [`components/kernel/overview.md`](components/kernel/overview.md) — **brain/kernel — SecondBrain Kernel Reference** — _Last updated: 2026-03-02 (as-built, corrected against source)_
 - [`components/marketing/overview.md`](components/marketing/overview.md) — **Marketer** — `sb marketer` is the campaign-planning agent surface in SecondBrain.
 - [`components/mcp/api.md`](components/mcp/api.md) — **MCP API** — SecondBrain ships a curated **MCP Marketplace** registry and CLI for discovering, searching, and configuring Model Context Protocol servers.

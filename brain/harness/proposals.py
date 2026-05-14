@@ -41,7 +41,9 @@ class TypedProposal(BaseModel):
         return self.model_copy(update={"status": "accepted", "proposed_by": reviewer})
 
     def reject(self, reviewer: str, reason: str = "") -> "TypedProposal":
-        merged_rationale = self.rationale + (f"\nRejected by {reviewer}: {reason}" if reason else "")
+        merged_rationale = self.rationale + (
+            f"\nRejected by {reviewer}: {reason}" if reason else ""
+        )
         return self.model_copy(update={"status": "rejected", "rationale": merged_rationale})
 
 

@@ -89,10 +89,7 @@ def _eval_utility(contract: IntentContract, run: Any) -> EvalVerdict:
             score=0.0,
             message="empty result text",
         )
-    missing = [
-        out for out in contract.outputs
-        if out and out.lower() not in text.lower()
-    ]
+    missing = [out for out in contract.outputs if out and out.lower() not in text.lower()]
     if missing:
         return EvalVerdict(
             evaluator="utility",

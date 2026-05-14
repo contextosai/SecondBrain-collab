@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1080.
+Total commands documented: 1091.
 
 ## Command families
 
@@ -61,6 +61,7 @@ Total commands documented: 1080.
 - [`sb doctor`](#sb-doctor)
 - [`sb drafts`](#sb-drafts)
 - [`sb embeddings`](#sb-embeddings)
+- [`sb env`](#sb-env)
 - [`sb eval`](#sb-eval)
 - [`sb experiment`](#sb-experiment)
 - [`sb explain`](#sb-explain)
@@ -143,6 +144,7 @@ Total commands documented: 1080.
 - [`sb reindex`](#sb-reindex)
 - [`sb report`](#sb-report)
 - [`sb research`](#sb-research)
+- [`sb research-brief`](#sb-research-brief)
 - [`sb resume`](#sb-resume)
 - [`sb rewind`](#sb-rewind)
 - [`sb route`](#sb-route)
@@ -4044,6 +4046,89 @@ Encode a sample with the active provider and print metadata.
 **Arguments:**
 
 - `text`
+
+
+## `sb env`
+
+RL-style local environment episodes and fixtures.
+
+### `sb env episodes`
+
+List persisted environment episodes.
+
+**Flags:**
+
+- `--env-id` — Filter by environment id
+- `--status` — Filter by episode status
+- `--limit` — Maximum rows to return
+- `--json` — Output JSON
+
+### `sb env export`
+
+Export one persisted environment episode for replay or trainer ingestion.
+
+**Arguments:**
+
+- `episode_id` (required)
+
+**Flags:**
+
+- `--format` — Export format: episode, steps-jsonl, or openenv-json
+- `--output, -o` — Write export to a file
+
+### `sb env list`
+
+List built-in local environment fixtures.
+
+**Flags:**
+
+- `--json` — Output JSON
+
+### `sb env replay`
+
+Replay a persisted episode into a fresh local environment.
+
+**Arguments:**
+
+- `episode_id` (required)
+
+**Flags:**
+
+- `--workspace-root` — Optional local root for replaying workspace env actions
+- `--json` — Output JSON
+
+### `sb env run`
+
+Run a deterministic fixture episode and optionally persist it.
+
+**Arguments:**
+
+- `env_id`
+
+**Flags:**
+
+- `--start` — Initial counter value
+- `--target` — Target counter value
+- `--amount` — Increment amount per step
+- `--max-steps` — Step budget
+- `--target-path` — Workspace target file path
+- `--answer` — Workspace answer text to write and submit
+- `--workspace-root` — Optional local root for workspace env actions
+- `--task-file` — JSON/YAML environment task manifest. When set, manifest env_id wins.
+- `--no-store` — Do not persist the episode
+- `--json` — Output JSON
+
+### `sb env show`
+
+Show one persisted environment episode with steps.
+
+**Arguments:**
+
+- `episode_id` (required)
+
+**Flags:**
+
+- `--json` — Output JSON
 
 
 ## `sb eval`
@@ -8237,6 +8322,40 @@ Summarize a document.
 - `--style` — Summary style: bullets|executive|detailed
 - `--mode` — Summarization mode: auto|llm|stats
 - `--json` — Output JSON
+
+
+## `sb research-brief`
+
+Run the harness-governed research brief agent (ContextOS phases 0-8).
+
+### `sb research-brief contract`
+
+Print the IntentContract for support.research.brief as JSON.
+
+### `sb research-brief manifest`
+
+Print the ContextPackManifest the agent would compile for *topic*.
+
+**Arguments:**
+
+- `topic` (required)
+
+### `sb research-brief run`
+
+Run a research brief through all eight harness phases.
+
+**Arguments:**
+
+- `topic` (required)
+
+**Flags:**
+
+- `--stage` — shadow | canary | partial | full
+- `--percentage` — Override stage default percentage.
+- `--kill-switch` — Path to a kill-switch sentinel file (if present, agent is bypassed).
+- `--no-verify, --no-no-verify` — Skip the critic.verify pre-mark — exercises the side-effect gate.
+- `--request-key` — Deterministic key for rollout bucket hashing (defaults to topic).
+- `--json` — Emit a structured JSON envelope.
 
 
 ## `sb resume`

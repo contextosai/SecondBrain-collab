@@ -157,6 +157,8 @@ WORK_TABLES = [
     "eval_cases",
     "eval_failures",
     "eval_runs",
+    "environment_episodes",
+    "environment_steps",
     "governed_actions",
     "improvement_batches",
     "improvement_cases",

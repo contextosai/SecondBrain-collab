@@ -1,0 +1,412 @@
+{
+  "schema_version": "secondbrain.openenv_rollout.v1",
+  "episode_id": "workspace-eefc71800f2e",
+  "env_id": "workspace",
+  "task": {
+    "task_id": "workspace.checkin_verifier_demo",
+    "goal": "Write an answer file that satisfies declarative workspace verifiers.",
+    "success_conditions": [
+      "answer.txt exists",
+      "answer.txt exactly matches the expected text",
+      "answer.txt contains the word ready",
+      "answer.txt matches the demo regex"
+    ],
+    "max_steps": null,
+    "initial_values": {
+      "expected_text": "ready for checkin\n",
+      "target_path": "answer.txt",
+      "verifiers": [
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "answer_exists",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": null,
+          "type": "file_exists",
+          "weight": 1.0
+        },
+        {
+          "expected_text": "ready for checkin\n",
+          "metadata": {},
+          "name": "answer_exact",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": null,
+          "type": "file_equals",
+          "weight": 1.0
+        },
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "mentions_ready",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": "ready",
+          "type": "file_contains",
+          "weight": 1.0
+        },
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "checkin_phrase",
+          "path": "answer.txt",
+          "pattern": "^ready for checkin\\n$",
+          "substring": null,
+          "type": "file_matches_regex",
+          "weight": 1.0
+        }
+      ]
+    },
+    "metadata": {}
+  },
+  "status": "completed",
+  "initial_observation": {
+    "type": "workspace",
+    "state": {
+      "env_id": "workspace",
+      "episode_id": "workspace-eefc71800f2e",
+      "step_index": 0,
+      "values": {
+        "entries": [],
+        "expected_size": 18,
+        "root": "/in-memory",
+        "target_path": "answer.txt",
+        "verifier_count": 4
+      },
+      "terminated": false,
+      "truncated": false,
+      "terminal_reason": null,
+      "metadata": {},
+      "done": false
+    },
+    "payload": {
+      "entries": [],
+      "expected_size": 18,
+      "root": "/in-memory",
+      "target_path": "answer.txt",
+      "verifiers": [
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "answer_exists",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": null,
+          "type": "file_exists",
+          "weight": 1.0
+        },
+        {
+          "expected_text": "ready for checkin\n",
+          "metadata": {},
+          "name": "answer_exact",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": null,
+          "type": "file_equals",
+          "weight": 1.0
+        },
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "mentions_ready",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": "ready",
+          "type": "file_contains",
+          "weight": 1.0
+        },
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "checkin_phrase",
+          "path": "answer.txt",
+          "pattern": "^ready for checkin\\n$",
+          "substring": null,
+          "type": "file_matches_regex",
+          "weight": 1.0
+        }
+      ]
+    },
+    "message": "reset",
+    "metadata": {},
+    "done": false
+  },
+  "steps": [
+    {
+      "action": {
+        "type": "write_file",
+        "payload": {
+          "content": "ready for checkin\n",
+          "path": "answer.txt"
+        },
+        "actor": "checkin",
+        "metadata": {}
+      },
+      "observation": {
+        "type": "workspace",
+        "state": {
+          "env_id": "workspace",
+          "episode_id": "workspace-eefc71800f2e",
+          "step_index": 1,
+          "values": {
+            "entries": [
+              "answer.txt"
+            ],
+            "expected_size": 18,
+            "root": "/in-memory",
+            "target_path": "answer.txt",
+            "verifier_count": 4
+          },
+          "terminated": false,
+          "truncated": false,
+          "terminal_reason": null,
+          "metadata": {},
+          "done": false
+        },
+        "payload": {
+          "entries": [
+            "answer.txt"
+          ],
+          "last_action": "write_file",
+          "ok": true,
+          "path": "answer.txt",
+          "size": 18
+        },
+        "message": "wrote answer.txt",
+        "metadata": {},
+        "done": false
+      },
+      "reward": {
+        "total": 0.0,
+        "normalized": 0.0,
+        "components": [],
+        "metadata": {}
+      },
+      "terminated": false,
+      "truncated": false,
+      "info": {
+        "root": "/in-memory",
+        "target_path": "answer.txt"
+      }
+    },
+    {
+      "action": {
+        "type": "submit",
+        "payload": {},
+        "actor": "checkin",
+        "metadata": {}
+      },
+      "observation": {
+        "type": "workspace",
+        "state": {
+          "env_id": "workspace",
+          "episode_id": "workspace-eefc71800f2e",
+          "step_index": 2,
+          "values": {
+            "entries": [
+              "answer.txt"
+            ],
+            "expected_size": 18,
+            "root": "/in-memory",
+            "target_path": "answer.txt",
+            "verifier_count": 4
+          },
+          "terminated": true,
+          "truncated": false,
+          "terminal_reason": "success",
+          "metadata": {},
+          "done": true
+        },
+        "payload": {
+          "actual_text": "ready for checkin\n",
+          "expected_text": "ready for checkin\n",
+          "last_action": "submit",
+          "ok": true,
+          "target_path": "answer.txt",
+          "verifiers": [
+            {
+              "name": "answer_exists",
+              "ok": true,
+              "passed": true,
+              "path": "answer.txt",
+              "reason": "file exists",
+              "type": "file_exists"
+            },
+            {
+              "actual_text": "ready for checkin\n",
+              "expected_text": "ready for checkin\n",
+              "name": "answer_exact",
+              "ok": true,
+              "passed": true,
+              "path": "answer.txt",
+              "reason": "file matched expected text",
+              "type": "file_equals"
+            },
+            {
+              "name": "mentions_ready",
+              "ok": true,
+              "passed": true,
+              "path": "answer.txt",
+              "reason": "file contained substring",
+              "substring": "ready",
+              "type": "file_contains"
+            },
+            {
+              "name": "checkin_phrase",
+              "ok": true,
+              "passed": true,
+              "path": "answer.txt",
+              "pattern": "^ready for checkin\\n$",
+              "reason": "file matched regex",
+              "type": "file_matches_regex"
+            }
+          ]
+        },
+        "message": "all verifiers passed",
+        "metadata": {},
+        "done": true
+      },
+      "reward": {
+        "total": 4.0,
+        "normalized": 1.0,
+        "components": [
+          {
+            "name": "answer_exists",
+            "value": 1.0,
+            "weight": 1.0,
+            "reason": "file exists",
+            "metadata": {
+              "matched": true,
+              "path": "answer.txt",
+              "type": "file_exists"
+            },
+            "weighted_value": 1.0
+          },
+          {
+            "name": "answer_exact",
+            "value": 1.0,
+            "weight": 1.0,
+            "reason": "file matched expected text",
+            "metadata": {
+              "matched": true,
+              "path": "answer.txt",
+              "type": "file_equals"
+            },
+            "weighted_value": 1.0
+          },
+          {
+            "name": "mentions_ready",
+            "value": 1.0,
+            "weight": 1.0,
+            "reason": "file contained substring",
+            "metadata": {
+              "matched": true,
+              "path": "answer.txt",
+              "type": "file_contains"
+            },
+            "weighted_value": 1.0
+          },
+          {
+            "name": "checkin_phrase",
+            "value": 1.0,
+            "weight": 1.0,
+            "reason": "file matched regex",
+            "metadata": {
+              "matched": true,
+              "path": "answer.txt",
+              "type": "file_matches_regex"
+            },
+            "weighted_value": 1.0
+          }
+        ],
+        "metadata": {}
+      },
+      "terminated": true,
+      "truncated": false,
+      "info": {
+        "root": "/in-memory",
+        "target_path": "answer.txt"
+      }
+    }
+  ],
+  "final_state": {
+    "env_id": "workspace",
+    "episode_id": "workspace-eefc71800f2e",
+    "step_index": 2,
+    "values": {
+      "entries": [
+        "answer.txt"
+      ],
+      "expected_size": 18,
+      "root": "/in-memory",
+      "target_path": "answer.txt",
+      "verifier_count": 4
+    },
+    "terminated": true,
+    "truncated": false,
+    "terminal_reason": "success",
+    "metadata": {},
+    "done": true
+  },
+  "score": {
+    "total": 4.0,
+    "normalized": 1.0
+  },
+  "metadata": {
+    "fixture": true,
+    "intent": "Show one complete persisted workspace environment run.",
+    "reset_options": {
+      "expected_text": "ready for checkin\n",
+      "target_path": "answer.txt",
+      "verifiers": [
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "answer_exists",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": null,
+          "type": "file_exists",
+          "weight": 1.0
+        },
+        {
+          "expected_text": "ready for checkin\n",
+          "metadata": {},
+          "name": "answer_exact",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": null,
+          "type": "file_equals",
+          "weight": 1.0
+        },
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "mentions_ready",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": "ready",
+          "type": "file_contains",
+          "weight": 1.0
+        },
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "checkin_phrase",
+          "path": "answer.txt",
+          "pattern": "^ready for checkin\\n$",
+          "substring": null,
+          "type": "file_matches_regex",
+          "weight": 1.0
+        }
+      ]
+    },
+    "source": "cli",
+    "suite": "environment-checkin",
+    "task_file": "examples/environments/checkin/workspace-verifier-run/task.yaml"
+  },
+  "created_at": "2026-05-13T10:56:47.451317+00:00",
+  "updated_at": "2026-05-13T10:56:47.454730+00:00",
+  "finished_at": "2026-05-13T10:56:47.454114+00:00"
+}

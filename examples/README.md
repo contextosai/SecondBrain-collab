@@ -12,6 +12,7 @@ API surface.
 | SDK snapshot | Another Python process can inspect SecondBrain state through a stable library surface | `python examples/sdk_quickstart.py` | `brain.sdk` |
 | Builder patterns | Agents, retrieval, memory, streaming, and testing can be composed offline | `python examples/patterns/01_react_agent.py` | `brain.patterns` |
 | Custom tool | A typed Python function can become a tool without internal imports | `python examples/custom_tool/run.py` | `@tool`, `ReActAgent`, `LocalEchoProvider` |
+| Environment check-in | One RL-style workspace episode can be inspected end to end | `examples/environments/checkin/workspace-verifier-run/README.md` | `sb env`, manifests, verifiers, rollout export |
 | Workforce specs | Declarative role teams can run review-first portfolio or customer-success passes | `sb workforce lint --path examples/workforce/customer_success_scouts.yaml` | `sb workforce`, background sessions, Work Graph |
 | Use-case fixtures | Realistic work data can exercise ingestion, integrations, decisions, ops, support, marketing, and analytics | `scripts/sb-use-cases-setup` | CLI, chat commands, integrations, context packs |
 | Travel domain | A domain-specific command group can preserve preferences and iterate on plans | `sb travel --help` | `sb travel`, travel examples |

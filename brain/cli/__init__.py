@@ -93,6 +93,7 @@ from brain.cli import docs_cmd as _docs_cmd
 from brain.cli import doctor as _doctor
 from brain.cli import drafts_cmd as _drafts_cmd
 from brain.cli import embeddings_cmd as _embeddings_cmd
+from brain.cli import env_cmd as _env_cmd
 from brain.cli import eval_cmds as _eval_cmds
 from brain.cli import eval_patterns_cmd as _eval_patterns_cmd
 from brain.cli import experiment_cmds as _experiment_cmds
@@ -287,6 +288,7 @@ experiment_app = typer.Typer(help="Experiment tracking and comparison.")
 prompts_app = typer.Typer(help="Prompt management, tagging, and replay.")
 agentic_app = typer.Typer(help="Agentic Runtime — Planner→Executor→Critic loop.")
 eval_app = typer.Typer(help="Evaluation operations.")
+env_app = typer.Typer(help="RL-style local environment episodes and fixtures.")
 data_agent_app = typer.Typer(
     help="Data Agent — advanced grounded answers with explicit plan/debug output."
 )
@@ -396,6 +398,7 @@ app.add_typer(experiment_app, name="experiment")
 app.add_typer(prompts_app, name="prompts")
 app.add_typer(agentic_app, name="agentic")
 app.add_typer(eval_app, name="eval")
+app.add_typer(env_app, name="env")
 app.add_typer(data_agent_app, name="data-agent")
 app.add_typer(harness_app, name="harness")
 app.add_typer(keys_app, name="keys")
@@ -472,6 +475,7 @@ _connectors.register(connectors_app)
 _tools.register(app)
 _eval_cmds.register(app, eval_app)
 _eval_patterns_cmd.register(eval_app)
+_env_cmd.register(env_app)
 _code.register(code_app)
 _projects.register(projects_app)
 _commitments.register(app)

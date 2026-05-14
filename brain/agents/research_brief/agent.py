@@ -248,8 +248,10 @@ class ResearchBriefAgent:
 
         # Phase 4 — explicit approval mode declared at the intent level.
         approval_mode = (
-            ApprovalMode.HUMAN if self.contract.requires_human_approval()
-            else ApprovalMode.GATE if self.contract.requires_gate()
+            ApprovalMode.HUMAN
+            if self.contract.requires_human_approval()
+            else ApprovalMode.GATE
+            if self.contract.requires_gate()
             else ApprovalMode.AUTO
         )
         logger.debug("research-brief approval_mode=%s topic=%r", approval_mode.value, topic)

@@ -67,14 +67,22 @@ def _manifest(version: str, items: list[dict]) -> ContextPackManifest:
 
 
 def test_manifest_hash_is_order_independent():
-    base = _manifest("1", [{"item_id": "a", "content_text": "x"}, {"item_id": "b", "content_text": "y"}])
-    rev = _manifest("1", [{"item_id": "b", "content_text": "y"}, {"item_id": "a", "content_text": "x"}])
+    base = _manifest(
+        "1", [{"item_id": "a", "content_text": "x"}, {"item_id": "b", "content_text": "y"}]
+    )
+    rev = _manifest(
+        "1", [{"item_id": "b", "content_text": "y"}, {"item_id": "a", "content_text": "x"}]
+    )
     assert base.content_hash() == rev.content_hash()
 
 
 def test_manifest_diff_detects_add_remove_change():
-    base = _manifest("1.0.0", [{"item_id": "a", "content_text": "x"}, {"item_id": "b", "content_text": "y"}])
-    nxt = _manifest("1.1.0", [{"item_id": "b", "content_text": "y2"}, {"item_id": "c", "content_text": "z"}])
+    base = _manifest(
+        "1.0.0", [{"item_id": "a", "content_text": "x"}, {"item_id": "b", "content_text": "y"}]
+    )
+    nxt = _manifest(
+        "1.1.0", [{"item_id": "b", "content_text": "y2"}, {"item_id": "c", "content_text": "z"}]
+    )
     delta = diff_manifests(base, nxt)
     assert delta.added == ["c"]
     assert delta.removed == ["a"]
@@ -84,8 +92,12 @@ def test_manifest_diff_detects_add_remove_change():
 
 
 def test_manifest_diff_policy_and_tools():
-    base = ContextPackManifest(pack_name="p", version="1", policy_rule_ids=["r1"], tool_allowlist=["t1"])
-    nxt = ContextPackManifest(pack_name="p", version="2", policy_rule_ids=["r2"], tool_allowlist=["t1", "t2"])
+    base = ContextPackManifest(
+        pack_name="p", version="1", policy_rule_ids=["r1"], tool_allowlist=["t1"]
+    )
+    nxt = ContextPackManifest(
+        pack_name="p", version="2", policy_rule_ids=["r2"], tool_allowlist=["t1", "t2"]
+    )
     delta = diff_manifests(base, nxt)
     assert delta.policy_rules_added == ["r2"]
     assert delta.policy_rules_removed == ["r1"]
@@ -125,8 +137,16 @@ def test_gate_pending_result_is_distinct_from_denied():
 
 
 class _FakeRunResult:
-    def __init__(self, text="ok", session_id="sess", cost_usd=0.01, input_tokens=10,
-                 output_tokens=20, duration_s=1.5, stop_reason="end_turn"):
+    def __init__(
+        self,
+        text="ok",
+        session_id="sess",
+        cost_usd=0.01,
+        input_tokens=10,
+        output_tokens=20,
+        duration_s=1.5,
+        stop_reason="end_turn",
+    ):
         self.text = text
         self.session_id = session_id
         self.cost_usd = cost_usd
@@ -266,9 +286,7 @@ def _run(coro):
 def test_pre_side_effect_hook_blocks_unverified_session():
     clear_plan_verified("test-session")
     hook = pre_side_effect_critic_hook(side_effect_tools=("WebFetch",))
-    out = _run(
-        hook({"tool_name": "WebFetch", "session_id": "test-session"}, None, None)
-    )
+    out = _run(hook({"tool_name": "WebFetch", "session_id": "test-session"}, None, None))
     assert out.get("decision") == "block"
     assert "critic.verify" in out.get("reason", "").lower()
 
@@ -277,9 +295,7 @@ def test_pre_side_effect_hook_allows_after_mark():
     clear_plan_verified("test-session-2")
     mark_plan_verified("test-session-2")
     hook = pre_side_effect_critic_hook(side_effect_tools=("WebFetch",))
-    out = _run(
-        hook({"tool_name": "WebFetch", "session_id": "test-session-2"}, None, None)
-    )
+    out = _run(hook({"tool_name": "WebFetch", "session_id": "test-session-2"}, None, None))
     assert out == {}
 
 

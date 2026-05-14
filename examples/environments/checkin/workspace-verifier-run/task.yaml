@@ -1,0 +1,40 @@
+schema_version: secondbrain.environment_task.v1
+env_id: workspace
+task:
+  task_id: workspace.checkin_verifier_demo
+  goal: Write an answer file that satisfies declarative workspace verifiers.
+  success_conditions:
+    - answer.txt exists
+    - answer.txt exactly matches the expected text
+    - answer.txt contains the word ready
+    - answer.txt matches the demo regex
+reset_options:
+  target_path: answer.txt
+  expected_text: "ready for checkin\n"
+verifiers:
+  - type: file_exists
+    name: answer_exists
+    path: answer.txt
+  - type: file_equals
+    name: answer_exact
+    path: answer.txt
+    expected_text: "ready for checkin\n"
+  - type: file_contains
+    name: mentions_ready
+    path: answer.txt
+    substring: ready
+  - type: file_matches_regex
+    name: checkin_phrase
+    path: answer.txt
+    pattern: "^ready for checkin\\n$"
+actions:
+  - type: write_file
+    actor: checkin
+    payload:
+      path: answer.txt
+      content: "ready for checkin\n"
+  - type: submit
+    actor: checkin
+metadata:
+  suite: environment-checkin
+  intent: Show one complete persisted workspace environment run.

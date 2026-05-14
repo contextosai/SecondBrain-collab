@@ -51,9 +51,7 @@ class ContextPackManifest(BaseModel):
 
     def content_hash(self) -> str:
         """Stable hash of the manifest (independent of insertion order)."""
-        body = "\n".join(
-            f"{key}={value}" for key, value in sorted(self.item_hashes.items())
-        )
+        body = "\n".join(f"{key}={value}" for key, value in sorted(self.item_hashes.items()))
         return _hash(f"{self.pack_name}@{self.version}\n{body}")
 
     @classmethod

@@ -30,7 +30,9 @@ These docs follow [Diátaxis](https://diataxis.fr/):
 - **[Reference](reference/cli.md)** — information-oriented, exhaustive. Auto-generated from code.
 - **[Explanation](explanation/architecture.md)** — understanding-oriented design rationale.
 
-Plus deep dives in **[Components](components/kernel/overview.md)**, **[Harness internals](harness/index.md)**, and **[Contributor docs](contributor/quickstart.md)**.
+Plus deep dives in **[Components](components/kernel/overview.md)**,
+**[Environments](components/environments/overview.md)**, **[Harness
+internals](harness/index.md)**, and **[Contributor docs](contributor/quickstart.md)**.
 
 A flat alphabetical index of every page lives at [`pages-index.md`](pages-index.md) (auto-generated).
 

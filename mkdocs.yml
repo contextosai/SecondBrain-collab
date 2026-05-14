@@ -172,6 +172,7 @@ nav:
           - API: components/antahkarana/api.md
       - Data Agent:
           - API: components/data-agent/api.md
+      - Environments: components/environments/overview.md
       - MCP:
           - Overview: components/mcp/overview.md
           - API: components/mcp/api.md

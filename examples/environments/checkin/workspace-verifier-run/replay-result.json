@@ -1,0 +1,101 @@
+{
+  "replay": {
+    "schema_version": "secondbrain.environment_replay.v1",
+    "env_id": "workspace",
+    "source_episode_id": "workspace-eefc71800f2e",
+    "replay_episode_id": "workspace-4a5d324b586d",
+    "matched": true,
+    "steps_replayed": 2,
+    "original_status": "completed",
+    "replay_status": "completed",
+    "original_total_reward": 4.0,
+    "replay_total_reward": 4.0,
+    "original_normalized_reward": 1.0,
+    "replay_normalized_reward": 1.0,
+    "reset_options": {
+      "expected_text": "ready for checkin\n",
+      "target_path": "answer.txt",
+      "verifiers": [
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "answer_exists",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": null,
+          "type": "file_exists",
+          "weight": 1.0
+        },
+        {
+          "expected_text": "ready for checkin\n",
+          "metadata": {},
+          "name": "answer_exact",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": null,
+          "type": "file_equals",
+          "weight": 1.0
+        },
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "mentions_ready",
+          "path": "answer.txt",
+          "pattern": null,
+          "substring": "ready",
+          "type": "file_contains",
+          "weight": 1.0
+        },
+        {
+          "expected_text": null,
+          "metadata": {},
+          "name": "checkin_phrase",
+          "path": "answer.txt",
+          "pattern": "^ready for checkin\\n$",
+          "substring": null,
+          "type": "file_matches_regex",
+          "weight": 1.0
+        }
+      ]
+    },
+    "mismatches": [],
+    "original_final_state": {
+      "env_id": "workspace",
+      "episode_id": "workspace-eefc71800f2e",
+      "step_index": 2,
+      "values": {
+        "entries": [
+          "answer.txt"
+        ],
+        "expected_size": 18,
+        "root": "/in-memory",
+        "target_path": "answer.txt",
+        "verifier_count": 4
+      },
+      "terminated": true,
+      "truncated": false,
+      "terminal_reason": "success",
+      "metadata": {},
+      "done": true
+    },
+    "replay_final_state": {
+      "env_id": "workspace",
+      "episode_id": "workspace-4a5d324b586d",
+      "step_index": 2,
+      "values": {
+        "root": "/in-memory",
+        "target_path": "answer.txt",
+        "expected_size": 18,
+        "verifier_count": 4,
+        "entries": [
+          "answer.txt"
+        ]
+      },
+      "terminated": true,
+      "truncated": false,
+      "terminal_reason": "success",
+      "metadata": {},
+      "done": true
+    }
+  }
+}

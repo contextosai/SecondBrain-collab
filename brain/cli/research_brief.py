@@ -12,9 +12,7 @@ import typer
 from rich.console import Console
 
 console = Console()
-app = typer.Typer(
-    help="Run the harness-governed research brief agent (ContextOS phases 0-8)."
-)
+app = typer.Typer(help="Run the harness-governed research brief agent (ContextOS phases 0-8).")
 
 
 def _stderr_capture(buffer: deque[str]) -> "callable":

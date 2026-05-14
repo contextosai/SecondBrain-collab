@@ -12,7 +12,9 @@ from brain.agents.research_brief import ResearchBriefAgent, build_contract
 from brain.harness import KillSwitch, Rollout, RolloutStage
 
 
-def _fake_run_result(text: str = "Summary covers summary and citations.\n[vault:topic]") -> SecondBrainRunResult:
+def _fake_run_result(
+    text: str = "Summary covers summary and citations.\n[vault:topic]",
+) -> SecondBrainRunResult:
     return SecondBrainRunResult(
         text=text,
         session_id="sess-1",

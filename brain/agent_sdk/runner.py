@@ -61,14 +61,14 @@ def _scrubbed_subprocess_env():
         if key in os.environ:
             saved[key] = os.environ.pop(key)
     if saved:
-        logger.debug(
-            "SecondBrainRunner scrubbed conflicting env vars: %s", sorted(saved)
-        )
+        logger.debug("SecondBrainRunner scrubbed conflicting env vars: %s", sorted(saved))
     try:
         yield
     finally:
         for key, value in saved.items():
             os.environ[key] = value
+
+
 _PYTHON = str(REPO_ROOT / ".venv" / "bin" / "python")
 
 

@@ -115,6 +115,7 @@
         "doctor",
         "drafts",
         "embeddings",
+        "env",
         "eval",
         "experiment",
         "explain",
@@ -18864,6 +18865,361 @@
         "probe"
       ],
       "path_str": "sb embeddings probe",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "RL-style local environment episodes and fixtures.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "env"
+      ],
+      "path_str": "sb env",
+      "subcommands": [
+        "episodes",
+        "export",
+        "list",
+        "replay",
+        "run",
+        "show"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "List persisted environment episodes.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--env-id"
+          ],
+          "help": "Filter by environment id",
+          "name": "env_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--status"
+          ],
+          "help": "Filter by episode status",
+          "name": "status",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 20,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Maximum rows to return",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "env",
+        "episodes"
+      ],
+      "path_str": "sb env episodes",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "episode_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Export one persisted environment episode for replay or trainer ingestion.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "openenv-json",
+          "flags": [
+            "--format"
+          ],
+          "help": "Export format: episode, steps-jsonl, or openenv-json",
+          "name": "export_format",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--output",
+            "-o"
+          ],
+          "help": "Write export to a file",
+          "name": "output",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "env",
+        "export"
+      ],
+      "path_str": "sb env export",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List built-in local environment fixtures.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "env",
+        "list"
+      ],
+      "path_str": "sb env list",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "episode_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Replay a persisted episode into a fresh local environment.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--workspace-root"
+          ],
+          "help": "Optional local root for replaying workspace env actions",
+          "name": "workspace_root",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "env",
+        "replay"
+      ],
+      "path_str": "sb env replay",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "default": "counter",
+          "name": "env_id",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "description": "Run a deterministic fixture episode and optionally persist it.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": 0,
+          "flags": [
+            "--start"
+          ],
+          "help": "Initial counter value",
+          "name": "start",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": 3,
+          "flags": [
+            "--target"
+          ],
+          "help": "Target counter value",
+          "name": "target",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": 1,
+          "flags": [
+            "--amount"
+          ],
+          "help": "Increment amount per step",
+          "name": "amount",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--max-steps"
+          ],
+          "help": "Step budget",
+          "name": "max_steps",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": "answer.txt",
+          "flags": [
+            "--target-path"
+          ],
+          "help": "Workspace target file path",
+          "name": "target_path",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "ready\n",
+          "flags": [
+            "--answer"
+          ],
+          "help": "Workspace answer text to write and submit",
+          "name": "answer",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--workspace-root"
+          ],
+          "help": "Optional local root for workspace env actions",
+          "name": "workspace_root",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--task-file"
+          ],
+          "help": "JSON/YAML environment task manifest. When set, manifest env_id wins.",
+          "name": "task_file",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--no-store"
+          ],
+          "help": "Do not persist the episode",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "no_store",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "env",
+        "run"
+      ],
+      "path_str": "sb env run",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "episode_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show one persisted environment episode with steps.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "env",
+        "show"
+      ],
+      "path_str": "sb env show",
       "subcommands": []
     },
     {
@@ -53048,8 +53404,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 926,
-    "groups": 161,
-    "total": 1087
+    "commands": 932,
+    "groups": 162,
+    "total": 1094
   }
 }
