@@ -26,7 +26,7 @@ jobs:
 
       - name: SDK catalog/package source smoke
         run: |
-          python -m pytest -q -n 0 \
+          python -m pytest -q -n 0 -m "" \
             tests/infra/test_sdk_import.py \
             tests/infra/test_builtin_agent_catalog.py \
             tests/infra/test_sdk_agents.py \
@@ -37,7 +37,7 @@ jobs:
         run: python -m build --outdir dist
 
       - name: SDK catalog/package artifact smoke
-        run: SB_PACKAGE_ARTIFACTS_DIR=dist python -m pytest -q tests/infra/test_package_data.py -n 0
+        run: SB_PACKAGE_ARTIFACTS_DIR=dist python -m pytest -q -m "" tests/infra/test_package_data.py -n 0
 
   quality:
     runs-on: ubuntu-latest

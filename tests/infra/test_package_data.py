@@ -273,7 +273,7 @@ def test_built_artifacts_include_runtime_assets_and_exclude_generated_output() -
 
 
 def test_zipped_wheel_import_smoke_for_runtime_package_resources(tmp_path: Path) -> None:
-    wheel = _wheel_or_skip(_package_artifacts_or_skip())
+    wheel = _wheel_or_skip(_package_artifacts_or_skip()).resolve()
     smoke = f"""
 import json
 import sys

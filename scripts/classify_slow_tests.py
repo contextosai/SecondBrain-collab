@@ -139,23 +139,19 @@ def main() -> int:
     out.append("")
     out.append("| Target | Wallclock | When to use |")
     out.append("|---|--:|---|")
-    out.append(
-        "| `make test-memory-api` | ~21s | After every edit. Smoke baseline. |"
-    )
+    out.append("| `make test-memory-api` | ~21s | After every edit. Smoke baseline. |")
     out.append(
         "| `make test-changed`   | varies | Pre-PR — only files mapped from `git diff main...HEAD` |"
     )
     out.append(
         "| `make test`           | ~6 min | Pre-PR full fast tier — skips `@slow` and `@integration` |"
     )
-    out.append(
-        "| `make test-all`       | ~20 min | CI tier only |"
-    )
+    out.append("| `make test-all`       | ~20 min | CI tier only |")
     out.append("")
     out.append(
         "Plain `.venv/bin/python -m pytest` also skips `@slow` / `@integration` "
         "via the default `addopts` in `pyproject.toml`. Override with "
-        "`-m \"\"` (or `make test-all`) to run the full tier."
+        '`-m ""` (or `make test-all`) to run the full tier.'
     )
     out.append("")
     out.append(
