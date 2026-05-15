@@ -1,0 +1,43 @@
+"""Compatibility wrapper for canonical database topology helpers."""
+
+from brain.db.topology import (
+    DB_FILENAMES,
+    LEGACY_EVENTS_DB,
+    TABLES_BY_DB,
+    TABLE_TO_DB,
+    TOPOLOGY_VERSION,
+    StateDatabase,
+    SplitCheckResult,
+    apply_split,
+    assert_split_ready,
+    db_path_for,
+    domain_migrations_dir,
+    legacy_events_db_path,
+    read_topology_meta,
+    resolve_db_path,
+    resolve_state_dir,
+    run_domain_migrations,
+    split_check,
+    state_db_for_table,
+)
+
+__all__ = [
+    "DB_FILENAMES",
+    "LEGACY_EVENTS_DB",
+    "TABLES_BY_DB",
+    "TABLE_TO_DB",
+    "TOPOLOGY_VERSION",
+    "StateDatabase",
+    "SplitCheckResult",
+    "apply_split",
+    "assert_split_ready",
+    "db_path_for",
+    "domain_migrations_dir",
+    "legacy_events_db_path",
+    "read_topology_meta",
+    "resolve_db_path",
+    "resolve_state_dir",
+    "run_domain_migrations",
+    "split_check",
+    "state_db_for_table",
+]

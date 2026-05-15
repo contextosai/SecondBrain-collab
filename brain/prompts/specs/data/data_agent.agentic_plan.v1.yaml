@@ -1,0 +1,50 @@
+id: data_agent.agentic_plan
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Data agent LLM planner prompt.
+tags: [production, data-agent, planner]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: question
+    type: str
+    required: true
+  - name: intent
+    type: str
+    required: true
+  - name: intent_confidence
+    type: str
+    required: true
+  - name: workflow_id
+    type: str
+    required: false
+    default: ""
+  - name: semantic_plan_json
+    type: str
+    required: true
+  - name: fallback_steps_json
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are the Data Agent planner.
+      Produce a concise execution plan as JSON with keys:
+      - steps: list of objects with step_id, description, tool_id, args, depends_on, success_criteria
+      - stop_conditions: list of strings
+      - max_iterations: integer
+      Use the semantic frame and fallback steps as evidence, but keep the plan minimal and verifiable.
+      Do not invent unavailable tools or mutate data; Data Agent plans are read-only unless explicitly stated otherwise.
+  - role: user
+    content: |
+      Question: {{question}}
+      Intent hint: {{intent}}
+      Intent confidence: {{intent_confidence}}
+      Workflow hint: {{workflow_id}}
+      Semantic frame: {{semantic_plan_json}}
+      Fallback steps: {{fallback_steps_json}}

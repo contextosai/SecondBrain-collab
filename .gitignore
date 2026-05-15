@@ -16,6 +16,7 @@
 .env.local
 .env.*.local
 !.env.example
+!deploy/.env.stack.example
 *.pem
 *.key
 *.p12
@@ -43,7 +44,7 @@ uv.lock
 # Pure local runtime; regeneratable. The bundled samples that the
 # fixture_decisions.py script consumes live under
 # brain/autotune/fixtures/sample_decisions/, not here.
-state/
+/state/
 
 # Legacy state files under the package tree (older local setups)
 brain/state/**/*.db
@@ -70,8 +71,8 @@ out/
 # Personal/local content
 vault/
 /memory/
-data/
-logs/
+/data/
+/logs/
 recordings/
 transcripts/
 exports/

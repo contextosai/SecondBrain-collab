@@ -1,0 +1,38 @@
+id: data_agent.agentic_repair
+version: "1.0.0"
+status: active
+kind: messages
+engine: minimal
+description: Data agent failed-plan repair prompt.
+tags: [production, data-agent, planner]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+includes:
+  - prompt: shared.output_json.base
+variables:
+  - name: question
+    type: str
+    required: true
+  - name: intent
+    type: str
+    required: true
+  - name: failed_steps_json
+    type: str
+    required: true
+messages:
+  - role: system
+    content: |
+      You are repairing a failed Data Agent plan.
+      Return JSON with keys:
+      - steps: list of repair steps with step_id, description, tool_id, args, depends_on, success_criteria
+      - stop_conditions: list of strings
+      - max_iterations: integer
+      Preserve successful prior work and repair only the failed or blocked portions.
+      Prefer diagnostic and verification steps before retrying an expensive or ambiguous action.
+  - role: user
+    content: |
+      Question: {{question}}
+      Intent: {{intent}}
+      Failed steps: {{failed_steps_json}}
+      Return repair steps JSON now.

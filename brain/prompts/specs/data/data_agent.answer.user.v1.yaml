@@ -1,0 +1,54 @@
+id: data_agent.answer.user
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Data agent user prompt template.
+tags: [production, data-agent]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: subsystem_hints_section
+    type: str
+    required: true
+  - name: context_section
+    type: str
+    required: true
+  - name: semantic_section
+    type: str
+    required: true
+  - name: sql_section
+    type: str
+    required: true
+  - name: analysis_section
+    type: str
+    required: true
+  - name: verification_section
+    type: str
+    required: true
+  - name: context_pack_section
+    type: str
+    required: true
+  - name: packaging_section
+    type: str
+    required: true
+  - name: question
+    type: str
+    required: true
+text: |
+  {{subsystem_hints_section}}
+  {{context_section}}
+  {{semantic_section}}
+  {{sql_section}}
+  {{analysis_section}}
+  {{verification_section}}
+  {{context_pack_section}}
+  {{packaging_section}}
+  ## Question
+  {{question}}
+
+  Answer grounded in the context above. Cite sources. Structure data answers clearly.
+  If verification surfaced warnings, explain their effect on confidence.

@@ -1,0 +1,41 @@
+id: data_agent.sql.generate
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Data agent SQL generation prompt.
+tags: [production, data-agent, sql]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: schema_block
+    type: str
+    required: true
+  - name: temporal
+    type: str
+    required: true
+  - name: semantic_plan_json
+    type: str
+    required: true
+  - name: question
+    type: str
+    required: true
+text: |
+  You generate read-only SQL for the Data Agent.
+
+  Available tables and columns:
+  {{schema_block}}
+  {{temporal}}
+  Semantic plan: {{semantic_plan_json}}
+
+  Rules:
+  - Output ONLY the SQL query inside a ```sql ... ``` block, nothing else.
+  - Use only columns that exist in the schema above.
+  - For temporal queries use the dates from the temporal context.
+  - LIMIT results to 25 rows max.
+  - Only SELECT statements are allowed.
+
+  Question: {{question}}
