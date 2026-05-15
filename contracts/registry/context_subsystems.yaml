@@ -6,8 +6,8 @@ subsystems:
       - brain/orchestrator/*.py
       - brain/cli/tasks.py
     spec_docs:
-      - docs/components/architecture.md
-      - docs/architecture/runtime-overview.md
+      - docs/explanation/architecture.md
+      - docs/explanation/runtime-flow.md
     keywords:
       - orchestrator
       - runtime
@@ -24,8 +24,8 @@ subsystems:
       - brain/context_packs/*.py
       - brain/cli/pack.py
     spec_docs:
-      - docs/specs/context-pack.md
-      - docs/explanations/how-context-works.md
+      - docs/explanation/context-pack.md
+      - docs/explanation/how-context-works.md
     keywords:
       - context pack
       - grounding
@@ -41,8 +41,8 @@ subsystems:
       - brain/retrieve/*.py
       - brain/ingest/*.py
     spec_docs:
-      - docs/guides/ingest-and-context.md
-      - docs/guides/grounded-reasoning.md
+      - docs/how-to/ingest-and-index.md
+      - docs/how-to/grounded-answer.md
     keywords:
       - retrieval
       - vector
@@ -59,8 +59,8 @@ subsystems:
       - brain/policies/*.py
       - brain/orchestrator/action_gateway.py
     spec_docs:
-      - docs/specs/policy-and-approvals.md
-      - docs/components/architecture.md
+      - docs/explanation/policy-and-approvals.md
+      - docs/explanation/architecture.md
     keywords:
       - policy
       - permission mode
@@ -77,8 +77,8 @@ subsystems:
       - brain/obs/*.py
       - brain/state/event_log.py
     spec_docs:
-      - docs/architecture/observability.md
-      - docs/guides/quality-control-plane.md
+      - docs/explanation/observability.md
+      - docs/how-to/quality-control.md
     keywords:
       - observability
       - tracing
@@ -95,8 +95,8 @@ subsystems:
       - brain/tasks/*.py
       - brain/cli/tasks.py
     spec_docs:
-      - docs/architecture/runtime-map.md
-      - docs/guides/workflows.md
+      - docs/explanation/runtime-flow.md
+      - docs/how-to/workflows.md
     keywords:
       - tasks
       - plan

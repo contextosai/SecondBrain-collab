@@ -52,8 +52,12 @@ class PromptMutationStrategy:
     def apply_mutation(self, *, proposal: MutationProposal, workspace_root: Path) -> list[str]:
         file_path = workspace_root / proposal.files[0]
         payload = proposal.metadata.get("prompt_payload", {})
-        original = file_path.read_text(encoding="utf-8")
-        updated = _replace_text_block(original, str(payload.get("text", "")))
+        if file_path.exists():
+            original = file_path.read_text(encoding="utf-8")
+            updated = _replace_text_block(original, str(payload.get("text", "")))
+        else:
+            file_path.parent.mkdir(parents=True, exist_ok=True)
+            updated = None
         file_path.write_text(updated or _dump_prompt_payload(payload), encoding="utf-8")
         # Mutation has been written to disk — Autotune has *landed* it.
         # Confirmation testing happens elsewhere and may roll it back
