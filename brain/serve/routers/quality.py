@@ -62,6 +62,20 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
             )
         }
 
+    @router.get("/quality/improvement-issues")
+    def quality_improvement_issues(
+        request: Request,
+        status: str = "",
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        require_auth(request, auth_token)
+        return {
+            "improvement_issues": _service(services).list_improvement_issues(
+                status=status or None,
+                limit=max(1, min(500, int(limit))),
+            )
+        }
+
     @router.post("/quality/replay-create")
     def quality_replay_create(
         request: Request,

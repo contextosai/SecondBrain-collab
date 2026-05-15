@@ -871,6 +871,77 @@ def test_quality_summary_turns_failed_traces_into_replay_cases(test_env) -> None
     assert "status:failed" in replay["failure_signatures"]
 
 
+def test_quality_summary_clusters_recurring_failures_into_improvement_issue(test_env) -> None:
+    _ = test_env
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    trace_store = DecisionTraceStore(settings.paths.db_path)
+    trace_ids = [
+        trace_store.record(
+            request_id=f"req_quality_cluster_{index}",
+            task_graph_id=f"task_quality_cluster_{index}",
+            goal="Repeated prompt failure",
+            status="failed",
+            started_at=_now(),
+            ended_at=_now(),
+            latency_ms=250,
+            session_id=f"quality-cluster-session-{index}",
+            metadata={"decision_summary": "Prompt regression", "route": "repl_prompt"},
+        )
+        for index in range(2)
+    ]
+
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=trace_store,
+    )
+
+    summary = service.summary(run_limit=20)
+    issue = summary["improvement_issues"][0]
+
+    assert summary["counts"]["open_improvement_issues"] == 1
+    assert issue["status"] == "failing"
+    assert issue["severity"] in {"high", "critical"}
+    assert issue["route"] == "repl_prompt"
+    assert issue["recurrence_count"] == 2
+    assert set(issue["trace_ids"]) == set(trace_ids)
+    assert len(issue["replay_case_ids"]) == 2
+    assert "status:failed" in issue["failure_signatures"]
+    assert issue["proposed_online_evaluator"]["scope"] == "repl_prompt"
+    assert issue["proposed_offline_replay_cases"] == issue["replay_case_ids"]
+    assert issue["metadata"]["requires_operator_approval"] is True
+
+
+def test_quality_improvement_issues_list_supports_status_filter(test_env) -> None:
+    _ = test_env
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    trace_store = DecisionTraceStore(settings.paths.db_path)
+    trace_store.record(
+        request_id="req_quality_issue_filter",
+        task_graph_id="task_quality_issue_filter",
+        goal="Prompt failure",
+        status="failed",
+        started_at=_now(),
+        ended_at=_now(),
+        latency_ms=250,
+        session_id="quality-issue-filter-session",
+        metadata={"decision_summary": "Prompt regression", "route": "repl_prompt"},
+    )
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=EventLog(settings.paths.db_path),
+        trace_store=trace_store,
+    )
+
+    rows = service.list_improvement_issues(status="failing", limit=10)
+
+    assert len(rows) == 1
+    assert rows[0]["status"] == "failing"
+    assert rows[0]["candidate_fix"]
+
+
 def test_quality_replay_promotion_creates_internal_eval_suite_and_hitl_gate(test_env) -> None:
     _ = test_env
     settings = get_settings()

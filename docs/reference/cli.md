@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1096.
+Total commands documented: 1097.
 
 ## Command families
 
@@ -8049,6 +8049,16 @@ Show persisted harness pipeline status.
 
 **Flags:**
 
+- `--json` — Output JSON
+
+### `sb quality improvement-issues`
+
+List recurring failure clusters that need gated improvement work.
+
+**Flags:**
+
+- `--status` — Filter by issue status
+- `--limit` — Issues to return
 - `--json` — Output JSON
 
 ### `sb quality promote-replay`

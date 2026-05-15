@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 from collections import defaultdict
@@ -9,6 +10,8 @@ from datetime import datetime, timedelta, timezone
 from statistics import median
 from typing import Any
 from uuid import uuid4
+
+from pydantic import ValidationError
 
 from brain.autotune.store import AutotuneStore
 from brain.db.topology import StateDatabase, resolve_db_path
@@ -25,6 +28,7 @@ from .models import (
     QualityCoverageRow,
     QualityDimensions,
     QualityGateInput,
+    QualityImprovementIssue,
     QualityReplayCase,
     QualityRunRef,
     QualityRunSummary,
@@ -306,6 +310,34 @@ def _replay_case_from_row(row: dict[str, Any]) -> QualityReplayCase:
     )
 
 
+def _improvement_issue_from_row(row: dict[str, Any]) -> QualityImprovementIssue:
+    payload = _loads(row.get("issue_json"), {})
+    if isinstance(payload, dict) and payload:
+        try:
+            return QualityImprovementIssue.model_validate(payload)
+        except ValidationError:
+            pass
+    return QualityImprovementIssue(
+        issue_id=str(row.get("issue_id") or ""),
+        title=str(row.get("title") or ""),
+        status=str(row.get("status") or "open"),
+        severity=str(row.get("severity") or "medium"),
+        recurrence_count=int(row.get("recurrence_count") or 1),
+        route=str(row.get("route") or "") or None,
+        lane=str(row.get("lane") or "") or None,
+        target_suite=str(row.get("target_suite") or "internal_replay"),
+        failure_signatures=[str(item) for item in _loads(row.get("failure_signatures_json"), [])],
+        source_quality_run_ids=[
+            str(item) for item in _loads(row.get("source_quality_run_ids_json"), [])
+        ],
+        replay_case_ids=[str(item) for item in _loads(row.get("replay_case_ids_json"), [])],
+        trace_ids=[str(item) for item in _loads(row.get("trace_ids_json"), [])],
+        session_ids=[str(item) for item in _loads(row.get("session_ids_json"), [])],
+        created_at=str(row.get("created_at") or utc_now()),
+        updated_at=str(row.get("updated_at") or utc_now()),
+    )
+
+
 class QualityService:
     """Build and materialize unified quality summaries from existing raw stores."""
 
@@ -411,12 +443,19 @@ class QualityService:
             reverse=True,
         )
         self._persist(runs=runs, suites=suites, gate=gate, replay_cases=replay_cases)
+        stored_replay_cases = self._list_replay_cases_from_db(limit=100)
+        improvement_issues = self._build_improvement_issues(
+            replay_cases=stored_replay_cases,
+            gate=gate,
+        )
+        self._persist_improvement_issues(improvement_issues)
         return {
             "runs": runs,
             "suites": suites,
             "gate": gate,
             "coverage": coverage,
-            "replay_cases": self._list_replay_cases_from_db(limit=100),
+            "replay_cases": stored_replay_cases,
+            "improvement_issues": self._list_improvement_issues_from_db(limit=100),
         }
 
     def summary(self, *, run_limit: int = 50) -> dict[str, Any]:
@@ -432,6 +471,10 @@ class QualityService:
             row for row in payload["replay_cases"] if row.status in {"proposed", "accepted"}
         ]
         replay_pressure = self._replay_pressure_summary(payload["replay_cases"])
+        open_issue_statuses = {"open", "gated", "failing"}
+        improvement_issues = [
+            row for row in payload["improvement_issues"] if row.status in open_issue_statuses
+        ]
         return {
             "counts": {
                 "runs": len(runs),
@@ -441,6 +484,8 @@ class QualityService:
                 "replay_cases": len(replay_cases),
                 "open_replay_pressure": replay_pressure["open"],
                 "fixed_replay_pressure": replay_pressure["fixed"],
+                "improvement_issues": len(payload["improvement_issues"]),
+                "open_improvement_issues": len(improvement_issues),
             },
             "cards": {
                 "overall_score": round(avg_overall or 0.0, 4),
@@ -452,6 +497,7 @@ class QualityService:
             "latest_gate": gate.model_dump(mode="json"),
             "recent_runs": [row.model_dump(mode="json") for row in runs[:12]],
             "top_regressions": regressions[:10],
+            "improvement_issues": [row.model_dump(mode="json") for row in improvement_issues[:10]],
             "replay_backlog": [row.model_dump(mode="json") for row in replay_cases[:10]],
             "replay_pressure": replay_pressure,
             "suite_health": [row.model_dump(mode="json") for row in suites[:16]],
@@ -577,6 +623,18 @@ class QualityService:
         if refresh:
             self.refresh(run_limit=max(50, min(500, int(limit))))
         rows = self._list_replay_cases_from_db(status=status, limit=limit)
+        return [row.model_dump(mode="json") for row in rows]
+
+    def list_improvement_issues(
+        self,
+        *,
+        status: str | None = None,
+        limit: int = 50,
+        refresh: bool = True,
+    ) -> list[dict[str, Any]]:
+        if refresh:
+            self.refresh(run_limit=max(50, min(500, int(limit))))
+        rows = self._list_improvement_issues_from_db(status=status, limit=limit)
         return [row.model_dump(mode="json") for row in rows]
 
     def promote_replay_case(
@@ -1907,6 +1965,238 @@ class QualityService:
         cases.sort(key=lambda item: (item.priority, item.case_id), reverse=True)
         return cases[: max(1, int(limit))]
 
+    def _build_improvement_issues(
+        self,
+        *,
+        replay_cases: list[QualityReplayCase],
+        gate: Any,
+    ) -> list[QualityImprovementIssue]:
+        clusters: dict[tuple[str, str, str, tuple[str, ...]], list[QualityReplayCase]] = (
+            defaultdict(list)
+        )
+        for replay_case in replay_cases:
+            signatures = tuple(sorted(replay_case.failure_signatures or ["unknown_failure"]))
+            key = (
+                replay_case.target_suite,
+                replay_case.route or "",
+                replay_case.lane or "",
+                signatures,
+            )
+            clusters[key].append(replay_case)
+
+        issues: list[QualityImprovementIssue] = []
+        for (target_suite, route, lane, signatures), cases in clusters.items():
+            source_quality_run_ids = sorted(
+                {case.source_quality_run_id for case in cases if case.source_quality_run_id}
+            )
+            replay_case_ids = sorted({case.case_id for case in cases if case.case_id})
+            trace_ids = sorted({case.trace_id for case in cases if case.trace_id})
+            session_ids = sorted({case.session_id for case in cases if case.session_id})
+            recurrence = sum(self._replay_case_recurrence(case) for case in cases)
+            statuses = sorted({case.status for case in cases})
+            resolutions = sorted({self._replay_case_resolution(case) for case in cases})
+            priority = (
+                max((case.priority for case in cases), default=0.0)
+                + max(
+                    0,
+                    recurrence - 1,
+                )
+                * 0.25
+            )
+            severity = self._improvement_issue_severity(
+                priority=priority,
+                recurrence=recurrence,
+                gate_status=getattr(gate, "gate", None),
+                resolutions=resolutions,
+            )
+            status = self._improvement_issue_status(
+                statuses=statuses,
+                resolutions=resolutions,
+                signatures=signatures,
+            )
+            issue_id = self._improvement_issue_id(
+                target_suite=target_suite,
+                route=route,
+                lane=lane,
+                signatures=signatures,
+            )
+            surface = route or lane or target_suite.split(":", 1)[-1] or "quality"
+            title_signature = self._human_failure_signature(signatures[0])
+            title = f"{surface} recurring failure: {title_signature}"
+            if recurrence > 1:
+                title = f"{title} ({recurrence} occurrences)"
+            evidence = [
+                {
+                    "replay_case_id": case.case_id,
+                    "source_quality_run_id": case.source_quality_run_id,
+                    "trace_id": case.trace_id,
+                    "session_id": case.session_id,
+                    "status": case.status,
+                    "priority": case.priority,
+                    "failure_signatures": case.failure_signatures,
+                }
+                for case in sorted(cases, key=lambda item: item.case_id)
+            ]
+            issues.append(
+                QualityImprovementIssue(
+                    issue_id=issue_id,
+                    title=title,
+                    status=status,
+                    severity=severity,
+                    recurrence_count=max(1, recurrence),
+                    route=route or None,
+                    lane=lane or None,
+                    target_suite=target_suite,
+                    source_quality_run_ids=source_quality_run_ids,
+                    replay_case_ids=replay_case_ids,
+                    trace_ids=trace_ids,
+                    session_ids=session_ids,
+                    failure_signatures=list(signatures),
+                    suspected_root_cause=self._suspected_root_cause(signatures),
+                    candidate_fix=self._candidate_fix_hint(surface=surface),
+                    proposed_online_evaluator={
+                        "name": f"{issue_id.removeprefix('qissue:')}_monitor",
+                        "scope": surface,
+                        "failure_signatures": list(signatures),
+                        "description": (
+                            "Monitor future traces for this exact failure signature before "
+                            "the issue can be considered closed."
+                        ),
+                    },
+                    proposed_offline_replay_cases=replay_case_ids,
+                    gate_status=getattr(gate, "gate", None),
+                    evidence=evidence,
+                    metadata={
+                        "gate_reasons": list(getattr(gate, "reasons", []) or []),
+                        "source_statuses": statuses,
+                        "resolution_statuses": resolutions,
+                        "requires_operator_approval": True,
+                        "raw_trace_preserved": bool(trace_ids or session_ids),
+                    },
+                )
+            )
+        issues.sort(
+            key=lambda item: (
+                self._severity_rank(item.severity),
+                item.recurrence_count,
+                item.updated_at,
+                item.issue_id,
+            ),
+            reverse=True,
+        )
+        return issues
+
+    @staticmethod
+    def _improvement_issue_id(
+        *,
+        target_suite: str,
+        route: str,
+        lane: str,
+        signatures: tuple[str, ...],
+    ) -> str:
+        raw = json.dumps(
+            {
+                "target_suite": target_suite,
+                "route": route,
+                "lane": lane,
+                "failure_signatures": signatures,
+            },
+            ensure_ascii=True,
+            sort_keys=True,
+        )
+        return f"qissue:{hashlib.sha1(raw.encode('utf-8')).hexdigest()[:16]}"
+
+    @staticmethod
+    def _replay_case_recurrence(replay_case: QualityReplayCase) -> int:
+        metadata = replay_case.metadata if isinstance(replay_case.metadata, dict) else {}
+        try:
+            return max(1, int(metadata.get("recurrence") or 1))
+        except (TypeError, ValueError):
+            return 1
+
+    @staticmethod
+    def _replay_case_resolution(replay_case: QualityReplayCase) -> str:
+        metadata = replay_case.metadata if isinstance(replay_case.metadata, dict) else {}
+        resolution = str(metadata.get("resolution_status") or "").strip()
+        if resolution:
+            return resolution
+        if replay_case.status == "passed":
+            return "fixed"
+        if replay_case.status == "not_runnable":
+            return "invalid"
+        if replay_case.status == "failed":
+            return "still_failing"
+        return "open"
+
+    @staticmethod
+    def _improvement_issue_status(
+        *,
+        statuses: list[str],
+        resolutions: list[str],
+        signatures: tuple[str, ...],
+    ) -> str:
+        if resolutions and all(item == "fixed" for item in resolutions):
+            return "resolved"
+        if resolutions and all(item == "invalid" for item in resolutions):
+            return "invalid"
+        if (
+            "still_failing" in resolutions
+            or "failed" in statuses
+            or "trace_failed" in signatures
+            or "status:failed" in signatures
+        ):
+            return "failing"
+        if "promoted" in statuses:
+            return "gated"
+        return "open"
+
+    @staticmethod
+    def _improvement_issue_severity(
+        *,
+        priority: float,
+        recurrence: int,
+        gate_status: str | None,
+        resolutions: list[str],
+    ) -> str:
+        if gate_status == "BLOCK" and recurrence >= 2:
+            return "critical"
+        if "still_failing" in resolutions or priority >= 4.0 or recurrence >= 4:
+            return "high"
+        if priority >= 2.0 or recurrence >= 2:
+            return "medium"
+        return "low"
+
+    @staticmethod
+    def _severity_rank(severity: str) -> int:
+        return {"low": 1, "medium": 2, "high": 3, "critical": 4}.get(severity, 0)
+
+    @staticmethod
+    def _human_failure_signature(signature: str) -> str:
+        text = signature.split(":", 1)[-1] if ":" in signature else signature
+        return text.replace("_", " ").replace("-", " ").strip() or "quality regression"
+
+    @staticmethod
+    def _suspected_root_cause(signatures: tuple[str, ...]) -> str:
+        if any(item.startswith("suite_failed:") for item in signatures):
+            return "A deterministic or scenario suite is failing for this surface."
+        if "trace_failed" in signatures or "status:failed" in signatures:
+            return "A runtime trace ended in failure; inspect trace events and tool outputs."
+        if "trace_blocked" in signatures or "status:blocked" in signatures:
+            return "The runtime path is blocked by policy, approval, or execution constraints."
+        if any(item.startswith("guard_regressed:") for item in signatures):
+            return "An improvement guard regressed after a candidate change."
+        if any(item.startswith("replay_regressed:") for item in signatures):
+            return "A private replay case regressed after a candidate change."
+        return "Recurring quality signals indicate a gap in behavior or coverage."
+
+    @staticmethod
+    def _candidate_fix_hint(*, surface: str) -> str:
+        return (
+            f"Assign an owner or background session to inspect the linked {surface} evidence, "
+            "make the smallest prompt/tool/routing/code change, add the proposed replay case "
+            "or evaluator, and rerun the relevant quality gate before promotion."
+        )
+
     def _list_replay_cases_from_db(
         self,
         *,
@@ -1931,6 +2221,44 @@ class QualityService:
             rows = conn.execute(query, tuple(params)).fetchall()
         return [_replay_case_from_row(dict(row)) for row in rows]
 
+    def _list_improvement_issues_from_db(
+        self,
+        *,
+        status: str | None = None,
+        limit: int = 50,
+    ) -> list[QualityImprovementIssue]:
+        query = """
+            SELECT issue_id, title, status, severity, recurrence_count, route, lane,
+                   target_suite, failure_signatures_json, source_quality_run_ids_json,
+                   replay_case_ids_json, trace_ids_json, session_ids_json, issue_json,
+                   created_at, updated_at
+            FROM quality_improvement_issues
+        """
+        params: list[Any] = []
+        normalized_status = str(status or "").strip().lower()
+        if normalized_status:
+            query += " WHERE status = ?"
+            params.append(normalized_status)
+        query += """
+            ORDER BY
+                CASE severity
+                    WHEN 'critical' THEN 4
+                    WHEN 'high' THEN 3
+                    WHEN 'medium' THEN 2
+                    WHEN 'low' THEN 1
+                    ELSE 0
+                END DESC,
+                recurrence_count DESC,
+                updated_at DESC,
+                issue_id ASC
+            LIMIT ?
+        """
+        params.append(max(1, int(limit)))
+        with get_connection(self.work_db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(query, tuple(params)).fetchall()
+        return [_improvement_issue_from_row(dict(row)) for row in rows]
+
     def _load_replay_case(self, case_id: str) -> QualityReplayCase | None:
         with get_connection(self.work_db_path) as conn:
             conn.row_factory = sqlite3.Row
@@ -1946,6 +2274,99 @@ class QualityService:
                 (case_id,),
             ).fetchone()
         return _replay_case_from_row(dict(row)) if row is not None else None
+
+    def _persist_improvement_issues(
+        self,
+        issues: list[QualityImprovementIssue],
+    ) -> None:
+        if not issues:
+            return
+        now = utc_now()
+        with get_connection(self.work_db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            issue_ids = [issue.issue_id for issue in issues]
+            placeholders = ",".join("?" for _ in issue_ids)
+            existing_created_at: dict[str, str] = {}
+            if placeholders:
+                rows = conn.execute(
+                    f"""
+                    SELECT issue_id, created_at
+                    FROM quality_improvement_issues
+                    WHERE issue_id IN ({placeholders})
+                    """,
+                    tuple(issue_ids),
+                ).fetchall()
+                existing_created_at = {
+                    str(row["issue_id"]): str(row["created_at"] or "")
+                    for row in rows
+                    if row["created_at"]
+                }
+            stored_issues = [
+                issue.model_copy(
+                    update={
+                        "created_at": existing_created_at.get(issue.issue_id, issue.created_at),
+                        "updated_at": now,
+                    }
+                )
+                for issue in issues
+            ]
+            conn.executemany(
+                """
+                INSERT INTO quality_improvement_issues (
+                    issue_id, title, status, severity, recurrence_count, route, lane,
+                    target_suite, failure_signatures_json, source_quality_run_ids_json,
+                    replay_case_ids_json, trace_ids_json, session_ids_json, issue_json,
+                    updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(issue_id) DO UPDATE SET
+                    title=excluded.title,
+                    status=excluded.status,
+                    severity=excluded.severity,
+                    recurrence_count=excluded.recurrence_count,
+                    route=excluded.route,
+                    lane=excluded.lane,
+                    target_suite=excluded.target_suite,
+                    failure_signatures_json=excluded.failure_signatures_json,
+                    source_quality_run_ids_json=excluded.source_quality_run_ids_json,
+                    replay_case_ids_json=excluded.replay_case_ids_json,
+                    trace_ids_json=excluded.trace_ids_json,
+                    session_ids_json=excluded.session_ids_json,
+                    issue_json=excluded.issue_json,
+                    updated_at=excluded.updated_at
+                """,
+                [
+                    (
+                        issue.issue_id,
+                        issue.title,
+                        issue.status,
+                        issue.severity,
+                        issue.recurrence_count,
+                        issue.route,
+                        issue.lane,
+                        issue.target_suite,
+                        json.dumps(
+                            issue.failure_signatures,
+                            ensure_ascii=True,
+                            sort_keys=True,
+                        ),
+                        json.dumps(
+                            issue.source_quality_run_ids,
+                            ensure_ascii=True,
+                            sort_keys=True,
+                        ),
+                        json.dumps(
+                            issue.replay_case_ids,
+                            ensure_ascii=True,
+                            sort_keys=True,
+                        ),
+                        json.dumps(issue.trace_ids, ensure_ascii=True, sort_keys=True),
+                        json.dumps(issue.session_ids, ensure_ascii=True, sort_keys=True),
+                        issue.model_dump_json(),
+                        now,
+                    )
+                    for issue in stored_issues
+                ],
+            )
 
     def _rank_regressions(
         self,

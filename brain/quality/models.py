@@ -114,6 +114,31 @@ class QualityReplayCase(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class QualityImprovementIssue(BaseModel):
+    issue_id: str
+    title: str
+    status: str = "open"
+    severity: str = "medium"
+    recurrence_count: int = 1
+    route: str | None = None
+    lane: str | None = None
+    target_suite: str = "internal_replay"
+    source_quality_run_ids: list[str] = Field(default_factory=list)
+    replay_case_ids: list[str] = Field(default_factory=list)
+    trace_ids: list[str] = Field(default_factory=list)
+    session_ids: list[str] = Field(default_factory=list)
+    failure_signatures: list[str] = Field(default_factory=list)
+    suspected_root_cause: str = ""
+    candidate_fix: str = ""
+    proposed_online_evaluator: dict[str, Any] = Field(default_factory=dict)
+    proposed_offline_replay_cases: list[str] = Field(default_factory=list)
+    gate_status: GateValue | None = None
+    evidence: list[dict[str, Any]] = Field(default_factory=list)
+    created_at: str = Field(default_factory=utc_now)
+    updated_at: str = Field(default_factory=utc_now)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
 class QualityGateDecision(BaseModel):
     gate_id: str
     gate: GateValue

@@ -174,6 +174,7 @@ WORK_TABLES = [
     "quality_gate_decisions",
     "quality_harness_file_records",
     "quality_harness_runs",
+    "quality_improvement_issues",
     "quality_replay_evidence_links",
     "quality_replay_cases",
     "quality_run_summaries",

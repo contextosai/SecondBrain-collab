@@ -357,6 +357,23 @@ def register(app: typer.Typer) -> None:
             f"p95_latency_ms={cards['p95_latency_ms']}"
         )
         console.print(f"[dim]{'; '.join(gate.get('reasons', []))}[/dim]")
+        issues = payload.get("improvement_issues") or []
+        if issues:
+            table = Table(title="Improvement Issues")
+            table.add_column("Issue", style="cyan")
+            table.add_column("Severity", style="magenta")
+            table.add_column("Status", style="yellow")
+            table.add_column("Count", justify="right")
+            table.add_column("Title", style="white")
+            for item in issues[:8]:
+                table.add_row(
+                    str(item.get("issue_id", "")),
+                    str(item.get("severity", "")),
+                    str(item.get("status", "")),
+                    str(item.get("recurrence_count", "")),
+                    str(item.get("title", "")),
+                )
+            console.print(table)
         regressions = payload["top_regressions"]
         if regressions:
             table = Table(title="Top Regressions")
@@ -389,6 +406,35 @@ def register(app: typer.Typer) -> None:
                     ", ".join(str(v) for v in item.get("failure_signatures", [])[:3]),
                 )
             console.print(table)
+
+    @quality_app.command("improvement-issues")
+    def quality_improvement_issues(
+        status: str = typer.Option("", "--status", help="Filter by issue status"),
+        limit: int = typer.Option(50, "--limit", min=1, max=500, help="Issues to return"),
+        json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+    ) -> None:
+        """List recurring failure clusters that need gated improvement work."""
+        rows = _service().list_improvement_issues(status=status or None, limit=limit)
+        if json_out:
+            typer.echo(json.dumps({"improvement_issues": rows}, indent=2))
+            return
+        table = Table(title="Quality Improvement Issues")
+        table.add_column("Issue", style="cyan")
+        table.add_column("Severity", style="magenta")
+        table.add_column("Status", style="yellow")
+        table.add_column("Count", justify="right")
+        table.add_column("Gate", style="white")
+        table.add_column("Title", style="white")
+        for row in rows:
+            table.add_row(
+                str(row.get("issue_id", "")),
+                str(row.get("severity", "")),
+                str(row.get("status", "")),
+                str(row.get("recurrence_count", "")),
+                str(row.get("gate_status", "")),
+                str(row.get("title", "")),
+            )
+        console.print(table)
 
     @quality_app.command("runs")
     def quality_runs(

@@ -38042,6 +38042,7 @@
       "subcommands": [
         "gate",
         "harness",
+        "improvement-issues",
         "promote-replay",
         "replay-cases",
         "replay-create",
@@ -38615,6 +38616,54 @@
         "status"
       ],
       "path_str": "sb quality harness status",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List recurring failure clusters that need gated improvement work.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--status"
+          ],
+          "help": "Filter by issue status",
+          "name": "status",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 50,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Issues to return",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "quality",
+        "improvement-issues"
+      ],
+      "path_str": "sb quality improvement-issues",
       "subcommands": []
     },
     {
@@ -53615,8 +53664,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 936,
+    "commands": 937,
     "groups": 163,
-    "total": 1099
+    "total": 1100
   }
 }

@@ -18,6 +18,7 @@ sb quality summary
 sb quality runs
 sb quality show <quality-run-id>
 sb quality suites
+sb quality improvement-issues
 sb quality replay-cases
 sb quality promote-replay <replay-case-id>
 sb quality run-replay <replay-case-id>
@@ -39,6 +40,7 @@ The same materialized control-plane data is exposed in `sb serve` at:
 - `GET /quality/runs`
 - `GET /quality/runs/{quality_run_id}`
 - `GET /quality/suites`
+- `GET /quality/improvement-issues`
 - `GET /quality/replay-cases`
 - `GET /quality/replay-results`
 - `POST /quality/replay-cases/{case_id}/promote`
@@ -273,25 +275,35 @@ The intended operator loop is:
 1. A runtime trace, judge event, grounded rollout, or environment episode shows
    a failure or regression.
 2. The control plane materializes that as a quality run with regression flags,
-   suite health impact, and a proposed replay case.
+   suite health impact, a proposed replay case, and a named improvement issue
+   when the failure signature recurs or needs gated follow-up.
 3. Improvement and autotune artifacts linked by `trace_id`, `session_id`, or
    `run_id` are folded into the same quality run.
 4. Operators inspect `/quality` or `sb quality show <id>` to see the trace
    timeline, eval outcomes, approvals, replay-case proposal, and linked
    improvement/autotune artifacts.
-5. The replay case is promoted into a private/internal scenario suite for the
+5. The named issue clusters source traces, replay cases, severity, suspected
+   root cause, evaluator proposal, offline replay path, and gate status so the
+   work remains reviewable instead of becoming an isolated bug note.
+6. The replay case is promoted into a private/internal scenario suite for the
    affected route or lane.
-6. Prompt, tool, routing, MCP, browser, and memory changes are gated against the
+7. Prompt, tool, routing, MCP, browser, and memory changes are gated against the
    replay suite before promotion.
-7. Recurring signatures increase benchmark pressure until the failure stops
+8. Recurring signatures increase benchmark pressure until the failure stops
    recurring in fresh traces.
 
 This is deliberately trace-to-eval-to-fix, not public-benchmark chasing. Public
 benchmarks can still be useful smoke signals, but private replay cases from real
 failures are the control-plane source of truth.
 
-`sb quality summary --json` now exposes a `replay_backlog` section. Each entry is
-a proposed internal replay case with:
+`sb quality summary --json` now exposes both `improvement_issues` and
+`replay_backlog`. An improvement issue is the operator-facing cluster: it names
+the recurring failure, keeps trace/replay evidence attached, proposes an online
+monitor and offline replay path, and records whether the current quality gate is
+blocking or escalating the work. A replay backlog entry is the executable case
+that can become release-gating pressure.
+
+Each replay backlog entry includes:
 
 - source `quality_run_id`, `trace_id`, and `session_id`
 - route or lane target
