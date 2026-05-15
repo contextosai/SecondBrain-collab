@@ -96,7 +96,7 @@ test:  ## Fast tier — full pytest minus @slow / @integration (~6 min).
 test-fast: test  ## Alias for `make test` (kept for back-compat).
 
 test-all:  ## Full suite including @slow + @integration. Long-running, CI tier.
-	$(PYTHON) -m pytest -q --tb=short
+	$(PYTHON) -m pytest -q --tb=short -m ""
 
 test-slow:  ## Only @slow tests.
 	$(PYTHON) -m pytest -q --tb=short -m "slow"

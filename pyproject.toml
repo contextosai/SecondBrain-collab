@@ -141,7 +141,12 @@ line-length = 100
 # they stall a CI run for hours. Use `--timeout-method=thread` because
 # pytest-xdist workers don't deliver SIGALRM cleanly. Override per-test
 # via `@pytest.mark.timeout(N)` for legitimately slow integration tests.
-addopts = "-q --tb=short -n auto --timeout=60 --timeout-method=thread"
+#
+# Default to the fast tier: `pytest` (no args) skips `@slow` and
+# `@integration` so the inner loop stays ~6 min instead of ~20 min and
+# avoids subprocess/testclient deadlocks. CI / full-tier runs override
+# this with `make test-all` or `pytest -m ""`.
+addopts = "-q --tb=short -n auto --timeout=60 --timeout-method=thread -m 'not slow and not integration'"
 testpaths = ["tests"]
 asyncio_mode = "auto"
 markers = [

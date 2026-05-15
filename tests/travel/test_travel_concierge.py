@@ -37,6 +37,11 @@ from brain.travel.concierge.service import TravelConciergeService, _enrich_query
 from brain.travel.concierge.session_store import ConciergeSessionStore
 from brain.travel.concierge.trip_pack import TripPackBuilder
 
+# Schedules real prompt-judge LLM calls; each test then waits up to 10s in
+# the autouse teardown for those futures to settle, so wallclock sits at
+# 40-60s per test. Keep out of the fast tier.
+pytestmark = [pytest.mark.slow]
+
 
 class _ImmediateExecutor:
     def submit(self, fn, *args):  # noqa: ANN001

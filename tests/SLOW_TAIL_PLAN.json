@@ -60,7 +60,7 @@
       "path": "tests/antahkarana/test_antahkarana.py",
       "causes": [
         "subprocess",
-        "loc=2682"
+        "loc=2687"
       ],
       "marker": "integration"
     },
@@ -201,7 +201,7 @@
     {
       "path": "tests/data_agent/test_data_agent.py",
       "causes": [
-        "loc=2066"
+        "loc=2071"
       ],
       "marker": "slow"
     },
@@ -403,6 +403,20 @@
       "marker": "integration"
     },
     {
+      "path": "tests/infra/test_env_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/infra/test_env_serve_api.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
       "path": "tests/infra/test_eval_run_cli.py",
       "causes": [
         "subprocess"
@@ -420,7 +434,7 @@
       "path": "tests/infra/test_gateway_runtime.py",
       "causes": [
         "testclient",
-        "loc=4137"
+        "loc=4139"
       ],
       "marker": "integration"
     },
@@ -705,7 +719,7 @@
       "causes": [
         "subprocess",
         "testclient",
-        "loc=3850"
+        "loc=3853"
       ],
       "marker": "integration"
     },
@@ -1175,6 +1189,7 @@
     {
       "path": "tests/test_agent_sdk_runner_extensions.py",
       "causes": [
+        "subprocess",
         "anthropic",
         "agent_run"
       ],
@@ -1272,6 +1287,13 @@
       "marker": "integration"
     },
     {
+      "path": "tests/test_docs_cli.py",
+      "causes": [
+        "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
       "path": "tests/test_docs_index.py",
       "causes": [
         "subprocess"
@@ -1303,6 +1325,20 @@
       "path": "tests/test_harness_router.py",
       "causes": [
         "subprocess"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_memory_api_v1_e2e.py",
+      "causes": [
+        "testclient"
+      ],
+      "marker": "integration"
+    },
+    {
+      "path": "tests/test_memory_api_v1_routes.py",
+      "causes": [
+        "testclient"
       ],
       "marker": "integration"
     },
@@ -1377,20 +1413,6 @@
       "path": "tests/test_session_commit_gate.py",
       "causes": [
         "subprocess"
-      ],
-      "marker": "integration"
-    },
-    {
-      "path": "tests/test_memory_api_v1_e2e.py",
-      "causes": [
-        "testclient"
-      ],
-      "marker": "integration"
-    },
-    {
-      "path": "tests/test_memory_api_v1_routes.py",
-      "causes": [
-        "testclient"
       ],
       "marker": "integration"
     },

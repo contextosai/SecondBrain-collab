@@ -11,6 +11,8 @@ from typer.testing import CliRunner
 
 from brain.cli import docs_cmd
 
+pytestmark = [pytest.mark.integration]
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 

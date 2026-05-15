@@ -24,12 +24,36 @@ PLAN_PATH = REPO / "tests" / "SLOW_TAIL_PLAN.json"
 
 
 def _module_markers(body: str) -> set[str]:
+    """Return the set of marker names attached to a module-level pytestmark.
+
+    Parses via AST so multi-line list literals are handled correctly. A
+    line-based scan misses cases like::
+
+        pytestmark = [
+            pytest.mark.skipif(...),
+            pytest.mark.integration,
+        ]
+
+    where the line starting with ``pytestmark`` carries none of the marker
+    names.
+    """
+
+    try:
+        tree = ast.parse(body)
+    except SyntaxError:
+        return set()
     rx = re.compile(r"pytest\.mark\.(\w+)")
     out: set[str] = set()
-    for line in body.splitlines():
-        s = line.strip()
-        if s.startswith("pytestmark"):
-            out.update(rx.findall(s))
+    for node in tree.body:
+        if not isinstance(node, ast.Assign):
+            continue
+        if not any(isinstance(t, ast.Name) and t.id == "pytestmark" for t in node.targets):
+            continue
+        try:
+            src = ast.get_source_segment(body, node) or ""
+        except Exception:
+            src = ""
+        out.update(rx.findall(src))
     return out
 
 
@@ -77,20 +101,50 @@ def _find_insertion_line(tree: ast.Module) -> int:
 
 
 def _extend_pytestmark(body: str, marker: str) -> str | None:
-    pattern = re.compile(r"^(pytestmark\s*=\s*)(.+)$", re.MULTILINE)
-    m = pattern.search(body)
-    if not m:
+    """Append ``pytest.mark.<marker>`` to an existing ``pytestmark`` list.
+
+    Locates the assignment via AST so multi-line list literals are handled
+    safely. Returns the modified body, the original body if the marker is
+    already present, or ``None`` if no ``pytestmark`` assignment was found
+    (caller will fall back to adding one).
+    """
+
+    try:
+        tree = ast.parse(body)
+    except SyntaxError:
         return None
-    rhs = m.group(2).strip()
-    if f"pytest.mark.{marker}" in rhs:
-        return body
-    if rhs.startswith("["):
-        new_rhs = rhs[:-1].rstrip()
-        sep = "," if not new_rhs.endswith(",") else ""
-        new_rhs = f"{new_rhs}{sep} pytest.mark.{marker}]"
-    else:
-        new_rhs = f"[{rhs}, pytest.mark.{marker}]"
-    return pattern.sub(lambda _m: m.group(1) + new_rhs, body, count=1)
+    for node in tree.body:
+        if not isinstance(node, ast.Assign):
+            continue
+        if not any(isinstance(t, ast.Name) and t.id == "pytestmark" for t in node.targets):
+            continue
+        value = node.value
+        try:
+            value_src = ast.get_source_segment(body, value) or ""
+        except Exception:
+            value_src = ""
+        if f"pytest.mark.{marker}" in value_src:
+            return body
+        # Compute byte offsets for the value expression so we can splice
+        # safely regardless of whether the list spans multiple lines.
+        lines = body.splitlines(keepends=True)
+        line_offsets = [0]
+        for ln in lines:
+            line_offsets.append(line_offsets[-1] + len(ln))
+        start = line_offsets[value.lineno - 1] + value.col_offset
+        end_line = value.end_lineno or value.lineno
+        end_col = value.end_col_offset or 0
+        end = line_offsets[end_line - 1] + end_col
+        if isinstance(value, ast.List):
+            inner = body[start + 1 : end - 1]
+            trimmed = inner.rstrip()
+            trailing_ws = inner[len(trimmed) :]
+            sep = "" if trimmed.endswith(",") or not trimmed else ","
+            new_value_src = f"[{trimmed}{sep} pytest.mark.{marker}{trailing_ws}]"
+        else:
+            new_value_src = f"[{value_src}, pytest.mark.{marker}]"
+        return body[:start] + new_value_src + body[end:]
+    return None
 
 
 def _add_module_marker(path: Path, marker: str) -> str:
