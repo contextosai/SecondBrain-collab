@@ -15,6 +15,7 @@ from brain.context.retriever import ContextRetriever
 from brain.db.topology import StateDatabase, resolve_db_path
 from brain.kernel import RunBudget, RunContext
 from brain.memory import MemoryPolicy, MemoryRetriever, MemorySemanticIndex, MemoryStore
+from brain.runtime.middleware import RuntimeMiddlewareManager, WorkflowStepMiddlewareContext
 from brain.security import redact_payload
 from brain.state import EventLog, VectorStore
 from brain.state.db import get_connection
@@ -42,6 +43,7 @@ class WorkflowRunner:
         memory_retriever: MemoryRetriever | None = None,
         vector_store: VectorStore | None = None,
         db_path: Path | None = None,
+        middleware: list[object] | tuple[object, ...] | None = None,
     ):
         self.settings = settings
         self.event_log = event_log
@@ -83,6 +85,7 @@ class WorkflowRunner:
             memory_retriever=memory_retriever,
         )
         self.guard = ExecutionGuard(db_path=self._runtime_db_path, settings=settings)
+        self._middleware = RuntimeMiddlewareManager(middleware)
 
     def run(
         self,
@@ -158,6 +161,14 @@ class WorkflowRunner:
                     raise TimeoutError(
                         f"Workflow runtime exceeded max_runtime_seconds={workflow.tool_policy.max_runtime_seconds}"  # noqa: E501
                     )
+                middleware_context = self._workflow_step_middleware_context(
+                    workflow=workflow,
+                    step=step,
+                    run_id=run_id,
+                    session_id=session_id,
+                    trace_id=trace,
+                )
+                self._middleware.before_workflow_step(middleware_context)
                 self._append_run_event(
                     run_id, "step.start", {"step_id": step.id, "type": step.type}
                 )
@@ -169,6 +180,7 @@ class WorkflowRunner:
                     trace_id=trace,
                     run_id=run_id,
                 )
+                self._middleware.after_workflow_step(middleware_context, step_result)
                 state["steps"][step.id] = step_result
                 self._append_run_event(
                     run_id, "step.completed", {"step_id": step.id, "result": step_result}
@@ -205,6 +217,26 @@ class WorkflowRunner:
             metadata={"source": "WorkflowRunner.run"},
         )
         return summary
+
+    def _workflow_step_middleware_context(
+        self,
+        *,
+        workflow: WorkflowSpec,
+        step: StepSpec,
+        run_id: str,
+        session_id: str | None,
+        trace_id: str,
+    ) -> WorkflowStepMiddlewareContext:
+        return WorkflowStepMiddlewareContext(
+            workflow_id=workflow.id,
+            workflow_version=workflow.version,
+            run_id=run_id,
+            session_id=session_id or run_id,
+            trace_id=trace_id,
+            step_id=step.id,
+            step_type=str(step.type),
+            metadata={"workflow_title": workflow.title},
+        )
 
     def _execute_step_with_retry(
         self,

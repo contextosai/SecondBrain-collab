@@ -84,6 +84,7 @@
         "brain",
         "brief",
         "cache",
+        "capabilities",
         "capture",
         "chat",
         "chat-doctor",
@@ -10828,6 +10829,216 @@
         "status"
       ],
       "path_str": "sb cache status",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Unified capability bundles and inventory.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "capabilities"
+      ],
+      "path_str": "sb capabilities",
+      "subcommands": [
+        "list",
+        "schema",
+        "show",
+        "validate"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "List workflows, agents, plugins, and plugin capabilities in one inventory.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--kind"
+          ],
+          "help": "Filter by capability kind.",
+          "name": "kind",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--tag"
+          ],
+          "help": "Filter by tag/category.",
+          "name": "tag",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--all"
+          ],
+          "help": "Include disabled workflows and non-active agents.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "include_disabled",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "capabilities",
+        "list"
+      ],
+      "path_str": "sb capabilities list",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Print the canonical CapabilityBundle JSON schema.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": true,
+          "flags": [
+            "--json",
+            "--no-json"
+          ],
+          "help": "Output JSON schema.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "capabilities",
+        "schema"
+      ],
+      "path_str": "sb capabilities schema",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "capability_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show one inventory capability by id.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--kind"
+          ],
+          "help": "Restrict lookup by kind.",
+          "name": "kind",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--all"
+          ],
+          "help": "Include disabled workflows and non-active agents.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "include_disabled",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "capabilities",
+        "show"
+      ],
+      "path_str": "sb capabilities show",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "path",
+          "required": true,
+          "type": "path"
+        }
+      ],
+      "description": "Validate a capability bundle without installing or running anything.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--check-paths"
+          ],
+          "help": "Resolve local file references and require them to exist.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "check_paths",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "capabilities",
+        "validate"
+      ],
+      "path_str": "sb capabilities validate",
       "subcommands": []
     },
     {
@@ -53664,8 +53875,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 937,
-    "groups": 163,
-    "total": 1100
+    "commands": 941,
+    "groups": 164,
+    "total": 1105
   }
 }

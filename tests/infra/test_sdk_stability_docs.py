@@ -13,7 +13,14 @@ MKDOCS_CONFIG = ROOT / "mkdocs.yml"
 def test_sdk_stability_doc_covers_public_facades_and_policy_terms() -> None:
     text = STABILITY_DOC.read_text(encoding="utf-8")
 
-    for facade in ["brain.sdk", "brain.patterns", "brain.agent_sdk", "brain.agent_builder"]:
+    for facade in [
+        "brain.sdk",
+        "brain.patterns",
+        "brain.agent_sdk",
+        "brain.capabilities",
+        "brain.runtime",
+        "brain.agent_builder",
+    ]:
         assert f"`{facade}`" in text
 
     for heading in [
@@ -50,6 +57,8 @@ def test_sdk_stability_doc_covers_public_facades_and_policy_terms() -> None:
     assert "Release SDK catalog/package artifact smoke" in text
     assert "tests/infra/test_builtin_agent_catalog.py" in text
     assert "tests/infra/test_package_data.py" in text
+    assert "CapabilityBundle" in text
+    assert "quality coverage summaries" in text
 
 
 def test_sdk_stability_doc_is_linked_from_reference_nav_and_builder_inventory() -> None:

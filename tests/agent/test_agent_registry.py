@@ -356,6 +356,52 @@ def test_register_rejects_unsafe_prompt_pack_path(registry: AgentRegistry):
     assert registry.get_agent(manifest.id) is None
 
 
+def test_register_accepts_file_scheme_prompt_pack_path(registry: AgentRegistry):
+    manifest = _make_manifest("FileSchemePackAgent")
+    pack = PromptPackManifest(
+        pack_id="prompts.filescheme",
+        agent_id=manifest.id,
+        system_path="file://prompts/system.md",
+        instructions_path="repo://brain/prompts/specs/context/context.compaction.summarize.v1.yaml",
+    )
+
+    registry.register_agent(manifest, pack)
+
+    fetched_pack = registry.get_prompt_pack_for_agent(manifest.id)
+    assert fetched_pack is not None
+    assert fetched_pack.system_path == "file://prompts/system.md"
+
+
+def test_register_rejects_unsupported_prompt_pack_scheme(registry: AgentRegistry):
+    manifest = _make_manifest("UnsupportedSchemePackAgent")
+    pack = PromptPackManifest(
+        pack_id="prompts.unsupported",
+        agent_id=manifest.id,
+        system_path="https://example.com/system.md",
+    )
+
+    with pytest.raises(AgentValidationError) as exc_info:
+        registry.register_agent(manifest, pack)
+
+    codes = {issue.code for issue in exc_info.value.errors}
+    assert "path.scheme.unsupported" in codes
+
+
+def test_register_rejects_empty_prompt_pack_scheme_ref(registry: AgentRegistry):
+    manifest = _make_manifest("EmptySchemePackAgent")
+    pack = PromptPackManifest(
+        pack_id="prompts.empty_scheme",
+        agent_id=manifest.id,
+        system_path="file://",
+    )
+
+    with pytest.raises(AgentValidationError) as exc_info:
+        registry.register_agent(manifest, pack)
+
+    codes = {issue.code for issue in exc_info.value.errors}
+    assert "path.empty" in codes
+
+
 # ---------------------------------------------------------------------------
 # validate_registry_integrity
 # ---------------------------------------------------------------------------

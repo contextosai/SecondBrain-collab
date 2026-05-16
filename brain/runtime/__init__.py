@@ -15,6 +15,12 @@ from .compaction import (
     with_compaction_retry,
 )
 from .contracts import DelegationBudget, ToolCallBudget, ToolResult
+from .middleware import (
+    RuntimeMiddleware,
+    RuntimeMiddlewareManager,
+    ToolMiddlewareContext,
+    WorkflowStepMiddlewareContext,
+)
 from .quota import QuotaDecision, QuotaLedger, QuotaManager, QuotaPolicy, UsageBreakdown
 from .session_env import (
     EnvStat,
@@ -69,11 +75,14 @@ __all__ = [
     "QuotaLedger",
     "QuotaManager",
     "QuotaPolicy",
+    "RuntimeMiddleware",
+    "RuntimeMiddlewareManager",
     "SessionEnv",
     "SessionEnvExecNotSupported",
     "SessionEnvPathError",
     "SessionWorkspaceBackend",
     "ToolCallBudget",
+    "ToolMiddlewareContext",
     "ToolResult",
     "TriggerKind",
     "TriggerRegistry",
@@ -88,6 +97,7 @@ __all__ = [
     "WorkspaceSearchMatch",
     "WorkspaceSearchResult",
     "WorkspaceWriteResult",
+    "WorkflowStepMiddlewareContext",
     "build_plan",
     "compact_history",
     "estimate_tokens",

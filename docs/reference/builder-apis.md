@@ -176,6 +176,39 @@ from brain.agent_sdk import (
 )
 ```
 
+### `brain.capabilities`
+
+Capability bundles are read-only manifests for publishing related agents,
+workflows, tools, prompt packs, protocol endpoints, middleware, and eval
+coverage as one reviewable unit.
+
+```python
+from brain.capabilities import CapabilityBundle, validate_capability_bundle_file
+```
+
+`sb capabilities validate` checks schema shape, duplicate contribution IDs,
+declared quality targets, and eval coverage. Quality targets use
+`<kind>:<contribution-id>` refs such as `agent:planner` or
+`workflow:briefing`; release-gated bundles require those targets to be covered
+by at least one `gate_required` eval suite. Use `--check-paths` when the bundle
+should also prove referenced files exist under `file://`, `repo://`, or
+`state://` roots.
+
+### `brain.runtime`
+
+Runtime middleware hooks are observe-only extension points for tool calls and
+workflow steps. Hook failures are logged and do not replace tool outcomes or
+step results.
+
+```python
+from brain.runtime import (
+    RuntimeMiddleware,
+    RuntimeMiddlewareManager,
+    ToolMiddlewareContext,
+    WorkflowStepMiddlewareContext,
+)
+```
+
 ### `brain.agent_builder`
 
 Agent-builder consumers should import models and services from the facade:
@@ -216,6 +249,12 @@ need a structured error payload without performing the registry write. The
 registry and scaffold paths already call the same validator.
 Use `advisory_read_only_blocked_tools()` when an integration needs to explain
 which tools would violate the advisory/read-only policy before attempting a run.
+
+`PromptPackManifest` path fields accept ordinary paths relative to
+`<state_dir>/agents/<agent_id>/`, plus `file://` refs relative to that same
+agent directory, `repo://` refs relative to the current repo root, and
+`state://` refs relative to the configured state directory. Validation rejects
+unsupported schemes and `..` escapes before registration.
 
 The built-in advisory catalog exposes 30 deterministic template-runtime agent
 definitions through `iter_builtin_agent_definitions()`. These definitions seed

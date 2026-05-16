@@ -548,20 +548,44 @@ def _validate_relative_path(
     field: str,
     rel_path: str,
 ) -> None:
-    if not rel_path.strip():
+    ref = rel_path.strip()
+    if not ref:
         _issue(issues, "path.empty", field, "Path cannot be blank.")
         return
-    if "\\" in rel_path:
+    if "\\" in ref:
         _issue(issues, "path.separator.invalid", field, "Path must use POSIX separators.")
-    path = PurePosixPath(rel_path)
+    scheme, path_ref = _split_prompt_path_ref(ref)
+    if scheme is None and "://" in ref:
+        _issue(
+            issues,
+            "path.scheme.unsupported",
+            field,
+            "Prompt paths only support file://, repo://, state://, or relative paths.",
+            {"path": rel_path},
+        )
+        return
+    if not path_ref.strip():
+        _issue(issues, "path.empty", field, "Path cannot be blank.")
+        return
+    path = PurePosixPath(path_ref)
     if path.is_absolute() or ".." in path.parts:
         _issue(
             issues,
             "path.unsafe",
             field,
-            "Path must be relative and stay inside the agent directory.",
+            "Path must stay inside its declared base directory.",
             {"path": rel_path},
         )
+
+
+def _split_prompt_path_ref(ref: str) -> tuple[str | None, str]:
+    for scheme in ("file://", "repo://", "state://"):
+        if ref.startswith(scheme):
+            suffix = ref[len(scheme) :]
+            if scheme in {"repo://", "state://"}:
+                suffix = suffix.lstrip("/")
+            return scheme[:-3], suffix
+    return None, ref
 
 
 def _check_string_list(

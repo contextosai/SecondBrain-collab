@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1097.
+Total commands documented: 1102.
 
 ## Command families
 
@@ -30,6 +30,7 @@ Total commands documented: 1097.
 - [`sb brain`](#sb-brain)
 - [`sb brief`](#sb-brief)
 - [`sb cache`](#sb-cache)
+- [`sb capabilities`](#sb-capabilities)
 - [`sb capture`](#sb-capture)
 - [`sb chat`](#sb-chat)
 - [`sb chat-doctor`](#sb-chat-doctor)
@@ -2418,6 +2419,57 @@ Clear cached responses.
 ### `sb cache status`
 
 Show cache statistics.
+
+
+## `sb capabilities`
+
+Unified capability bundles and inventory.
+
+### `sb capabilities list`
+
+List workflows, agents, plugins, and plugin capabilities in one inventory.
+
+**Flags:**
+
+- `--kind` — Filter by capability kind.
+- `--tag` — Filter by tag/category.
+- `--all` — Include disabled workflows and non-active agents.
+- `--json` — Output JSON.
+
+### `sb capabilities schema`
+
+Print the canonical CapabilityBundle JSON schema.
+
+**Flags:**
+
+- `--json, --no-json` — Output JSON schema.
+
+### `sb capabilities show`
+
+Show one inventory capability by id.
+
+**Arguments:**
+
+- `capability_id` (required)
+
+**Flags:**
+
+- `--kind` — Restrict lookup by kind.
+- `--all` — Include disabled workflows and non-active agents.
+- `--json` — Output JSON.
+
+### `sb capabilities validate`
+
+Validate a capability bundle without installing or running anything.
+
+**Arguments:**
+
+- `path` (required)
+
+**Flags:**
+
+- `--check-paths` — Resolve local file references and require them to exist.
+- `--json` — Output JSON.
 
 
 ## `sb capture`

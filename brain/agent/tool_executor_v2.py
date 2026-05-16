@@ -45,6 +45,7 @@ from brain.agent.turn_budget import DeadlineToken, TurnBudget
 from brain.agent.turn_state import TurnRuntimeState
 from brain.kernel import RunContext
 from brain.providers.base import ToolCall
+from brain.runtime.middleware import RuntimeMiddlewareManager, ToolMiddlewareContext
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +76,7 @@ class BoundedToolExecutor:
         artifact_store: ArtifactStore,
         thinking_manager: Any,
         run_context_metadata: dict[str, Any] | None = None,
+        middleware: list[object] | tuple[object, ...] | None = None,
     ) -> None:
         self._tools = tools_registry
         self._callbacks = callbacks
@@ -83,6 +85,7 @@ class BoundedToolExecutor:
         self._artifact_store = artifact_store
         self._thinking = thinking_manager
         self._run_context_metadata = dict(run_context_metadata or {})
+        self._middleware = RuntimeMiddlewareManager(middleware)
 
     # ------------------------------------------------------------------ #
     # Public API
@@ -162,13 +165,21 @@ class BoundedToolExecutor:
                 trace_id=trace_id,
                 retryable=retryable,
             )
-            return ToolTimeout(
+            outcome = ToolTimeout(
                 call_id=call.id,
                 tool_name=call.name,
                 deadline_s=budget.tool_deadline(tool_timeout_cap_s),
                 elapsed_ms=elapsed_ms,
                 retryable=retryable,
             )
+            middleware_context = self._tool_middleware_context(
+                call=call,
+                state=state,
+                trace_id=trace_id,
+            )
+            self._middleware.on_tool_error(middleware_context, msg)
+            self._middleware.after_tool_call(middleware_context, outcome)
+            return outcome
 
     # ------------------------------------------------------------------ #
     # Internal execution (runs in thread)
@@ -188,6 +199,12 @@ class BoundedToolExecutor:
         status = "ok"
         result: dict[str, Any] = {}
         contract_meta: dict[str, Any] = {}
+        middleware_context = self._tool_middleware_context(
+            call=call,
+            state=state,
+            trace_id=trace_id,
+        )
+        self._middleware.before_tool_call(middleware_context)
 
         run_ctx_meta = dict(self._run_context_metadata)
         run_ctx_meta.setdefault("source", "BoundedToolExecutor._run_tool_call")
@@ -223,6 +240,7 @@ class BoundedToolExecutor:
                         deadline_token=deadline_token,
                     )
                     if outcome is not None:
+                        self._middleware.after_tool_call(middleware_context, outcome)
                         return outcome
                     # Confirmed — re-run
                     tool_result = self._tools.run_with_context(
@@ -294,13 +312,16 @@ class BoundedToolExecutor:
         # Build typed outcome
         if status == "error":
             retryable = bool(result.get("retryable", True))
-            return ToolFailure(
+            outcome: ToolOutcome = ToolFailure(
                 call_id=call.id,
                 tool_name=call.name,
                 error=str(result.get("error", "unknown error")),
                 retryable=retryable,
                 elapsed_ms=elapsed_ms,
             )
+            self._middleware.on_tool_error(middleware_context, outcome.error)
+            self._middleware.after_tool_call(middleware_context, outcome)
+            return outcome
 
         # Check oversized output
         serialized = _serialize_output(result)
@@ -310,20 +331,24 @@ class BoundedToolExecutor:
                 serialized,
                 tool_name=call.name,
             )
-            return ToolArtifactReference(
+            outcome = ToolArtifactReference(
                 call_id=call.id,
                 tool_name=call.name,
                 artifact_id=ref.artifact_id,
                 summary=ref.summary,
                 size_bytes=ref.size_bytes,
             )
+            self._middleware.after_tool_call(middleware_context, outcome)
+            return outcome
 
-        return ToolExecutionResult(
+        outcome = ToolExecutionResult(
             call_id=call.id,
             tool_name=call.name,
             output=result,
             elapsed_ms=elapsed_ms,
         )
+        self._middleware.after_tool_call(middleware_context, outcome)
+        return outcome
 
     def _handle_write_confirmation(
         self,
@@ -401,6 +426,22 @@ class BoundedToolExecutor:
             )
         except Exception:
             logger.debug("Failed to log tool call", exc_info=True)
+
+    def _tool_middleware_context(
+        self,
+        *,
+        call: ToolCall,
+        state: TurnRuntimeState,
+        trace_id: str,
+    ) -> ToolMiddlewareContext:
+        return ToolMiddlewareContext(
+            session_id=state.session_id,
+            trace_id=trace_id,
+            call_id=call.id,
+            tool_name=call.name,
+            arguments=dict(call.arguments or {}),
+            metadata=dict(self._run_context_metadata),
+        )
 
     def _retryable_on_timeout(self, tool_name: str) -> bool:
         tools_dict = getattr(self._tools, "tools", None)

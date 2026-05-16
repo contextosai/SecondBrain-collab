@@ -3,6 +3,11 @@
 A prompt pack is a set of markdown files stored under:
   <state_dir>/agents/<agent_id>/prompts/
 
+Prompt file references may also use the shared capability path syntax:
+  file://relative/to/agent-dir.md
+  repo://relative/to/repo-root.md
+  state://relative/to/state-dir.md
+
 This module provides:
   load_prompt_pack()  — read pack from disk given a PromptPackManifest
   render_template()   — simple {var} substitution (no external engine)
@@ -15,6 +20,8 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from brain.capabilities.paths import CapabilityPathResolver
 
 from .models import PromptPackManifest
 
@@ -73,23 +80,33 @@ def render_template(text: str | None, variables: dict[str, str]) -> str | None:
 def load_prompt_pack(
     manifest: PromptPackManifest,
     agents_dir: Path,
+    *,
+    state_dir: Path | None = None,
+    repo_root: Path | None = None,
 ) -> PromptPack:
     """Load prompt file contents from disk given a PromptPackManifest.
 
     Args:
         manifest: The PromptPackManifest with path references.
         agents_dir: Root directory: ``<state_dir>/agents/``.
+        state_dir: Optional state root for ``state://`` path refs.
+        repo_root: Optional repo root for ``repo://`` path refs.
 
     Returns:
         A PromptPack with file contents filled in.
     """
     agent_dir = agents_dir / manifest.agent_id
+    resolver = CapabilityPathResolver(
+        base_dir=agent_dir,
+        repo_root=repo_root,
+        state_dir=state_dir or agents_dir.parent,
+    )
 
     def _read(rel_path: str | None) -> str | None:
         if not rel_path:
             return None
-        p = agent_dir / rel_path
-        if p.exists():
+        p = resolver.resolve(rel_path).path
+        if p.is_file():
             return p.read_text(encoding="utf-8")
         return None
 
@@ -111,7 +128,7 @@ def load_prompt_pack(
 
 def file_checksum(path: Path) -> str:
     """SHA-256 hex digest of a file (empty string if file missing)."""
-    if not path.exists():
+    if not path.is_file():
         return ""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -119,9 +136,17 @@ def file_checksum(path: Path) -> str:
 def build_pack_checksums(
     manifest: PromptPackManifest,
     agents_dir: Path,
+    *,
+    state_dir: Path | None = None,
+    repo_root: Path | None = None,
 ) -> dict[str, str]:
     """Compute checksums for all prompt files referenced by *manifest*."""
     agent_dir = agents_dir / manifest.agent_id
+    resolver = CapabilityPathResolver(
+        base_dir=agent_dir,
+        repo_root=repo_root,
+        state_dir=state_dir or agents_dir.parent,
+    )
     checksums: dict[str, str] = {}
     for attr, key in [
         ("system_path", "system"),
@@ -131,5 +156,5 @@ def build_pack_checksums(
     ]:
         rel = getattr(manifest, attr)
         if rel:
-            checksums[key] = file_checksum(agent_dir / rel)
+            checksums[key] = file_checksum(resolver.resolve(rel).path)
     return checksums

@@ -163,7 +163,7 @@ class AgentManifest(BaseModel):
 
 
 class PromptPackManifest(BaseModel):
-    """Points to prompt files stored under <state_dir>/agents/<agent_id>/prompts/."""
+    """Points to prompt files stored under or referenced from the agent state dir."""
 
     pack_id: str
     agent_id: str
