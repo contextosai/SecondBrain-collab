@@ -33,6 +33,8 @@ __pycache__/
 .coverage
 .coverage.*
 htmlcov/
+dist/
+build/
 
 # Frontend local dependencies
 node_modules/
