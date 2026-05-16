@@ -114,6 +114,14 @@ dev = [
 [project.scripts]
 sb = "brain.cli:main"
 
+[tool.uv]
+# Ensure uv considers macOS arm64 (Apple Silicon) when resolving wheels.
+# Without this, transitive deps like onnxruntime get locked with Linux/Windows
+# wheels only, causing `uv run` to fail on macOS with "no compatible wheel".
+required-environments = [
+  "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
+
 [tool.setuptools]
 include-package-data = false
 
