@@ -37,7 +37,7 @@ SB_SERVE_TOKEN=$(openssl rand -hex 24) make quickstart-docker
 That builds the image (~2.7 GB, CPU-only torch), starts the daemon at
 `http://localhost:8765`, polls `/health` until green, and prints the bearer
 token plus a curl example. The image runs on macOS / Linux / Windows
-(WSL2). Image source: [`Dockerfile`](../../Dockerfile).
+(WSL2). Image source: repo-root `Dockerfile`.
 
 If you'd rather run from source:
 
