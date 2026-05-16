@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1104.
+Total commands documented: 1105.
 
 ## Command families
 
@@ -7690,6 +7690,19 @@ Compile project instructions and scoped knowledge for chat context.
 **Flags:**
 
 - `--max-sources` — Max knowledge sources
+- `--json` — Output as JSON
+
+### `sb projects context-audit`
+
+Audit whether a project has enough layered context for reliable chat.
+
+**Arguments:**
+
+- `project_id` (required)
+
+**Flags:**
+
+- `--knowledge-source-limit` — Warn when active project sources exceed this count
 - `--json` — Output as JSON
 
 ### `sb projects create`
