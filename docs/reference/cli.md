@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1102.
+Total commands documented: 1104.
 
 ## Command families
 
@@ -3771,6 +3771,32 @@ Run formatting, lint, type checks, and tests with prioritized findings.
 
 - `--timeout-s` — Per-step timeout seconds
 - `--json` — Output JSON
+
+### `sb dev silent-failures`
+
+Surface swallowed-exception / no-log handlers (see brain/dev/silent_failures.py).
+
+**Flags:**
+
+- `--scan` — Source root to scan (repeatable). Default: brain/ under the repo root.
+- `--root` — Repo root used for relative-path reporting.
+- `--min-severity` — Only report findings at or above this severity (low|medium|high).
+- `--limit` — Max findings to render in the table (use --json for full output).
+- `--check-baseline, --no-check-baseline` — After scanning, compare counts against tools/silent_failures_baseline.json.
+- `--json` — Output JSON.
+
+### `sb dev test-quality`
+
+Surface empty / no-assertion / unexplained-skip tests (see brain/dev/test_quality.py).
+
+**Flags:**
+
+- `--scan` — Test root to scan (repeatable). Default: tests/ under the repo root.
+- `--root` — Repo root used for relative-path reporting.
+- `--min-severity` — Only report findings at or above this severity (low|medium|high).
+- `--limit` — Max findings to render in the table (use --json for full output).
+- `--check-baseline, --no-check-baseline` — After scanning, compare counts against tools/test_quality_baseline.json.
+- `--json` — Output JSON.
 
 
 ## `sb diff`

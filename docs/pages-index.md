@@ -2,7 +2,7 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-14T05:48:03.954633+00:00 from `docs` (102 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-16T13:33:22.916428+00:00 from `docs` (102 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 
@@ -74,6 +74,7 @@ Use this as a routing table — read the linked file directly when you need the 
 - [`harness/index.md`](harness/index.md) — **Agent Harness — Technical Documentation** — The **Agent Harness** is SecondBrain's bounded chat-turn executor. It takes a user message, assembles context, runs a tool-calling loop aga…
 - [`harness/overview.md`](harness/overview.md) — **Agent Harness — Overview & Architecture** — `AgentHarness` is a **thin façade**: it holds no mutable per-turn state after `__init__`. All per-turn data lives in a `TurnRuntimeState` o…
 - [`harness/testing.md`](harness/testing.md) — **Agent Harness — Testing Guide** — ---
+- [`harness/toolsets.md`](harness/toolsets.md) — **Agent Runtime Toolsets** — Agent runtime toolsets are governed capability bundles exposed through `AgentToolRegistry`. They are the heavier extension surface for tool…
 
 ## `how-to/`
 
