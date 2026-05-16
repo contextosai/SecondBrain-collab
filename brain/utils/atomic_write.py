@@ -51,10 +51,10 @@ def atomic_write_bytes(
             os.fsync(fh.fileno())
         os.chmod(tmp, mode)
         os.replace(tmp, path)
-    except BaseException:
+    except BaseException:  # noqa: BLE001 — clean up tempfile on any failure incl. SIGINT
         try:
             os.unlink(tmp)
-        except OSError:
+        except OSError:  # silent-ok: tempfile may already be gone
             pass
         raise
 

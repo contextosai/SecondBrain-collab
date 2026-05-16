@@ -225,6 +225,12 @@ lint:  ## Run ruff linter + layer-boundary check
 check-layers:  ## Run only the layer-boundary linter
 	$(PYTHON) tools/check_layers.py
 
+check-silent-failures:  ## Surface swallowed-exception / no-log handlers above baseline
+	$(PYTHON) tools/check_silent_failures.py --min-severity high
+
+check-test-quality:  ## Surface empty / no-assertion / unexplained-skip tests above baseline
+	$(PYTHON) tools/check_test_quality.py --min-severity high
+
 fmt:  ## Auto-format with ruff
 	$(PYTHON) -m ruff format brain/ tests/
 

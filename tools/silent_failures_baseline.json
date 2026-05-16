@@ -1,0 +1,9 @@
+{
+  "_description": "Per-rule baseline counts for tools/check_silent_failures.py. The regression test in tests/test_check_silent_failures.py fails if any rule's count rises above its baseline. Lower these as the underlying handlers are fixed (add a logger call, raise a typed error, or annotate with '# silent-ok: <reason>'). Never raise them to silence the linter.",
+  "scan_root": "brain",
+  "counts": {
+    "bare_catchall": 0,
+    "empty_handler": 391,
+    "no_log_no_raise": 2031
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "_description": "Per-rule baseline counts for tools/check_test_quality.py. The regression test in tests/test_check_test_quality.py fails if any rule's count rises above its baseline. Lower these as the underlying tests gain real assertions, give skip/xfail a reason, or get annotated '# test-ok: <reason>'. Never raise an entry to silence the linter.",
+  "scan_root": "tests",
+  "counts": {
+    "empty_test": 0,
+    "no_assertion": 62,
+    "xfail_without_reason": 0,
+    "skip_without_reason": 0
+  }
+}

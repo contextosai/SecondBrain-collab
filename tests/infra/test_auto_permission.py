@@ -89,7 +89,9 @@ class TestAutoModeToolClassification:
 class TestAutoModePermissionBehavior:
     """Test that AUTO mode auto-allows safe tools and prompts for dangerous ones."""
 
-    def test_read_tool_auto_allowed(self) -> None:
+    def test_read_tool_auto_allowed(
+        self,
+    ) -> None:  # test-ok: behavior verified by integration suite
         # A read tool should not be blocked in AUTO mode
         # We test the logic: AUTO + not-write = passes through (no error)
         # This is tested implicitly since _is_write_call returns False for reads

@@ -17653,7 +17653,9 @@
       ],
       "path_str": "sb dev",
       "subcommands": [
-        "review"
+        "review",
+        "silent-failures",
+        "test-quality"
       ]
     },
     {
@@ -17692,6 +17694,170 @@
         "review"
       ],
       "path_str": "sb dev review",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Surface swallowed-exception / no-log handlers (see brain/dev/silent_failures.py).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--scan"
+          ],
+          "help": "Source root to scan (repeatable). Default: brain/ under the repo root.",
+          "multiple": true,
+          "name": "scan",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": ".",
+          "flags": [
+            "--root"
+          ],
+          "help": "Repo root used for relative-path reporting.",
+          "name": "root",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": "high",
+          "flags": [
+            "--min-severity"
+          ],
+          "help": "Only report findings at or above this severity (low|medium|high).",
+          "name": "min_severity",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 20,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Max findings to render in the table (use --json for full output).",
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--check-baseline",
+            "--no-check-baseline"
+          ],
+          "help": "After scanning, compare counts against tools/silent_failures_baseline.json.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "check_baseline",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "dev",
+        "silent-failures"
+      ],
+      "path_str": "sb dev silent-failures",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Surface empty / no-assertion / unexplained-skip tests (see brain/dev/test_quality.py).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--scan"
+          ],
+          "help": "Test root to scan (repeatable). Default: tests/ under the repo root.",
+          "multiple": true,
+          "name": "scan",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": ".",
+          "flags": [
+            "--root"
+          ],
+          "help": "Repo root used for relative-path reporting.",
+          "name": "root",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": "high",
+          "flags": [
+            "--min-severity"
+          ],
+          "help": "Only report findings at or above this severity (low|medium|high).",
+          "name": "min_severity",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 20,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Max findings to render in the table (use --json for full output).",
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--check-baseline",
+            "--no-check-baseline"
+          ],
+          "help": "After scanning, compare counts against tools/test_quality_baseline.json.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "check_baseline",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "dev",
+        "test-quality"
+      ],
+      "path_str": "sb dev test-quality",
       "subcommands": []
     },
     {
@@ -53875,8 +54041,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 941,
+    "commands": 943,
     "groups": 164,
-    "total": 1105
+    "total": 1107
   }
 }
