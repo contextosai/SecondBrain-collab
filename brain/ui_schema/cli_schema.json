@@ -216,6 +216,7 @@
         "skills",
         "slack",
         "snapshot",
+        "social",
         "stack",
         "status",
         "superpowers",
@@ -44402,6 +44403,408 @@
     },
     {
       "arguments": [],
+      "description": "Review-first social publishing operations.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "social"
+      ],
+      "path_str": "sb social",
+      "subcommands": [
+        "x"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "X content draft and review operations.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "social",
+        "x"
+      ],
+      "path_str": "sb social x",
+      "subcommands": [
+        "drafts"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "Local X draft queue; no external publishing.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "social",
+        "x",
+        "drafts"
+      ],
+      "path_str": "sb social x drafts",
+      "subcommands": [
+        "create",
+        "history",
+        "list",
+        "queue-publish",
+        "review",
+        "show"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "Create a local X draft record for operator review.\n\nExamples::\n\n    sb social x drafts create --text \"Agent note...\" --pillar \"Agent Engineering\"\n    sb social x drafts create --text-file ./draft.txt --pillar ContextOS --json",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--text"
+          ],
+          "help": "Draft text to store.",
+          "name": "text",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--text-file"
+          ],
+          "help": "Read draft text from a local file.",
+          "name": "text_file",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--pillar"
+          ],
+          "help": "Content pillar for the draft.",
+          "name": "pillar",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "default": "short_post",
+          "flags": [
+            "--format"
+          ],
+          "help": "short_post | mini_thread | reply_template | agent_engineering_note",
+          "name": "post_format",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--source-ref"
+          ],
+          "help": "Evidence reference; pass multiple times for multiple sources.",
+          "multiple": true,
+          "name": "source_refs",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--audience"
+          ],
+          "help": "Target audience label.",
+          "name": "audience",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "none",
+          "flags": [
+            "--cta-posture"
+          ],
+          "help": "CTA posture.",
+          "name": "cta_posture",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "sparse",
+          "flags": [
+            "--link-policy"
+          ],
+          "help": "Link posture.",
+          "name": "link_policy",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "medium",
+          "flags": [
+            "--confidence"
+          ],
+          "help": "Evidence confidence.",
+          "name": "confidence",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--quality-score"
+          ],
+          "help": "Optional draft quality score from 0 to 100.",
+          "name": "quality_score",
+          "required": false,
+          "type": "float range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "social",
+        "x",
+        "drafts",
+        "create"
+      ],
+      "path_str": "sb social x drafts create",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "draft_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show governed X publish action history for one social draft.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "social",
+        "x",
+        "drafts",
+        "history"
+      ],
+      "path_str": "sb social x drafts history",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List local X drafts by review status.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": "proposed",
+          "flags": [
+            "--status",
+            "-s"
+          ],
+          "help": "proposed | approved | needs_revision | rejected | published | archived | all",
+          "name": "status",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "social",
+        "x",
+        "drafts",
+        "list"
+      ],
+      "path_str": "sb social x drafts list",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "draft_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Queue an approved X draft as a governed publish action.\n\nThis command does not publish to X. It creates a pending governed action\nthat can be reviewed through `sb actions`.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "social",
+        "x",
+        "drafts",
+        "queue-publish"
+      ],
+      "path_str": "sb social x drafts queue-publish",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "draft_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Record an operator review decision for one local X draft.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--decision"
+          ],
+          "help": "approve | request_changes | reject | archive",
+          "name": "decision",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "default": "operator",
+          "flags": [
+            "--reviewer"
+          ],
+          "help": "Reviewer name or id.",
+          "name": "reviewer",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--notes"
+          ],
+          "help": "Review notes.",
+          "name": "notes",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "social",
+        "x",
+        "drafts",
+        "review"
+      ],
+      "path_str": "sb social x drafts review",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "draft_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show one local X draft.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "social",
+        "x",
+        "drafts",
+        "show"
+      ],
+      "path_str": "sb social x drafts show",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
       "description": "Optional integration stack health checks.",
       "effect": "read_only",
       "flags": [],
@@ -54086,8 +54489,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 944,
-    "groups": 164,
-    "total": 1108
+    "commands": 950,
+    "groups": 167,
+    "total": 1117
   }
 }

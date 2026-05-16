@@ -130,6 +130,7 @@ def test_builtin_workforces_lint_cleanly(test_env) -> None:
         "integration_watchtower",
         "developer_shiproom",
         "solo_operator_agent_team",
+        "x_agent_engineering_publisher",
     } <= ids
     assert all(row.valid for row in results), [row.errors for row in results]
 
@@ -192,6 +193,53 @@ def test_solo_operator_agent_team_encodes_review_first_contract(test_env) -> Non
         "owner-facing status",
     ):
         assert phrase in guardrail_contract
+
+
+def test_x_agent_engineering_publisher_encodes_review_first_contract(test_env) -> None:
+    _ = test_env
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    registry = WorkforceRegistry(settings=settings)
+
+    row = registry.get_workforce("x_agent_engineering_publisher", include_disabled=True)
+
+    assert row is not None
+    spec = row.spec
+    assert spec.schedule == "cron:30 9 * * 1-5"
+    assert spec.metadata["publishing_contract"]["official_api_only"] is True
+    assert spec.metadata["publishing_contract"]["browser_automation_allowed"] is False
+    assert spec.metadata["publishing_contract"]["auto_publish_allowed"] is False
+    roles = {role.id: role for role in spec.roles}
+    assert set(roles) == {
+        "x_strategy_director",
+        "evidence_scout",
+        "post_drafter",
+        "critic_eval",
+        "calendar_planner",
+        "review_gate_auditor",
+    }
+    assert all(role.engine == "native" for role in roles.values())
+    assert all(role.runner_kind == "chat" for role in roles.values())
+    assert all(role.provider == "local" for role in roles.values())
+    assert all(role.permission_mode == "ask" for role in roles.values())
+    assert all(role.approval_mode == "ask" for role in roles.values())
+    assert all(role.write_capable is False for role in roles.values())
+
+    guardrail_text = "\n".join(
+        roles["review_gate_auditor"].expected_outputs
+        + roles["review_gate_auditor"].acceptance_criteria
+    ).lower()
+    for phrase in (
+        "post",
+        "reply",
+        "dm",
+        "quote",
+        "follow",
+        "scrape",
+        "automate a browser",
+        "review proposals",
+    ):
+        assert phrase in guardrail_text
 
 
 def test_workforce_lint_reports_missing_skill(tmp_path: Path, test_env) -> None:

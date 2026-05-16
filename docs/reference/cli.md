@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1105.
+Total commands documented: 1114.
 
 ## Command families
 
@@ -162,6 +162,7 @@ Total commands documented: 1105.
 - [`sb skills`](#sb-skills)
 - [`sb slack`](#sb-slack)
 - [`sb snapshot`](#sb-snapshot)
+- [`sb social`](#sb-social)
 - [`sb stack`](#sb-stack)
 - [`sb status`](#sb-status)
 - [`sb superpowers`](#sb-superpowers)
@@ -9259,6 +9260,97 @@ Send a message to a Slack channel or DM.
 ## `sb snapshot`
 
 Export a standard brain-state snapshot to JSON.
+
+
+## `sb social`
+
+Review-first social publishing operations.
+
+### `sb social x`
+
+X content draft and review operations.
+
+### `sb social x drafts`
+
+Local X draft queue; no external publishing.
+
+### `sb social x drafts create`
+
+Create a local X draft record for operator review.
+
+**Flags:**
+
+- `--text` — Draft text to store.
+- `--text-file` — Read draft text from a local file.
+- `--pillar` — Content pillar for the draft.
+- `--format` — short_post | mini_thread | reply_template | agent_engineering_note
+- `--source-ref` — Evidence reference; pass multiple times for multiple sources.
+- `--audience` — Target audience label.
+- `--cta-posture` — CTA posture.
+- `--link-policy` — Link posture.
+- `--confidence` — Evidence confidence.
+- `--quality-score` — Optional draft quality score from 0 to 100.
+- `--json` — Output JSON
+
+### `sb social x drafts history`
+
+Show governed X publish action history for one social draft.
+
+**Arguments:**
+
+- `draft_id` (required)
+
+**Flags:**
+
+- `--json` — Output JSON
+
+### `sb social x drafts list`
+
+List local X drafts by review status.
+
+**Flags:**
+
+- `--status, -s` — proposed | approved | needs_revision | rejected | published | archived | all
+- `--json` — Output JSON
+
+### `sb social x drafts queue-publish`
+
+Queue an approved X draft as a governed publish action.
+
+**Arguments:**
+
+- `draft_id` (required)
+
+**Flags:**
+
+- `--json` — Output JSON
+
+### `sb social x drafts review`
+
+Record an operator review decision for one local X draft.
+
+**Arguments:**
+
+- `draft_id` (required)
+
+**Flags:**
+
+- `--decision` — approve | request_changes | reject | archive
+- `--reviewer` — Reviewer name or id.
+- `--notes` — Review notes.
+- `--json` — Output JSON
+
+### `sb social x drafts show`
+
+Show one local X draft.
+
+**Arguments:**
+
+- `draft_id` (required)
+
+**Flags:**
+
+- `--json` — Output JSON
 
 
 ## `sb stack`

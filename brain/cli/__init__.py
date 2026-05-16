@@ -163,6 +163,7 @@ from brain.cli import sessions as _sessions
 from brain.cli import simulate as _simulate
 from brain.cli import skills as _skills
 from brain.cli import slack_cmd as _slack_cmd
+from brain.cli import social_cmd as _social_cmd
 from brain.cli import snapshot_cmd as _snapshot_cmd
 from brain.cli import stack_cmd as _stack_cmd
 from brain.cli import superpowers_cmd as _superpowers_cmd
@@ -565,6 +566,7 @@ _ops_cmd.register(app)
 _gmail_cmd.register(app)
 _gcal_cmd.register(app)
 _slack_cmd.register(app)
+_social_cmd.register(app)
 _teams_cmd.register(app)
 _hooks_cmd.register(app)
 _heartbeat_cmd.register(app)

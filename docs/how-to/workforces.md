@@ -54,6 +54,7 @@ SecondBrain ships these review-first workforces:
 | `integration_watchtower` | Local integration readiness, connector auth posture, and MCP drift | `cron:0 12 * * 1` |
 | `developer_shiproom` | Manual release-readiness, docs drift, and test-plan review | manual |
 | `solo_operator_agent_team` | Weekly research, content, operations, developer-support, and guardrail proposals | `cron:0 8 * * 1` |
+| `x_agent_engineering_publisher` | Review-first X content drafts for governed AI-agent positioning | `cron:30 9 * * 1-5` |
 
 Start with `portfolio_scouts`.
 
@@ -61,6 +62,24 @@ Start with `portfolio_scouts`.
 sb workforce show portfolio_scouts
 sb workforce run portfolio_scouts --dry-run
 sb workforce deploy portfolio_scouts
+```
+
+For the review-first X content workflow, start with a dry run:
+
+```bash
+sb workforce run x_agent_engineering_publisher --dry-run --json
+```
+
+Approved draft candidates can then be copied into the local social draft review
+queue without publishing anything externally:
+
+```bash
+sb social x drafts create --text-file ./draft.txt --pillar "Agent Engineering" --format agent_engineering_note
+sb social x drafts list
+sb social x drafts show <draft_id>
+sb social x drafts review <draft_id> --decision approve --notes "Ready for governed publish queue."
+sb social x drafts queue-publish <draft_id>
+sb social x drafts history <draft_id>
 ```
 
 `portfolio_scouts` uses the local provider by default and runs review-first. It

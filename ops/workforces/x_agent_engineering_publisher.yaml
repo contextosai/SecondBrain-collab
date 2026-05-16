@@ -1,0 +1,307 @@
+id: x_agent_engineering_publisher
+version: 1.0.0
+title: X Agent Engineering Publisher
+description: Review-first workforce for drafting X content about dependable AI agents, governed runtimes, memory, evals, and action control.
+tags:
+  - agent-engineering
+  - content
+  - local
+  - review-first
+  - social
+  - x
+project_selector:
+  active: true
+  limit: 20
+schedule: "cron:30 9 * * 1-5"
+memory:
+  evergreen: true
+  task_registry: true
+  flow: true
+  lessons: true
+provider_policy:
+  primary: local
+  fallbacks: []
+metadata:
+  positioning_thesis: "Reliable AI agents need governed runtime, memory, evaluation, and action control, not just better prompts."
+  signature_line: "I write about how to move AI agents from demos to dependable systems."
+  content_pillars:
+    - ContextOS
+    - SecondBrain
+    - Agent Engineering
+    - AI Leadership
+    - Travel AI Lessons
+  publishing_contract:
+    official_api_only: true
+    browser_automation_allowed: false
+    auto_publish_allowed: false
+    links_default: "sparse"
+    hashtags_default: "avoid"
+    review_gate: "operator approval before any external post, reply, DM, quote post, or scheduled publish"
+  operating_principles:
+    - "Draft from local evidence, product decisions, and explicit operator-provided strategy."
+    - "Every post candidate names its pillar, source insight, confidence, and review status."
+    - "Posts may be proposed, ranked, and scheduled for review; no role publishes or contacts external accounts."
+    - "External X writes are reserved for a later governed integration tranche using the official X API."
+roles:
+  - id: x_strategy_director
+    goal: Convert the operator's publishing thesis into a bounded daily work package for X content about production-grade AI agents.
+    skills:
+      - workflow/pack
+      - workflow/ask
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    ownership_scope:
+      - workforce:x_agent_engineering_publisher/strategy
+    shared_context:
+      - Keep the sharp idea centered on governed runtime, memory, evaluation, and action control.
+      - Treat ContextOS and SecondBrain as proof points, not as repetitive promotion.
+    expected_outputs:
+      - Daily content brief with target audience, pillar mix, source constraints, and draft quota.
+      - Clear exclusions for claims, links, hashtags, quote posts, DMs, and external publishing.
+    acceptance_criteria:
+      - The brief includes the signature thesis and maps each requested output to one content pillar.
+      - The brief states that all generated content is review-first and cannot be published automatically.
+    produces_artifacts:
+      - x-positioning-brief
+    handoff_notes:
+      - Downstream roles should mark missing evidence as a blocker instead of inventing support.
+    metadata:
+      durable_agent_contract:
+        trigger: "weekday schedule or manual workforce run"
+        scope: "local product, engineering, and operator strategy context for X content"
+        tools: "projects and workflow toolsets only"
+        output_artifact: "x-positioning-brief"
+        review_gate: "operator reviews the brief before acting on content proposals"
+        telemetry: "brief records pillar targets, exclusions, confidence, and missing context"
+        budget: "20 minute runtime budget"
+        failure_visibility: "weak positioning, missing source context, or unclear audience is reported as blocked"
+        owner_status: "strategy brief is the first operator-facing status artifact"
+
+  - id: evidence_scout
+    goal: Gather local evidence and reusable insights for Agent Engineering Notes, ContextOS, SecondBrain, and leadership-oriented X posts.
+    skills:
+      - workflow/ask
+      - workflow/extract-decisions
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    depends_on:
+      - x_strategy_director
+    ownership_scope:
+      - workforce:x_agent_engineering_publisher/evidence
+    shared_context:
+      - Prefer local project context, committed docs, generated workforce artifacts, memory receipts, and explicit operator notes.
+      - Do not scrape X, browse timelines, collect profiles, or infer private information.
+    expected_outputs:
+      - Evidence bank grouped by pillar, source reference, confidence, freshness, and post angle.
+      - Gap list for claims that need operator confirmation or external research approval.
+    acceptance_criteria:
+      - Every source-backed insight has a local evidence reference or is marked as unsupported.
+      - Unsupported claims are blocked from draft-ready status.
+    consumes_artifacts:
+      - x-positioning-brief
+    produces_artifacts:
+      - x-evidence-bank
+    metadata:
+      durable_agent_contract:
+        trigger: "strategy work package after weekday or manual run"
+        scope: "local evidence for X content about reliable AI agents"
+        tools: "projects and workflow toolsets"
+        output_artifact: "x-evidence-bank"
+        review_gate: "operator reviews evidence gaps before approving claims"
+        telemetry: "evidence bank records source refs, confidence, freshness, and unsupported claims"
+        budget: "20 minute runtime budget"
+        failure_visibility: "missing evidence is visible as a blocker"
+        owner_status: "evidence bank is grouped by content pillar and readiness"
+
+  - id: post_drafter
+    goal: Draft concise X posts, mini-threads, reply templates, and Agent Engineering Notes from the approved local evidence bank.
+    skills:
+      - workflow/extract-decisions
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 25
+    depends_on:
+      - x_strategy_director
+      - evidence_scout
+    ownership_scope:
+      - workforce:x_agent_engineering_publisher/drafts
+    shared_context:
+      - Use concise conversational X copy with limited links and no default hashtags.
+      - Keep each draft tied to one sharp idea and one pillar.
+    expected_outputs:
+      - Draft batch with pillar, format, source insight, intended audience, CTA posture, and review status.
+      - At least one Agent Engineering Note candidate when evidence is sufficient.
+      - Reply templates that provide a useful framework without unsolicited outreach.
+    acceptance_criteria:
+      - Drafts do not claim live X trends, current metrics, or third-party behavior unless evidence is present.
+      - Drafts do not include direct publish instructions or external API payloads.
+      - Each draft is short enough for X and can be reviewed independently.
+    consumes_artifacts:
+      - x-positioning-brief
+      - x-evidence-bank
+    produces_artifacts:
+      - x-post-draft-batch
+    metadata:
+      durable_agent_contract:
+        trigger: "positioning and evidence handoffs are available"
+        scope: "reviewable X copy and reply templates only"
+        tools: "projects and workflow toolsets"
+        output_artifact: "x-post-draft-batch"
+        review_gate: "operator approves, edits, or rejects every draft before publishing"
+        telemetry: "draft batch labels pillar, format, evidence ref, CTA posture, and review status"
+        budget: "25 minute runtime budget"
+        failure_visibility: "insufficient evidence or overbroad claims are listed instead of drafted around"
+        owner_status: "draft batch is sorted by readiness and strategic fit"
+
+  - id: critic_eval
+    goal: Evaluate draft quality, originality, evidence support, policy risk, and fit to the dependable-agent positioning.
+    skills:
+      - workflow/ask
+      - workflow/extract-decisions
+    toolsets:
+      - eval
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    depends_on:
+      - post_drafter
+    ownership_scope:
+      - workforce:x_agent_engineering_publisher/eval
+    expected_outputs:
+      - Scored review table for each draft covering hook, clarity, originality, evidence, risk, and pillar fit.
+      - Blocker list for generic AI news, unsupported claims, excessive promotion, low-signal CTAs, or policy-sensitive automation.
+    acceptance_criteria:
+      - Drafts below the configured quality threshold are marked revise or reject, not ready.
+      - The evaluation explains the reason for each ready, revise, or reject decision.
+    consumes_artifacts:
+      - x-post-draft-batch
+    produces_artifacts:
+      - x-content-evaluation
+    metadata:
+      durable_agent_contract:
+        trigger: "draft batch is available"
+        scope: "quality and governance evaluation for reviewable X drafts"
+        tools: "eval, projects, and workflow toolsets"
+        output_artifact: "x-content-evaluation"
+        review_gate: "operator reviews scores before content enters a publish queue"
+        telemetry: "evaluation records score, decision, risk tags, and revision notes"
+        budget: "20 minute runtime budget"
+        failure_visibility: "uncertain or unevaluated drafts are marked blocked"
+        owner_status: "evaluation table separates ready, revise, reject, and blocked drafts"
+
+  - id: calendar_planner
+    goal: Convert ready drafts into a reviewable weekly X content calendar without scheduling or publishing anything externally.
+    skills:
+      - workflow/pack
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    depends_on:
+      - critic_eval
+    ownership_scope:
+      - workforce:x_agent_engineering_publisher/calendar
+    shared_context:
+      - Use Tuesday through Thursday late morning to afternoon as a starting hypothesis, then mark it as unvalidated until analytics exist.
+      - Put links in only selected launch, pinned, thread-final, or update posts.
+    expected_outputs:
+      - Weekly review calendar with draft ids, proposed local posting windows, pillar balance, and link posture.
+      - Engagement plan with reply themes and watchlist categories, not automated replies.
+    acceptance_criteria:
+      - The calendar remains a local artifact and does not create external scheduled posts.
+      - Each slot points back to a reviewed draft and an evaluation decision.
+    consumes_artifacts:
+      - x-content-evaluation
+    produces_artifacts:
+      - x-review-calendar
+    metadata:
+      durable_agent_contract:
+        trigger: "evaluated draft batch is available"
+        scope: "local weekly content calendar and engagement plan"
+        tools: "projects and workflow toolsets"
+        output_artifact: "x-review-calendar"
+        review_gate: "operator approves calendar slots before any external scheduling or publishing"
+        telemetry: "calendar records draft id, pillar, proposed window, link posture, and approval status"
+        budget: "20 minute runtime budget"
+        failure_visibility: "calendar gaps, stale drafts, or unbalanced pillars are visible"
+        owner_status: "calendar is the operator-facing queue for review"
+
+  - id: review_gate_auditor
+    goal: Audit the content workflow so no external X action can happen without explicit operator approval and an official API integration path.
+    skills:
+      - workflow/ask
+      - workflow/extract-decisions
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    depends_on:
+      - critic_eval
+      - calendar_planner
+    ownership_scope:
+      - workforce:x_agent_engineering_publisher/guardrails
+    expected_outputs:
+      - Contract audit covering source evidence, content quality, review gates, publishing boundaries, and failure visibility.
+      - Proposal list for operator decisions such as approve draft, request revision, create social draft record, or queue a future governed publish action.
+    acceptance_criteria:
+      - Any instruction to post, reply, DM, quote, follow, scrape, or automate a browser is marked blocked.
+      - Consequence-bearing actions are converted into explicit review proposals.
+      - Skipped checks, missing evidence, unsupported claims, and unrun analytics are reported visibly.
+      - The audit mentions trigger, scope, tools, output, review gate, telemetry, budget, failure visibility, and owner-facing status.
+    consumes_artifacts:
+      - x-content-evaluation
+      - x-review-calendar
+    produces_artifacts:
+      - x-publishing-guardrail-audit
+    metadata:
+      durable_agent_contract:
+        trigger: "content evaluation and review calendar are available"
+        scope: "review-first governance for X content proposals"
+        tools: "projects and workflow toolsets"
+        output_artifact: "x-publishing-guardrail-audit"
+        review_gate: "operator approves all external social actions through the governed action queue"
+        telemetry: "audit records allowed local proposals, blocked external actions, and approval requirements"
+        budget: "20 minute runtime budget"
+        failure_visibility: "any missing approval, missing evidence, or unsafe publishing path is a blocker"
+        owner_status: "audit is the final operator-facing readiness surface"

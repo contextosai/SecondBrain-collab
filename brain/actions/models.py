@@ -54,6 +54,7 @@ _KNOWN_ACTION_CLASSES: dict[str, ActionClass] = {
     "commitment_reminder": ActionClass.EXTERNAL_SIDE_EFFECT,
     "draft_create": ActionClass.LOCAL_WRITE,
     "draft_send": ActionClass.EXTERNAL_SIDE_EFFECT,
+    "x_publish_post": ActionClass.EXTERNAL_SIDE_EFFECT,
 }
 
 _DESTRUCTIVE_MARKERS = (
