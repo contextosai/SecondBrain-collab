@@ -36,6 +36,7 @@ Sample review-first outputs live under `outputs/`:
 - `quality_guardians.md`
 - `integration_watchtower.md`
 - `developer_shiproom.md`
+- `solo_operator_agent_team.md`
 
 See `docs/guides/workforce.md` for operator commands and
 `docs/builders/workforce-specs.md` for developer implementation details.

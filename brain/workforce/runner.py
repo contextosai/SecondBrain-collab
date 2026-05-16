@@ -545,6 +545,7 @@ class WorkforceRunner:
             "consumes_artifacts": list(role.consumes_artifacts),
             "produces_artifacts": list(role.produces_artifacts),
             "handoff_notes": list(role.handoff_notes),
+            "role_metadata": dict(role.metadata),
         }
 
     @staticmethod
@@ -585,6 +586,10 @@ class WorkforceRunner:
             if values:
                 lines.append(f"- {key}:")
                 lines.extend(f"  - {value}" for value in values)
+        role_metadata = work_package.get("role_metadata")
+        if isinstance(role_metadata, dict) and role_metadata:
+            lines.append("- role_metadata:")
+            lines.extend(WorkforceRunner._render_mapping(role_metadata, indent=2))
         lines.extend(
             [
                 "- coordination:",
@@ -594,6 +599,26 @@ class WorkforceRunner:
             ]
         )
         return "\n".join(lines)
+
+    @staticmethod
+    def _render_mapping(value: dict[str, Any], *, indent: int) -> list[str]:
+        lines: list[str] = []
+        prefix = " " * indent
+        for key, item in value.items():
+            if isinstance(item, dict):
+                lines.append(f"{prefix}{key}:")
+                lines.extend(WorkforceRunner._render_mapping(item, indent=indent + 2))
+            elif isinstance(item, list):
+                lines.append(f"{prefix}{key}:")
+                for entry in item:
+                    if isinstance(entry, dict):
+                        lines.append(f"{prefix}  -")
+                        lines.extend(WorkforceRunner._render_mapping(entry, indent=indent + 4))
+                    else:
+                        lines.append(f"{prefix}  - {entry}")
+            else:
+                lines.append(f"{prefix}{key}: {item}")
+        return lines
 
     @staticmethod
     def _render_handoffs(handoffs: list[dict[str, Any]]) -> str:

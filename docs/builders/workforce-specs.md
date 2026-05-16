@@ -100,6 +100,9 @@ Use this checklist for committed specs:
   these as `tool_sets`.
 - Declare exact skill refs. The runner injects resolved skill guidance into the
   role prompt under `Role SOPs`.
+- Put durable-agent contracts in role `metadata` when a role needs explicit
+  trigger, tool, telemetry, budget, or review-gate instructions. The runner
+  renders role metadata into the role work package.
 - Add a short sample output under `examples/workforce/outputs/`.
 - Run `sb workforce lint` before updating docs or UI examples.
 
@@ -141,7 +144,7 @@ UI-authored overlays:
 7. Resolve declared role skills and inject them into each role prompt.
 8. Compile each role into a `workforce.work_package.v1` contract with
    dependencies, ownership scope, expected outputs, acceptance criteria,
-   artifact handoffs, and shared context.
+   artifact handoffs, shared context, and role metadata.
 9. Launch role `BackgroundSessionStartRequest`s in dependency waves unless
    `dry_run=true`, passing role `toolsets` as native chat tool sets.
    Synchronous runs pass completed prerequisite handoffs into dependent role

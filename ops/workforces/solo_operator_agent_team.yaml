@@ -1,0 +1,286 @@
+id: solo_operator_agent_team
+version: 1.0.0
+title: Solo Operator Agent Team
+description: Local-only review-first workforce for a small team of durable business and developer-support agents.
+tags:
+  - agent-team
+  - local
+  - operations
+  - review-first
+project_selector:
+  active: true
+  limit: 20
+schedule: "cron:0 8 * * 1"
+memory:
+  evergreen: true
+  task_registry: true
+  flow: true
+  lessons: true
+provider_policy:
+  primary: local
+  fallbacks: []
+metadata:
+  operating_principles:
+    - "Each role is defined by job, trigger, scope, tools, output, and review gate."
+    - "Roles produce reviewable artifacts and proposals; humans approve consequence-bearing actions."
+    - "Failures, skipped checks, and missing context must be visible in the handoff."
+roles:
+  - id: agent_team_director
+    goal: Scope the weekly agent-team run, select the highest-leverage lanes, and prepare bounded work packages for each specialist.
+    skills:
+      - workflow/pack
+      - workflow/open-loops
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    ownership_scope:
+      - workforce:solo_operator_agent_team/director
+    expected_outputs:
+      - Prioritized work packages for research, content, operations, and developer-support roles.
+      - Explicit owner-facing status for what is ready, blocked, stale, or waiting for approval.
+    acceptance_criteria:
+      - Every delegated package states trigger, scope, allowed tools, expected artifact, review gate, budget, telemetry, and failure visibility.
+      - No specialist is asked to send, publish, delete, merge, or contact external parties.
+    produces_artifacts:
+      - agent-team-work-packages
+    handoff_notes:
+      - Treat missing local evidence as a blocker and ask for operator review.
+    metadata:
+      durable_agent_contract:
+        trigger: "weekly Monday schedule or manual workforce run"
+        scope: "active local projects and current operator priorities"
+        tools: "projects and workflow toolsets only"
+        output_artifact: "agent-team-work-packages"
+        review_gate: "operator reviews delegated work packages before action"
+        telemetry: "role handoff includes ready, blocked, stale, and approval-waiting items"
+        budget: "20 minute runtime budget"
+        failure_visibility: "blocked or missing context is reported in the handoff"
+        owner_status: "director summary is the operator-facing status surface"
+
+  - id: research_scout
+    goal: Produce a local-evidence research brief covering market signals, customer or competitor themes, and opportunity hypotheses relevant to active projects.
+    skills:
+      - workflow/ask
+    toolsets:
+      - projects
+      - workflow
+      - research
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    depends_on:
+      - agent_team_director
+    ownership_scope:
+      - workforce:solo_operator_agent_team/research
+    shared_context:
+      - Use local project context, committed docs, generated workforce artifacts, and explicit operator-provided evidence.
+      - Treat live web research as out of scope unless the operator runs a follow-up with explicit approval.
+    expected_outputs:
+      - Research brief with source references, confidence, unknowns, and recommended next questions.
+      - Draft follow-up proposals that remain review-first.
+    acceptance_criteria:
+      - Findings cite local evidence or mark gaps clearly.
+      - Recommended actions are framed as proposals, not executed work.
+    consumes_artifacts:
+      - agent-team-work-packages
+    produces_artifacts:
+      - research-brief
+    metadata:
+      durable_agent_contract:
+        trigger: "director work package after weekly or manual run"
+        scope: "research questions tied to active local projects"
+        tools: "projects, workflow, and research toolsets"
+        output_artifact: "research-brief"
+        review_gate: "operator reviews brief before any external research or outreach"
+        telemetry: "brief records confidence, evidence refs, and unknowns"
+        budget: "20 minute runtime budget"
+        failure_visibility: "missing or weak evidence is reported as a gap"
+        owner_status: "research summary lists ready findings and blocked questions"
+
+  - id: content_pipeline_drafter
+    goal: Turn approved local insights and research findings into reusable content ideas, outlines, and drafts for human review.
+    skills:
+      - workflow/extract-decisions
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    depends_on:
+      - agent_team_director
+      - research_scout
+    ownership_scope:
+      - workforce:solo_operator_agent_team/content
+    shared_context:
+      - Draft from local evidence only and keep all publishing decisions outside the role.
+    expected_outputs:
+      - Content backlog with audience, source insight, draft angle, and review status.
+      - One or more draft outlines or short drafts when evidence is sufficient.
+    acceptance_criteria:
+      - Every draft cites the insight or source artifact it depends on.
+      - The role never schedules, posts, emails, or publishes content.
+    consumes_artifacts:
+      - agent-team-work-packages
+      - research-brief
+    produces_artifacts:
+      - content-backlog
+    metadata:
+      durable_agent_contract:
+        trigger: "director package plus research_scout handoff"
+        scope: "reviewable content ideas and drafts from local evidence"
+        tools: "projects and workflow toolsets"
+        output_artifact: "content-backlog"
+        review_gate: "operator approves content before scheduling or publishing"
+        telemetry: "backlog labels source insight, readiness, and review status"
+        budget: "20 minute runtime budget"
+        failure_visibility: "insufficient evidence is recorded instead of filling gaps"
+        owner_status: "content backlog is sorted by readiness and required approval"
+
+  - id: operations_triage_reviewer
+    goal: Review open loops, commitments, approvals, stale sessions, and workflow friction so the operator can decide what to do next.
+    skills:
+      - workflow/open-loops
+      - workflow/extract-decisions
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    depends_on:
+      - agent_team_director
+    ownership_scope:
+      - workforce:solo_operator_agent_team/operations
+    expected_outputs:
+      - Triage queue grouped by urgent, waiting, stale, delegated, and no-action-needed.
+      - Draft follow-up proposals with owners, due dates, and evidence.
+    acceptance_criteria:
+      - Proposed follow-ups remain drafts until the operator approves them.
+      - Risks include the evidence, owner, and consequence of waiting.
+    consumes_artifacts:
+      - agent-team-work-packages
+    produces_artifacts:
+      - operations-triage
+    metadata:
+      durable_agent_contract:
+        trigger: "director work package after weekly or manual run"
+        scope: "open loops, approvals, stale work, and operational follow-up proposals"
+        tools: "projects and workflow toolsets"
+        output_artifact: "operations-triage"
+        review_gate: "operator approves task changes and outbound follow-ups"
+        telemetry: "queue records urgency, owner, due date, and evidence"
+        budget: "20 minute runtime budget"
+        failure_visibility: "ambiguous owner or due date is reported as blocked"
+        owner_status: "triage queue is the operator-facing status artifact"
+
+  - id: developer_support_reviewer
+    goal: Review active development work for PR-review needs, missing tests, docs drift, bug-triage candidates, and refactor tracking proposals.
+    skills:
+      - workflow/pack
+      - workflow/extract-decisions
+    toolsets:
+      - code
+      - git
+      - projects
+      - testing
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 25
+    depends_on:
+      - agent_team_director
+    ownership_scope:
+      - workforce:solo_operator_agent_team/developer-support
+    expected_outputs:
+      - Developer-support queue covering review, tests, bug triage, docs, and refactor candidates.
+      - Verification proposals with commands to run and the risk each command addresses.
+    acceptance_criteria:
+      - The role proposes code-review or verification work without mutating files.
+      - Suggested checks are concrete and tied to observed risks.
+    consumes_artifacts:
+      - agent-team-work-packages
+    produces_artifacts:
+      - developer-support-queue
+    metadata:
+      durable_agent_contract:
+        trigger: "director work package after weekly or manual run"
+        scope: "local repository and active development project signals"
+        tools: "code, git, projects, testing, and workflow toolsets"
+        output_artifact: "developer-support-queue"
+        review_gate: "operator approves code changes and command execution"
+        telemetry: "queue records risk, suggested check, and verification status"
+        budget: "25 minute runtime budget"
+        failure_visibility: "unrun or unavailable checks are listed explicitly"
+        owner_status: "developer queue is grouped by review, test, docs, bug, and refactor lanes"
+
+  - id: guardrail_auditor
+    goal: Audit the specialist outputs against the durable-agent contract and block any recommendation that lacks review gates or visibility.
+    skills:
+      - workflow/ask
+      - workflow/extract-decisions
+    toolsets:
+      - projects
+      - workflow
+    engine: native
+    runner_kind: chat
+    provider: local
+    permission_mode: ask
+    approval_mode: ask
+    write_capable: false
+    runtime_budget_minutes: 20
+    depends_on:
+      - research_scout
+      - content_pipeline_drafter
+      - operations_triage_reviewer
+      - developer_support_reviewer
+    ownership_scope:
+      - workforce:solo_operator_agent_team/guardrails
+    expected_outputs:
+      - Contract audit covering trigger, scope, tools, output, review gate, telemetry, budget, failure visibility, and owner-facing status.
+      - Blocker list for any proposed action that could send, publish, delete, merge, spend money, or contact someone without approval.
+    acceptance_criteria:
+      - Every proposed agent action has trigger, scope, tools, output, review gate, telemetry, budget, failure visibility, and owner-facing status.
+      - Consequence-bearing actions are converted into explicit review proposals.
+      - Skipped work, missing evidence, unrun checks, and partial results are visible.
+    consumes_artifacts:
+      - research-brief
+      - content-backlog
+      - operations-triage
+      - developer-support-queue
+    produces_artifacts:
+      - durable-agent-contract-audit
+    metadata:
+      durable_agent_contract:
+        trigger: "all specialist handoffs are available"
+        scope: "contract compliance for the solo operator agent team"
+        tools: "projects and workflow toolsets"
+        output_artifact: "durable-agent-contract-audit"
+        review_gate: "operator reviews audit before acting on proposals"
+        telemetry: "audit lists pass, warn, and block findings"
+        budget: "20 minute runtime budget"
+        failure_visibility: "contract gaps become blockers"
+        owner_status: "audit is the final operator-facing status surface"

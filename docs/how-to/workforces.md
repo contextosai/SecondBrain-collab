@@ -53,6 +53,7 @@ SecondBrain ships these review-first workforces:
 | `quality_guardians` | Quality failures, replay candidates, eval/autotune health, and regression risks | `cron:0 11 * * 1` |
 | `integration_watchtower` | Local integration readiness, connector auth posture, and MCP drift | `cron:0 12 * * 1` |
 | `developer_shiproom` | Manual release-readiness, docs drift, and test-plan review | manual |
+| `solo_operator_agent_team` | Weekly research, content, operations, developer-support, and guardrail proposals | `cron:0 8 * * 1` |
 
 Start with `portfolio_scouts`.
 

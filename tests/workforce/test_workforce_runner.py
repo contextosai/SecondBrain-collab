@@ -67,6 +67,12 @@ def test_workforce_dry_run_includes_role_work_packages_and_dependency_waves(test
                     "ownership_scope": ["topic:release-risk"],
                     "expected_outputs": ["Risk findings with sources."],
                     "produces_artifacts": ["risk-notes"],
+                    "metadata": {
+                        "durable_agent_contract": {
+                            "trigger": "manual test run",
+                            "output_artifact": "risk-notes",
+                        }
+                    },
                 },
                 {
                     "id": "reviewer",
@@ -86,6 +92,13 @@ def test_workforce_dry_run_includes_role_work_packages_and_dependency_waves(test
     assert result["metadata"]["role_dependency_waves"] == [["researcher"], ["reviewer"]]
     previews = {row["role_id"]: row for row in result["role_previews"]}
     assert previews["researcher"]["work_package"]["ownership_scope"] == ["topic:release-risk"]
+    assert (
+        previews["researcher"]["work_package"]["role_metadata"]["durable_agent_contract"]["trigger"]
+        == "manual test run"
+    )
+    assert "role_metadata:" in previews["researcher"]["session_request"]["goal"]
+    assert "durable_agent_contract:" in previews["researcher"]["session_request"]["goal"]
+    assert "trigger: manual test run" in previews["researcher"]["session_request"]["goal"]
     assert previews["reviewer"]["work_package"]["depends_on"] == ["researcher"]
     assert "Work package:" in previews["reviewer"]["session_request"]["goal"]
     assert "Prerequisite handoffs:" in previews["reviewer"]["session_request"]["goal"]
