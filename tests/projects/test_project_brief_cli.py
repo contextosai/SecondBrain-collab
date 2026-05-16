@@ -86,6 +86,13 @@ Questions:
     assert payload["summary"]["open_task_count"] == 2
     assert payload["summary"]["decision_count"] == 1
     assert payload["summary"]["meeting_count"] == 1
+    assert payload["summary"]["context_health_status"] == payload["context_health"]["status"]
+    assert isinstance(payload["summary"]["context_health_score"], float)
+    assert {row["layer"] for row in payload["context_health"]["layers"]} >= {
+        "global_profile",
+        "project_instructions",
+        "project_knowledge",
+    }
 
     latest_meeting = payload["latest_meeting"]
     assert latest_meeting is not None
@@ -143,6 +150,7 @@ def test_projects_brief_text_highlights_latest_meeting_and_next_actions(test_env
     result = runner.invoke(app, ["projects", "brief", project.project_id])
     assert result.exit_code == 0, result.stdout
     assert "Beta" in result.stdout
+    assert "Context health:" in result.stdout
     assert "Next Actions" in result.stdout
     assert "Prepare beta checklist" in result.stdout
 

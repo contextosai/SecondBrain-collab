@@ -180,3 +180,35 @@ def test_projects_cli_manages_workspace_metadata(test_env) -> None:
     assert payload["summary"]["member_count"] == 1
     assert payload["summary"]["linked_session_count"] == 1
     assert "Beta brief" in payload["context_text"]
+
+
+def test_projects_context_audit_cli_json_reports_layers(test_env) -> None:
+    create = runner.invoke(
+        app,
+        [
+            "projects",
+            "create",
+            "Context Audit",
+            "--instructions",
+            "Purpose: answer launch questions. Audience: operators. Avoid guesses.",
+        ],
+    )
+    assert create.exit_code == 0, create.stdout
+
+    settings = get_settings()
+    store = ProjectStore(settings.paths.db_path)
+    project = store.get_project(store.list_projects()[0]["project_id"])
+    assert project is not None
+
+    result = runner.invoke(app, ["projects", "context-audit", project.project_id, "--json"])
+
+    assert result.exit_code == 0, result.stdout
+    payload = json.loads(result.stdout)
+    assert payload["project"]["project_id"] == project.project_id
+    assert {row["layer"] for row in payload["layers"]} == {
+        "global_profile",
+        "workspace_context",
+        "project_instructions",
+        "project_knowledge",
+        "project_routines",
+    }

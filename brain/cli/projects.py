@@ -26,10 +26,12 @@ def _build_project_brief_payload(
     knowledge_rows: list[dict[str, Any]] | None = None,
     member_rows: list[dict[str, Any]] | None = None,
     session_rows: list[dict[str, Any]] | None = None,
+    context_health: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     knowledge_rows = knowledge_rows or []
     member_rows = member_rows or []
     session_rows = session_rows or []
+    context_health = context_health or {}
     open_commitments = [
         row for row in commitment_rows if row.get("status") in {"open", "in_progress"}
     ]
@@ -84,6 +86,9 @@ def _build_project_brief_payload(
             "member_count": len(member_rows),
             "linked_session_count": len(session_rows),
             "has_instructions": bool(str(getattr(project, "instructions", "") or "").strip()),
+            "context_health_status": context_health.get("status"),
+            "context_health_score": context_health.get("score"),
+            "context_health_recommendation_count": len(context_health.get("recommendations") or []),
         },
         "project_workspace": {
             "instructions": getattr(project, "instructions", ""),
@@ -93,6 +98,7 @@ def _build_project_brief_payload(
             "members": member_rows,
             "sessions": session_rows,
         },
+        "context_health": context_health,
         "latest_meeting": latest_meeting_payload,
         "recent_decisions": [
             {
@@ -153,6 +159,14 @@ def _render_project_brief(payload: dict[str, Any]) -> None:
         f"{summary.get('linked_session_count', 0)} linked sessions, "
         f"visibility={workspace.get('visibility') or 'private'}"
     )
+    context_health = payload.get("context_health") or {}
+    if context_health:
+        console.print(
+            "  Context health: "
+            f"{context_health.get('status') or 'unknown'} "
+            f"score={context_health.get('score') or 0} "
+            f"recommendations={len(context_health.get('recommendations') or [])}"
+        )
     if summary.get("has_instructions"):
         console.print("  Instructions: configured")
 
@@ -413,6 +427,7 @@ def register(projects_app: typer.Typer) -> None:
         json_out: bool = typer.Option(False, "--json", help="Output as JSON"),
     ):
         """Show where a project stands based on linked commitments, decisions, and meetings."""
+        from brain.projects.context_audit import audit_project_context
         from brain.projects.store import ProjectStore
 
         settings = _ensure_initialized()
@@ -444,6 +459,7 @@ def register(projects_app: typer.Typer) -> None:
             knowledge_rows=store.list_knowledge_sources(project_id=project_id),
             member_rows=store.list_members(project_id=project_id),
             session_rows=store.list_sessions(project_id=project_id),
+            context_health=audit_project_context(settings, project_id),
         )
 
         if json_out:
@@ -482,6 +498,56 @@ def register(projects_app: typer.Typer) -> None:
             )
             return
         console.print(compiled.text)
+
+    @projects_app.command("context-audit")
+    def projects_context_audit(
+        project_id: str = typer.Argument(..., help="Project ID"),
+        knowledge_source_limit: int = typer.Option(
+            12,
+            "--knowledge-source-limit",
+            min=1,
+            help="Warn when active project sources exceed this count",
+        ),
+        json_out: bool = typer.Option(False, "--json", help="Output as JSON"),
+    ):
+        """Audit whether a project has enough layered context for reliable chat."""
+        from brain.projects.context_audit import audit_project_context
+
+        settings = _ensure_initialized()
+        try:
+            payload = audit_project_context(
+                settings,
+                project_id,
+                knowledge_source_limit=knowledge_source_limit,
+            )
+        except KeyError:
+            console.print(f"[red]Project not found:[/red] {project_id}")
+            raise typer.Exit(1)
+
+        if json_out:
+            typer.echo(json.dumps(payload, indent=2))
+            return
+
+        project = payload["project"]
+        console.print(
+            f"[bold]{project['name']}[/bold] ({project['project_id']}) "
+            f"status={payload['status']} score={payload['score']}"
+        )
+        table = Table(title="Context Layers")
+        table.add_column("Layer", style="cyan")
+        table.add_column("Status", style="green")
+        table.add_column("Score", justify="right")
+        table.add_column("Finding", style="white")
+        table.add_column("Recommendation", style="yellow")
+        for row in payload["layers"]:
+            table.add_row(
+                str(row["layer"]),
+                str(row["status"]),
+                f"{float(row['score']):.2f}",
+                str(row["message"]),
+                str(row.get("recommendation") or ""),
+            )
+        console.print(table)
 
     knowledge_app = typer.Typer(help="Project knowledge-base operations.")
 

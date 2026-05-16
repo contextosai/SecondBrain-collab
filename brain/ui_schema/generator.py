@@ -59,6 +59,7 @@ _SIDE_EFFECT_KEYWORDS = {
 
 _READ_ONLY_PATH_OVERRIDES = {
     ("memory", "stats"),
+    ("projects", "context-audit"),
     ("travel", "plan"),
 }
 

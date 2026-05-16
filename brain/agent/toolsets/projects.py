@@ -108,6 +108,28 @@ def register_project_tools(registry: "AgentToolRegistry") -> None:
         fn=lambda args: _project_status(registry, args),
     )
 
+    registry.tools["project_context_audit"] = ToolSpec(
+        name="project_context_audit",
+        description=(
+            "Audit whether a project has enough layered context for reliable chat: "
+            "global profile, workspace context, project instructions, curated knowledge, "
+            "and recurring routines."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "project_id": {"type": "string", "description": "Project ID"},
+                "knowledge_source_limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Warn when active project sources exceed this count",
+                },
+            },
+            "required": ["project_id"],
+        },
+        fn=lambda args: _project_context_audit(registry, args),
+    )
+
     # --- SOTA additions ---
 
     registry.tools["project_burndown"] = ToolSpec(
@@ -288,6 +310,29 @@ def _project_status(registry: "AgentToolRegistry", arguments: dict[str, Any]) ->
             return {"error": f"Project not found: {project_id}"}
         return project.to_dict()
     return {"projects": store.list_projects()}
+
+
+def _project_context_audit(
+    registry: "AgentToolRegistry", arguments: dict[str, Any]
+) -> dict[str, Any]:
+    project_id = str(arguments.get("project_id", "")).strip()
+    if not project_id:
+        return {"error": "project_id is required"}
+    try:
+        knowledge_source_limit = max(1, int(arguments.get("knowledge_source_limit", 12) or 12))
+    except (TypeError, ValueError):
+        return {"error": "knowledge_source_limit must be an integer"}
+
+    from brain.projects.context_audit import audit_project_context
+
+    try:
+        return audit_project_context(
+            registry.settings,
+            project_id,
+            knowledge_source_limit=knowledge_source_limit,
+        )
+    except KeyError:
+        return {"error": f"Project not found: {project_id}"}
 
 
 # ---------------------------------------------------------------------------

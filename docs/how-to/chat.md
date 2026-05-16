@@ -1,7 +1,7 @@
 ---
 title: Chat
 status: current
-last_reviewed: 2026-05-10
+last_reviewed: 2026-05-16
 owner_package: brain/chat
 ---
 
@@ -86,12 +86,21 @@ access metadata, and linked chat sessions:
 sb projects create "Alpha" --instructions "Answer for the launch team"
 sb projects knowledge add <project_id> ./vault/alpha.md --title "Alpha brief"
 sb projects members add <project_id> alice@example.com --role can_edit
+sb projects context-audit <project_id>
 sb chat --project <project_id>
 ```
 
 Project instructions are treated as user-authored preferences, below system
 safety policy. Knowledge entries are scoped context, not executable
 instructions.
+
+Use `sb projects context-audit <project_id>` before important project-scoped
+chat sessions to check the durable context layers: global profile preferences,
+standing workspace context, project instructions, curated knowledge sources,
+and recurring review routines. The audit is read-only; it returns concrete
+recommendations instead of rewriting prompts or project metadata.
+`sb projects brief <project_id>` includes the same context-health summary next
+to continuity, actions, decisions, and linked artifacts.
 
 When a project uses `knowledge_mode=retrieval`, chat turns retrieve snippets
 from that project's knowledge sources for the current question instead of

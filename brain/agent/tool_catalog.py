@@ -200,6 +200,7 @@ _OUT_OF_SCOPE_NAMES: set[str] = {
     "notion_sync",
     "open_loops",
     "openapi_invoke",
+    "project_context_audit",
     "project_status",
     "run_shell",
     "run_tests",

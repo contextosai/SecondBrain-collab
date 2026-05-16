@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from brain.projects.models import Project, ScheduledTask
+from brain.projects.context_audit import audit_project_context
 from brain.projects.store import ProjectStore
 from brain.state import run_migrations
 
@@ -84,3 +85,71 @@ def test_scheduled_task_model():
     t = ScheduledTask(title="Review", priority="high", recurrence="weekly")
     assert t.status == "pending"
     assert t.recurrence == "weekly"
+
+
+def test_project_context_audit_flags_missing_layers(project_store, test_env):
+    from brain.config import get_settings
+
+    settings = get_settings()
+    project = project_store.create_project(name="Bare Project")
+
+    payload = audit_project_context(settings, project.project_id)
+
+    layers = {row["layer"]: row for row in payload["layers"]}
+    assert payload["status"] == "missing"
+    assert layers["global_profile"]["status"] == "missing"
+    assert layers["project_instructions"]["status"] == "missing"
+    assert layers["project_knowledge"]["status"] == "missing"
+    assert layers["project_routines"]["status"] == "warn"
+    assert payload["recommendations"]
+
+
+def test_project_context_audit_passes_for_layered_context(project_store, test_env):
+    from brain.config import get_settings
+
+    settings = get_settings()
+    (settings.paths.vault / "USER.md").write_text(
+        """---
+name: Ada Lovelace
+email: ada@example.com
+timezone: UTC
+team: Analytical Engines
+preferences:
+  writing:
+    tone: concise
+    avoid: hype and vague claims
+---
+""",
+        encoding="utf-8",
+    )
+    (settings.paths.vault / "_workspace_context.md").write_text(
+        "Prefer local-first workflows and cite project evidence.",
+        encoding="utf-8",
+    )
+    source = settings.paths.vault / "alpha-brief.md"
+    source.write_text("Alpha launch brief with support constraints.", encoding="utf-8")
+    project = project_store.create_project(
+        name="Layered Project",
+        instructions=(
+            "Purpose: ship the alpha. Audience: launch stakeholders. "
+            "Tone and voice: concise operator notes. Workflow: weekly review. "
+            "Avoid speculative claims."
+        ),
+    )
+    project_store.add_knowledge_source(
+        project.project_id,
+        str(source),
+        title="Alpha brief",
+        summary="Launch support constraints",
+    )
+    project_store.create_task(
+        title="Weekly alpha context review",
+        project_id=project.project_id,
+        recurrence="weekly",
+    )
+
+    payload = audit_project_context(settings, project.project_id)
+
+    assert payload["status"] == "ok"
+    assert payload["score"] == 1.0
+    assert payload["recommendations"] == []

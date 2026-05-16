@@ -104,6 +104,10 @@ def test_projects_list_and_detail_expose_tasks_commitments_and_decisions(test_en
     listing = client.get("/projects", headers=_auth_headers())
     detail = client.get(f"/projects/{project.project_id}", headers=_auth_headers())
     context = client.get(f"/projects/{project.project_id}/context", headers=_auth_headers())
+    context_audit = client.get(
+        f"/projects/{project.project_id}/context-audit",
+        headers=_auth_headers(),
+    )
     patched = client.patch(
         f"/projects/{project.project_id}",
         json={"visibility": "shared", "knowledge_mode": "retrieval"},
@@ -126,8 +130,18 @@ def test_projects_list_and_detail_expose_tasks_commitments_and_decisions(test_en
     assert payload["tasks"][0]["source"] == "scheduled"
     assert payload["commitments"][0]["title"] == "Send launch reminder"
     assert payload["decisions"][0]["source"] == "catalog"
+    assert payload["workspace"]["context_health_status"] == payload["context_health"]["status"]
+    assert isinstance(payload["workspace"]["context_health_score"], float)
+    assert {row["layer"] for row in payload["context_health"]["layers"]} >= {
+        "global_profile",
+        "project_instructions",
+        "project_knowledge",
+    }
     assert context.status_code == 200
     assert "Launch owner context." in context.json()["context_text"]
+    assert context_audit.status_code == 200
+    assert context_audit.json()["project"]["project_id"] == project.project_id
+    assert context_audit.json()["score"] == payload["context_health"]["score"]
     assert patched.status_code == 200
     assert patched.json()["project"]["visibility"] == "shared"
     assert patched.json()["project"]["knowledge_mode"] == "retrieval"

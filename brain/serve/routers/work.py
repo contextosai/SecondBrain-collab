@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from brain.decisions.catalog import DecisionCatalog
 from brain.decisions.store import RuntimeDecisionStore
 from brain.projects.access import project_access_decision
+from brain.projects.context_audit import audit_project_context
 from brain.projects.store import ProjectStore
 from brain.projects.workspace import compile_project_workspace_context
 from brain.serve.auth import request_actor_id, require_auth
@@ -145,6 +146,7 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
         knowledge_sources = store.list_knowledge_sources(project_id=project_id)
         members = store.list_members(project_id=project_id)
         sessions = store.list_sessions(project_id=project_id)
+        context_health = audit_project_context(services.settings, project_id)
         return {
             "project": project.model_dump(mode="json"),
             "tasks": [
@@ -164,7 +166,13 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
                 "member_count": len(members),
                 "linked_session_count": len(sessions),
                 "has_instructions": bool(project.instructions.strip()),
+                "context_health_status": context_health.get("status"),
+                "context_health_score": context_health.get("score"),
+                "context_health_recommendation_count": len(
+                    context_health.get("recommendations") or []
+                ),
             },
+            "context_health": context_health,
         }
 
     @router.patch("/projects/{project_id}")
@@ -208,6 +216,23 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail="Project not found.") from exc
         return {**compiled.payload, "context_text": compiled.text}
+
+    @router.get("/projects/{project_id}/context-audit")
+    def get_project_context_audit(
+        request: Request,
+        project_id: str,
+        knowledge_source_limit: int = Query(12, ge=1, le=100),
+    ) -> dict[str, Any]:
+        require_auth(request, auth_token)
+        _require_project_access(_project_store(), project_id, request)
+        try:
+            return audit_project_context(
+                services.settings,
+                project_id,
+                knowledge_source_limit=knowledge_source_limit,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail="Project not found.") from exc
 
     @router.post("/projects/{project_id}/knowledge")
     def add_project_knowledge(

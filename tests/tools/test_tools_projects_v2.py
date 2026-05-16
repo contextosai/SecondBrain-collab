@@ -13,6 +13,8 @@ def _make_registry(tmp_path):
     mock = MagicMock()
     mock.settings.paths.db_path = tmp_path / "test.db"
     mock.settings.paths.vault = tmp_path / "vault"
+    mock.tools = {}
+    mock._write_tools = set()
     (tmp_path / "vault" / "05_reports").mkdir(parents=True, exist_ok=True)
     return mock
 
@@ -136,6 +138,60 @@ class TestProjectRiskScore:
             )
             result = self._call(reg, project_id="proj_001")
         assert 0 <= result["risk_score"] <= 100
+
+
+# ---------------------------------------------------------------------------
+# project_context_audit
+# ---------------------------------------------------------------------------
+
+
+def test_project_context_audit_tool_is_registered_read_only(tmp_path):
+    from brain.agent.toolsets.projects import register_project_tools
+
+    reg = _make_registry(tmp_path)
+    register_project_tools(reg)
+
+    assert "project_context_audit" in reg.tools
+    assert "project_context_audit" not in reg._write_tools
+
+
+def test_project_context_audit_tool_delegates_to_shared_audit(tmp_path):
+    from brain.agent.toolsets.projects import _project_context_audit
+
+    reg = _make_registry(tmp_path)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(
+            "brain.projects.context_audit.audit_project_context",
+            lambda settings, project_id, *, knowledge_source_limit: {
+                "project": {"project_id": project_id},
+                "score": 0.8,
+                "limit": knowledge_source_limit,
+                "vault": str(settings.paths.vault),
+            },
+        )
+
+        result = _project_context_audit(
+            reg,
+            {"project_id": "proj_001", "knowledge_source_limit": 5},
+        )
+
+    assert result["project"]["project_id"] == "proj_001"
+    assert result["limit"] == 5
+    assert result["vault"].endswith("vault")
+
+
+def test_project_context_audit_tool_rejects_invalid_limit(tmp_path):
+    from brain.agent.toolsets.projects import _project_context_audit
+
+    reg = _make_registry(tmp_path)
+
+    result = _project_context_audit(
+        reg,
+        {"project_id": "proj_001", "knowledge_source_limit": "many"},
+    )
+
+    assert result["error"] == "knowledge_source_limit must be an integer"
 
 
 # ---------------------------------------------------------------------------

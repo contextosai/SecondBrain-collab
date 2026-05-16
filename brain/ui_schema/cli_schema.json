@@ -36949,6 +36949,7 @@
       "subcommands": [
         "brief",
         "context",
+        "context-audit",
         "create",
         "knowledge",
         "list",
@@ -37064,6 +37065,50 @@
         "context"
       ],
       "path_str": "sb projects context",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "project_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Audit whether a project has enough layered context for reliable chat.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": 12,
+          "flags": [
+            "--knowledge-source-limit"
+          ],
+          "help": "Warn when active project sources exceed this count",
+          "name": "knowledge_source_limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output as JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "projects",
+        "context-audit"
+      ],
+      "path_str": "sb projects context-audit",
       "subcommands": []
     },
     {
@@ -54041,8 +54086,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 943,
+    "commands": 944,
     "groups": 164,
-    "total": 1107
+    "total": 1108
   }
 }
