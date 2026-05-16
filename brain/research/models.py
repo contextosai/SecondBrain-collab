@@ -178,6 +178,56 @@ class SpikePlan:
 
 
 @dataclass
+class DeepCitation:
+    """One web source that backed the deep-research report."""
+
+    url: str
+    title: str = ""
+    fetched_at: str = ""
+    char_count: int = 0
+    snippet: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "url": self.url,
+            "title": self.title,
+            "fetched_at": self.fetched_at,
+            "char_count": self.char_count,
+            "snippet": self.snippet,
+        }
+
+
+@dataclass
+class DeepResearchReport:
+    """Output of `sb research deep <topic>` — a cited web-research note."""
+
+    topic: str
+    slug: str
+    queries: list[str] = field(default_factory=list)
+    citations: list[DeepCitation] = field(default_factory=list)
+    summary: str = ""
+    sections: list[dict[str, str]] = field(default_factory=list)  # [{heading, body}]
+    open_questions: list[str] = field(default_factory=list)
+    report_path: str | None = None
+    backend_names: list[str] = field(default_factory=list)
+    fetched_count: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "topic": self.topic,
+            "slug": self.slug,
+            "queries": self.queries,
+            "citations": [c.to_dict() for c in self.citations],
+            "summary": self.summary,
+            "sections": self.sections,
+            "open_questions": self.open_questions,
+            "report_path": self.report_path,
+            "backend_names": self.backend_names,
+            "fetched_count": self.fetched_count,
+        }
+
+
+@dataclass
 class PrototypeArtifact:
     """Complete paper-to-prototype analysis."""
 

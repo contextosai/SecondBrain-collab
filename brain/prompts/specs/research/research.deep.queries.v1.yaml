@@ -1,0 +1,31 @@
+id: research.deep.queries
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Expand a research topic into diverse web search queries.
+tags: [production, research]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+variables:
+  - name: topic
+    type: str
+    required: true
+  - name: max_queries
+    type: int
+    required: true
+text: |
+  You design web search queries for an internet-research agent.
+
+  Topic: {{topic}}
+  Maximum queries: {{max_queries}}
+
+  Produce a JSON array of {{max_queries}} short, diverse web search queries
+  that together would surface the most authoritative recent material on the
+  topic. Cover different angles: definition, current state of the art,
+  technical specifications, vendor/framework adoption, criticism or risks.
+  Prefer quoted terms only when essential. Do not include the word "research"
+  or the year unless the topic itself is time-sensitive.
+
+  Output strictly a JSON array of strings, no prose, no code fences.

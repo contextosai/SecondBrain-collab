@@ -1,0 +1,48 @@
+id: research.deep.synthesis
+version: "1.0.0"
+status: active
+kind: text
+engine: minimal
+description: Synthesise a cited deep-research report from fetched web excerpts.
+tags: [production, research]
+judges:
+  - prompt: evaluator.response_relevance
+    when_inputs_present: [request_text, response_text, rendered_prompt_text, callsite]
+  - prompt: evaluator.response_faithfulness
+    when_inputs_present: [request_text, response_text, context_text, rendered_prompt_text, callsite]
+variables:
+  - name: topic
+    type: str
+    required: true
+  - name: queries
+    type: str
+    required: true
+  - name: excerpts
+    type: str
+    required: true
+text: |
+  You are a research analyst synthesising a deep-research note from web sources.
+
+  Topic: {{topic}}
+  Search queries used: {{queries}}
+
+  Source excerpts (each prefixed with [N] title and URL):
+  {{excerpts}}
+
+  Produce a JSON object with this exact shape:
+  {
+    "summary": "3-6 sentence executive summary grounded in the excerpts.",
+    "sections": [
+      {"heading": "Section title", "body": "Markdown paragraph with inline [N] citations referring to excerpt numbers."}
+    ],
+    "open_questions": ["question 1", "question 2"]
+  }
+
+  Rules:
+  - Cite specific excerpts inline as [1], [2], … matching the excerpt numbers.
+  - Never invent facts not present in the excerpts. If sources disagree, say so.
+  - Include 3-6 sections covering: definition / scope, current approaches,
+    notable frameworks or standards, controversies or risks, and what to
+    watch next. Skip a section if the excerpts don't support it.
+  - Open questions are gaps the excerpts could NOT answer.
+  - Output only the JSON object — no prose before or after, no code fences.

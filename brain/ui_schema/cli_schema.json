@@ -40344,6 +40344,7 @@
       "subcommands": [
         "brief",
         "compare",
+        "deep",
         "prototype",
         "summarize"
       ]
@@ -40445,6 +40446,103 @@
         "compare"
       ],
       "path_str": "sb research compare",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "topic",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Run deep internet research on a topic and save a cited report into the vault.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--slug"
+          ],
+          "help": "Filename slug (auto-derived from topic if omitted)",
+          "name": "slug",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 6,
+          "flags": [
+            "--max-queries"
+          ],
+          "help": "Number of web search queries to generate",
+          "name": "max_queries",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": 12,
+          "flags": [
+            "--max-urls"
+          ],
+          "help": "Maximum URLs to fetch in total",
+          "name": "max_urls",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": 6000,
+          "flags": [
+            "--per-doc-chars"
+          ],
+          "help": "Max chars to read per source",
+          "name": "per_doc_chars",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--output-dir"
+          ],
+          "help": "Output dir for the report (default: vault/05_playbooks/research)",
+          "name": "output_dir",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--save",
+            "--no-save"
+          ],
+          "help": "Write the report into the vault (default: on)",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "save",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Print the report as JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "output_json",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "research",
+        "deep"
+      ],
+      "path_str": "sb research deep",
       "subcommands": []
     },
     {
@@ -54489,8 +54587,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 950,
+    "commands": 951,
     "groups": 167,
-    "total": 1117
+    "total": 1118
   }
 }

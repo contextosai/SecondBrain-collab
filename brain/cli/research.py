@@ -211,6 +211,79 @@ def register(research_app: typer.Typer) -> None:
 
             console.print(f"\n[green]Brief saved to:[/green] {path}")
 
+    @research_app.command("deep")
+    def research_deep(
+        topic: str = typer.Argument(..., help="Topic to research from the internet"),
+        slug: Optional[str] = typer.Option(
+            None, "--slug", help="Filename slug (auto-derived from topic if omitted)"
+        ),
+        max_queries: int = typer.Option(
+            6, "--max-queries", min=1, max=12, help="Number of web search queries to generate"
+        ),
+        max_urls: int = typer.Option(
+            12, "--max-urls", min=1, max=40, help="Maximum URLs to fetch in total"
+        ),
+        per_doc_chars: int = typer.Option(
+            6000, "--per-doc-chars", min=500, max=20000, help="Max chars to read per source"
+        ),
+        output_dir: Optional[Path] = typer.Option(
+            None,
+            "--output-dir",
+            help="Output dir for the report (default: vault/05_playbooks/research)",
+        ),
+        save: bool = typer.Option(
+            True, "--save/--no-save", help="Write the report into the vault (default: on)"
+        ),
+        output_json: bool = typer.Option(False, "--json", help="Print the report as JSON"),
+    ):
+        """Run deep internet research on a topic and save a cited report into the vault."""
+        from brain.research import DeepResearchBuilder
+
+        settings = _ensure_initialized()
+        event_log = get_event_log()
+        provider = _get_provider(settings)
+        builder = DeepResearchBuilder(
+            provider,
+            event_log,
+            settings,
+            max_queries=max_queries,
+            max_urls=max_urls,
+            per_doc_chars=per_doc_chars,
+        )
+
+        with console.status(f"[bold green]Deep-researching '{topic}'..."):
+            report = builder.research(topic, slug=slug)
+            if save:
+                target_dir = output_dir or Path("vault/05_playbooks/research")
+                builder.save_report(report, target_dir)
+
+        if output_json:
+            console.print(JSON(json.dumps(report.to_dict(), indent=2)))
+            return
+
+        console.print(f"\n[bold cyan]Deep Research: {report.topic}[/bold cyan]")
+        console.print(
+            f"[dim]Backends:[/dim] {', '.join(report.backend_names) or 'none'}  "
+            f"[dim]Sources:[/dim] {report.fetched_count}  "
+            f"[dim]Queries:[/dim] {len(report.queries)}"
+        )
+        if report.summary:
+            console.print("\n[bold]Summary[/bold]")
+            console.print(report.summary, markup=False)
+        for section in report.sections[:6]:
+            console.print(f"\n[bold]{section.get('heading', '')}[/bold]")
+            console.print(section.get("body", ""), markup=False)
+        if report.open_questions:
+            console.print("\n[bold]Open Questions[/bold]")
+            for q in report.open_questions:
+                console.print(f"  - {q}")
+        if report.citations:
+            console.print("\n[bold]Sources[/bold]")
+            for i, c in enumerate(report.citations, 1):
+                console.print(f"  {i}. {c.title} — {c.url}")
+        if report.report_path:
+            console.print(f"\n[green]Report saved to:[/green] {report.report_path}")
+
     @research_app.command("prototype")
     def research_prototype(
         input_source: str = typer.Argument(..., help="Paper/blog URL or local file path"),
