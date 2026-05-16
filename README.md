@@ -1,10 +1,15 @@
 # SecondBrain
 
-[![CI](https://github.com/contextosai/SecondBrain/actions/workflows/ci.yml/badge.svg)](https://github.com/contextosai/SecondBrain/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/contextosai/SecondBrain/branch/main/graph/badge.svg)](https://codecov.io/gh/contextosai/SecondBrain)
-[![PyPI](https://img.shields.io/pypi/v/secondbrain)](https://pypi.org/project/secondbrain/)
-[![Python](https://img.shields.io/pypi/pyversions/secondbrain)](https://pypi.org/project/secondbrain/)
+[![CI](https://github.com/contextosai/SecondBrain-collab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/contextosai/SecondBrain-collab/actions/workflows/ci.yml?query=branch%3Amain)
+[![Docs](https://github.com/contextosai/SecondBrain-collab/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/contextosai/SecondBrain-collab/actions/workflows/docs.yml?query=branch%3Amain)
+[![PyPI](https://img.shields.io/pypi/v/secondbrain.svg)](https://pypi.org/project/secondbrain/)
+[![Python](https://img.shields.io/pypi/pyversions/secondbrain.svg)](https://pypi.org/project/secondbrain/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Code style: ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Code of Conduct](https://img.shields.io/badge/code%20of%20conduct-contributor%20covenant-5e60ce.svg)](CODE_OF_CONDUCT.md)
+[![GitHub issues](https://img.shields.io/github/issues/contextosai/SecondBrain-collab.svg)](https://github.com/contextosai/SecondBrain-collab/issues)
+[![GitHub stars](https://img.shields.io/github/stars/contextosai/SecondBrain-collab.svg?style=social)](https://github.com/contextosai/SecondBrain-collab/stargazers)
 
 SecondBrain is a local-first agent operating system for grounded work: cognition, memory, governed tools, durable sessions, workflows, quality loops, and bounded self-improvement in one inspectable runtime.
 
@@ -254,8 +259,8 @@ make quickstart PYTHON_BIN=/path/to/python3.12
 ```
 
 ```bash
-git clone https://github.com/contextosai/SecondBrain.git
-cd SecondBrain
+git clone https://github.com/contextosai/SecondBrain-collab.git
+cd SecondBrain-collab
 
 make quickstart
 ```
