@@ -58,6 +58,7 @@ _SIDE_EFFECT_KEYWORDS = {
 }
 
 _READ_ONLY_PATH_OVERRIDES = {
+    ("agent-identity", "trace"),
     ("memory", "stats"),
     ("projects", "context-audit"),
     ("travel", "plan"),

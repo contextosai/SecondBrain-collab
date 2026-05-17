@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from brain.agent_identity import identity_audit_log_kwargs
 from brain.a2a.agent_card import AgentCardRegistry
 from brain.a2a.bus import A2ABus
 from brain.a2a.models import (
@@ -76,12 +77,14 @@ class AgentRuntime:
         *,
         from_agent_id: str = "system",
         ttl_seconds: int = 300,
+        state_dir: Path | None = None,
         event_log: Any | None = None,
         local_executor: LocalAgentExecutor | None = None,
     ) -> None:
         self.db_path = db_path
         self.from_agent_id = from_agent_id
         self.ttl_seconds = ttl_seconds
+        self.state_dir = state_dir
         self.event_log = event_log
         self._registry = AgentRegistry(db_path=db_path)
         self._bus = A2ABus(db_path=db_path, event_log=event_log)
@@ -101,6 +104,8 @@ class AgentRuntime:
         *,
         conversation_id: str | None = None,
         execute_local: bool = False,
+        on_behalf_of: Any = None,
+        identity_claim: Any = None,
     ) -> CallResult:
         """Dispatch a task to *to_agent_id* via the A2A bus.
 
@@ -121,6 +126,12 @@ class AgentRuntime:
         if payload:
             parts.append(A2APart(data=payload, mediaType="application/json"))
 
+        request_metadata: dict[str, Any] = {"source": "agent_runtime.call_agent"}
+        if on_behalf_of:
+            request_metadata["on_behalf_of"] = on_behalf_of
+        if identity_claim:
+            request_metadata["identity_claim"] = identity_claim
+
         send_result = self.send_message(
             to_agent_id,
             A2ASendMessageRequest(
@@ -137,7 +148,7 @@ class AgentRuntime:
                     "blocking": execute_local,
                     "acceptedOutputModes": ["text/plain", "application/json"],
                 },
-                metadata={"source": "agent_runtime.call_agent"},
+                metadata=request_metadata,
             ),
             ttl_seconds=self.ttl_seconds,
         )
@@ -168,9 +179,18 @@ class AgentRuntime:
         payload: dict[str, Any] | None = None,
         *,
         execute_local: bool = False,
+        on_behalf_of: Any = None,
+        identity_claim: Any = None,
     ) -> CallResult:
         """Resolve the best agent for *intent* and dispatch to it."""
-        return self.call_agent("*", intent, payload, execute_local=execute_local)
+        return self.call_agent(
+            "*",
+            intent,
+            payload,
+            execute_local=execute_local,
+            on_behalf_of=on_behalf_of,
+            identity_claim=identity_claim,
+        )
 
     def send_message(
         self,
@@ -214,7 +234,37 @@ class AgentRuntime:
                 error="Requested acceptedOutputModes are not supported by the local binding.",
             )
 
-        normalized_request = request.model_copy(update={"message": resolved_message})
+        request_metadata = self._normalized_identity_metadata(request.metadata)
+        message_metadata = self._normalized_identity_metadata(resolved_message.metadata)
+        delegated_identity, delegation_error = self._delegated_identity_metadata(
+            resolved,
+            resolved_message,
+            request_metadata=request_metadata,
+            message_metadata=message_metadata,
+        )
+        if delegation_error:
+            return SendMessageResult(
+                message_id="",
+                trace_id="",
+                to_agent_id=resolved.id,
+                status="error",
+                error=delegation_error,
+            )
+        if delegated_identity:
+            request_metadata.update(delegated_identity)
+            message_metadata.update(delegated_identity)
+
+        normalized_message = resolved_message.model_copy(
+            update={
+                "metadata": message_metadata,
+            }
+        )
+        normalized_request = request.model_copy(
+            update={
+                "message": normalized_message,
+                "metadata": request_metadata,
+            }
+        )
         payload = self._message_payload(normalized_request)
 
         envelope = A2AEnvelope(
@@ -224,6 +274,18 @@ class AgentRuntime:
             intent=self._intent_from_protocol_message(resolved_message),
             payload=payload,
             conversation_id=resolved_message.context_id,
+            on_behalf_of=self._identity_metadata_value(
+                normalized_request,
+                "on_behalf_of",
+                "principal_chain",
+            )
+            or [],
+            identity_claim=self._identity_metadata_value(
+                normalized_request,
+                "identity_claim",
+                "agent_identity_claim",
+            )
+            or {},
         )
         payload["envelope"] = envelope.model_dump()
 
@@ -320,15 +382,28 @@ class AgentRuntime:
 
         if self.event_log is not None:
             try:
+                event_inputs: dict[str, Any] = {
+                    "from_agent": self.from_agent_id,
+                    "to_agent": resolved.id,
+                    "message_id": message_id,
+                    "context_id": resolved_message.context_id,
+                }
+                event_metadata: dict[str, Any] = {}
+                if envelope.on_behalf_of:
+                    event_metadata["on_behalf_of"] = envelope.on_behalf_of
+                audit = identity_audit_log_kwargs(
+                    actor=self.from_agent_id,
+                    trace_id=envelope.trace_id,
+                    metadata=event_metadata,
+                    claim=envelope.identity_claim,
+                )
                 self.event_log.log_event(
-                    "a2a_send_message",
-                    {
-                        "from_agent": self.from_agent_id,
-                        "to_agent": resolved.id,
-                        "message_id": message_id,
-                        "trace_id": envelope.trace_id,
-                        "context_id": resolved_message.context_id,
-                    },
+                    event_type="a2a_send_message",
+                    inputs=event_inputs,
+                    outputs={"status": "submitted"},
+                    status="completed",
+                    latency_ms=0,
+                    **audit,
                 )
             except Exception:
                 pass
@@ -370,7 +445,7 @@ class AgentRuntime:
 
     def can_execute_locally(self, agent_id_or_slug: str) -> bool:
         manifest = self._registry.get_agent(agent_id_or_slug)
-        if manifest is None:
+        if manifest is None or manifest.revoked:
             return False
         executor = self._get_local_executor()
         if executor is None:
@@ -401,7 +476,7 @@ class AgentRuntime:
         message = claimed.message
         resolved_manifest = manifest or self._registry.get_agent(message.to_agent)
         intent = self._intent_for_message(message)
-        if resolved_manifest is None:
+        if resolved_manifest is None or resolved_manifest.revoked:
             error = f"No active agent found for id={message.to_agent!r}"
             self._bus.nack(message_id=message.message_id, error=error)
             return ExecutionResult(
@@ -484,6 +559,10 @@ class AgentRuntime:
 
         Returns count of cards synced.
         """
+        for manifest in self._registry.list_agents(status=""):
+            if manifest.revoked:
+                self._card_registry.delete(manifest.id)
+
         agents = self._registry.list_agents(status="active")
         for manifest in agents:
             card = A2AAgentCard.local(
@@ -493,6 +572,12 @@ class AgentRuntime:
                 description=manifest.description,
                 endpoint=f"internal://a2a/{manifest.slug}",
                 capability_labels=manifest.capabilities.intents + manifest.capabilities.tags,
+                agent_urn=manifest.agent_urn,
+                metadata={
+                    "identity": {
+                        "localSlug": manifest.slug,
+                    },
+                },
             )
             self._card_registry.upsert(card)
         return len(agents)
@@ -542,6 +627,7 @@ class AgentRuntime:
         return cls(
             db_path=settings.paths.db_path,
             from_agent_id=from_agent_id,
+            state_dir=settings.paths.state_dir,
             event_log=event_log,
             local_executor=local_executor,
         )
@@ -569,10 +655,14 @@ class AgentRuntime:
         resolved: AgentManifest | None = None
         if to_agent_id != "*":
             resolved = self._registry.get_agent(to_agent_id)
+            if resolved is not None and resolved.revoked:
+                return None
         if resolved is None and intent:
             candidates = self._registry.resolve_by_intent(intent)
             if candidates:
                 resolved = candidates[0]
+        if resolved is not None and resolved.revoked:
+            return None
         return resolved
 
     @staticmethod
@@ -660,6 +750,102 @@ class AgentRuntime:
         if text_parts:
             payload["a2a_text_parts"] = text_parts
         return payload
+
+    @staticmethod
+    def _identity_metadata_value(
+        request: A2ASendMessageRequest,
+        *names: str,
+    ) -> Any:
+        for metadata in (request.metadata, request.message.metadata):
+            for name in names:
+                value = metadata.get(name)
+                if value not in (None, "", [], {}):
+                    return value
+        return None
+
+    @staticmethod
+    def _normalized_identity_metadata(metadata: dict[str, Any]) -> dict[str, Any]:
+        normalized = dict(metadata)
+
+        chain = normalized.get("on_behalf_of") or normalized.get("principal_chain")
+        if chain:
+            from brain.agent_identity import principal_chain_from_dicts, principal_chain_to_dicts
+
+            normalized["on_behalf_of"] = principal_chain_to_dicts(principal_chain_from_dicts(chain))
+        normalized.pop("principal_chain", None)
+
+        claim = normalized.get("identity_claim") or normalized.get("agent_identity_claim")
+        if claim:
+            from brain.agent_identity import claim_to_dict
+
+            normalized["identity_claim"] = claim_to_dict(claim)
+        normalized.pop("agent_identity_claim", None)
+
+        return normalized
+
+    def _delegated_identity_metadata(
+        self,
+        manifest: AgentManifest,
+        message: A2AProtocolMessage,
+        *,
+        request_metadata: dict[str, Any],
+        message_metadata: dict[str, Any],
+    ) -> tuple[dict[str, Any], str]:
+        parent_payload = request_metadata.get("identity_claim") or message_metadata.get(
+            "identity_claim"
+        )
+        if not parent_payload:
+            return {}, ""
+        if self.state_dir is None:
+            return {}, "Cannot verify parent identity claim without a configured state directory."
+
+        from brain.agent_identity import (
+            LocalIdentityKeyStore,
+            Scope,
+            agent_subject_for_manifest,
+            claim_to_dict,
+            has_required_scopes,
+            normalize_identity_claim,
+        )
+
+        try:
+            parent_claim = normalize_identity_claim(parent_payload)
+        except Exception as exc:
+            return {}, f"Malformed parent identity claim: {exc}"
+
+        issuer = LocalIdentityKeyStore(self.state_dir).identity_issuer()
+        verification = issuer.verify(parent_claim)
+        if not verification.ok:
+            return {}, f"Invalid parent identity claim: {verification.error}"
+        if not has_required_scopes(parent_claim.scopes, [Scope.AGENT_SPAWN]):
+            return {}, "Parent identity claim is missing required delegation scope: agent:spawn."
+
+        if manifest.identity_scopes:
+            requested_scopes = tuple(manifest.identity_scopes)
+            ceiling_scopes = tuple(manifest.identity_scopes)
+        else:
+            requested_scopes = tuple(
+                scope for scope in parent_claim.scopes if scope != Scope.AGENT_SPAWN.value
+            )
+            ceiling_scopes = ()
+        try:
+            child_claim = issuer.mint_child(
+                parent_claim,
+                subject=agent_subject_for_manifest(manifest),
+                run_id=f"a2a:{message.message_id}",
+                requested_scopes=requested_scopes,
+                ceiling_scopes=ceiling_scopes or None,
+                ttl_s=min(self.ttl_seconds, 300),
+            )
+        except Exception as exc:
+            return {}, f"Unable to mint delegated identity claim: {exc}"
+
+        return {
+            "on_behalf_of": [
+                principal.model_dump(mode="json") for principal in child_claim.principal_chain
+            ],
+            "identity_claim": claim_to_dict(child_claim),
+        }, ""
 
     @staticmethod
     def _accepted_output_modes_supported(

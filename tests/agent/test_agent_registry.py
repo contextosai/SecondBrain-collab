@@ -7,10 +7,12 @@ from pathlib import Path
 import pytest
 
 from brain.agent_builder.models import (
+    AgentLifecycle,
     AgentManifest,
     AgentRef,
     CapabilitiesSpec,
     MCPServerRef,
+    OwnershipSpec,
     PromptPackManifest,
     ToolsSpec,
 )
@@ -255,6 +257,27 @@ def test_list_agents_respects_status(registry: AgentRegistry):
     assert any(r.name == "ArchivedAgent" for r in archived)
 
 
+def test_list_agents_excludes_revoked_lifecycle_from_active_results(
+    registry: AgentRegistry,
+):
+    active = _make_manifest("LifecycleActive", intents=["audit_identity"])
+    revoked = _make_manifest("LifecycleRevoked", intents=["audit_identity"]).model_copy(
+        update={
+            "ownership": OwnershipSpec(
+                owner_id="security",
+                lifecycle=AgentLifecycle.REVOKED,
+            )
+        }
+    )
+    registry.register_agent(active)
+    registry.register_agent(revoked)
+
+    assert [agent.name for agent in registry.list_agents()] == ["LifecycleActive"]
+
+    all_statuses = registry.list_agents(status="")
+    assert {agent.name for agent in all_statuses} == {"LifecycleActive", "LifecycleRevoked"}
+
+
 # ---------------------------------------------------------------------------
 # resolve_by_intent
 # ---------------------------------------------------------------------------
@@ -291,6 +314,24 @@ def test_resolve_by_intent_exact_ranked_first(registry: AgentRegistry):
     assert results[0].name == "ExactFirst"
 
 
+def test_resolve_by_intent_excludes_revoked_lifecycle(registry: AgentRegistry):
+    active = _make_manifest("IntentActive", intents=["delegated_identity"])
+    revoked = _make_manifest("IntentRevoked", intents=["delegated_identity"]).model_copy(
+        update={
+            "ownership": OwnershipSpec(
+                owner_id="security",
+                lifecycle=AgentLifecycle.REVOKED,
+            )
+        }
+    )
+    registry.register_agent(revoked)
+    registry.register_agent(active)
+
+    results = registry.resolve_by_intent("delegated_identity")
+
+    assert [agent.name for agent in results] == ["IntentActive"]
+
+
 # ---------------------------------------------------------------------------
 # Subagents
 # ---------------------------------------------------------------------------
@@ -322,6 +363,28 @@ def test_register_rejects_unresolved_subagent(registry: AgentRegistry):
         registry.register_agent(parent)
 
     assert exc_info.value.errors[0].code == "subagents.child.not_found"
+    assert registry.get_agent(parent.id) is None
+
+
+def test_register_rejects_revoked_subagent(registry: AgentRegistry):
+    child = _make_manifest("RevokedChild").model_copy(
+        update={
+            "ownership": OwnershipSpec(
+                owner_id="security",
+                lifecycle=AgentLifecycle.REVOKED,
+            )
+        }
+    )
+    registry.register_agent(child)
+    parent = _make_manifest("ParentWithRevokedChild")
+    parent.subagents.children.append(
+        AgentRef(agent_id=child.id, role="Helper", when_to_call="Never")
+    )
+
+    with pytest.raises(AgentValidationError) as exc_info:
+        registry.register_agent(parent)
+
+    assert exc_info.value.errors[0].code == "subagents.child.revoked"
     assert registry.get_agent(parent.id) is None
 
 

@@ -131,6 +131,7 @@ from brain.cli import ollama_cmd as _ollama_cmd
 from brain.cli import onboard as _onboard
 from brain.cli import ontology as _ontology
 from brain.cli import open_loops as _open_loops
+from brain.cli import operator_identity as _operator_identity
 from brain.cli import ops_cmd as _ops_cmd
 from brain.cli import pack as _pack
 from brain.cli import parity_cmd as _parity_cmd
@@ -247,6 +248,7 @@ policy_app = typer.Typer(
 )
 agents_app = typer.Typer(help="Agent profile operations.")
 identity_app = typer.Typer(help="Semantic identity and lineage operations.")
+agent_identity_app = typer.Typer(help="Operator controls for local agent identity.")
 ontology_app = typer.Typer(help="Ontology and glossary operations.")
 schema_app = typer.Typer(help="Schema registry operations.")
 security_app = typer.Typer(help="Security and consent operations.")
@@ -364,6 +366,7 @@ app.add_typer(tasks_app, name="tasks")
 app.add_typer(policy_app, name="policy")
 app.add_typer(agents_app, name="agents")
 app.add_typer(identity_app, name="identity")
+app.add_typer(agent_identity_app, name="agent-identity")
 app.add_typer(ontology_app, name="ontology")
 app.add_typer(schema_app, name="schema")
 app.add_typer(security_app, name="security")
@@ -474,6 +477,7 @@ _agent_harness_cmd.register(app, traces_app=traces_app)
 _traces.register(traces_app)
 _traces.register_trace_alias(app)
 _identity.register(identity_app)
+_operator_identity.register(agent_identity_app)
 _ontology.register(ontology_app, schema_app)
 _security.register(security_app)
 _connectors.register(connectors_app)

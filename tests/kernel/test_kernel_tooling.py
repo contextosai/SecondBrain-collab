@@ -7,6 +7,7 @@ import time
 
 import pytest
 
+from brain.agent_identity import LocalIdentityIssuer, Scope, user_principal
 from brain.kernel import (
     PolicyAction,
     RunBudget,
@@ -15,6 +16,7 @@ from brain.kernel import (
     ToolExecutor,
     ToolPolicy,
     ToolRegistry,
+    required_identity_scopes_for_tool,
 )
 from brain.kernel.contracts import SafetyClass, ToolSpec
 
@@ -210,6 +212,59 @@ def test_policy_agent_allowlist_on_spec():
     assert policy.evaluate(spec, "admin-agent", {}).allowed
 
 
+def test_required_identity_scopes_for_tool_maps_safety_permissions_and_metadata():
+    spec = ToolSpec(
+        tool_id="calendar.sync",
+        name="Calendar sync",
+        safety_class=SafetyClass.NETWORK,
+        requires_permission=["calendar.read"],
+        metadata={"required_identity_scopes": ["tenant:personal"]},
+    )
+
+    assert required_identity_scopes_for_tool(spec) == (
+        "permission:calendar.read",
+        "tenant:personal",
+        "tools:network",
+    )
+
+
+def test_policy_identity_required_denies_missing_scope():
+    policy = ToolPolicy.normal(identity_required=True)
+    spec = _read_tool()
+
+    decision = policy.evaluate(spec, "agent", {}, identity_scopes=())
+
+    assert decision.action == PolicyAction.DENY
+    assert not decision.allowed
+    assert decision.gate_id == "identity:vault.read"
+    assert decision.required_scopes == ("tools:read",)
+    assert decision.missing_scopes == ("tools:read",)
+
+
+def test_policy_identity_required_allows_matching_scope():
+    policy = ToolPolicy.normal(identity_required=True)
+    spec = _read_tool()
+
+    decision = policy.evaluate(spec, "agent", {}, identity_scopes=[Scope.TOOLS_READ])
+
+    assert decision.allowed
+
+
+def test_policy_identity_required_denies_permission_scope_gap():
+    policy = ToolPolicy.normal(identity_required=True)
+    spec = ToolSpec(
+        tool_id="calendar.sync",
+        name="Calendar sync",
+        safety_class=SafetyClass.NETWORK,
+        requires_permission=["calendar.read"],
+    )
+
+    decision = policy.evaluate(spec, "agent", {}, identity_scopes=[Scope.TOOLS_NETWORK])
+
+    assert not decision.allowed
+    assert decision.missing_scopes == ("permission:calendar.read",)
+
+
 # ---------------------------------------------------------------------------
 # ToolExecutor
 # ---------------------------------------------------------------------------
@@ -235,6 +290,35 @@ def test_executor_policy_deny(registry: ToolRegistry, ctx: RunContext):
     result = executor.execute(ctx, "web.search", {"query": "test"})
     assert not result.success
     assert result.error_code == ToolErrorCode.PERMISSION_DENIED
+
+
+def test_executor_policy_identity_denial_does_not_consume_budget(registry: ToolRegistry):
+    ctx = RunContext.create(agent_name="planner", budget=RunBudget(max_tool_calls=5))
+    executor = ToolExecutor(registry, ToolPolicy.normal(identity_required=True))
+
+    result = executor.execute(ctx, "vault.read", {"path": "notes.md"})
+
+    assert not result.success
+    assert result.error_code == ToolErrorCode.PERMISSION_DENIED
+    assert "missing required scopes" in result.error_message
+    assert ctx.budget.tool_calls_used == 0
+
+
+def test_executor_identity_required_allows_attached_matching_scope(registry: ToolRegistry):
+    ctx = RunContext.create(agent_name="planner", budget=RunBudget(max_tool_calls=5))
+    issuer = LocalIdentityIssuer.from_secret("test-secret", key_id="test-key")
+    claim = issuer.mint(
+        subject="agent:secondbrain/planner@0.1.0",
+        run_id=ctx.run_id,
+        scopes=[Scope.TOOLS_READ],
+    )
+    ctx.attach_agent_identity(claim)
+    executor = ToolExecutor(registry, ToolPolicy.normal(identity_required=True))
+
+    result = executor.execute(ctx, "vault.read", {"path": "notes.md"})
+
+    assert result.success
+    assert ctx.budget.tool_calls_used == 1
 
 
 def test_executor_budget_exceeded(registry: ToolRegistry):
@@ -292,6 +376,47 @@ def test_executor_audits_denied_and_approval_required_calls(test_env):
     assert denied_meta["result_status"] == "denied"
     assert approval_meta["approval_outcome"] == "required"
     assert approval_meta["result_status"] == "approval_required"
+
+
+def test_executor_includes_agent_identity_metadata_in_audit_log(test_env):
+    _ = test_env
+    from brain.config import get_settings
+    from brain.state import EventLog, run_migrations
+
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    event_log = EventLog(settings.paths.db_path)
+
+    reg = ToolRegistry()
+    reg.register(_read_tool(), lambda path="": {"content": f"content of {path}"})
+
+    ctx = RunContext.create(
+        agent_name="planner",
+        session_id="kernel_identity",
+        user_sid="user-123",
+        budget=RunBudget(max_tool_calls=5),
+    )
+    issuer = LocalIdentityIssuer.from_secret("test-secret", key_id="test-key")
+    claim = issuer.mint(
+        subject="agent:secondbrain/planner@0.1.0",
+        run_id=ctx.run_id,
+        session_id=ctx.session_id,
+        principal_chain=[user_principal(ctx.user_sid)],
+        scopes=[Scope.TOOLS_READ],
+    )
+    ctx.attach_agent_identity(claim)
+
+    executor = ToolExecutor(reg, ToolPolicy.normal(), event_log=event_log)
+    result = executor.execute(ctx, "vault.read", {"path": "notes.md"})
+
+    assert result.success
+    rows = event_log.list_tool_calls(session_id="kernel_identity", tool_name="vault.read", limit=5)
+    assert rows
+    metadata = json.loads(str(rows[0].get("metadata_json") or "{}"))
+    assert metadata["agent_identity_claim_hash"] == claim.claim_hash
+    assert metadata["agent_identity_subject"] == claim.subject
+    assert metadata["agent_identity_scopes"] == ["tools:read"]
+    assert metadata["agent_identity_delegation_depth"] == 0
 
 
 def test_executor_no_callable(ctx: RunContext):

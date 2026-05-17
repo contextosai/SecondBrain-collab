@@ -20,7 +20,7 @@ from brain.a2a.agent_card import AgentCardRegistry
 from brain.a2a.models import A2AAgentCard
 
 from .auto_builder import AutoBuildResult
-from .models import AgentManifest
+from .models import AgentManifest, OwnershipSpec
 from .registry import AgentRegistry
 from .scaffolder import AgentScaffolder, ScaffoldResult
 from .validation import AgentValidationError, validate_agent_registration
@@ -97,7 +97,7 @@ class AgentBuilderAgent:
         force: bool = False,
     ) -> tuple[AgentManifest, ScaffoldResult]:
         """Shared post-wizard pipeline: scaffold → register → A2A card → log → summary."""
-        manifest = result.manifest
+        manifest = self._ensure_new_manifest_ownership(result.manifest)
         prompt_pack = result.prompt_pack
         validation = validate_agent_registration(
             manifest,
@@ -128,6 +128,12 @@ class AgentBuilderAgent:
             description=manifest.description,
             endpoint=f"internal://a2a/{manifest.slug}",
             capability_labels=manifest.capabilities.intents + manifest.capabilities.tags,
+            agent_urn=manifest.agent_urn,
+            metadata={
+                "identity": {
+                    "localSlug": manifest.slug,
+                },
+            },
         )
         self._card_registry.upsert(card)
 
@@ -143,6 +149,20 @@ class AgentBuilderAgent:
     # Helpers
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _ensure_new_manifest_ownership(manifest: AgentManifest) -> AgentManifest:
+        if manifest.ownership is not None:
+            return manifest
+        owner_id = (manifest.author or "").strip() or "local-operator"
+        return manifest.model_copy(
+            update={
+                "ownership": OwnershipSpec(
+                    owner_id=owner_id,
+                    created_by=owner_id,
+                )
+            }
+        )
+
     def _log_created(
         self,
         manifest: AgentManifest,
@@ -151,17 +171,24 @@ class AgentBuilderAgent:
         if self.event_log is None:
             return
         try:
+            inputs = {
+                "agent_id": manifest.id,
+                "agent_urn": manifest.agent_urn,
+                "agent_name": manifest.name,
+                "slug": manifest.slug,
+                "version": manifest.version,
+                "intents": manifest.capabilities.intents,
+                "tags": manifest.capabilities.tags,
+                "files_written": [str(p) for p in scaffold.written_files],
+            }
             self.event_log.log_event(
-                "agent_created",
-                {
-                    "agent_id": manifest.id,
-                    "agent_name": manifest.name,
-                    "slug": manifest.slug,
-                    "version": manifest.version,
-                    "intents": manifest.capabilities.intents,
-                    "tags": manifest.capabilities.tags,
-                    "files_written": [str(p) for p in scaffold.written_files],
-                },
+                event_type="agent_created",
+                actor="agent_builder",
+                inputs=inputs,
+                outputs={"status": "registered"},
+                status="completed",
+                latency_ms=0,
+                metadata={"agent_urn": manifest.agent_urn},
             )
         except Exception:
             pass

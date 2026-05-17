@@ -11,10 +11,16 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timezone
+from enum import Enum
 from typing import Any, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field, field_validator
+
+from brain.agent_identity.context import claim_to_dict
+from brain.agent_identity.principal import principal_chain_from_dicts, principal_chain_to_dicts
+from brain.agent_identity.scopes import normalize_scopes
+from brain.agent_identity.urn import agent_urn_from_manifest
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -121,6 +127,34 @@ class EvalSpec(BaseModel):
     smoke: list[str] = Field(default_factory=list)
 
 
+class AgentOwnerKind(str, Enum):
+    USER = "user"
+    TEAM = "team"
+    SERVICE = "service"
+
+
+class AgentLifecycle(str, Enum):
+    ACTIVE = "active"
+    DEPRECATED = "deprecated"
+    REVOKED = "revoked"
+
+
+class OwnershipSpec(BaseModel):
+    """Structured authority metadata for a registered agent."""
+
+    owner_id: str = Field(min_length=1)
+    owner_kind: AgentOwnerKind = AgentOwnerKind.USER
+    tenant_id: str = ""
+    signing_key_id: str = ""
+    lifecycle: AgentLifecycle = AgentLifecycle.ACTIVE
+    created_by: str = ""
+
+    @field_validator("tenant_id", "signing_key_id", "created_by")
+    @classmethod
+    def _strip_optional(cls, value: str) -> str:
+        return value.strip()
+
+
 # ---------------------------------------------------------------------------
 # AgentManifest — top-level persisted spec
 # ---------------------------------------------------------------------------
@@ -139,6 +173,8 @@ class AgentManifest(BaseModel):
     version: str = "0.1.0"
     description: str = ""
     author: str | None = None
+    ownership: OwnershipSpec | None = None
+    identity_scopes: list[str] = Field(default_factory=list)
     entrypoint: str = "template_runtime"  # "template_runtime" or dotted Python path
     runtime: RuntimeSpec = Field(default_factory=RuntimeSpec)
     capabilities: CapabilitiesSpec = Field(default_factory=CapabilitiesSpec)
@@ -150,11 +186,31 @@ class AgentManifest(BaseModel):
     created_at: str = Field(default_factory=_now_iso)
     updated_at: str = Field(default_factory=_now_iso)
 
+    @field_validator("identity_scopes", mode="before")
+    @classmethod
+    def _normalize_identity_scopes(cls, value: Any) -> list[str]:
+        return list(normalize_scopes(value))
+
     def model_post_init(self, __context: Any) -> None:
         if not self.slug:
             object.__setattr__(self, "slug", _slug(self.name))
         if not self.prompts.pack_id:
             self.prompts.pack_id = f"prompts.{self.slug}"
+
+    @property
+    def lifecycle(self) -> AgentLifecycle:
+        return self.ownership.lifecycle if self.ownership else AgentLifecycle.ACTIVE
+
+    @property
+    def revoked(self) -> bool:
+        return self.lifecycle == AgentLifecycle.REVOKED
+
+    @computed_field
+    @property
+    def agent_urn(self) -> str:
+        """Canonical, stable URN for this agent identity."""
+
+        return str(agent_urn_from_manifest(self))
 
 
 # ---------------------------------------------------------------------------
@@ -194,5 +250,21 @@ class A2AEnvelope(BaseModel):
     intent: str = ""
     payload: dict[str, Any] = Field(default_factory=dict)
     tool_calls: list[dict[str, Any]] = Field(default_factory=list)
+    on_behalf_of: list[dict[str, Any]] = Field(default_factory=list)
+    identity_claim: dict[str, Any] = Field(default_factory=dict)
     sent_at: str = Field(default_factory=_now_iso)
     received_at: str | None = None
+
+    @field_validator("on_behalf_of", mode="before")
+    @classmethod
+    def _normalize_on_behalf_of(cls, value: Any) -> list[dict[str, Any]]:
+        if value is None:
+            return []
+        return principal_chain_to_dicts(principal_chain_from_dicts(value))
+
+    @field_validator("identity_claim", mode="before")
+    @classmethod
+    def _normalize_identity_claim(cls, value: Any) -> dict[str, Any]:
+        if not value:
+            return {}
+        return claim_to_dict(value)

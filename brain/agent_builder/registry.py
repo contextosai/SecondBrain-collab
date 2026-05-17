@@ -254,6 +254,9 @@ class AgentRegistry:
             rows = conn.execute(query, params).fetchall()
             agents = [AgentManifest.model_validate_json(r["manifest_json"]) for r in rows]
 
+        if status == "active":
+            agents = [agent for agent in agents if not agent.revoked]
+
         return [
             agent
             for agent in agents
@@ -283,7 +286,11 @@ class AgentRegistry:
                 """,
                 (intent, intent, f"%{intent}%"),
             ).fetchall()
-            return [AgentManifest.model_validate_json(r["manifest_json"]) for r in rows]
+            return [
+                agent
+                for agent in (AgentManifest.model_validate_json(r["manifest_json"]) for r in rows)
+                if not agent.revoked
+            ]
 
     def get_prompt_pack(self, pack_id: str) -> PromptPackManifest | None:
         with get_connection(self.db_path) as conn:

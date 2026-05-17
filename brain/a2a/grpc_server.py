@@ -53,6 +53,7 @@ class A2AGrpcGateway:
     settings: Any
     event_log: Any | None = None
     auth_token: str | None = None
+    require_identity_claim: bool = False
 
     def _require_auth(self, context: grpc.ServicerContext) -> None:
         if not self.auth_token:
@@ -158,6 +159,112 @@ class A2AGrpcGateway:
             return str(payload["statusUpdate"]["status"]["state"]) in _TERMINAL_STATE_VALUES
         return False
 
+    def _verify_identity_context(
+        self,
+        request: A2ASendMessageRequest,
+        context: grpc.ServicerContext,
+    ) -> None:
+        claim_payload = self._identity_metadata_value(
+            request,
+            "identity_claim",
+            "agent_identity_claim",
+        )
+        chain_payload = self._identity_metadata_value(
+            request,
+            "on_behalf_of",
+            "principal_chain",
+        )
+        if self.require_identity_claim and not claim_payload:
+            context.abort(
+                grpc.StatusCode.UNAUTHENTICATED,
+                "A2A identity claim is required for this gateway.",
+            )
+
+        claim_chain = ()
+        if claim_payload:
+            from brain.agent_identity import (
+                LocalIdentityKeyStore,
+                Scope,
+                has_required_scopes,
+                normalize_identity_claim,
+            )
+
+            try:
+                claim = normalize_identity_claim(claim_payload)
+            except Exception as exc:
+                context.abort(
+                    grpc.StatusCode.INVALID_ARGUMENT,
+                    f"Malformed agent identity claim: {exc}",
+                )
+            issuer = LocalIdentityKeyStore(self.settings.paths.state_dir).identity_issuer()
+            verification = issuer.verify(claim)
+            if not verification.ok:
+                context.abort(
+                    grpc.StatusCode.UNAUTHENTICATED,
+                    f"Invalid agent identity claim: {verification.error}",
+                )
+            if not has_required_scopes(claim.scopes, [Scope.A2A_SEND]):
+                context.abort(
+                    grpc.StatusCode.PERMISSION_DENIED,
+                    "A2A identity claim is missing required scope: a2a:send.",
+                )
+            claim_chain = claim.principal_chain
+
+        if chain_payload:
+            from brain.agent_identity import principal_chain_from_dicts
+
+            try:
+                envelope_chain = principal_chain_from_dicts(chain_payload)
+            except Exception as exc:
+                context.abort(
+                    grpc.StatusCode.INVALID_ARGUMENT,
+                    f"Malformed on_behalf_of principal chain: {exc}",
+                )
+            if claim_payload and tuple(envelope_chain) != tuple(claim_chain):
+                context.abort(
+                    grpc.StatusCode.PERMISSION_DENIED,
+                    "A2A on_behalf_of chain does not match the signed identity claim.",
+                )
+            self._verify_tenant_boundary(request.tenant, envelope_chain, context)
+            return
+
+        self._verify_tenant_boundary(request.tenant, claim_chain, context)
+
+    @staticmethod
+    def _identity_metadata_value(
+        request: A2ASendMessageRequest,
+        *names: str,
+    ) -> Any:
+        for metadata in (request.metadata, request.message.metadata):
+            for name in names:
+                value = metadata.get(name)
+                if value not in (None, "", [], {}):
+                    return value
+        return None
+
+    @staticmethod
+    def _verify_tenant_boundary(
+        tenant: str | None,
+        chain: Any,
+        context: grpc.ServicerContext,
+    ) -> None:
+        tenant_ids = {
+            str(getattr(principal, "tenant_id", "")).strip()
+            for principal in chain
+            if str(getattr(principal, "tenant_id", "")).strip()
+        }
+        if len(tenant_ids) > 1:
+            context.abort(
+                grpc.StatusCode.PERMISSION_DENIED,
+                "A2A identity principal chain crosses multiple tenants.",
+            )
+        requested_tenant = str(tenant or "").strip()
+        if requested_tenant and tenant_ids and requested_tenant not in tenant_ids:
+            context.abort(
+                grpc.StatusCode.PERMISSION_DENIED,
+                "A2A tenant does not match the identity principal chain.",
+            )
+
     def get_agent_card(self, request: Struct, context: grpc.ServicerContext) -> Struct:
         self._require_auth(context)
         payload = _struct_to_dict(request)
@@ -184,9 +291,11 @@ class A2AGrpcGateway:
         request_payload = payload.get("request")
         if not agent_id or not isinstance(request_payload, dict):
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Missing agentId or request.")
+        a2a_request = A2ASendMessageRequest.model_validate(request_payload)
+        self._verify_identity_context(a2a_request, context)
         result = self._runtime().send_message(
             agent_id,
-            A2ASendMessageRequest.model_validate(request_payload),
+            a2a_request,
         )
         if result.status == "error":
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, result.error or "A2A send failed.")
@@ -205,9 +314,11 @@ class A2AGrpcGateway:
         after_sequence = payload.get("afterSequence")
         if not agent_id or not isinstance(request_payload, dict):
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Missing agentId or request.")
+        a2a_request = A2ASendMessageRequest.model_validate(request_payload)
+        self._verify_identity_context(a2a_request, context)
         result = self._runtime().send_message(
             agent_id,
-            A2ASendMessageRequest.model_validate(request_payload),
+            a2a_request,
         )
         if result.status == "error" or result.task is None:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, result.error or "A2A send failed.")
@@ -378,9 +489,15 @@ def create_a2a_grpc_server(
     settings: Any,
     event_log: Any | None = None,
     auth_token: str | None = None,
+    require_identity_claim: bool = False,
     max_workers: int = 16,
 ) -> grpc.Server:
-    gateway = A2AGrpcGateway(settings=settings, event_log=event_log, auth_token=auth_token)
+    gateway = A2AGrpcGateway(
+        settings=settings,
+        event_log=event_log,
+        auth_token=auth_token,
+        require_identity_claim=require_identity_claim,
+    )
     server = grpc.server(ThreadPoolExecutor(max_workers=max_workers))
     handlers = {
         "GetAgentCard": grpc.unary_unary_rpc_method_handler(

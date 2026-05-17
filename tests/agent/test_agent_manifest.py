@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import pytest
 
+from brain.agent_identity import LocalIdentityIssuer, Scope, user_principal
 from brain.agent_builder.models import (
     A2AEnvelope,
+    AgentLifecycle,
     AgentManifest,
     AgentRef,
+    AgentOwnerKind,
     CapabilitiesSpec,
     EvalSpec,
     IOContract,
     MCPServerRef,
     MemorySpec,
+    OwnershipSpec,
     PromptPackManifest,
     SubagentsSpec,
     ToolsSpec,
@@ -50,6 +54,12 @@ def test_manifest_auto_slug():
     assert m.slug == "helloworldagent"
 
 
+def test_manifest_exposes_canonical_agent_urn():
+    m = AgentManifest(name="Hello World Agent", version="1.2.3")
+    assert m.agent_urn == "agent:secondbrain/hello-world-agent@1.2.3"
+    assert m.model_dump(mode="json")["agent_urn"] == m.agent_urn
+
+
 def test_manifest_auto_pack_id():
     m = AgentManifest(name="MyAgent")
     assert m.prompts.pack_id == f"prompts.{m.slug}"
@@ -76,6 +86,10 @@ def test_manifest_defaults():
     assert m.tools.mcp_servers == []
     assert m.subagents.children == []
     assert m.memory.needs == []
+    assert m.ownership is None
+    assert m.identity_scopes == []
+    assert m.lifecycle == AgentLifecycle.ACTIVE
+    assert not m.revoked
 
 
 def test_manifest_with_capabilities():
@@ -153,6 +167,45 @@ def test_manifest_with_eval():
     assert len(m.eval.smoke) == 1
 
 
+def test_manifest_with_ownership_and_identity_scopes():
+    m = AgentManifest(
+        name="OwnedAgent",
+        ownership=OwnershipSpec(
+            owner_id="team-platform",
+            owner_kind=AgentOwnerKind.TEAM,
+            tenant_id="tenant-a",
+            signing_key_id="kid_123",
+            created_by="user-123",
+        ),
+        identity_scopes=["tools:read", "memory:read", "tools:read"],
+    )
+
+    assert m.ownership is not None
+    assert m.ownership.owner_id == "team-platform"
+    assert m.ownership.owner_kind == AgentOwnerKind.TEAM
+    assert m.ownership.lifecycle == AgentLifecycle.ACTIVE
+    assert m.identity_scopes == ["memory:read", "tools:read"]
+    assert not m.revoked
+
+
+def test_manifest_revoked_lifecycle_property():
+    m = AgentManifest(
+        name="RevokedAgent",
+        ownership=OwnershipSpec(
+            owner_id="security",
+            lifecycle=AgentLifecycle.REVOKED,
+        ),
+    )
+
+    assert m.lifecycle == AgentLifecycle.REVOKED
+    assert m.revoked
+
+
+def test_manifest_ownership_requires_owner_id():
+    with pytest.raises(Exception):
+        OwnershipSpec(owner_id="")
+
+
 # ---------------------------------------------------------------------------
 # Serialisation round-trip
 # ---------------------------------------------------------------------------
@@ -219,6 +272,8 @@ def test_a2a_envelope_defaults():
     assert env.kind == "task"
     assert env.intent == ""
     assert env.payload == {}
+    assert env.on_behalf_of == []
+    assert env.identity_claim == {}
     assert env.message_id.startswith("env_")
     assert env.trace_id.startswith("tr_")
 
@@ -232,3 +287,33 @@ def test_a2a_envelope_with_intent():
     )
     assert env.intent == "validate_policy"
     assert env.payload["request"] == "approve_order"
+
+
+def test_a2a_envelope_carries_principal_chain_and_identity_claim():
+    issuer = LocalIdentityIssuer.from_secret("test-secret", key_id="test-key")
+    principal = user_principal("user-123", tenant_id="tenant-a")
+    claim = issuer.mint(
+        subject="agent:secondbrain/orchestrator@0.1.0",
+        run_id="run_a2a",
+        principal_chain=[principal],
+        scopes=[Scope.AGENT_SPAWN, Scope.TOOLS_READ],
+    )
+
+    env = A2AEnvelope(
+        from_agent_id="orchestrator",
+        to_agent_id="policy-checker",
+        on_behalf_of=[principal],
+        identity_claim=claim,
+    )
+    data = env.model_dump(mode="json")
+
+    assert data["on_behalf_of"] == [
+        {
+            "kind": "user",
+            "id": "user-123",
+            "tenant_id": "tenant-a",
+            "display": "",
+        }
+    ]
+    assert data["identity_claim"]["sub"] == "agent:secondbrain/orchestrator@0.1.0"
+    assert data["identity_claim"]["claim_hash"] == claim.claim_hash

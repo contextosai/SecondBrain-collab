@@ -2,11 +2,20 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from claude_agent_sdk.types import AgentDefinition, ClaudeAgentOptions, HookMatcher
 
 from brain.agent_sdk import SecondBrainRunner
 from brain.agent_sdk.configs import readonly_config, research_config
+from brain.agent_identity import (
+    DEFAULT_AGENT_VERSION,
+    LocalIdentityKeyStore,
+    Scope,
+    normalize_identity_claim,
+    user_principal,
+)
 
 pytestmark = [pytest.mark.integration]
 
@@ -29,6 +38,82 @@ def test_runner_threads_fork_session():
     opts = runner._build_options(resume="sess-abc", max_turns=None, fork_session=True)
     assert opts.resume == "sess-abc"
     assert opts.fork_session is True
+
+
+def test_runner_injects_identity_claim_into_prompt_and_env(tmp_path):
+    base = ClaudeAgentOptions(
+        env={"EXISTING_ENV": "1"},
+        system_prompt="Base system",
+    )
+    runner = SecondBrainRunner(
+        options=base,
+        inject_claude_md=False,
+        agent_identity_state_dir=tmp_path,
+        agent_identity_name="SDK Identity Runner",
+        agent_identity_scopes=[Scope.TOOLS_READ],
+    )
+
+    opts = runner._build_options(resume=None, max_turns=None)
+
+    assert opts.env is not None
+    assert opts.env["EXISTING_ENV"] == "1"
+    subject = f"agent:secondbrain/sdk-identity-runner@{DEFAULT_AGENT_VERSION}"
+    assert opts.env["SB_AGENT_IDENTITY_SUBJECT"] == subject
+    claim = normalize_identity_claim(json.loads(opts.env["SB_AGENT_IDENTITY_CLAIM"]))
+    assert claim.subject == subject
+    assert claim.scopes == (Scope.TOOLS_READ.value,)
+    assert opts.env["SB_AGENT_IDENTITY_CLAIM_HASH"] == claim.claim_hash
+    assert "SecondBrain Agent Identity" in str(opts.system_prompt)
+    assert claim.claim_hash in str(opts.system_prompt)
+
+
+def test_runner_mints_child_identity_for_fork_session(tmp_path):
+    issuer = LocalIdentityKeyStore(tmp_path).identity_issuer()
+    parent = issuer.mint(
+        subject=f"agent:secondbrain/parent@{DEFAULT_AGENT_VERSION}",
+        run_id="parent-run",
+        principal_chain=[user_principal("operator")],
+        scopes=[Scope.AGENT_SPAWN, Scope.TOOLS_READ, Scope.A2A_SEND],
+    )
+    runner = SecondBrainRunner(
+        options=readonly_config(),
+        inject_claude_md=False,
+        agent_identity_claim=parent,
+        agent_identity_state_dir=tmp_path,
+        agent_identity_name="Forked SDK Runner",
+    )
+
+    opts = runner._build_options(resume="sess-parent", max_turns=None, fork_session=True)
+
+    assert opts.env is not None
+    child = normalize_identity_claim(json.loads(opts.env["SB_AGENT_IDENTITY_CLAIM"]))
+    assert child.subject == f"agent:secondbrain/forked-sdk-runner@{DEFAULT_AGENT_VERSION}"
+    assert child.parent_claim_hash == parent.claim_hash
+    assert child.delegation_depth == 1
+    assert Scope.AGENT_SPAWN.value not in child.scopes
+    assert Scope.TOOLS_READ.value in child.scopes
+    assert Scope.A2A_SEND.value in child.scopes
+    assert issuer.verify(child).ok is True
+
+
+def test_runner_rejects_fork_identity_without_state_dir(tmp_path):
+    parent = (
+        LocalIdentityKeyStore(tmp_path)
+        .identity_issuer()
+        .mint(
+            subject=f"agent:secondbrain/parent@{DEFAULT_AGENT_VERSION}",
+            run_id="parent-run",
+            scopes=[Scope.AGENT_SPAWN, Scope.TOOLS_READ],
+        )
+    )
+    runner = SecondBrainRunner(
+        options=readonly_config(),
+        inject_claude_md=False,
+        agent_identity_claim=parent,
+    )
+
+    with pytest.raises(ValueError, match="agent_identity_state_dir"):
+        runner._build_options(resume="sess-parent", max_turns=None, fork_session=True)
 
 
 def test_runner_enables_default_hooks():

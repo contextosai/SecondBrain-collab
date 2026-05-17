@@ -97,7 +97,12 @@ class ToolExecutor:
             return result
 
         # ── 2. Policy evaluation ───────────────────────────────────────────
-        decision = self._policy.evaluate(spec, ctx.agent_name, args)
+        decision = self._policy.evaluate(
+            spec,
+            ctx.agent_name,
+            args,
+            identity_scopes=ctx.agent_identity_scopes(),
+        )
         if not decision.allowed:
             if decision.action == PolicyAction.REQUIRE_APPROVAL:
                 result = ToolResult.error(
@@ -395,6 +400,7 @@ class ToolExecutor:
                         "success": result.success,
                     }
                 )
+                metadata.update(ctx.agent_identity_audit_metadata())
                 self._event_log.log_tool_call(
                     session_id=ctx.session_id,
                     tool_name=tool_id,

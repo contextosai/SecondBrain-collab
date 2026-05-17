@@ -398,6 +398,7 @@ class A2AAgentCard(A2ABaseModel):
     """
 
     agent_id: str | None = Field(default=None, min_length=1)
+    agent_urn: str | None = Field(default=None, alias="agentUrn")
     name: str = Field(min_length=1)
     description: str = ""
     version: str = "1.0.0"
@@ -423,6 +424,7 @@ class A2AAgentCard(A2ABaseModel):
         default_factory=list,
         alias="securityRequirements",
     )
+    metadata: dict[str, Any] = Field(default_factory=dict)
     signatures: list[dict[str, Any]] = Field(default_factory=list)
     endpoint: str | None = None
     supports_authenticated_extended_card: bool | None = Field(
@@ -519,6 +521,10 @@ class A2AAgentCard(A2ABaseModel):
         if endpoint and not data.get("endpoint"):
             data["endpoint"] = endpoint
 
+        agent_urn = data.get("agentUrn") or data.get("agent_urn")
+        if agent_urn and not data.get("agentUrn"):
+            data["agentUrn"] = str(agent_urn)
+
         return data
 
     @model_validator(mode="after")
@@ -529,7 +535,24 @@ class A2AAgentCard(A2ABaseModel):
             self.endpoint = self.supported_interfaces[0].url
         if self.supports_authenticated_extended_card is None:
             self.supports_authenticated_extended_card = self.capabilities.extended_agent_card
+        self._fill_identity_metadata()
         return self
+
+    def _fill_identity_metadata(self) -> None:
+        if not self.agent_urn:
+            return
+        metadata = dict(self.metadata)
+        identity = dict(metadata.get("identity") or {})
+        identity.setdefault("agentUrn", self.agent_urn)
+        identity.setdefault("protocol", "A2A")
+        identity.setdefault("protocolVersion", A2A_PROTOCOL_VERSION)
+        if self.agent_id:
+            identity.setdefault("localAgentId", self.agent_id)
+        if self.primary_interface is not None:
+            identity.setdefault("localBinding", self.primary_interface.protocol_binding)
+            identity.setdefault("localBindingVersion", self.primary_interface.protocol_version)
+        metadata["identity"] = identity
+        object.__setattr__(self, "metadata", metadata)
 
     @property
     def primary_interface(self) -> A2AAgentInterface | None:
@@ -566,6 +589,8 @@ class A2AAgentCard(A2ABaseModel):
         capability_labels: list[str] | None = None,
         default_input_modes: list[str] | None = None,
         default_output_modes: list[str] | None = None,
+        agent_urn: str | None = None,
+        metadata: dict[str, Any] | None = None,
         streaming: bool = False,
         push_notifications: bool = False,
         extended_agent_card: bool = False,
@@ -576,6 +601,7 @@ class A2AAgentCard(A2ABaseModel):
         labels = [label for label in (capability_labels or []) if label.strip()]
         return cls(
             agent_id=agent_id,
+            agentUrn=agent_urn,
             name=name,
             description=description,
             version=version,
@@ -592,6 +618,7 @@ class A2AAgentCard(A2ABaseModel):
             ),
             defaultInputModes=input_modes,
             defaultOutputModes=output_modes,
+            metadata=metadata or {},
             supportsAuthenticatedExtendedCard=extended_agent_card,
         )
 

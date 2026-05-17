@@ -9,13 +9,17 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
+from brain.agent_identity import RunIdentity
+
 if TYPE_CHECKING:
+    from brain.agent_identity import IdentityClaim, Principal
     from brain.codebase.working_set import WorkingSet
 
 
@@ -150,7 +154,7 @@ class RunBudget:
 # ---------------------------------------------------------------------------
 
 
-@dataclass
+@dataclass(init=False)
 class RunContext:
     """Per-request state envelope.
 
@@ -162,7 +166,6 @@ class RunContext:
     run_id: str = field(default_factory=lambda: f"run_{uuid4().hex[:16]}")
     trace_id: str = field(default_factory=lambda: uuid4().hex)
     session_id: str = ""
-    user_sid: str = ""
 
     # Request metadata
     agent_name: str = "default"
@@ -174,7 +177,6 @@ class RunContext:
 
     # Caller/approval surface — consulted by the action gateway, policy engine,
     # and event log to decide consent, logging, and provider routing.
-    actor: str = "agent"
     permission_mode: str = "ask"
     web_mode: str = "auto"
     workspace: str | None = None
@@ -197,6 +199,9 @@ class RunContext:
     # Arbitrary metadata for pass-through
     metadata: dict[str, Any] = field(default_factory=dict)
 
+    # Canonical identity state for the run.
+    identity: RunIdentity = field(default_factory=RunIdentity)
+
     # Internal: child span counter for nested tooling (lock keeps it thread-safe)
     _span_counter: int = field(default=0, repr=False)
     _span_lock: threading.Lock = field(
@@ -206,6 +211,71 @@ class RunContext:
     # -----------------------------------------------------------------------
     # Helpers
     # -----------------------------------------------------------------------
+
+    def __init__(
+        self,
+        *,
+        run_id: str | None = None,
+        trace_id: str | None = None,
+        session_id: str = "",
+        agent_name: str = "default",
+        intent: str = "",
+        locale: LocaleCode = LocaleCode.EN_US,
+        safety_mode: SafetyMode = SafetyMode.NORMAL,
+        permission_mode: str = "ask",
+        web_mode: str = "auto",
+        workspace: str | None = None,
+        policy_profile: str | None = None,
+        provider: str | None = None,
+        model: str | None = None,
+        timeout_s: int | None = None,
+        budget: RunBudget | None = None,
+        working_set: "WorkingSet | None" = None,
+        started_at: float | None = None,
+        created_at_iso: str | None = None,
+        metadata: dict[str, Any] | None = None,
+        identity: RunIdentity | None = None,
+        principal_chain: "Iterable[Principal | Mapping[str, Any]] | None" = None,
+        agent_identity_claim: "IdentityClaim | Mapping[str, Any] | None" = None,
+        user_sid: str = "",
+        actor: str = "agent",
+    ) -> None:
+        self.run_id = run_id or f"run_{uuid4().hex[:16]}"
+        self.trace_id = trace_id or uuid4().hex
+        self.session_id = session_id
+        self.agent_name = agent_name
+        self.intent = intent
+        self.locale = locale
+        self.safety_mode = safety_mode
+        self.permission_mode = permission_mode
+        self.web_mode = web_mode
+        self.workspace = workspace
+        self.policy_profile = policy_profile
+        self.provider = provider
+        self.model = model
+        self.timeout_s = timeout_s
+        self.budget = budget or RunBudget()
+        self.working_set = working_set or _default_working_set()
+        self.started_at = started_at if started_at is not None else time.perf_counter()
+        self.created_at_iso = created_at_iso or datetime.now(timezone.utc).isoformat()
+        self.metadata = metadata or {}
+        automation_id = str(self.metadata.get("automation_id", "")).strip()
+        if identity is not None:
+            self.identity = identity.copy()
+            if principal_chain is not None:
+                self.identity.set_principal_chain(principal_chain)
+            if agent_identity_claim is not None:
+                self.identity.attach_claim(agent_identity_claim)
+        else:
+            self.identity = RunIdentity.from_inputs(
+                user_sid=user_sid,
+                automation_id=automation_id,
+                actor=actor,
+                principal_chain=principal_chain,
+                claim=agent_identity_claim,
+            )
+        self._span_counter = 0
+        self._span_lock = threading.Lock()
 
     def elapsed_ms(self) -> float:
         return (time.perf_counter() - self.started_at) * 1000
@@ -219,17 +289,80 @@ class RunContext:
     def is_safe_mode(self) -> bool:
         return self.safety_mode in (SafetyMode.SAFE, SafetyMode.STRICT)
 
+    @property
+    def user_sid(self) -> str:
+        """User principal id derived from the canonical run identity."""
+
+        return self.identity.user_sid
+
+    @property
+    def actor(self) -> str:
+        """Current actor label derived from the active principal."""
+
+        return self.identity.actor
+
+    @property
+    def principal_chain(self) -> list[dict[str, Any]]:
+        """Serialized principal chain derived from canonical identity state."""
+
+        return self.identity.principal_chain
+
+    @property
+    def agent_identity_claim(self) -> dict[str, Any]:
+        """Serialized signed claim derived from canonical identity state."""
+
+        return self.identity.claim
+
+    def attach_agent_identity(
+        self,
+        claim: "IdentityClaim | Mapping[str, Any]",
+    ) -> None:
+        """Attach a signed agent identity claim to this run."""
+
+        self.identity.attach_claim(claim)
+
+    def set_principal_chain(
+        self,
+        chain: "Iterable[Principal | Mapping[str, Any]]",
+    ) -> None:
+        """Attach a normalized ordered principal chain to this run."""
+
+        self.identity.set_principal_chain(chain)
+
+    def principal_chain_values(self) -> "tuple[Principal, ...]":
+        """Return the principal chain as typed Principal objects."""
+
+        return self.identity.principal_chain_values()
+
+    def clear_agent_identity(self) -> None:
+        """Remove any attached identity claim from this run."""
+
+        self.identity.clear_claim()
+
+    def agent_identity_summary(self) -> dict[str, Any]:
+        """Return a trace-safe summary of the attached identity claim."""
+
+        return self.identity.claim_summary()
+
+    def agent_identity_audit_metadata(self) -> dict[str, Any]:
+        """Return event-log metadata for the attached identity claim."""
+
+        return self.identity.claim_audit_metadata()
+
+    def agent_identity_scopes(self) -> tuple[str, ...]:
+        """Return normalized scopes from the attached identity claim."""
+
+        return self.identity.claim_scopes()
+
     def to_dict(self) -> dict[str, Any]:
         return {
             "run_id": self.run_id,
             "trace_id": self.trace_id,
             "session_id": self.session_id,
-            "user_sid": self.user_sid,
             "agent_name": self.agent_name,
             "intent": self.intent,
             "locale": self.locale.value,
             "safety_mode": self.safety_mode.value,
-            "actor": self.actor,
             "permission_mode": self.permission_mode,
             "web_mode": self.web_mode,
             "workspace": self.workspace,
@@ -239,6 +372,7 @@ class RunContext:
             "timeout_s": self.timeout_s,
             "budget": self.budget.to_dict(),
             "working_set": self.working_set.to_dict(),
+            "identity": self.identity.to_dict(),
             "created_at_iso": self.created_at_iso,
             "elapsed_ms": self.elapsed_ms(),
             "metadata": self.metadata,
@@ -256,6 +390,10 @@ class RunContext:
         budget: RunBudget | None = None,
         locale: LocaleCode = LocaleCode.EN_US,
         metadata: dict[str, Any] | None = None,
+        identity: RunIdentity | None = None,
+        principal_chain: "Iterable[Principal | Mapping[str, Any]] | None" = None,
+        agent_identity_claim: "IdentityClaim | Mapping[str, Any] | None" = None,
+        actor: str = "agent",
     ) -> "RunContext":
         """Factory method with sensible defaults."""
         return cls(
@@ -267,4 +405,8 @@ class RunContext:
             budget=budget or RunBudget(),
             locale=locale,
             metadata=metadata or {},
+            identity=identity,
+            principal_chain=principal_chain,
+            agent_identity_claim=agent_identity_claim,
+            actor=actor,
         )

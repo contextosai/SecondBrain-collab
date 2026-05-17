@@ -1350,6 +1350,19 @@ def test_serve_n8n_inbound_tools_require_approval_for_writes(test_env, monkeypat
     assert rows
     metadata = json.loads(str(rows[0].get("metadata_json") or "{}"))
     assert metadata["trace_id"]
+    assert metadata["agent_identity_subject"] == "agent:secondbrain/serve-n8n@0.1.0"
+    assert metadata["agent_identity_scopes"] == ["tools:destructive"]
+    assert metadata["agent_identity_claim_hash"].startswith("sha256:")
+
+    events = event_log.list_events(
+        event_type="n8n.inbound.tool_call",
+        session_id="serve:n8n",
+        status="approval_required",
+        limit=5,
+    )
+    assert events
+    event_metadata = json.loads(str(events[0].get("metadata_json") or "{}"))
+    assert event_metadata["agent_identity_subject"] == "agent:secondbrain/serve-n8n@0.1.0"
 
 
 def test_serve_n8n_inbound_local_writes_require_approval(test_env, monkeypatch) -> None:
@@ -1913,6 +1926,8 @@ def test_serve_ui_bootstrap_and_home_summary(test_env) -> None:
 
 
 def test_serve_provider_model_catalog_falls_back_without_credentials(test_env, monkeypatch) -> None:
+    from brain.providers.provider_registry import DEFAULT_OPENAI_MODEL
+
     _ = test_env
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("SB_OPENAI_API_KEY", raising=False)
@@ -1928,7 +1943,7 @@ def test_serve_provider_model_catalog_falls_back_without_credentials(test_env, m
     payload = response.json()
     assert payload["provider"] == "openai"
     assert payload["count"] >= 1
-    assert "gpt-5-mini" in payload["models"]
+    assert DEFAULT_OPENAI_MODEL in payload["models"]
     assert "fallback" in payload["source"] or payload["source"] in {"api", "api+env"}
 
 

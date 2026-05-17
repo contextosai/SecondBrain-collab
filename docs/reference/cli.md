@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1114.
+Total commands documented: 1119.
 
 ## Command families
 
@@ -12,6 +12,7 @@ Total commands documented: 1114.
 - [`sb act`](#sb-act)
 - [`sb actions`](#sb-actions)
 - [`sb agent-enhancements`](#sb-agent-enhancements)
+- [`sb agent-identity`](#sb-agent-identity)
 - [`sb agentic`](#sb-agentic)
 - [`sb agents`](#sb-agents)
 - [`sb agp`](#sb-agp)
@@ -547,6 +548,47 @@ Validate arguments against a tool's declared schema.
 **Flags:**
 
 - `--args, -a` — JSON arguments to validate
+
+
+## `sb agent-identity`
+
+Operator controls for local agent identity.
+
+### `sb agent-identity revoke`
+
+Revoke a registered agent identity locally.
+
+**Arguments:**
+
+- `agent` (required)
+
+**Flags:**
+
+- `--reason` — Revocation reason.
+- `--actor` — Audit actor.
+- `--json` — Output JSON.
+
+### `sb agent-identity rotate-key`
+
+Rotate local signing keys used for agent identity claims.
+
+**Flags:**
+
+- `--a2a-card, --no-a2a-card` — Also rotate the local A2A agent-card signing key.
+- `--actor` — Audit actor.
+- `--json` — Output JSON.
+
+### `sb agent-identity trace`
+
+Show local event/tool-call trace rows carrying agent identity metadata.
+
+**Flags:**
+
+- `--agent` — Agent id, slug, or canonical agent URN. Omit to show all identity events.
+- `--trace-id` — Filter by runtime trace id.
+- `--session-id` — Filter by session id.
+- `--limit` — Maximum rows per source.
+- `--json` — Output JSON.
 
 
 ## `sb agentic`
@@ -8446,6 +8488,24 @@ Compare two documents.
 
 - `path1` (required)
 - `path2` (required)
+
+### `sb research deep`
+
+Run deep internet research on a topic and save a cited report into the vault.
+
+**Arguments:**
+
+- `topic` (required)
+
+**Flags:**
+
+- `--slug` — Filename slug (auto-derived from topic if omitted)
+- `--max-queries` — Number of web search queries to generate
+- `--max-urls` — Maximum URLs to fetch in total
+- `--per-doc-chars` — Max chars to read per source
+- `--output-dir` — Output dir for the report (default: vault/05_playbooks/research)
+- `--save, --no-save` — Write the report into the vault (default: on)
+- `--json` — Print the report as JSON
 
 ### `sb research prototype`
 

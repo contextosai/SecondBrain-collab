@@ -6,7 +6,8 @@
 > `SecondBrainRunner.fork_session`, automations, MCP servers).
 >
 > A change passes if every applicable question has a concrete, code-grounded
-> answer. If an answer is "we don't model that yet," link to the gap in
+> answer. Current code lives under `brain/agent_identity/`. If an answer is
+> "we don't model that yet," link to the gap in
 > [`agent_identity_design.md`](./agent_identity_design.md) rather than waving it away.
 
 ## Working definition
@@ -22,7 +23,8 @@ for every design review.
 ## 1. Who is this agent?
 
 - [ ] Does the change name the agent with a stable, canonical identifier
-      (`AgentManifest.id` + `version`, or an `agent:` URN)?
+      (`AgentManifest.id` + `version`, or `AgentURN` from
+      `brain/agent_identity/urn.py`)?
 - [ ] Is that identifier propagated end-to-end (manifest → card → envelope →
       `RunContext.agent_name` → event log → decision record)?
 - [ ] If a new agent kind is introduced, is it registered in the
@@ -33,17 +35,18 @@ for every design review.
 ## 2. Who owns or authorized it?
 
 - [ ] Is there a structured **owner** (human, team, or service account) —
-      not just `AgentManifest.author: str | None`?
+      preferably `OwnershipSpec`, not just `AgentManifest.author: str | None`?
 - [ ] Is the **lifecycle status** explicit (`active`, `deprecated`, `revoked`)
-      and checked at load time?
+      and checked before minting or accepting an identity claim?
 - [ ] If the agent was created by another agent or an automation, is the
       creator captured (created_by, automation_id)?
 - [ ] Is the signing-key id that proves ownership recorded on the card?
 
 ## 3. What human, org, tenant, or workflow is it acting for?
 
-- [ ] Does `RunContext` carry an explicit **`Principal`** (user_sid, org,
-      tenant) — not just a freeform `actor` string?
+- [ ] Does `RunContext.identity` or the attached `IdentityClaim` carry an
+      explicit **`Principal`** (user, service, automation, agent) — not a
+      parallel `user_sid` / freeform `actor` authority?
 - [ ] For A2A or sub-agent calls, does the envelope/run carry an
       **`on_behalf_of`** chain so the original human is traceable through
       every hop?
@@ -57,10 +60,12 @@ for every design review.
 - [ ] Is the tool surface declared on the manifest
       (`ToolsSpec.tool_allowlist`, `ToolsSpec.tool_policies`) — not implicit
       in code?
-- [ ] Are scopes (read/write/network/spend) attached to that surface and
-      enforced by the `ToolExecutor` / `ToolPolicy`?
-- [ ] Is there a per-run **expiry** (`RunBudget`, `timeout_s`, identity
-      claim `exp`)? No long-lived implicit authority.
+- [ ] If the agent is manifest-backed, is the requested claim narrowed to
+      `AgentManifest.identity_scopes`?
+- [ ] Are scopes attached to that surface and, where needed, enforced by
+      `ToolExecutor` / `ToolPolicy(identity_required=True)`?
+- [ ] Is there a per-run **expiry** (`RunBudget`, `timeout_s`,
+      `IdentityClaim.exp`)? No long-lived implicit authority.
 - [ ] Are **approval gates** explicit per intent (`approval_tier`,
       `permission_mode`, `SafetyMode`) and checked before privileged
       actions?
@@ -72,27 +77,29 @@ for every design review.
 - [ ] Is the agent **card signed** (`A2AAgentCardSigner.sign_card`) and the
       signature verified on every accept?
 - [ ] Is a per-run **identity claim** issued — covering at minimum
-      `agent_id`, `version`, `principal_chain`, `scopes`, `exp`, `run_id`,
-      `model`, `provider`, `policy_profile` — and bound to a key the
-      receiver can verify?
+      `sub`/agent URN, `principal_chain`, `scopes`, `exp`, `run_id`,
+      `model`, `provider`, `permission_mode`, `approval_mode`, and
+      `policy_profile` — and bound to a key the receiver can verify?
 - [ ] If a sub-agent is spawned (`SecondBrainRunner.fork_session`), is a
       **new, narrower** claim minted (inherits principal_chain, narrows
       scopes, sets fresh `run_id` and `exp`)?
 - [ ] Are model/provider/version recorded so "same agent, different model"
       is distinguishable in audit?
 - [ ] Are keys stored outside the repo (state dir, env, KMS) and never
-      logged?
+      logged? Local HMAC keys should go through `LocalIdentityKeyStore`.
 
 ## 6. How are actions audited, revoked, rotated, and attributed?
 
 - [ ] Does every tool call / decision / A2A message log the identity claim
-      (or its hash) alongside `run_id`/`trace_id`?
+      hash or `agent_identity_*` metadata alongside `run_id`/`trace_id`?
 - [ ] Are decisions recorded via `brain/decisions/` with a stable
       `decision_key` and `evidence_refs` pointing to the run trace?
 - [ ] Is there a **revocation path** — at minimum, marking an
-      `AgentManifest` lifecycle as `revoked` and refusing to mint new
-      claims for it?
-- [ ] Is **key rotation** documented and tested for `A2AAgentCardSigner`?
+      `AgentManifest` lifecycle as `revoked`, refusing to mint new claims for
+      it, and exposing the local operator path through
+      `sb agent-identity revoke` when applicable?
+- [ ] Is **key rotation** documented and tested for local identity keys and
+      `A2AAgentCardSigner` (`sb agent-identity rotate-key`)?
 - [ ] Can an auditor reconstruct, from the event log alone, the chain of
       "human → which agent → which sub-agents → which tools → which side
       effects"?

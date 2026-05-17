@@ -23,13 +23,20 @@ def test_a2a_agent_card_model() -> None:
         name="Research Agent",
         endpoint="internal://a2a/research",
         capability_labels=["summarize", "retrieve"],
+        agent_urn="agent:secondbrain/research@1.0.0",
     )
     assert card.agent_id == "agent.research.v1"
+    assert card.agent_urn == "agent:secondbrain/research@1.0.0"
     assert "retrieve" in card.skill_names
     assert card.primary_interface is not None
     assert card.primary_interface.protocol_binding == "SECOND_BRAIN_LOCAL"
+    assert card.metadata["identity"]["agentUrn"] == "agent:secondbrain/research@1.0.0"
+    assert card.metadata["identity"]["localAgentId"] == "agent.research.v1"
+    assert card.metadata["identity"]["localBinding"] == "SECOND_BRAIN_LOCAL"
     protocol_card = card.protocol_card()
     assert "agent_id" not in protocol_card
+    assert protocol_card["agentUrn"] == "agent:secondbrain/research@1.0.0"
+    assert protocol_card["metadata"]["identity"]["protocol"] == "A2A"
     assert protocol_card["supportedInterfaces"][0]["url"] == "internal://a2a/research"
 
 

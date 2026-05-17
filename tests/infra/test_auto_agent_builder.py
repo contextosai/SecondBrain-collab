@@ -12,6 +12,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from brain.a2a.agent_card import AgentCardRegistry
 from brain.agent_builder.agent import AgentBuilderAgent
 from brain.agent_builder.auto_builder import AutoAgentBuilder, AutoBuildError
 from brain.agent_builder.demo_runner import AgentDemoRunner
@@ -231,11 +232,20 @@ def test_build_from_auto_creates_files_and_registry_entry(
         name="RecipeRecommenderAgent",
     )
 
+    class _RecordingEventLog:
+        def __init__(self) -> None:
+            self.events: list[dict[str, object]] = []
+
+        def log_event(self, **payload: object) -> None:
+            self.events.append(payload)
+
     console = MagicMock()
+    event_log = _RecordingEventLog()
     agent_builder = AgentBuilderAgent(
         db_path=db_path,
         agents_dir=agents_dir,
         console=console,
+        event_log=event_log,
     )
     manifest = agent_builder.build_from_auto(auto_result)
 
@@ -255,6 +265,20 @@ def test_build_from_auto_creates_files_and_registry_entry(
     reg_manifest = registry.get_agent(manifest.id)
     assert reg_manifest is not None
     assert reg_manifest.name == "RecipeRecommenderAgent"
+    assert reg_manifest.ownership is not None
+    assert reg_manifest.ownership.owner_id == "local-operator"
+    assert reg_manifest.ownership.created_by == "local-operator"
+
+    card = AgentCardRegistry(db_path=db_path).get(manifest.id)
+    assert card is not None
+    assert card.agent_urn == manifest.agent_urn
+    assert card.metadata["identity"]["agentUrn"] == manifest.agent_urn
+    assert card.metadata["identity"]["localSlug"] == manifest.slug
+
+    events = [event for event in event_log.events if event.get("event_type") == "agent_created"]
+    assert len(events) == 1
+    assert events[0]["actor"] == "agent_builder"
+    assert events[0]["metadata"] == {"agent_urn": manifest.agent_urn}
 
     # Prompt pack in registry
     pack = registry.get_prompt_pack_for_agent(manifest.id)

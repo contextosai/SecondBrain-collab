@@ -58,7 +58,14 @@ from .hooks import (
 )
 from .memory import DurableMemory, EpisodicMemory, MemoryBundle, MemoryEntry, WorkingMemory
 from .run_context import LocaleCode, RunBudget, RunContext, SafetyMode
-from .tooling import PolicyAction, ToolExecutor, ToolPolicy, ToolRegistry, register_bootstrap_hook
+from .tooling import (
+    PolicyAction,
+    ToolExecutor,
+    ToolPolicy,
+    ToolRegistry,
+    register_bootstrap_hook,
+    required_identity_scopes_for_tool,
+)
 from .tooling.registry import get_default_registry
 
 __all__ = [
@@ -88,6 +95,7 @@ __all__ = [
     "ToolExecutor",
     "ToolPolicy",
     "PolicyAction",
+    "required_identity_scopes_for_tool",
     "get_default_registry",
     # Hooks
     "PreToolHook",

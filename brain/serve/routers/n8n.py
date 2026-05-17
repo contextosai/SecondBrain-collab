@@ -6,11 +6,18 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 
+from brain.agent_identity import identity_audit_log_kwargs, mint_run_identity_from_key_store
 from brain.integrations.n8n.registry_bridge import (
     is_tool_exposed_to_n8n,
     n8n_inbound_allowed_tools,
 )
-from brain.kernel import RunContext, ToolExecutor, ToolPolicy, get_default_registry
+from brain.kernel import (
+    RunContext,
+    ToolExecutor,
+    ToolPolicy,
+    get_default_registry,
+    required_identity_scopes_for_tool,
+)
 from brain.kernel.hook_registry import HookRegistry
 from brain.kernel.hooks import AuditLogHook, MemoryWriteValidationHook, SecretScanHook
 
@@ -121,6 +128,11 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
                 "approval_request_id": run.approval_request_id or "",
             },
         )
+        mint_run_identity_from_key_store(
+            ctx,
+            services.settings.paths.state_dir,
+            scopes=required_identity_scopes_for_tool(spec),
+        )
 
         if approval_required and not run.approval_request_id:
             request_id = services.approval_policy.create_approval_request(
@@ -130,14 +142,9 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
                 person_id=run.person_id,
                 payload=approval_payload,
             )
-            services.event_log.log_event(
-                event_type="n8n.inbound.tool_call",
+            audit = identity_audit_log_kwargs(
+                ctx,
                 actor="n8n",
-                session_id=run.session_id,
-                inputs={"tool_id": tool_id, "args": run.args},
-                outputs={"approval_request_id": request_id},
-                status="approval_required",
-                trace_id=ctx.trace_id,
                 metadata={
                     "adapter_kind": "n8n_inbound",
                     "tool_name": tool_id,
@@ -145,6 +152,13 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
                     "approval_outcome": "required",
                     "result_status": "approval_required",
                 },
+            )
+            services.event_log.log_event(
+                event_type="n8n.inbound.tool_call",
+                inputs={"tool_id": tool_id, "args": run.args},
+                outputs={"approval_request_id": request_id},
+                status="approval_required",
+                **audit,
             )
             raise HTTPException(
                 status_code=409,
@@ -194,21 +208,19 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
             executor_kwargs["hook_registry"] = _approved_destructive_hook_registry()
         executor = ToolExecutor(
             registry,
-            ToolPolicy.normal(allowed_tools={tool_id}, approved_tools=approved_tools),
+            ToolPolicy.normal(
+                allowed_tools={tool_id},
+                approved_tools=approved_tools,
+                identity_required=True,
+            ),
             event_log=services.event_log,
             **executor_kwargs,
         )
         result = executor.execute(ctx, tool_id, run.args)
 
-        services.event_log.log_event(
-            event_type="n8n.inbound.tool_call",
+        audit = identity_audit_log_kwargs(
+            ctx,
             actor="n8n",
-            session_id=run.session_id,
-            inputs={"tool_id": tool_id, "args": run.args},
-            outputs=result.data if result.success else {"error": result.error_message},
-            status="completed" if result.success else "failed",
-            latency_ms=int(result.latency_ms),
-            trace_id=ctx.trace_id,
             metadata={
                 "adapter_kind": "n8n_inbound",
                 "tool_name": tool_id,
@@ -217,6 +229,14 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
                 "result_status": "success" if result.success else "failed",
                 "error_code": result.error_code.value if result.error_code else None,
             },
+        )
+        services.event_log.log_event(
+            event_type="n8n.inbound.tool_call",
+            inputs={"tool_id": tool_id, "args": run.args},
+            outputs=result.data if result.success else {"error": result.error_message},
+            status="completed" if result.success else "failed",
+            latency_ms=int(result.latency_ms),
+            **audit,
         )
 
         if not result.success:

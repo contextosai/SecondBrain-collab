@@ -6,10 +6,24 @@ before dispatching any tool call.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from enum import Enum
 from typing import Any
 
+from brain.agent_identity import (
+    Scope,
+    missing_scopes,
+    normalize_scopes,
+    permission_scope,
+)
 from brain.kernel.contracts import SafetyClass, ToolSpec
+
+_SAFETY_CLASS_SCOPES: dict[SafetyClass, Scope] = {
+    SafetyClass.READ_ONLY: Scope.TOOLS_READ,
+    SafetyClass.LOCAL_WRITE: Scope.TOOLS_WRITE,
+    SafetyClass.NETWORK: Scope.TOOLS_NETWORK,
+    SafetyClass.DESTRUCTIVE: Scope.TOOLS_DESTRUCTIVE,
+}
 
 
 class PolicyAction(str, Enum):
@@ -26,10 +40,14 @@ class PolicyDecision:
         action: PolicyAction,
         reason: str = "",
         gate_id: str = "",
+        required_scopes: Iterable[str] | None = None,
+        missing_scopes: Iterable[str] | None = None,
     ) -> None:
         self.action = action
         self.reason = reason
         self.gate_id = gate_id
+        self.required_scopes = tuple(required_scopes or ())
+        self.missing_scopes = tuple(missing_scopes or ())
 
     @property
     def allowed(self) -> bool:
@@ -47,6 +65,7 @@ class ToolPolicy:
       - per-agent allowlists
       - blocked tool IDs (e.g. from policies bundle)
       - network-call restrictions
+      - optional agent-identity scope checks
     """
 
     def __init__(
@@ -57,18 +76,22 @@ class ToolPolicy:
         allowed_tools: set[str] | None = None,  # None = all allowed
         approved_tools: set[str] | None = None,
         network_allowed: bool = True,
+        identity_required: bool = False,
     ) -> None:
         self._safety_mode = safety_mode
         self._blocked = blocked_tools or set()
         self._allowed = allowed_tools  # None = no restriction
         self._approved = approved_tools or set()
         self._network_allowed = network_allowed
+        self._identity_required = identity_required
 
     def evaluate(
         self,
         spec: ToolSpec,
         agent_name: str,
         args: dict[str, Any],
+        *,
+        identity_scopes: Iterable[str] | None = None,
     ) -> PolicyDecision:
         """Evaluate whether *agent_name* may call *spec* with *args*.
 
@@ -113,7 +136,24 @@ class ToolPolicy:
                 reason=f"Network tools are disabled; tool {spec.tool_id!r} requires network.",
             )
 
-        # 6. Explicit approval override. Approval can bypass the destructive
+        # 6. Optional identity scope ceiling. Approval can grant consent, but it
+        # does not manufacture agent identity or expand a delegated claim.
+        if self._identity_required:
+            required_scopes = required_identity_scopes_for_tool(spec)
+            missing = missing_scopes(identity_scopes or (), required_scopes)
+            if missing:
+                return PolicyDecision(
+                    PolicyAction.DENY,
+                    reason=(
+                        f"Agent identity is missing required scopes for tool "
+                        f"{spec.tool_id!r}: {', '.join(missing)}."
+                    ),
+                    gate_id=f"identity:{spec.tool_id}",
+                    required_scopes=required_scopes,
+                    missing_scopes=missing,
+                )
+
+        # 7. Explicit approval override. Approval can bypass the destructive
         # gate in normal mode, but not safe/strict or network-disabled policy
         # ceilings checked above.
         if spec.tool_id in self._approved:
@@ -123,7 +163,7 @@ class ToolPolicy:
                 gate_id=f"approval:{spec.tool_id}",
             )
 
-        # 7. Destructive tools always require approval
+        # 8. Destructive tools always require approval
         if spec.safety_class == SafetyClass.DESTRUCTIVE:
             return PolicyDecision(
                 PolicyAction.REQUIRE_APPROVAL,
@@ -134,14 +174,22 @@ class ToolPolicy:
         return PolicyDecision(PolicyAction.ALLOW)
 
     @classmethod
-    def safe_mode(cls, agent_name: str = "") -> "ToolPolicy":
+    def safe_mode(cls, agent_name: str = "", *, identity_required: bool = False) -> "ToolPolicy":
         """Create a safe-mode policy (read-only, no network)."""
-        return cls(safety_mode="safe", network_allowed=False)
+        return cls(
+            safety_mode="safe",
+            network_allowed=False,
+            identity_required=identity_required,
+        )
 
     @classmethod
-    def strict_mode(cls) -> "ToolPolicy":
+    def strict_mode(cls, *, identity_required: bool = False) -> "ToolPolicy":
         """Create the strictest policy."""
-        return cls(safety_mode="strict", network_allowed=False)
+        return cls(
+            safety_mode="strict",
+            network_allowed=False,
+            identity_required=identity_required,
+        )
 
     @classmethod
     def normal(
@@ -150,6 +198,7 @@ class ToolPolicy:
         blocked_tools: set[str] | None = None,
         allowed_tools: set[str] | None = None,
         approved_tools: set[str] | None = None,
+        identity_required: bool = False,
     ) -> "ToolPolicy":
         """Standard policy with optional block/allow lists."""
         return cls(
@@ -157,4 +206,21 @@ class ToolPolicy:
             blocked_tools=blocked_tools,
             allowed_tools=allowed_tools,
             approved_tools=approved_tools,
+            identity_required=identity_required,
         )
+
+
+def required_identity_scopes_for_tool(spec: ToolSpec) -> tuple[str, ...]:
+    """Return deterministic identity scopes required for a tool call."""
+
+    scopes: list[Scope | str] = [_SAFETY_CLASS_SCOPES[spec.safety_class]]
+    scopes.extend(permission_scope(permission) for permission in spec.requires_permission)
+
+    metadata_scopes = spec.metadata.get("required_identity_scopes", ())
+    if metadata_scopes is None:
+        pass
+    elif isinstance(metadata_scopes, str):
+        scopes.append(metadata_scopes)
+    else:
+        scopes.extend(metadata_scopes)
+    return normalize_scopes(scopes)

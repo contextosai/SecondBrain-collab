@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
+from types import SimpleNamespace
 
 import grpc
 import pytest
@@ -11,7 +12,10 @@ from google.protobuf import json_format
 from google.protobuf.struct_pb2 import Struct
 
 from brain.a2a import A2ABus, A2AListTasksRequest, create_a2a_grpc_server
+from brain.a2a.grpc_server import A2AGrpcGateway
 from brain.a2a.live_events import A2ALiveEventBroker
+from brain.a2a.models import A2APart, A2AProtocolMessage, A2ASendMessageRequest
+from brain.agent_identity import LocalIdentityKeyStore, Scope, user_principal
 from brain.agent_builder.models import AgentManifest, CapabilitiesSpec
 from brain.agent_builder.registry import AgentRegistry
 from brain.serve import create_serve_app
@@ -34,6 +38,116 @@ def _add_insecure_port_or_skip(server) -> int:  # noqa: ANN001
         return server.add_insecure_port("127.0.0.1:0")
     except RuntimeError as exc:
         pytest.skip(f"gRPC port binding unavailable in this environment: {exc}")
+
+
+class _AbortError(Exception):
+    def __init__(self, code: grpc.StatusCode, details: str) -> None:
+        super().__init__(details)
+        self.code = code
+        self.details = details
+
+
+class _AbortContext:
+    def abort(self, code: grpc.StatusCode, details: str) -> None:
+        raise _AbortError(code, details)
+
+
+def _identity_request(
+    *,
+    tenant: str = "tenant-a",
+    metadata: dict | None = None,
+) -> A2ASendMessageRequest:
+    return A2ASendMessageRequest(
+        tenant=tenant,
+        message=A2AProtocolMessage(
+            messageId="msg_identity_verify",
+            role="ROLE_USER",
+            parts=[A2APart(text="Verify identity", mediaType="text/plain")],
+        ),
+        metadata=metadata or {},
+    )
+
+
+def test_a2a_grpc_identity_context_verifier_without_network(tmp_path) -> None:
+    gateway = A2AGrpcGateway(
+        settings=SimpleNamespace(paths=SimpleNamespace(state_dir=tmp_path)),
+    )
+    strict_gateway = A2AGrpcGateway(
+        settings=SimpleNamespace(paths=SimpleNamespace(state_dir=tmp_path)),
+        require_identity_claim=True,
+    )
+    issuer = LocalIdentityKeyStore(tmp_path).identity_issuer()
+    principal = user_principal("user-123", tenant_id="tenant-a")
+    claim = issuer.mint(
+        subject="agent:secondbrain/grpc-identity-parent@0.1.0",
+        run_id="run_grpc_identity",
+        principal_chain=[principal],
+        scopes=[Scope.A2A_SEND, Scope.AGENT_SPAWN, Scope.TOOLS_READ],
+    )
+    claim_payload = claim.model_dump(mode="json", by_alias=True)
+    chain_payload = [principal.model_dump(mode="json")]
+    missing_scope_claim = issuer.mint(
+        subject="agent:secondbrain/grpc-identity-parent@0.1.0",
+        run_id="run_grpc_identity_missing_scope",
+        principal_chain=[principal],
+        scopes=[Scope.AGENT_SPAWN, Scope.TOOLS_READ],
+    )
+
+    with pytest.raises(_AbortError) as missing_required_claim:
+        strict_gateway._verify_identity_context(
+            _identity_request(metadata={}),
+            _AbortContext(),
+        )
+    assert missing_required_claim.value.code == grpc.StatusCode.UNAUTHENTICATED
+
+    with pytest.raises(_AbortError) as missing_scope:
+        gateway._verify_identity_context(
+            _identity_request(
+                metadata={
+                    "on_behalf_of": chain_payload,
+                    "identity_claim": missing_scope_claim.model_dump(mode="json", by_alias=True),
+                },
+            ),
+            _AbortContext(),
+        )
+    assert missing_scope.value.code == grpc.StatusCode.PERMISSION_DENIED
+
+    gateway._verify_identity_context(
+        _identity_request(
+            metadata={
+                "on_behalf_of": chain_payload,
+                "identity_claim": claim_payload,
+            },
+        ),
+        _AbortContext(),
+    )
+
+    tampered_claim = dict(claim_payload)
+    tampered_claim["model"] = "tampered"
+    with pytest.raises(_AbortError) as invalid_claim:
+        gateway._verify_identity_context(
+            _identity_request(
+                metadata={
+                    "on_behalf_of": chain_payload,
+                    "identity_claim": tampered_claim,
+                },
+            ),
+            _AbortContext(),
+        )
+    assert invalid_claim.value.code == grpc.StatusCode.UNAUTHENTICATED
+
+    with pytest.raises(_AbortError) as tenant_mismatch:
+        gateway._verify_identity_context(
+            _identity_request(
+                tenant="tenant-b",
+                metadata={
+                    "on_behalf_of": chain_payload,
+                    "identity_claim": claim_payload,
+                },
+            ),
+            _AbortContext(),
+        )
+    assert tenant_mismatch.value.code == grpc.StatusCode.PERMISSION_DENIED
 
 
 def test_a2a_grpc_unary_endpoints_cover_card_and_send_message(test_env) -> None:
@@ -99,6 +213,119 @@ def test_a2a_grpc_unary_endpoints_cover_card_and_send_message(test_env) -> None:
         )
         assert send_payload["task"]["contextId"] == "ctx_grpc_1"
         assert send_payload["task"]["history"][0]["messageId"] == "msg_grpc_1"
+    finally:
+        server.stop(grace=1).wait()
+
+
+def test_a2a_grpc_verifies_present_identity_claim_and_tenant(test_env) -> None:
+    _ = test_env
+    app = create_serve_app(auth_token="test-token", enforce_approvals=True)
+    registry = AgentRegistry.from_settings(app.state.settings)
+    manifest = AgentManifest(
+        name="gRPC Identity Agent",
+        description="Agent for gRPC identity tests",
+        capabilities=CapabilitiesSpec(intents=["Verify identity"]),
+    )
+    registry.register_agent(manifest)
+
+    issuer = LocalIdentityKeyStore(app.state.settings.paths.state_dir).identity_issuer()
+    principal = user_principal("user-123", tenant_id="tenant-a")
+    claim = issuer.mint(
+        subject="agent:secondbrain/grpc-identity-parent@0.1.0",
+        run_id="run_grpc_identity",
+        principal_chain=[principal],
+        scopes=[Scope.A2A_SEND, Scope.AGENT_SPAWN, Scope.TOOLS_READ],
+    )
+    claim_payload = claim.model_dump(mode="json", by_alias=True)
+    chain_payload = [principal.model_dump(mode="json")]
+
+    server = create_a2a_grpc_server(
+        settings=app.state.settings,
+        event_log=app.state.services.event_log,
+        auth_token="test-token",
+    )
+    port = _add_insecure_port_or_skip(server)
+    server.start()
+    try:
+        channel = grpc.insecure_channel(f"127.0.0.1:{port}")
+        metadata = (("authorization", "Bearer test-token"),)
+        send_message = channel.unary_unary(
+            "/secondbrain.a2a.A2AGateway/SendMessage",
+            request_serializer=Struct.SerializeToString,
+            response_deserializer=Struct.FromString,
+        )
+
+        valid_payload = _payload(
+            send_message(
+                _struct(
+                    {
+                        "agentId": manifest.id,
+                        "request": {
+                            "tenant": "tenant-a",
+                            "message": {
+                                "messageId": "msg_grpc_identity_valid",
+                                "contextId": "ctx_grpc_identity",
+                                "role": "ROLE_USER",
+                                "parts": [{"text": "Verify identity", "mediaType": "text/plain"}],
+                            },
+                            "metadata": {
+                                "on_behalf_of": chain_payload,
+                                "identity_claim": claim_payload,
+                            },
+                        },
+                    }
+                ),
+                metadata=metadata,
+            )
+        )
+        assert valid_payload["status"] == "submitted"
+
+        tampered_claim = dict(claim_payload)
+        tampered_claim["model"] = "tampered"
+        with pytest.raises(grpc.RpcError) as invalid_claim:
+            send_message(
+                _struct(
+                    {
+                        "agentId": manifest.id,
+                        "request": {
+                            "message": {
+                                "messageId": "msg_grpc_identity_invalid",
+                                "role": "ROLE_USER",
+                                "parts": [{"text": "Verify identity", "mediaType": "text/plain"}],
+                            },
+                            "metadata": {
+                                "on_behalf_of": chain_payload,
+                                "identity_claim": tampered_claim,
+                            },
+                        },
+                    }
+                ),
+                metadata=metadata,
+            )
+        assert invalid_claim.value.code() == grpc.StatusCode.UNAUTHENTICATED
+
+        with pytest.raises(grpc.RpcError) as tenant_mismatch:
+            send_message(
+                _struct(
+                    {
+                        "agentId": manifest.id,
+                        "request": {
+                            "tenant": "tenant-b",
+                            "message": {
+                                "messageId": "msg_grpc_identity_tenant",
+                                "role": "ROLE_USER",
+                                "parts": [{"text": "Verify identity", "mediaType": "text/plain"}],
+                            },
+                            "metadata": {
+                                "on_behalf_of": chain_payload,
+                                "identity_claim": claim_payload,
+                            },
+                        },
+                    }
+                ),
+                metadata=metadata,
+            )
+        assert tenant_mismatch.value.code() == grpc.StatusCode.PERMISSION_DENIED
     finally:
         server.stop(grace=1).wait()
 

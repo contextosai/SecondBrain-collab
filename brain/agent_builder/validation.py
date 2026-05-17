@@ -434,16 +434,27 @@ def _validate_subagents(
             and child.agent_id not in {manifest.id, manifest.slug}
         ):
             try:
-                exists = registry.get_agent(child.agent_id) is not None
+                resolved_child = registry.get_agent(child.agent_id)
             except Exception:
-                exists = True
-            if not exists:
+                resolved_child = None
+                registry_unavailable = True
+            else:
+                registry_unavailable = False
+            if resolved_child is None and not registry_unavailable:
                 _issue(
                     issues,
                     "subagents.child.not_found",
                     f"{prefix}.agent_id",
                     "Subagent reference does not resolve to a registered agent.",
                     {"agent_id": child.agent_id},
+                )
+            if resolved_child is not None and resolved_child.revoked:
+                _issue(
+                    issues,
+                    "subagents.child.revoked",
+                    f"{prefix}.agent_id",
+                    "Subagent reference resolves to a revoked agent.",
+                    {"agent_id": child.agent_id, "agent_urn": resolved_child.agent_urn},
                 )
 
     protocol = manifest.subagents.a2a_protocol

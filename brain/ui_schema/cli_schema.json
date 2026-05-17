@@ -66,6 +66,7 @@
         "act",
         "actions",
         "agent-enhancements",
+        "agent-identity",
         "agentic",
         "agents",
         "agp",
@@ -1811,6 +1812,197 @@
         "tool-validate"
       ],
       "path_str": "sb agent-enhancements tool-validate",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Operator controls for local agent identity.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "agent-identity"
+      ],
+      "path_str": "sb agent-identity",
+      "subcommands": [
+        "revoke",
+        "rotate-key",
+        "trace"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "agent",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Revoke a registered agent identity locally.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "operator_revoked",
+          "flags": [
+            "--reason"
+          ],
+          "help": "Revocation reason.",
+          "name": "reason",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "operator",
+          "flags": [
+            "--actor"
+          ],
+          "help": "Audit actor.",
+          "name": "actor",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "agent-identity",
+        "revoke"
+      ],
+      "path_str": "sb agent-identity revoke",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Rotate local signing keys used for agent identity claims.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--a2a-card",
+            "--no-a2a-card"
+          ],
+          "help": "Also rotate the local A2A agent-card signing key.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "include_a2a_card",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": "operator",
+          "flags": [
+            "--actor"
+          ],
+          "help": "Audit actor.",
+          "name": "actor",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "agent-identity",
+        "rotate-key"
+      ],
+      "path_str": "sb agent-identity rotate-key",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Show local event/tool-call trace rows carrying agent identity metadata.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--agent"
+          ],
+          "help": "Agent id, slug, or canonical agent URN. Omit to show all identity events.",
+          "name": "agent",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--trace-id"
+          ],
+          "help": "Filter by runtime trace id.",
+          "name": "trace_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--session-id"
+          ],
+          "help": "Filter by session id.",
+          "name": "session_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 25,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Maximum rows per source.",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "agent-identity",
+        "trace"
+      ],
+      "path_str": "sb agent-identity trace",
       "subcommands": []
     },
     {
@@ -54587,8 +54779,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 951,
-    "groups": 167,
-    "total": 1118
+    "commands": 954,
+    "groups": 168,
+    "total": 1122
   }
 }

@@ -12,7 +12,18 @@ import pytest
 
 from brain.a2a.bus import A2ABus
 from brain.a2a.models import A2APart, A2AProtocolMessage, A2ASendMessageRequest
-from brain.agent_builder.models import AgentManifest, CapabilitiesSpec
+from brain.agent_identity import (
+    LocalIdentityKeyStore,
+    Scope,
+    normalize_identity_claim,
+    user_principal,
+)
+from brain.agent_builder.models import (
+    AgentLifecycle,
+    AgentManifest,
+    CapabilitiesSpec,
+    OwnershipSpec,
+)
 from brain.agent_builder.registry import AgentRegistry
 from brain.agent_builder.runtime import AgentRuntime
 
@@ -87,6 +98,37 @@ def test_call_agent_not_found(runtime: AgentRuntime):
     assert result.status == "error"
     assert result.error is not None
     assert "ghost-agent" in result.error
+
+
+def test_send_message_rejects_revoked_agent(
+    registry: AgentRegistry,
+    runtime: AgentRuntime,
+    bus: A2ABus,
+):
+    child = AgentManifest(
+        name="RevokedRuntimeChild",
+        capabilities=CapabilitiesSpec(intents=["delegated_work"]),
+        ownership=OwnershipSpec(
+            owner_id="security",
+            lifecycle=AgentLifecycle.REVOKED,
+        ),
+    )
+    registry.register_agent(child)
+
+    result = runtime.send_message(
+        child.id,
+        A2ASendMessageRequest(
+            message=A2AProtocolMessage(
+                messageId="msg_revoked_agent",
+                role="ROLE_USER",
+                parts=[A2APart(text="delegated_work", mediaType="text/plain")],
+            )
+        ),
+    )
+
+    assert result.status == "error"
+    assert "No active agent" in str(result.error)
+    assert bus.consume(to_agent=child.id).reason == "empty"
 
 
 # ---------------------------------------------------------------------------
@@ -223,6 +265,275 @@ def test_envelope_in_payload(registry: AgentRegistry, runtime: AgentRuntime, bus
     assert envelope["trace_id"].startswith("tr_")
 
 
+def test_envelope_preserves_identity_context_from_request_metadata(
+    registry: AgentRegistry,
+    runtime: AgentRuntime,
+    bus: A2ABus,
+):
+    child = _register(registry, "IdentityChild", ["delegated_work"])
+    principal = user_principal("user-123", tenant_id="tenant-a")
+
+    result = runtime.send_message(
+        child.id,
+        A2ASendMessageRequest(
+            message=A2AProtocolMessage(
+                messageId="msg_identity_1",
+                contextId="ctx_identity_1",
+                role="ROLE_USER",
+                parts=[A2APart(text="delegated_work", mediaType="text/plain")],
+            ),
+            metadata={
+                "on_behalf_of": [principal],
+            },
+        ),
+    )
+
+    assert result.status == "submitted"
+    consumed = bus.consume(to_agent=child.id)
+    assert consumed.message is not None
+    envelope = consumed.message.payload["envelope"]
+
+    assert envelope["on_behalf_of"][0]["id"] == "user-123"
+    assert envelope["on_behalf_of"][0]["tenant_id"] == "tenant-a"
+    assert envelope["identity_claim"] == {}
+    assert "identity_claim" not in consumed.message.payload["a2a_metadata"]
+
+
+def test_runtime_mints_delegated_child_identity_claim(
+    registry: AgentRegistry,
+    db_path: Path,
+    tmp_path: Path,
+):
+    child = AgentManifest(
+        name="ScopedIdentityChild",
+        capabilities=CapabilitiesSpec(intents=["delegated_work"]),
+        identity_scopes=[Scope.TOOLS_READ, Scope.TOOLS_NETWORK],
+    )
+    registry.register_agent(child)
+    issuer = LocalIdentityKeyStore(tmp_path).identity_issuer()
+    parent = issuer.mint(
+        subject="agent:secondbrain/test-parent@0.1.0",
+        run_id="run_parent",
+        principal_chain=[user_principal("user-123")],
+        scopes=[Scope.AGENT_SPAWN, Scope.TOOLS_READ],
+    )
+    runtime = AgentRuntime(
+        db_path=db_path,
+        from_agent_id="test-parent",
+        ttl_seconds=60,
+        state_dir=tmp_path,
+    )
+    bus = A2ABus(db_path=db_path)
+
+    result = runtime.send_message(
+        child.id,
+        A2ASendMessageRequest(
+            message=A2AProtocolMessage(
+                messageId="msg_delegated_identity",
+                contextId="ctx_delegated_identity",
+                role="ROLE_USER",
+                parts=[A2APart(text="delegated_work", mediaType="text/plain")],
+                metadata={"identity_claim": parent},
+            ),
+        ),
+    )
+
+    assert result.status == "submitted"
+    consumed = bus.consume(to_agent=child.id)
+    assert consumed.message is not None
+    envelope = consumed.message.payload["envelope"]
+    child_claim = envelope["identity_claim"]
+    assert child_claim["sub"] == f"agent:secondbrain/{child.slug}@{child.version}"
+    assert child_claim["parent_claim_hash"] == parent.claim_hash
+    assert child_claim["delegation_depth"] == 1
+    assert child_claim["scopes"] == ["tools:read"]
+    assert consumed.message.payload["a2a_metadata"]["identity_claim"]["sub"] == child_claim["sub"]
+    assert (
+        consumed.message.payload["a2a_message"]["metadata"]["identity_claim"]["sub"]
+        == child_claim["sub"]
+    )
+    assert envelope["on_behalf_of"][0]["id"] == "user-123"
+    assert envelope["on_behalf_of"][1]["id"] == "agent:secondbrain/test-parent@0.1.0"
+    assert issuer.verify(parent).ok
+    assert issuer.verify(normalize_identity_claim(child_claim)).ok
+
+
+def test_runtime_default_child_identity_drops_delegation_scope(
+    registry: AgentRegistry,
+    db_path: Path,
+    tmp_path: Path,
+):
+    child = _register(registry, "DefaultIdentityChild", ["delegated_work"])
+    issuer = LocalIdentityKeyStore(tmp_path).identity_issuer()
+    parent = issuer.mint(
+        subject="agent:secondbrain/test-parent@0.1.0",
+        run_id="run_parent_default_scopes",
+        principal_chain=[user_principal("user-123")],
+        scopes=[Scope.A2A_SEND, Scope.AGENT_SPAWN, Scope.TOOLS_READ],
+    )
+    runtime = AgentRuntime(
+        db_path=db_path,
+        from_agent_id="test-parent",
+        ttl_seconds=60,
+        state_dir=tmp_path,
+    )
+    bus = A2ABus(db_path=db_path)
+
+    result = runtime.send_message(
+        child.id,
+        A2ASendMessageRequest(
+            message=A2AProtocolMessage(
+                messageId="msg_delegated_identity_default_scopes",
+                contextId="ctx_delegated_identity_default_scopes",
+                role="ROLE_USER",
+                parts=[A2APart(text="delegated_work", mediaType="text/plain")],
+            ),
+            metadata={"identity_claim": parent},
+        ),
+    )
+
+    assert result.status == "submitted"
+    consumed = bus.consume(to_agent=child.id)
+    assert consumed.message is not None
+    child_claim = consumed.message.payload["envelope"]["identity_claim"]
+    assert child_claim["scopes"] == ["a2a:send", "tools:read"]
+    assert "agent:spawn" not in child_claim["scopes"]
+    assert issuer.verify(normalize_identity_claim(child_claim)).ok
+
+
+def test_runtime_logs_a2a_identity_metadata_with_structured_event_log(
+    registry: AgentRegistry,
+    db_path: Path,
+    tmp_path: Path,
+):
+    class _RecordingEventLog:
+        def __init__(self) -> None:
+            self.events: list[dict[str, object]] = []
+
+        def log_event(self, **payload: object) -> None:
+            self.events.append(payload)
+
+    child = _register(registry, "LoggedIdentityChild", ["delegated_work"])
+    issuer = LocalIdentityKeyStore(tmp_path).identity_issuer()
+    parent = issuer.mint(
+        subject="agent:secondbrain/test-parent@0.1.0",
+        run_id="run_parent_event_log",
+        principal_chain=[user_principal("user-123")],
+        scopes=[Scope.A2A_SEND, Scope.AGENT_SPAWN, Scope.TOOLS_READ],
+    )
+    recorder = _RecordingEventLog()
+    runtime = AgentRuntime(
+        db_path=db_path,
+        from_agent_id="test-parent",
+        ttl_seconds=60,
+        state_dir=tmp_path,
+        event_log=recorder,
+    )
+
+    result = runtime.send_message(
+        child.id,
+        A2ASendMessageRequest(
+            message=A2AProtocolMessage(
+                messageId="msg_delegated_identity_event_log",
+                contextId="ctx_delegated_identity_event_log",
+                role="ROLE_USER",
+                parts=[A2APart(text="delegated_work", mediaType="text/plain")],
+            ),
+            metadata={"identity_claim": parent},
+        ),
+    )
+
+    assert result.status == "submitted"
+    events = [event for event in recorder.events if event.get("event_type") == "a2a_send_message"]
+    assert len(events) == 1
+    event = events[0]
+    metadata = event["metadata"]
+    assert event["event_type"] == "a2a_send_message"
+    assert event["actor"] == "test-parent"
+    assert event["trace_id"] == result.trace_id
+    assert isinstance(metadata, dict)
+    assert metadata["agent_identity_subject"] == f"agent:secondbrain/{child.slug}@{child.version}"
+    assert str(metadata["agent_identity_claim_hash"]).startswith("sha256:")
+    assert isinstance(metadata["on_behalf_of"], list)
+
+
+def test_runtime_rejects_parent_identity_without_delegation_scope(
+    registry: AgentRegistry,
+    db_path: Path,
+    tmp_path: Path,
+):
+    child = _register(registry, "DeniedIdentityChild", ["delegated_work"])
+    issuer = LocalIdentityKeyStore(tmp_path).identity_issuer()
+    parent = issuer.mint(
+        subject="agent:secondbrain/test-parent@0.1.0",
+        run_id="run_parent",
+        principal_chain=[user_principal("user-123")],
+        scopes=[Scope.TOOLS_READ],
+    )
+    runtime = AgentRuntime(
+        db_path=db_path,
+        from_agent_id="test-parent",
+        ttl_seconds=60,
+        state_dir=tmp_path,
+    )
+    bus = A2ABus(db_path=db_path)
+
+    result = runtime.send_message(
+        child.id,
+        A2ASendMessageRequest(
+            message=A2AProtocolMessage(
+                messageId="msg_delegated_identity_denied",
+                contextId="ctx_delegated_identity_denied",
+                role="ROLE_USER",
+                parts=[A2APart(text="delegated_work", mediaType="text/plain")],
+            ),
+            metadata={"identity_claim": parent},
+        ),
+    )
+
+    assert result.status == "error"
+    assert "agent:spawn" in str(result.error)
+    assert bus.consume(to_agent=child.id).reason == "empty"
+
+
+def test_runtime_rejects_identity_claim_without_verification_state_dir(
+    registry: AgentRegistry,
+    db_path: Path,
+    tmp_path: Path,
+):
+    child = _register(registry, "NoStateIdentityChild", ["delegated_work"])
+    issuer = LocalIdentityKeyStore(tmp_path).identity_issuer()
+    parent = issuer.mint(
+        subject="agent:secondbrain/test-parent@0.1.0",
+        run_id="run_parent_no_state",
+        principal_chain=[user_principal("user-123")],
+        scopes=[Scope.A2A_SEND, Scope.AGENT_SPAWN, Scope.TOOLS_READ],
+    )
+    runtime = AgentRuntime(
+        db_path=db_path,
+        from_agent_id="test-parent",
+        ttl_seconds=60,
+    )
+    bus = A2ABus(db_path=db_path)
+
+    result = runtime.send_message(
+        child.id,
+        A2ASendMessageRequest(
+            message=A2AProtocolMessage(
+                messageId="msg_delegated_identity_no_state",
+                contextId="ctx_delegated_identity_no_state",
+                role="ROLE_USER",
+                parts=[A2APart(text="delegated_work", mediaType="text/plain")],
+            ),
+            metadata={"identity_claim": parent},
+        ),
+    )
+
+    assert result.status == "error"
+    assert "Cannot verify parent identity claim" in str(result.error)
+    assert bus.consume(to_agent=child.id).reason == "empty"
+
+
 # ---------------------------------------------------------------------------
 # sync_registry_to_cards
 # ---------------------------------------------------------------------------
@@ -245,6 +556,39 @@ def test_sync_registry_to_cards(registry: AgentRegistry, runtime: AgentRuntime):
     all_agents = registry.list_agents()
     for m in all_agents:
         assert m.id in card_ids
+        card = card_registry.get(m.id)
+        assert card is not None
+        assert card.agent_urn == m.agent_urn
+        assert card.metadata["identity"]["agentUrn"] == m.agent_urn
+        assert card.metadata["identity"]["localAgentId"] == m.id
+        assert card.metadata["identity"]["localSlug"] == m.slug
+
+
+def test_sync_registry_to_cards_removes_revoked_manifest_cards(
+    registry: AgentRegistry,
+    runtime: AgentRuntime,
+):
+    from brain.a2a.agent_card import AgentCardRegistry
+
+    agent = _register(registry, "RevokedCardAgent", ["task_revoked_card"])
+    assert runtime.sync_registry_to_cards() == 1
+
+    card_registry = AgentCardRegistry(db_path=runtime.db_path)
+    assert card_registry.get(agent.id) is not None
+
+    registry.update_agent(
+        agent.model_copy(
+            update={
+                "ownership": OwnershipSpec(
+                    owner_id="security",
+                    lifecycle=AgentLifecycle.REVOKED,
+                )
+            }
+        )
+    )
+
+    assert runtime.sync_registry_to_cards() == 0
+    assert card_registry.get(agent.id) is None
 
 
 # ---------------------------------------------------------------------------

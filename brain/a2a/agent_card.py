@@ -18,6 +18,19 @@ class AgentCardRegistry:
 
     def __post_init__(self) -> None:
         self.db_path = resolve_db_path(self.db_path, StateDatabase.RUNTIME)
+        self._ensure_table()
+
+    def _ensure_table(self) -> None:
+        with get_connection(self.db_path) as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS a2a_agent_cards (
+                    agent_id TEXT PRIMARY KEY,
+                    card_json TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
 
     def upsert(self, card: A2AAgentCard) -> None:
         if not card.agent_id:
@@ -52,3 +65,11 @@ class AgentCardRegistry:
                 "SELECT card_json FROM a2a_agent_cards ORDER BY agent_id ASC"
             ).fetchall()
             return [A2AAgentCard.model_validate_json(r["card_json"]) for r in rows]
+
+    def delete(self, agent_id: str) -> bool:
+        with get_connection(self.db_path) as conn:
+            cursor = conn.execute(
+                "DELETE FROM a2a_agent_cards WHERE agent_id = ?",
+                (agent_id,),
+            )
+            return cursor.rowcount > 0
