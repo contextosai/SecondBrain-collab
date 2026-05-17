@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+
 from brain.background_sessions.automations import BackgroundSessionAutomationRunner
 from brain.background_sessions.models import BackgroundSessionRecord
 from brain.background_sessions.store import BackgroundSessionStore
@@ -129,6 +131,29 @@ def test_workforce_sync_run_passes_prerequisite_handoffs(monkeypatch, test_env) 
         _ = services
         request = requests[session_id]
         role_id = request.metadata["workforce_role_id"]
+        if role_id == "researcher":
+            output = json.dumps(
+                {
+                    "findings": [
+                        {
+                            "summary": "researcher completed",
+                            "verification_status": "verified",
+                        }
+                    ],
+                    "draft": "x" * 5000 + "FULL_DRAFT_SENTINEL",
+                }
+            )
+        else:
+            output = json.dumps(
+                {
+                    "findings": [
+                        {
+                            "summary": f"{role_id} completed",
+                            "verification_status": "verified",
+                        }
+                    ]
+                }
+            )
         return BackgroundSessionRecord(
             session_id=session_id,
             engine=request.engine,
@@ -140,11 +165,7 @@ def test_workforce_sync_run_passes_prerequisite_handoffs(monkeypatch, test_env) 
             model=request.model or "",
             web_mode=request.web_mode,
             top_k=request.top_k,
-            last_output=(
-                '{"findings":[{"summary":"'
-                + role_id
-                + ' completed","verification_status":"verified"}]}'
-            ),
+            last_output=output,
         )
 
     monkeypatch.setattr(
@@ -198,6 +219,10 @@ def test_workforce_sync_run_passes_prerequisite_handoffs(monkeypatch, test_env) 
     )
     reviewer_request = requests[role_runs["reviewer"]["session_id"]]
     assert "researcher: completed" in reviewer_request.goal
+    assert "FULL_DRAFT_SENTINEL" in reviewer_request.goal
+    researcher_meta = role_runs["researcher"]["metadata"]
+    assert "FULL_DRAFT_SENTINEL" in researcher_meta["handoff"]["output_text"]
+    assert researcher_meta["last_output_artifact_uri"].endswith("researcher-output.md")
     assert result["metadata"]["role_handoffs"]["reviewer"]["role_id"] == "reviewer"
 
 
@@ -286,12 +311,21 @@ def test_workforce_continue_run_launches_ready_dependency_wave(monkeypatch, test
     assert first["metadata"]["pending_role_ids"] == ["reviewer"]
     assert [row["role_id"] for row in first["role_runs"]] == ["researcher"]
     researcher_session_id = first["role_runs"][0]["session_id"]
+    researcher_output = json.dumps(
+        {
+            "findings": [
+                {
+                    "summary": "researcher completed",
+                    "verification_status": "verified",
+                }
+            ],
+            "draft": "x" * 5000 + "CONTINUED_DRAFT_SENTINEL",
+        }
+    )
     session_store.update(
         researcher_session_id,
         status="completed",
-        last_output=(
-            '{"findings":[{"summary":"researcher completed","verification_status":"verified"}]}'
-        ),
+        last_output=researcher_output,
     )
 
     continued = runner.continue_run(run_id=first["run_id"], spec=spec, detach=False)
@@ -307,6 +341,11 @@ def test_workforce_continue_run_launches_ready_dependency_wave(monkeypatch, test
     )
     reviewer_request = requests[role_runs["reviewer"]["session_id"]]
     assert "researcher: completed" in reviewer_request.goal
+    assert "CONTINUED_DRAFT_SENTINEL" in reviewer_request.goal
+    assert (
+        "CONTINUED_DRAFT_SENTINEL" in role_runs["researcher"]["metadata"]["handoff"]["output_text"]
+    )
+    assert role_runs["researcher"]["artifact_uri"].endswith("researcher-output.md")
     assert "pending_role_ids" not in continued["metadata"]
     assert continued["metadata"]["role_handoffs"]["reviewer"]["role_id"] == "reviewer"
 

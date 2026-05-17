@@ -10,16 +10,21 @@ from typing import Any
 from brain.agent.subagent import normalize_subagent_output
 from brain.background_sessions.automations import BackgroundSessionAutomationStore
 from brain.background_sessions.models import (
+    BackgroundSessionArtifact,
     BackgroundSessionHealthPolicy,
+    BackgroundSessionRecord,
     BackgroundSessionStartRequest,
 )
 from brain.background_sessions.runtime import run_background_session_once, start_background_session
+from brain.background_sessions.store import BackgroundSessionStore
 from brain.projects.store import ProjectStore
 from brain.work_graph import WorkGraphService
 from brain.workforce.artifacts import WorkforceArtifactService
 from brain.workforce.models import WorkforceRoleSpec, WorkforceSpec
 from brain.workforce.skills import format_workforce_skill_context, resolve_workforce_skills
 from brain.workforce.store import WorkforceStore, utc_now
+
+HANDOFF_OUTPUT_CHARS = 32_000
 
 
 class WorkforceRunner:
@@ -145,11 +150,21 @@ class WorkforceRunner:
                             )
                     work_package = self._role_work_package(spec=spec, role=role)
                     normalized_result = normalize_subagent_output(session.last_output)
+                    artifact_uri = self._write_role_output_artifact(
+                        spec=spec,
+                        run_id=run["run_id"],
+                        role=role,
+                        session=session,
+                        normalized_result=normalized_result,
+                    )
                     handoff = self._role_handoff(
                         role=role,
                         session_id=session.session_id,
                         status=session.status,
                         normalized_result=normalized_result,
+                        raw_output=session.last_output,
+                        last_error=session.last_error,
+                        artifact_uri=artifact_uri,
                     )
                     role_handoffs[role.id] = handoff
                     role_run = self.store.create_role_run(
@@ -159,6 +174,7 @@ class WorkforceRunner:
                         project_id=None,
                         session_id=session.session_id,
                         status=session.status,
+                        artifact_uri=artifact_uri,
                         metadata={
                             "engine": role.engine,
                             "runner_kind": role.runner_kind,
@@ -176,6 +192,7 @@ class WorkforceRunner:
                             "normalized_result": normalized_result,
                             "handoff": handoff,
                             "last_output_preview": self._preview_text(session.last_output),
+                            "last_output_artifact_uri": artifact_uri,
                         },
                     )
                     role_runs.append(role_run)
@@ -555,8 +572,14 @@ class WorkforceRunner:
         session_id: str,
         status: str,
         normalized_result: dict[str, Any],
+        raw_output: str = "",
+        last_error: str = "",
+        artifact_uri: str = "",
     ) -> dict[str, Any]:
-        return {
+        output_text, output_truncated, output_chars = WorkforceRunner._handoff_output_text(
+            raw_output
+        )
+        handoff = {
             "schema_version": "workforce.role_handoff.v1",
             "role_id": role.id,
             "session_id": session_id,
@@ -565,6 +588,15 @@ class WorkforceRunner:
             "produces_artifacts": list(role.produces_artifacts),
             "normalized_result": normalized_result,
         }
+        if artifact_uri:
+            handoff["artifact_uri"] = artifact_uri
+        if output_text:
+            handoff["output_text"] = output_text
+            handoff["output_text_truncated"] = output_truncated
+            handoff["output_char_count"] = output_chars
+        if last_error:
+            handoff["last_error"] = last_error
+        return handoff
 
     @staticmethod
     def _render_work_package(work_package: dict[str, Any]) -> str:
@@ -635,9 +667,65 @@ class WorkforceRunner:
                 f"- {handoff.get('role_id')}: {handoff.get('status')} "
                 f"session={handoff.get('session_id')}"
             )
+            artifact_uri = str(handoff.get("artifact_uri") or "").strip()
+            if artifact_uri:
+                lines.append(f"  artifact: {artifact_uri}")
             if preview:
                 lines.append(f"  summary: {preview}")
+            output_text = str(handoff.get("output_text") or "").strip()
+            if output_text and output_text != preview:
+                lines.append("  output:")
+                lines.append(
+                    f"    <<WORKFORCE_ROLE_OUTPUT role={handoff.get('role_id') or 'unknown'}>>"
+                )
+                lines.extend(f"    {line}" if line else "    " for line in output_text.splitlines())
+                if handoff.get("output_text_truncated"):
+                    lines.append(
+                        "    [truncated: full output is available in the role artifact above]"
+                    )
+                lines.append("    <<END_WORKFORCE_ROLE_OUTPUT>>")
         return "\n".join(lines) if lines else "- none"
+
+    def _write_role_output_artifact(
+        self,
+        *,
+        spec: WorkforceSpec,
+        run_id: str,
+        role: WorkforceRoleSpec,
+        session: BackgroundSessionRecord,
+        normalized_result: dict[str, Any],
+    ) -> str:
+        output = str(session.last_output or "")
+        error = str(session.last_error or "")
+        if not output.strip() and not error.strip():
+            return ""
+        artifact_uri = self.artifacts.write_role_output(
+            spec=spec,
+            run_id=run_id,
+            role_id=role.id,
+            session_id=session.session_id,
+            output=output,
+            normalized_result=normalized_result,
+            error=error,
+        )
+        background_store = BackgroundSessionStore(self.settings.paths.db_path)
+        if background_store.get(session.session_id) is not None:
+            background_store.add_artifact(
+                BackgroundSessionArtifact(
+                    session_id=session.session_id,
+                    artifact_type="workforce_role_output",
+                    title=f"{spec.title}: {role.id} output",
+                    uri=artifact_uri,
+                    media_type="text/markdown",
+                    role=role.id,
+                    metadata={
+                        "workforce_id": spec.id,
+                        "workforce_run_id": run_id,
+                        "workforce_role_id": role.id,
+                    },
+                )
+            )
+        return artifact_uri
 
     def _create_role_proposals(
         self,
@@ -715,6 +803,19 @@ class WorkforceRunner:
         if len(text) <= limit:
             return text
         return text[: max(1, limit - 3)].rstrip() + "..."
+
+    @staticmethod
+    def _handoff_output_text(
+        value: str,
+        *,
+        limit: int = HANDOFF_OUTPUT_CHARS,
+    ) -> tuple[str, bool, int]:
+        text = str(value or "").strip()
+        if not text:
+            return "", False, 0
+        if len(text) <= limit:
+            return text, False, len(text)
+        return text[: max(1, limit - 3)].rstrip() + "...", True, len(text)
 
     @staticmethod
     def _spec_fingerprint(spec: WorkforceSpec) -> str:

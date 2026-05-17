@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -138,6 +139,47 @@ class WorkforceArtifactService:
         path.write_text(self.render_lessons(workforce_id), encoding="utf-8")
         return str(path)
 
+    def write_role_output(
+        self,
+        *,
+        spec: WorkforceSpec,
+        run_id: str,
+        role_id: str,
+        session_id: str,
+        output: str,
+        normalized_result: dict[str, Any],
+        error: str = "",
+    ) -> str:
+        path = (
+            self.workforce_root(spec.id)
+            / "runs"
+            / run_id
+            / "roles"
+            / f"{self._safe_filename(role_id)}-output.md"
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        lines = [
+            f"# {spec.title}: {role_id} Output",
+            "",
+            f"- workforce_id: {spec.id}",
+            f"- run_id: {run_id}",
+            f"- role_id: {role_id}",
+            f"- session_id: {session_id}",
+            f"- generated_at: {utc_now()}",
+            "",
+            "## Normalized Result",
+            "",
+            "```json",
+            json.dumps(normalized_result, ensure_ascii=False, indent=2, sort_keys=True),
+            "```",
+            "",
+        ]
+        if error:
+            lines.extend(["## Error", "", error.strip(), ""])
+        lines.extend(["## Raw Output", "", output.strip() or "_No output captured._", ""])
+        path.write_text("\n".join(lines), encoding="utf-8")
+        return str(path)
+
     def render_dashboard(
         self,
         *,
@@ -186,6 +228,8 @@ class WorkforceArtifactService:
                     f"- {role.get('role_id')} status={role.get('status')} "
                     f"session={role.get('session_id') or '-'}"
                 )
+                if role.get("artifact_uri"):
+                    lines.append(f"  - artifact: {role.get('artifact_uri')}")
         else:
             lines.append("- Role runs not launched yet.")
 
@@ -234,6 +278,11 @@ class WorkforceArtifactService:
                 ]
             )
         return "\n".join(lines).rstrip() + "\n"
+
+    @staticmethod
+    def _safe_filename(value: str) -> str:
+        cleaned = "".join(char if char.isalnum() or char in {"-", "_"} else "-" for char in value)
+        return cleaned.strip("-_") or "role"
 
     def _project_evergreen(
         self,

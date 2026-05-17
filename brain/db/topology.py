@@ -41,6 +41,7 @@ RUNTIME_TABLES = [
     "actions",
     "answers",
     "background_agent_checkpoints",
+    "background_agent_artifacts",
     "background_agent_sessions",
     "approval_records",
     "approval_requests",

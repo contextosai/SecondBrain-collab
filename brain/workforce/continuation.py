@@ -196,14 +196,27 @@ def _refresh_role_handoffs(
             )
             metadata["last_output_preview"] = runner._preview_text(session.last_output)
             metadata["last_error"] = session.last_error
+            artifact_uri = runner._write_role_output_artifact(
+                spec=spec,
+                run_id=run_id,
+                role=role,
+                session=session,
+                normalized_result=normalized_result,
+            )
+            if artifact_uri:
+                metadata["last_output_artifact_uri"] = artifact_uri
         else:
             normalized_result = dict(metadata.get("normalized_result") or {})
+            artifact_uri = str(role_run.get("artifact_uri") or "")
 
         handoff = runner._role_handoff(
             role=role,
             session_id=session_id,
             status=status,
             normalized_result=normalized_result,
+            raw_output=session.last_output if session is not None else "",
+            last_error=session.last_error if session is not None else "",
+            artifact_uri=artifact_uri,
         )
         metadata["normalized_result"] = normalized_result
         metadata["handoff"] = handoff
@@ -220,6 +233,7 @@ def _refresh_role_handoffs(
             role_run = runner.store.update_role_run(
                 str(role_run["role_run_id"]),
                 status=status,
+                artifact_uri=artifact_uri,
                 metadata=metadata,
             )
         refreshed_role_runs.append(role_run)
@@ -268,11 +282,21 @@ def _launch_role_run(
             )
     work_package = runner._role_work_package(spec=spec, role=role)
     normalized_result = normalize_subagent_output(session.last_output)
+    artifact_uri = runner._write_role_output_artifact(
+        spec=spec,
+        run_id=run_id,
+        role=role,
+        session=session,
+        normalized_result=normalized_result,
+    )
     handoff = runner._role_handoff(
         role=role,
         session_id=session.session_id,
         status=session.status,
         normalized_result=normalized_result,
+        raw_output=session.last_output,
+        last_error=session.last_error,
+        artifact_uri=artifact_uri,
     )
     role_handoffs[role.id] = handoff
     runner.store.create_role_run(
@@ -282,6 +306,7 @@ def _launch_role_run(
         project_id=None,
         session_id=session.session_id,
         status=session.status,
+        artifact_uri=artifact_uri,
         metadata={
             "engine": role.engine,
             "runner_kind": role.runner_kind,
@@ -297,6 +322,7 @@ def _launch_role_run(
             "normalized_result": normalized_result,
             "handoff": handoff,
             "last_output_preview": runner._preview_text(session.last_output),
+            "last_output_artifact_uri": artifact_uri,
         },
     )
 

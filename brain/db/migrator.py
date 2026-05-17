@@ -109,8 +109,91 @@ class Migrator:
             )
             if changed:
                 repairs.append(f"repair:{table_name}.{column_name}")
+        repairs.extend(self._repair_background_session_kernel(conn))
         if repairs:
             conn.commit()
+        return repairs
+
+    def _repair_background_session_kernel(self, conn: sqlite3.Connection) -> list[str]:
+        """Repair runtime DBs whose ledger predates the durable-session kernel schema."""
+        if self.migrations_dir.name != "runtime":
+            return []
+        if not self._table_exists(conn, "background_agent_sessions"):
+            return []
+
+        repairs: list[str] = []
+        targets = (
+            ("attempt_count", "INTEGER NOT NULL DEFAULT 0"),
+            ("max_retries", "INTEGER NOT NULL DEFAULT 0"),
+            ("expires_at", "TEXT"),
+            ("parent_session_id", "TEXT"),
+            ("branch_source_event_id", "INTEGER"),
+            ("branch_resume_cursor", "TEXT"),
+        )
+        for column_name, column_def in targets:
+            changed = self._ensure_column(
+                conn,
+                table_name="background_agent_sessions",
+                column_name=column_name,
+                column_def=column_def,
+            )
+            if changed:
+                repairs.append(f"repair:background_agent_sessions.{column_name}")
+
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_background_agent_sessions_expiry
+            ON background_agent_sessions(expires_at)
+            """
+        )
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_background_agent_sessions_parent
+            ON background_agent_sessions(parent_session_id, updated_at DESC)
+            """
+        )
+
+        if not self._table_exists(conn, "background_agent_artifacts"):
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS background_agent_artifacts (
+                    artifact_id TEXT PRIMARY KEY,
+                    session_id TEXT NOT NULL,
+                    artifact_type TEXT NOT NULL,
+                    title TEXT NOT NULL DEFAULT '',
+                    uri TEXT NOT NULL,
+                    media_type TEXT NOT NULL DEFAULT '',
+                    role TEXT NOT NULL DEFAULT '',
+                    metadata_json TEXT NOT NULL DEFAULT '{}',
+                    created_at TEXT NOT NULL,
+                    FOREIGN KEY(session_id) REFERENCES background_agent_sessions(session_id),
+                    UNIQUE(session_id, artifact_type, uri)
+                )
+                """
+            )
+            repairs.append("repair:background_agent_artifacts")
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_background_agent_artifacts_session
+            ON background_agent_artifacts(session_id, created_at DESC)
+            """
+        )
+        conn.execute(
+            """
+            CREATE INDEX IF NOT EXISTS idx_background_agent_artifacts_type
+            ON background_agent_artifacts(artifact_type, created_at DESC)
+            """
+        )
+        cursor = conn.execute(
+            """
+            UPDATE _migrations
+            SET name = ?
+            WHERE version = ? AND name != ?
+            """,
+            ("background_session_kernel", 10, "background_session_kernel"),
+        )
+        if int(getattr(cursor, "rowcount", 0) or 0) > 0:
+            repairs.append("repair:_migrations.010_background_session_kernel")
         return repairs
 
     def migrate(self) -> list[str]:
