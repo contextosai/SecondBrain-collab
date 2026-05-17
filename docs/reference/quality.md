@@ -237,6 +237,19 @@ real-failure candidates become `benchmark_pressure` targets in
 `sb autotune self-diagnose`, giving the self-improvement planner a deterministic
 lane signal from the quality replay queue.
 
+Trace process contracts are another quality input. A trace can declare
+`metadata.process_contract` or `metadata.process_contracts` with required tools,
+events, decisions, evidence labels, forbidden tools, and ordered sequences. The
+quality summary scores those contracts as `dimensions.tool_correctness`; failed
+contracts emit `process_contract_failed:<id>` regression flags, block the
+relevant gate, and seed replay-case signatures even when the trace status is
+`completed`. Decision-trace replay cases re-evaluate the same contract and
+persist the observed process evidence plus `process_contract_score` in the eval
+case metrics. When promoted, contract-backed replay cases seed autotune
+benchmark candidates with executable expectations derived from the contract,
+including required tools, forbidden tools, and local-context properties when the
+contract requires evidence.
+
 Replay execution is explicit. `sb quality run-replay <case-id>` records a fresh
 eval result against the replay suite and links it back to the replay case
 evidence chain. Each replay execution gets a new eval run id; the proposal or

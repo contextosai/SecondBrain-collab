@@ -9,6 +9,7 @@ from brain.eval.release_gates import ReleaseGateEvaluator
 from .models import QualityGateDecision, QualityGateInput, utc_now
 
 _BLOCKING_REGRESSION_PREFIXES = (
+    "process_contract_failed:",
     "self_improvement_error:",
     "self_improvement_experiment_failed:",
     "self_improvement_experiment_missing:",

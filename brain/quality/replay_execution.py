@@ -20,10 +20,11 @@ from brain.environments import (
     replay_episode,
 )
 from brain.memory import MemoryStore
-from brain.obs import DecisionTraceStore
+from brain.obs import DecisionTraceStore, RuntimeObservationStore
 from brain.state.db import get_connection
 
 from .models import QualityReplayCase
+from .process_contracts import evaluate_process_contracts
 
 
 @dataclass(frozen=True)
@@ -163,6 +164,8 @@ class RuntimePromptReplayAdapter:
 
     def supports(self, request: ReplayExecutionRequest) -> bool:
         replay_case = request.replay_case
+        if _has_process_contract_failure(replay_case):
+            return False
         if not _is_prompt_replay_target(replay_case):
             return False
         candidate = _benchmark_case_for_replay(
@@ -440,6 +443,13 @@ def _is_prompt_replay_target(replay_case: QualityReplayCase) -> bool:
     )
 
 
+def _has_process_contract_failure(replay_case: QualityReplayCase) -> bool:
+    return any(
+        str(signature or "").startswith("process_contract_failed:")
+        for signature in replay_case.failure_signatures
+    )
+
+
 def _has_prompt_assertions(case: BenchmarkCase) -> bool:
     return bool(
         case.expected_outputs
@@ -625,18 +635,28 @@ def _execute_decision_trace_replay(
             actual={},
             metrics={"runnable": 0.0, "trace_found": 0.0},
         )
+    observation_store = RuntimeObservationStore(db_path)
+    events = observation_store.list_events(limit=200, trace_id=trace_id)
+    tool_calls = observation_store.list_tool_calls(limit=200, trace_id=trace_id)
+    process_contract = evaluate_process_contracts(
+        trace=trace,
+        events=events,
+        tool_calls=tool_calls,
+    )
 
     expected = {
         "trace_id": trace_id,
         "target_suite": replay_case.target_suite,
         "required_status": "completed",
         "failure_signatures": list(replay_case.failure_signatures),
+        "process_contract": process_contract.get("contracts", []),
     }
-    actual = _trace_actual(trace)
-    metrics = _trace_metrics(trace)
+    actual = _trace_actual(trace, process_contract=process_contract)
+    metrics = _trace_metrics(trace, process_contract=process_contract)
     blockers = _trace_replay_blockers(
         trace=trace,
         failure_signatures=replay_case.failure_signatures,
+        process_contract=process_contract,
     )
     passed = not blockers
     reason = "decision trace replay passed"
@@ -826,7 +846,11 @@ def _trace_id_for_replay(replay_case: QualityReplayCase) -> str | None:
     return str(replay_case.trace_id or "").strip() or None
 
 
-def _trace_actual(trace: dict[str, Any]) -> dict[str, Any]:
+def _trace_actual(
+    trace: dict[str, Any],
+    *,
+    process_contract: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     response = trace.get("response") if isinstance(trace.get("response"), dict) else {}
     manifests = trace.get("manifests") if isinstance(trace.get("manifests"), dict) else {}
     metadata = trace.get("metadata") if isinstance(trace.get("metadata"), dict) else {}
@@ -849,12 +873,18 @@ def _trace_actual(trace: dict[str, Any]) -> dict[str, Any]:
             "tools": len(manifests.get("tool_manifest") or []),
             "evidence": len(manifests.get("evidence_manifest") or []),
         },
+        "process_contract": process_contract or {},
     }
 
 
-def _trace_metrics(trace: dict[str, Any]) -> dict[str, float]:
+def _trace_metrics(
+    trace: dict[str, Any],
+    *,
+    process_contract: dict[str, Any] | None = None,
+) -> dict[str, float]:
     response = trace.get("response") if isinstance(trace.get("response"), dict) else {}
     status = str(trace.get("status") or "unknown")
+    process_score = process_contract.get("score") if isinstance(process_contract, dict) else None
     return {
         "runnable": 1.0,
         "trace_found": 1.0,
@@ -863,6 +893,7 @@ def _trace_metrics(trace: dict[str, Any]) -> dict[str, float]:
         "plan_step_count": float(len(trace.get("plan") or [])),
         "tool_call_count": float(len(trace.get("tool_calls") or [])),
         "step_result_count": float(len(response.get("step_results") or [])),
+        "process_contract_score": float(process_score) if process_score is not None else 1.0,
     }
 
 
@@ -870,6 +901,7 @@ def _trace_replay_blockers(
     *,
     trace: dict[str, Any],
     failure_signatures: list[str],
+    process_contract: dict[str, Any],
 ) -> list[str]:
     blockers: list[str] = []
     status = str(trace.get("status") or "unknown")
@@ -884,6 +916,11 @@ def _trace_replay_blockers(
             blockers.append(f"failure_signature:{text}")
         elif text in {"failure_rate", "blocked_rate"}:
             blockers.append(f"failure_signature:{text}")
+        elif text.startswith("process_contract_failed:"):
+            blockers.append(f"failure_signature:{text}")
+    if process_contract.get("status") == "failed":
+        for contract_id in process_contract.get("failed_contract_ids") or ["unknown"]:
+            blockers.append(f"process_contract_failed:{contract_id}")
     return sorted(dict.fromkeys(blockers))
 
 

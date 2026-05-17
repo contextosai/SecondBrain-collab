@@ -36,6 +36,7 @@ from .models import (
     QualitySuiteSummary,
     utc_now,
 )
+from .process_contracts import evaluate_process_contracts
 from .replay_benchmark_bridge import seed_replay_benchmark_candidate
 from .replay_runner import run_quality_replay_case
 from .self_improvement_cycles import collect_self_improvement_runs
@@ -263,6 +264,15 @@ def _quality_run_targets(row: QualityRunSummary) -> set[str]:
                 )
     targets.discard("")
     return targets
+
+
+def _trace_source_kinds(*, has_judges: bool, has_process_contract: bool) -> list[str]:
+    kinds = ["trace"]
+    if has_judges:
+        kinds.append("judge")
+    if has_process_contract:
+        kinds.append("process_contract")
+    return kinds
 
 
 def _prefer_eval_suite_row(*, current: sqlite3.Row, candidate: sqlite3.Row) -> bool:
@@ -1012,6 +1022,12 @@ class QualityService:
             approvals = [
                 event for event in events if "approval" in str(event.get("event_type", "")).lower()
             ]
+            trace_payload = self.trace_store.get(trace_id) if trace_id else None
+            process_contract = evaluate_process_contracts(
+                trace=trace_payload,
+                events=events,
+                tool_calls=tool_calls,
+            )
             latencies = [
                 float(item.get("latency_ms") or 0)
                 for item in tool_calls
@@ -1033,6 +1049,7 @@ class QualityService:
                 retrieval_quality=judge_scores.get("retrieval_quality"),
                 faithfulness=judge_scores.get("faithfulness")
                 or judge_scores.get("response_faithfulness"),
+                tool_correctness=process_contract.get("score"),
                 clarity=judge_scores.get("clarity") or judge_scores.get("response_clarity"),
             )
             dimensions.overall_score = _mean(
@@ -1042,6 +1059,7 @@ class QualityService:
                     1.0 - (dimensions.blocked_rate or 0.0),
                     dimensions.retrieval_quality,
                     dimensions.faithfulness,
+                    dimensions.tool_correctness,
                     dimensions.clarity,
                 ]
             )
@@ -1054,6 +1072,10 @@ class QualityService:
                 regression_flags.append("retrieval_quality_low")
             if (dimensions.faithfulness or 1.0) < 0.5:
                 regression_flags.append("faithfulness_low")
+            if process_contract.get("status") == "failed":
+                failed_ids = process_contract.get("failed_contract_ids") or ["unknown"]
+                for contract_id in failed_ids:
+                    regression_flags.append(f"process_contract_failed:{contract_id}")
 
             quality_run_id = _quality_run_id(
                 trace_id=trace_id or None,
@@ -1075,7 +1097,10 @@ class QualityService:
                     status=status,
                     overall_score=float(dimensions.overall_score or 0.0),
                     dimensions=dimensions,
-                    source_kinds=["trace", "judge"] if judge_signals else ["trace"],
+                    source_kinds=_trace_source_kinds(
+                        has_judges=bool(judge_signals),
+                        has_process_contract=process_contract.get("status") != "not_configured",
+                    ),
                     regression_flags=regression_flags,
                     signal_count=len(judge_signals),
                     event_count=len(events),
@@ -1095,6 +1120,7 @@ class QualityService:
                         "decision_summary": (row.get("metadata") or {}).get("decision_summary"),
                         "tools_used": (row.get("metadata") or {}).get("tools_used", []),
                         "judge_scores": judge_scores,
+                        "process_contract": process_contract,
                     },
                 )
             )

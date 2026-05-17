@@ -19,6 +19,7 @@ from brain.improvement.models import (
 from brain.memory import MemoryStore, SourceEvidenceUnit, content_hash
 from brain.obs import DecisionTraceStore, RuntimeObservationStore
 from brain.quality import HarnessQualityService, QualityService
+from brain.quality.process_contracts import evaluate_process_contracts
 from brain.state import EventLog, run_migrations
 
 
@@ -246,6 +247,104 @@ def test_quality_service_aggregates_mixed_sources(test_env) -> None:
     assert "improvement" in run["source_kinds"]
     assert run["dimensions"]["tool_correctness"] == 0.88
     assert run["dimensions"]["groundedness"] == 0.93
+
+
+def test_process_contracts_score_required_tools_events_and_sequence() -> None:
+    result = evaluate_process_contracts(
+        trace={
+            "metadata": {
+                "process_contract": {
+                    "id": "grounded_answer",
+                    "required_tools": ["search_notes"],
+                    "required_events": ["eval.response_faithfulness"],
+                    "required_evidence": ["source:policy"],
+                    "required_sequence": ["tool:search_notes", "event:eval.response_faithfulness"],
+                }
+            },
+            "tool_calls": [{"tool_name": "search_notes"}],
+            "evidence_manifest": [{"source_id": "policy"}],
+        },
+        events=[{"event_type": "eval.response_faithfulness", "ts": "2026-05-17T00:00:00Z"}],
+        tool_calls=[],
+    )
+
+    assert result["status"] == "passed"
+    assert result["score"] == 1.0
+    assert result["failures"] == []
+
+
+def test_quality_service_blocks_completed_trace_that_skips_process_contract(test_env) -> None:
+    _ = test_env
+    settings = get_settings()
+    trace_store = DecisionTraceStore(settings.paths.db_path)
+    event_log = EventLog(settings.paths.db_path)
+    trace_id = trace_store.record(
+        request_id="req_quality_process_contract",
+        task_graph_id="task_quality_process_contract",
+        goal="Answer from local evidence",
+        status="completed",
+        started_at=_now(),
+        ended_at=_now(),
+        latency_ms=80,
+        session_id="quality-process-contract-session",
+        metadata={
+            "route": "repl_prompt",
+            "decision_summary": "Answered directly",
+            "process_contract": {
+                "id": "grounded_answer",
+                "required_tools": ["search_notes"],
+                "required_events": ["eval.response_faithfulness"],
+            },
+        },
+    )
+    event_log.log_event(
+        event_type="eval.response_faithfulness",
+        actor="eval",
+        session_id="quality-process-contract-session",
+        outputs={"score": 0.96, "label": "faithful"},
+        status="completed",
+        trace_id=trace_id,
+    )
+
+    service = QualityService.from_settings(
+        settings=settings,
+        event_log=event_log,
+        trace_store=trace_store,
+    )
+
+    run = next(item for item in service.list_runs(limit=20) if item["ref"]["trace_id"] == trace_id)
+    assert run["status"] == "completed"
+    assert run["dimensions"]["completion_rate"] == 1.0
+    assert run["dimensions"]["tool_correctness"] == 0.5
+    assert "process_contract" in run["source_kinds"]
+    assert "process_contract_failed:grounded_answer" in run["regression_flags"]
+    assert run["metadata"]["process_contract"]["failures"][0]["expected"] == "search_notes"
+
+    gate = service.latest_gate(relevant_surface="chat")
+    assert gate["gate"] == "BLOCK"
+    assert any("process_contract_failed:grounded_answer" in reason for reason in gate["reasons"])
+
+    replay = next(
+        item
+        for item in service.summary(run_limit=20)["replay_backlog"]
+        if item["trace_id"] == trace_id
+    )
+    assert "process_contract_failed:grounded_answer" in replay["failure_signatures"]
+
+    promoted = service.promote_replay_case(replay["case_id"], notes="process contract replay")
+    assert promoted is not None
+    candidate = service.autotune_store.get_benchmark_candidate(promoted["benchmark_candidate_id"])
+    assert candidate is not None
+    assert candidate.expected_tools == ["search_notes"]
+    assert candidate.enrichment_status == "complete"
+    assert candidate.metadata["process_contract_requirements"]["expected_tools"] == ["search_notes"]
+    executed = service.run_replay_case(replay["case_id"])
+    assert executed is not None
+    assert executed["status"] == "failed"
+    assert executed["result"]["adapter"] == "decision_trace"
+    assert executed["result"]["actual"]["process_contract"]["status"] == "failed"
+    assert executed["result"]["metrics"]["process_contract_score"] == 0.5
+    assert "process_contract_failed:grounded_answer" in executed["result"]["reason"]
 
 
 def test_quality_service_keeps_traceless_suite_artifacts_visible(test_env) -> None:

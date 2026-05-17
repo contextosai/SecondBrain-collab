@@ -78,6 +78,38 @@ oversized agent-hostile source files, missing remediation hints, and missing
 replay/eval coverage so follow-up agents can route work without reading the
 whole repository.
 
+## Trace Process Contracts
+
+Runtime traces can declare expected process evidence in
+`metadata.process_contract` or `metadata.process_contracts`. The quality plane
+evaluates those contracts during `sb quality summary`, `sb quality runs`, and
+`sb quality gate`, so a completed trace can still fail quality if it skipped a
+required tool, event, decision, evidence item, or ordered step sequence.
+
+Supported contract keys:
+
+```json
+{
+  "id": "grounded_answer",
+  "required_tools": ["search_notes"],
+  "required_events": ["eval.response_faithfulness"],
+  "required_decisions": ["verify_answer"],
+  "required_evidence": ["source:policy"],
+  "required_sequence": ["tool:search_notes", "event:eval.response_faithfulness"],
+  "forbidden_tools": ["unsafe_write"]
+}
+```
+
+Failed contracts set `dimensions.tool_correctness`, add a
+`process_contract_failed:<id>` regression flag, block the relevant quality gate,
+and seed replay backlog pressure for the affected trace. This keeps process
+drift visible even when the final text looks correct. Running
+`sb quality run-replay <case-id>` on one of these cases records the contract
+checks, observed process evidence, and `process_contract_score` in the replay
+result. Promoting one of these cases into benchmark pressure carries executable
+contract expectations into the seeded candidate, such as required or forbidden
+tools and local-context requirements.
+
 The persisted harness pipeline is deterministic and offline-safe. It uses a
 local matcher registry with noise tiers (`precise`, `normal`, `noisy`) for
 runtime reliability, security-policy, prompt-boundary, integration side-effect,
@@ -208,6 +240,7 @@ rewards degrade unless a stronger block condition is present.
 Signals are normalized from:
 
 - decision traces
+- trace process contracts declared in trace metadata
 - runtime `eval.*` events
 - eval harness runs
 - grounded trajectories
