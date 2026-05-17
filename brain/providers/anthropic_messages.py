@@ -19,6 +19,19 @@ from .provider_registry import DEFAULT_ANTHROPIC_MODEL
 logger = logging.getLogger(__name__)
 
 
+def _resolve_cache_ttl() -> str:
+    """Read the Anthropic cache TTL from env. Defaults to ``"5m"``.
+
+    Set ``SB_ANTHROPIC_CACHE_TTL=1h`` for long-running workflows where
+    multiple requests share a prompt prefix but are spaced more than 5
+    minutes apart. The 1h tier costs 2x base input on write (vs 1.25x for
+    5m); break-even vs reading-uncached is ~10 reads, so only use it for
+    sessions that genuinely span minutes-to-an-hour.
+    """
+    raw = os.environ.get("SB_ANTHROPIC_CACHE_TTL", "").strip().lower()
+    return "1h" if raw in {"1h", "1hour", "60m", "3600s"} else "5m"
+
+
 class AnthropicMessagesProvider(LLMProvider):
     """Anthropic-backed provider with tool-calling support."""
 
@@ -30,6 +43,7 @@ class AnthropicMessagesProvider(LLMProvider):
         )
         self.api_version = os.environ.get("ANTHROPIC_API_VERSION", "2023-06-01")
         self.max_tokens = int(os.environ.get("SB_ANTHROPIC_MAX_TOKENS", "2048"))
+        self.cache_ttl = _resolve_cache_ttl()
 
     @property
     def name(self) -> str:
@@ -43,7 +57,14 @@ class AnthropicMessagesProvider(LLMProvider):
             )
 
     @staticmethod
-    def _to_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def _cache_control(ttl: str = "5m") -> dict[str, Any]:
+        block: dict[str, Any] = {"type": "ephemeral"}
+        if ttl == "1h":
+            block["ttl"] = "1h"
+        return block
+
+    @staticmethod
+    def _to_tools(tools: list[dict[str, Any]], *, cache_ttl: str = "5m") -> list[dict[str, Any]]:
         resolved: list[dict[str, Any]] = []
         for tool in tools:
             if tool.get("type") != "function":
@@ -58,34 +79,44 @@ class AnthropicMessagesProvider(LLMProvider):
                     "input_schema": tool.get("parameters") or {"type": "object", "properties": {}},
                 }
             )
+        if resolved:
+            # Cache breakpoint on the last tool caches the entire tools prefix
+            # (tools sit before system+messages, so this cache covers all tool defs).
+            resolved[-1]["cache_control"] = AnthropicMessagesProvider._cache_control(cache_ttl)
         return resolved
 
     @staticmethod
     def _to_anthropic_messages(
         messages: list[dict[str, Any]],
+        *,
+        cache_ttl: str = "5m",
     ) -> tuple[list[dict[str, Any]] | None, list[dict[str, Any]]]:
         """Convert internal messages to Anthropic format.
 
-        Returns (system_blocks, user/assistant messages).
-        system_blocks is a list of content blocks; the first (largest, most static)
-        block carries ``cache_control`` so Anthropic caches it across turns.
+        Returns (system_blocks, user/assistant messages). Places cache_control
+        breakpoints on (1) the last *stable* system block — covers the static
+        system prefix without including dynamic per-turn content that would bust
+        the cache, and (2) the last tool_result block — covers the agentic-loop
+        prefix so the next turn re-reads everything up to that point from cache.
+
+        Stable-vs-dynamic system content is signalled by ``cache_stable=True``
+        on the message dict. Callers that mix a static system prompt with
+        per-turn metadata (today's date, session id, retrieved context) should
+        mark only the static portion as stable. If no message is marked, the
+        last system block carries the breakpoint as a fallback.
         """
         system_blocks: list[dict[str, Any]] = []
+        last_stable_idx: int | None = None
         converted: list[dict[str, Any]] = []
-        first_system = True
 
         for msg in messages:
             role = msg.get("role")
             if role == "system":
                 text = str(msg.get("content", "")).strip()
                 if text:
-                    block: dict[str, Any] = {"type": "text", "text": text}
-                    if first_system:
-                        # Cache the main system prompt across turns — it is the
-                        # largest static block and repeats on every generation call.
-                        block["cache_control"] = {"type": "ephemeral"}
-                        first_system = False
-                    system_blocks.append(block)
+                    system_blocks.append({"type": "text", "text": text})
+                    if msg.get("cache_stable"):
+                        last_stable_idx = len(system_blocks) - 1
                 continue
 
             if role == "user":
@@ -150,6 +181,30 @@ class AnthropicMessagesProvider(LLMProvider):
                     }
                 )
 
+        if system_blocks:
+            # Prefer the last block explicitly marked stable; otherwise fall
+            # back to the last block (covers legacy callers that send a single
+            # static system prompt without flags).
+            breakpoint_idx = (
+                last_stable_idx if last_stable_idx is not None else len(system_blocks) - 1
+            )
+            system_blocks[breakpoint_idx]["cache_control"] = (
+                AnthropicMessagesProvider._cache_control(cache_ttl)
+            )
+
+        # Breakpoint on the LAST tool_result extends the cached prefix across
+        # turns of an agentic loop. Stays within the 4-breakpoint per-request
+        # limit (tools + system + last-tool-result = 3).
+        last_tool_result: dict[str, Any] | None = None
+        for msg in converted:
+            if msg.get("role") != "user":
+                continue
+            for block in msg.get("content", []) or []:
+                if isinstance(block, dict) and block.get("type") == "tool_result":
+                    last_tool_result = block
+        if last_tool_result is not None:
+            last_tool_result["cache_control"] = AnthropicMessagesProvider._cache_control(cache_ttl)
+
         return system_blocks or None, converted
 
     @staticmethod
@@ -212,7 +267,9 @@ class AnthropicMessagesProvider(LLMProvider):
             )
         self._ensure_api_key()
 
-        system_blocks, converted_messages = self._to_anthropic_messages(messages)
+        system_blocks, converted_messages = self._to_anthropic_messages(
+            messages, cache_ttl=self.cache_ttl
+        )
         payload: dict[str, Any] = {
             "model": self.model,
             "max_tokens": self.max_tokens,
@@ -224,7 +281,7 @@ class AnthropicMessagesProvider(LLMProvider):
 
         # Structured output via forced tool: inject a synthetic output tool and
         # force the model to call it, guaranteeing a JSON payload.
-        resolved_tools = self._to_tools(tools)
+        resolved_tools = self._to_tools(tools, cache_ttl=self.cache_ttl)
         if response_schema is not None:
             output_tool_name = "__structured_output__"
             output_tool = {
@@ -243,17 +300,24 @@ class AnthropicMessagesProvider(LLMProvider):
             else:
                 payload["tool_choice"] = {"type": "none" if tool_choice == "none" else "auto"}
 
+        # Build comma-separated anthropic-beta list. All three betas can be
+        # active at once; earlier versions of this provider clobbered
+        # prompt-caching when thinking was enabled, silently disabling
+        # cache_control. The extended-cache-ttl beta is required for 1h
+        # cache writes.
+        betas = ["prompt-caching-2024-07-31"]
+        if thinking_budget_tokens > 0:
+            payload["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget_tokens}
+            betas.append("interleaved-thinking-2025-05-14")
+        if self.cache_ttl == "1h":
+            betas.append("extended-cache-ttl-2025-04-11")
+
         headers: dict[str, str] = {
             "Content-Type": "application/json",
             "x-api-key": self.api_key or "",
             "anthropic-version": self.api_version,
-            # Enable prompt caching beta for cache_control block support.
-            "anthropic-beta": "prompt-caching-2024-07-31",
+            "anthropic-beta": ",".join(betas),
         }
-
-        if thinking_budget_tokens > 0:
-            payload["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget_tokens}
-            headers["anthropic-beta"] = "interleaved-thinking-2025-05-14"
 
         url = f"{self.api_base}/v1/messages"
         request = urllib.request.Request(
@@ -273,6 +337,7 @@ class AnthropicMessagesProvider(LLMProvider):
                 output_tokens=result.output_tokens,
                 cache_read_tokens=result.cache_read_tokens,
                 cache_write_tokens=result.cache_creation_tokens,
+                cache_write_ttl=self.cache_ttl,
             )
             return result
         except urllib.error.HTTPError as exc:
@@ -309,8 +374,8 @@ class AnthropicMessagesProvider(LLMProvider):
         """Stream via Anthropic SSE API."""
         self._ensure_api_key()
 
-        system_blocks, converted = self._to_anthropic_messages(messages)
-        resolved_tools = self._to_tools(tools)
+        system_blocks, converted = self._to_anthropic_messages(messages, cache_ttl=self.cache_ttl)
+        resolved_tools = self._to_tools(tools, cache_ttl=self.cache_ttl)
 
         payload: dict[str, Any] = {
             "model": self.model,
@@ -324,6 +389,10 @@ class AnthropicMessagesProvider(LLMProvider):
             payload["tools"] = resolved_tools
             payload["tool_choice"] = {"type": "none" if tool_choice == "none" else "auto"}
 
+        stream_betas = ["prompt-caching-2024-07-31"]
+        if self.cache_ttl == "1h":
+            stream_betas.append("extended-cache-ttl-2025-04-11")
+
         req = urllib.request.Request(
             f"{self.api_base}/v1/messages",
             data=json.dumps(payload).encode(),
@@ -332,7 +401,7 @@ class AnthropicMessagesProvider(LLMProvider):
                 "anthropic-version": self.api_version,
                 "content-type": "application/json",
                 "accept": "text/event-stream",
-                "anthropic-beta": "prompt-caching-2024-07-31",
+                "anthropic-beta": ",".join(stream_betas),
             },
             method="POST",
         )
@@ -455,6 +524,7 @@ class AnthropicMessagesProvider(LLMProvider):
                 output_tokens=output_tokens,
                 cache_read_tokens=cache_read_tokens,
                 cache_write_tokens=cache_creation_tokens,
+                cache_write_ttl=self.cache_ttl,
             ),
             usage_available=usage_available,
         )

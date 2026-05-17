@@ -61,7 +61,7 @@ def score_solver_outputs(
 
     rubric_json = json.dumps([c.model_dump() for c in rubric.criteria], ensure_ascii=False)
     messages = [
-        {"role": "system", "content": JUDGE_SYSTEM},
+        {"role": "system", "content": JUDGE_SYSTEM, "cache_stable": True},
         {
             "role": "user",
             "content": JUDGE_USER_TEMPLATE.format(

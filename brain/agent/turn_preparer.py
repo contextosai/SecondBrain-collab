@@ -113,7 +113,14 @@ class TurnPreparer:
             runtime_provider, runtime_model
         )
 
-        messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt_override}]
+        # The base system prompt is the only stable system content in this
+        # turn — runtime metadata (today's date, session id) and retrieved
+        # context (memory, packs, skills) all change turn-to-turn. Marking it
+        # ``cache_stable`` tells the Anthropic provider to anchor the
+        # prompt-cache breakpoint here instead of on a later dynamic block.
+        messages: list[dict[str, Any]] = [
+            {"role": "system", "content": system_prompt_override, "cache_stable": True}
+        ]
 
         runtime_meta = _runtime_metadata_message(
             session_id=session_id,

@@ -110,7 +110,7 @@ class PlanAndExecuteAgent(BasePattern):
     def _plan(self, task: str, provider: LLMProvider) -> list[str]:
         result = provider.generate(
             messages=[
-                {"role": "system", "content": _PLAN_SYSTEM},
+                {"role": "system", "content": _PLAN_SYSTEM, "cache_stable": True},
                 {"role": "user", "content": task},
             ],
             tools=[],
@@ -134,7 +134,7 @@ class PlanAndExecuteAgent(BasePattern):
 
         # Fall back to LLM execution
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": _EXEC_SYSTEM},
+            {"role": "system", "content": _EXEC_SYSTEM, "cache_stable": True},
         ]
         if context:
             messages.append({"role": "user", "content": f"Context so far:\n{context}"})
@@ -151,7 +151,7 @@ class PlanAndExecuteAgent(BasePattern):
         try:
             result = provider.generate(
                 messages=[
-                    {"role": "system", "content": _SYNTH_SYSTEM},
+                    {"role": "system", "content": _SYNTH_SYSTEM, "cache_stable": True},
                     {"role": "user", "content": f"Task: {task}\n\nStep results:\n{step_summary}"},
                 ],
                 tools=[],

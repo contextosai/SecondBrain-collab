@@ -109,7 +109,11 @@ class MultiAgentOrchestrator(BasePattern):
 
         result = provider.generate(
             messages=[
-                {"role": "system", "content": _DECOMPOSE_SYSTEM.format(n=self.n_decompose)},
+                {
+                    "role": "system",
+                    "content": _DECOMPOSE_SYSTEM.format(n=self.n_decompose),
+                    "cache_stable": True,
+                },
                 {"role": "user", "content": task},
             ],
             tools=[],
@@ -141,7 +145,7 @@ class MultiAgentOrchestrator(BasePattern):
         try:
             result = provider.generate(
                 messages=[
-                    {"role": "system", "content": _SYNTHESIZE_SYSTEM},
+                    {"role": "system", "content": _SYNTHESIZE_SYSTEM, "cache_stable": True},
                     {
                         "role": "user",
                         "content": f"Original task: {task}\n\nSub-agent outputs:\n{combined}",

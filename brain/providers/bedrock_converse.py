@@ -93,13 +93,29 @@ class BedrockConverseProvider(LLMProvider):
     def _convert_messages(
         self, messages: list[dict[str, Any]]
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """Convert messages and return (system, conversation).
+
+        For models that support Bedrock prompt caching, a ``cachePoint`` block
+        is inserted after the last stable system block and after the last
+        ``toolResult`` block in the conversation. Tools get their own cache
+        point in ``_build_payload``. Stability is signalled by
+        ``cache_stable=True`` on the source system message, matching the
+        Anthropic provider convention.
+        """
+        cache_enabled = self._supports_prompt_cache()
         system: list[dict[str, Any]] = []
+        last_stable_idx: int | None = None
         converted: list[dict[str, Any]] = []
         for message in messages:
             role = str(message.get("role", "")).strip()
             if role == "system":
+                first_added: int | None = None
                 for block in self._text_blocks(message.get("content", "")):
+                    if first_added is None:
+                        first_added = len(system)
                     system.append({"text": block["text"]})
+                if first_added is not None and message.get("cache_stable"):
+                    last_stable_idx = len(system) - 1
                 continue
             if role in {"user", "assistant"}:
                 blocks = self._text_blocks(message.get("content", ""))
@@ -143,7 +159,41 @@ class BedrockConverseProvider(LLMProvider):
                         ],
                     }
                 )
+
+        if cache_enabled:
+            # System: insert cachePoint after the last stable block (fall back
+            # to the last block if no stability flag was supplied — matches the
+            # Anthropic provider behaviour for legacy callers).
+            if system:
+                anchor = last_stable_idx if last_stable_idx is not None else len(system) - 1
+                system.insert(anchor + 1, {"cachePoint": {"type": "default"}})
+
+            # Conversation: insert cachePoint into the most-recent message that
+            # contains a toolResult. Caches the agentic-loop prefix so next
+            # turn re-reads everything up to that point.
+            for msg in reversed(converted):
+                if msg.get("role") != "user":
+                    continue
+                contents = msg.get("content") or []
+                if any(isinstance(b, dict) and "toolResult" in b for b in contents):
+                    contents.append({"cachePoint": {"type": "default"}})
+                    break
+
         return system, converted
+
+    def _supports_prompt_cache(self) -> bool:
+        """Bedrock prompt caching is per-model; Claude and Nova families
+        currently support cachePoint blocks. Other models reject them with a
+        validation error, so we gate carefully and let an env override
+        force-enable for newly-supported models.
+        """
+        forced = os.environ.get("SB_BEDROCK_PROMPT_CACHE", "").strip().lower()
+        if forced in {"1", "true", "yes", "on"}:
+            return True
+        if forced in {"0", "false", "no", "off"}:
+            return False
+        model_lc = (self.model or "").lower()
+        return any(token in model_lc for token in ("claude", "nova"))
 
     @staticmethod
     def _convert_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -205,7 +255,12 @@ class BedrockConverseProvider(LLMProvider):
         if system:
             payload["system"] = system
         if resolved_tools and resolved_tool_choice != "none":
-            payload["toolConfig"] = {"tools": self._convert_tools(resolved_tools)}
+            converted_tools = self._convert_tools(resolved_tools)
+            if converted_tools and self._supports_prompt_cache():
+                # Cache the entire tools prefix; the cachePoint block appears
+                # as a peer of the toolSpec entries in the tools array.
+                converted_tools.append({"cachePoint": {"type": "default"}})
+            payload["toolConfig"] = {"tools": converted_tools}
             converted_choice = self._convert_tool_choice(resolved_tool_choice)
             if converted_choice is not None:
                 payload["toolConfig"]["toolChoice"] = converted_choice

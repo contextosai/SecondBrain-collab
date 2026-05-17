@@ -112,7 +112,7 @@ class ReActAgent(BasePattern):
         system = (self._system_prompt or _SYSTEM_PROMPT).format(tool_names=tool_names)
 
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": system},
+            {"role": "system", "content": system, "cache_stable": True},
             {"role": "user", "content": task},
         ]
         steps: list[Step] = []

@@ -132,7 +132,7 @@ class ReflectionEngine:
                 _set_llm_span_input(otel_span, model_name=reflect_model)
                 result = self._provider.generate(
                     messages=[
-                        {"role": "system", "content": _REFLECTION_SYSTEM},
+                        {"role": "system", "content": _REFLECTION_SYSTEM, "cache_stable": True},
                         {"role": "user", "content": reflection_prompt},
                     ],
                     tools=[],

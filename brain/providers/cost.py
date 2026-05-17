@@ -12,12 +12,19 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class PricingEntry:
-    """Per-million-token pricing in USD."""
+    """Per-million-token pricing in USD.
+
+    ``cache_write_per_mtok`` is the rate for the default 5-minute ephemeral
+    cache (Anthropic: 1.25x input). ``cache_write_per_mtok_1h`` is the rate
+    for the 1-hour extended TTL (Anthropic: 2x input). Set to 0.0 for
+    providers that do not support the 1h tier.
+    """
 
     input_per_mtok: float  # cost per 1M input tokens, USD
     output_per_mtok: float  # cost per 1M output tokens, USD
     cache_read_per_mtok: float = 0.0
     cache_write_per_mtok: float = 0.0
+    cache_write_per_mtok_1h: float = 0.0
 
 
 # Keyed by full model ID (lowercase). Use prefix matching for versioned models.
@@ -37,20 +44,20 @@ MODEL_PRICING: dict[str, PricingEntry] = {
     "gpt-4.1-mini": PricingEntry(0.40, 1.60, 0.10, 0.0),
     "gpt-4.1-nano": PricingEntry(0.10, 0.40, 0.025, 0.0),
     "gpt-4.1": PricingEntry(2.0, 8.0, 0.50, 0.0),
-    # Anthropic Claude 4.x
-    "claude-opus-4-7": PricingEntry(5.0, 25.0, 0.50, 2.50),
-    "claude-opus-4-6": PricingEntry(15.0, 75.0, 1.50, 3.75),
-    "claude-sonnet-4-6": PricingEntry(3.0, 15.0, 0.30, 3.75),
-    "claude-haiku-4-5": PricingEntry(0.80, 4.0, 0.08, 1.0),
-    "claude-opus": PricingEntry(5.0, 25.0, 0.50, 2.50),
-    "claude-sonnet": PricingEntry(3.0, 15.0, 0.30, 3.75),
-    "claude-haiku": PricingEntry(0.80, 4.0, 0.08, 1.0),
+    # Anthropic Claude 4.x — 5m cache write = 1.25x input, 1h = 2x input
+    "claude-opus-4-7": PricingEntry(5.0, 25.0, 0.50, 6.25, 10.0),
+    "claude-opus-4-6": PricingEntry(15.0, 75.0, 1.50, 18.75, 30.0),
+    "claude-sonnet-4-6": PricingEntry(3.0, 15.0, 0.30, 3.75, 6.0),
+    "claude-haiku-4-5": PricingEntry(0.80, 4.0, 0.08, 1.0, 1.60),
+    "claude-opus": PricingEntry(5.0, 25.0, 0.50, 6.25, 10.0),
+    "claude-sonnet": PricingEntry(3.0, 15.0, 0.30, 3.75, 6.0),
+    "claude-haiku": PricingEntry(0.80, 4.0, 0.08, 1.0, 1.60),
     # Anthropic Claude 3.x (legacy)
-    "claude-3-opus": PricingEntry(15.0, 75.0, 1.50, 3.75),
-    "claude-3-7-sonnet": PricingEntry(3.0, 15.0, 0.30, 3.75),
-    "claude-3-5-sonnet": PricingEntry(3.0, 15.0, 0.30, 3.75),
-    "claude-3-5-haiku": PricingEntry(0.80, 4.0, 0.08, 1.0),
-    "claude-3-haiku": PricingEntry(0.25, 1.25, 0.03, 0.30),
+    "claude-3-opus": PricingEntry(15.0, 75.0, 1.50, 18.75, 30.0),
+    "claude-3-7-sonnet": PricingEntry(3.0, 15.0, 0.30, 3.75, 6.0),
+    "claude-3-5-sonnet": PricingEntry(3.0, 15.0, 0.30, 3.75, 6.0),
+    "claude-3-5-haiku": PricingEntry(0.80, 4.0, 0.08, 1.0, 1.60),
+    "claude-3-haiku": PricingEntry(0.25, 1.25, 0.03, 0.30, 0.50),
     # OpenAI GPT-4 family
     "gpt-4o": PricingEntry(2.50, 10.0, 1.25, 0.0),
     "gpt-4o-mini": PricingEntry(0.15, 0.60, 0.075, 0.0),
@@ -196,17 +203,26 @@ def estimate_cost_usd_cents(
     output_tokens: int = 0,
     cache_read_tokens: int = 0,
     cache_write_tokens: int = 0,
+    cache_write_ttl: str = "5m",
 ) -> float:
-    """Return estimated cost in USD cents. Returns 0.0 for unknown models."""
+    """Return estimated cost in USD cents. Returns 0.0 for unknown models.
+
+    ``cache_write_ttl`` is ``"5m"`` (Anthropic default, 1.25x input) or
+    ``"1h"`` (extended TTL, 2x input). Unknown values fall back to 5m.
+    """
     entry = _lookup_pricing(model_id)
     if entry is None:
         return 0.0
     mtok = 1_000_000
+    if cache_write_ttl == "1h" and entry.cache_write_per_mtok_1h > 0:
+        write_rate = entry.cache_write_per_mtok_1h
+    else:
+        write_rate = entry.cache_write_per_mtok
     cost_usd = (
         (input_tokens / mtok) * entry.input_per_mtok
         + (output_tokens / mtok) * entry.output_per_mtok
         + (cache_read_tokens / mtok) * entry.cache_read_per_mtok
-        + (cache_write_tokens / mtok) * entry.cache_write_per_mtok
+        + (cache_write_tokens / mtok) * write_rate
     )
     return cost_usd * 100  # convert to cents
 
@@ -218,6 +234,7 @@ def estimate_cost_usd(
     output_tokens: int = 0,
     cache_read_tokens: int = 0,
     cache_write_tokens: int = 0,
+    cache_write_ttl: str = "5m",
 ) -> float:
     """Return estimated cost in USD."""
     return (
@@ -227,6 +244,7 @@ def estimate_cost_usd(
             output_tokens=output_tokens,
             cache_read_tokens=cache_read_tokens,
             cache_write_tokens=cache_write_tokens,
+            cache_write_ttl=cache_write_ttl,
         )
         / 100
     )

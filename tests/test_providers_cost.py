@@ -146,3 +146,48 @@ def test_pricing_entry_fields_are_non_negative_floats():
         assert isinstance(entry.output_per_mtok, float), model_id
         assert entry.input_per_mtok >= 0, model_id
         assert entry.output_per_mtok >= 0, model_id
+
+
+# ---------------------------------------------------------------------------
+# 5m vs 1h cache write pricing
+# ---------------------------------------------------------------------------
+
+
+def test_5m_cache_write_uses_default_rate():
+    """Sonnet 4.6: 5m cache write = 1.25x input = $3.75/M."""
+    cents = estimate_cost_usd_cents(
+        "claude-sonnet-4-6", cache_write_tokens=1_000_000, cache_write_ttl="5m"
+    )
+    assert cents == pytest.approx(375.0)
+
+
+def test_1h_cache_write_uses_extended_rate():
+    """Sonnet 4.6: 1h cache write = 2x input = $6.00/M."""
+    cents = estimate_cost_usd_cents(
+        "claude-sonnet-4-6", cache_write_tokens=1_000_000, cache_write_ttl="1h"
+    )
+    assert cents == pytest.approx(600.0)
+
+
+def test_opus_1h_cache_write_is_twice_input():
+    """Opus 4.7: input $5/M, 1h cache write should be $10/M (2x)."""
+    cents = estimate_cost_usd_cents(
+        "claude-opus-4-7", cache_write_tokens=1_000_000, cache_write_ttl="1h"
+    )
+    assert cents == pytest.approx(1000.0)
+
+
+def test_1h_falls_back_to_5m_when_provider_has_no_1h_tier():
+    """OpenAI models have no 1h tier — falls back to 5m rate (which is 0 for cache writes)."""
+    cents = estimate_cost_usd_cents("gpt-4o", cache_write_tokens=1_000_000, cache_write_ttl="1h")
+    # gpt-4o has cache_write_per_mtok=0 and cache_write_per_mtok_1h=0, so cost is 0.
+    assert cents == pytest.approx(0.0)
+
+
+def test_default_ttl_param_is_5m():
+    """Omitting cache_write_ttl uses the 5m rate."""
+    cents_default = estimate_cost_usd_cents("claude-sonnet-4-6", cache_write_tokens=1_000_000)
+    cents_5m = estimate_cost_usd_cents(
+        "claude-sonnet-4-6", cache_write_tokens=1_000_000, cache_write_ttl="5m"
+    )
+    assert cents_default == cents_5m

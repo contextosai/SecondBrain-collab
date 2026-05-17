@@ -61,6 +61,12 @@ def _family_capabilities(spec: ProviderSpec, *, model: str | None) -> dict[str, 
     caps["model_discovery"] = "supported" if spec.supports_model_discovery else "unsupported"
 
     if family in {"openai", "azure_openai", "openai_compatible", "vertex_openai"}:
+        # OpenAI / Azure-OpenAI: prompt_cache_key sent on every request for
+        # deterministic cache routing → "supported". OpenAI-compatible
+        # servers (Groq, Mistral, Fireworks, …) often advertise some form of
+        # caching but SecondBrain doesn't send routing hints to them, so the
+        # behaviour is best-effort.
+        openai_native = family in {"openai", "azure_openai"}
         caps.update(
             {
                 "streaming": "supported",
@@ -71,7 +77,7 @@ def _family_capabilities(spec: ProviderSpec, *, model: str | None) -> dict[str, 
                 "response_json_schema": "supported",
                 "usage_reporting": "supported" if family == "openai" else "partial",
                 "cache_token_reporting": "supported" if family == "openai" else "partial",
-                "prompt_caching": "supported" if family == "openai" else "unknown",
+                "prompt_caching": "supported" if openai_native else "unknown",
                 "reasoning_controls": "supported" if family == "openai" else "unknown",
                 "reasoning_token_reporting": "partial" if family == "openai" else "unknown",
                 "thinking_trace": "unsupported",
@@ -108,7 +114,11 @@ def _family_capabilities(spec: ProviderSpec, *, model: str | None) -> dict[str, 
                 "response_json_schema": "supported",
                 "usage_reporting": "supported",
                 "cache_token_reporting": "supported",
-                "prompt_caching": "supported",
+                # Gemini caching requires creating ``cachedContent`` resources
+                # via a separate API and passing the ID on requests; this
+                # provider only reports cachedContentTokenCount when an
+                # externally-provisioned cache is hit. → partial.
+                "prompt_caching": "partial",
                 "reasoning_controls": "supported",
                 "thinking_trace": "unsupported",
                 "reasoning_token_reporting": "supported",
@@ -129,7 +139,11 @@ def _family_capabilities(spec: ProviderSpec, *, model: str | None) -> dict[str, 
                 "response_json_schema": "partial",
                 "usage_reporting": "supported",
                 "cache_token_reporting": "supported",
-                "prompt_caching": "supported",
+                # Bedrock Converse requires explicit ``cachePoint`` blocks on
+                # the request to write to cache. The current adapter only
+                # surfaces cacheReadInputTokens on the response, so cache
+                # writes are not driven from SecondBrain. → partial.
+                "prompt_caching": "partial",
                 "reasoning_controls": "partial",
                 "thinking_trace": "partial",
                 "context_window": "unknown",

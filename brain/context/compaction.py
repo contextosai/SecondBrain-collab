@@ -310,6 +310,7 @@ class ContextCompactor:
                     {
                         "role": "system",
                         "content": _COMPACTION_SYSTEM_PROMPT,
+                        "cache_stable": True,
                     },
                     {"role": "user", "content": conversation_text},
                 ],

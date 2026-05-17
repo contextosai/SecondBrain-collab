@@ -110,7 +110,7 @@ class ReflexionAgent(BasePattern):
     def _generate(self, question: str, provider: LLMProvider) -> str:
         result = provider.generate(
             messages=[
-                {"role": "system", "content": _GENERATE_SYSTEM},
+                {"role": "system", "content": _GENERATE_SYSTEM, "cache_stable": True},
                 {"role": "user", "content": question},
             ],
             tools=[],
@@ -121,7 +121,7 @@ class ReflexionAgent(BasePattern):
     def _critique(self, question: str, answer: str, provider: LLMProvider) -> str:
         result = provider.generate(
             messages=[
-                {"role": "system", "content": _CRITIQUE_SYSTEM},
+                {"role": "system", "content": _CRITIQUE_SYSTEM, "cache_stable": True},
                 {"role": "user", "content": f"Question: {question}\n\nAnswer: {answer}"},
             ],
             tools=[],
@@ -134,7 +134,7 @@ class ReflexionAgent(BasePattern):
     ) -> str:
         result = provider.generate(
             messages=[
-                {"role": "system", "content": _REFLECT_SYSTEM},
+                {"role": "system", "content": _REFLECT_SYSTEM, "cache_stable": True},
                 {
                     "role": "user",
                     "content": (

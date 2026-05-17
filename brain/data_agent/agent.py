@@ -28,7 +28,7 @@ from brain.data_agent.intent import (
     QueryIntent,
     classify_query_hybrid,
 )
-from brain.data_agent.prompt import build_user_prompt, get_system_prompt
+from brain.data_agent.prompt import build_user_prompt, get_system_messages
 from brain.data_agent.retrieval import ContextPipeline, augment_question, build_hybrid_retriever
 from brain.data_agent.semantic import SemanticAnalysisPlan, build_semantic_plan
 from brain.eval import generate_with_prompt
@@ -3955,7 +3955,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
                     "question": question,
                 },
                 override_messages=[
-                    {"role": "system", "content": get_system_prompt()},
+                    *get_system_messages(),
                     {"role": "user", "content": user_content},
                 ],
                 tools=[],

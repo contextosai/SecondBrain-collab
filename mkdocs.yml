@@ -140,6 +140,7 @@ nav:
       - Context Pack: explanation/context-pack.md
       - Policy and Approvals: explanation/policy-and-approvals.md
       - Adapters and Tools: explanation/adapters-and-tools.md
+      - Prompt Caching: explanation/prompt-caching.md
       - Observability: explanation/observability.md
       - Chat Reliability: explanation/chat-reliability.md
       - Integrations Architecture: explanation/integrations.md

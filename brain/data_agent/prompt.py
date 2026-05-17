@@ -30,11 +30,30 @@ def _temporal_context() -> str:
 
 
 def get_system_prompt() -> str:
-    """Return the system prompt with current temporal context."""
+    """Return the system prompt with current temporal context.
+
+    Prefer :func:`get_system_messages` so the stable base can be marked for
+    prompt caching; this combined form remains for callers that need a single
+    string (logging, hashing, eval harness).
+    """
     return _BASE_SYSTEM_PROMPT + _temporal_context()
 
 
-# Backward compat — but callers should prefer get_system_prompt().
+def get_system_messages() -> list[dict[str, object]]:
+    """Return the system prompt as two messages: stable base + daily temporal.
+
+    The base prompt is marked ``cache_stable=True`` so the Anthropic provider
+    anchors the prompt-cache breakpoint on it. The temporal block contains
+    today's date and rotates every midnight; keeping it separate prevents it
+    from busting the cache for the much larger base prompt.
+    """
+    return [
+        {"role": "system", "content": _BASE_SYSTEM_PROMPT, "cache_stable": True},
+        {"role": "system", "content": _temporal_context().lstrip()},
+    ]
+
+
+# Backward compat — but callers should prefer get_system_messages().
 SYSTEM_PROMPT = get_system_prompt()
 
 

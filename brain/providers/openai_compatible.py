@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import urllib.error
@@ -178,7 +179,50 @@ class OpenAICompatibleProvider(LLMProvider):
                     "strict": True,
                 },
             }
+
+        # OpenAI's automatic prompt cache routes requests to the same cache
+        # slot when the prefix matches; a stable ``prompt_cache_key`` improves
+        # routing across the load-balanced API fleet and is documented as the
+        # recommended way to maximise cache hit rate. Gate to native OpenAI
+        # and Azure-OpenAI — other OpenAI-compatible servers may reject the
+        # unknown field.
+        if self.spec.family in {"openai", "azure_openai"}:
+            cache_key = self._derive_prompt_cache_key(messages, tools)
+            if cache_key:
+                payload["prompt_cache_key"] = cache_key
         return payload
+
+    @staticmethod
+    def _derive_prompt_cache_key(
+        messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> str:
+        """Hash the stable prefix (system + tool defs) into a routing key.
+
+        Two requests with the same system prompt and tool schema get the
+        same key, so OpenAI's cache router pins them to the same backend.
+        Per-turn dynamic content (user message, history, retrieved context)
+        is intentionally excluded.
+        """
+        parts: list[str] = []
+        for msg in messages:
+            if msg.get("role") != "system":
+                continue
+            if not msg.get("cache_stable"):
+                continue
+            parts.append(str(msg.get("content", "")))
+        if not parts:
+            for msg in messages:
+                if msg.get("role") == "system":
+                    parts.append(str(msg.get("content", "")))
+                    break
+        for tool in tools:
+            if tool.get("type") != "function":
+                continue
+            parts.append(str(tool.get("name", "")))
+            parts.append(str(tool.get("description", "")))
+        if not parts:
+            return ""
+        return hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()[:32]
 
     @staticmethod
     def _convert_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
