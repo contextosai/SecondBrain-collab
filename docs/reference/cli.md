@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1119.
+Total commands documented: 1128.
 
 ## Command families
 
@@ -152,6 +152,7 @@ Total commands documented: 1119.
 - [`sb route`](#sb-route)
 - [`sb routines`](#sb-routines)
 - [`sb run`](#sb-run)
+- [`sb runtime-guard`](#sb-runtime-guard)
 - [`sb schema`](#sb-schema)
 - [`sb scorecard`](#sb-scorecard)
 - [`sb sdk`](#sb-sdk)
@@ -8634,6 +8635,136 @@ Show a template's full prompt and how to deploy it via /schedule.
 ## `sb run`
 
 Run a task graph or an agent pattern.
+
+
+## `sb runtime-guard`
+
+Governed runtime tool-contract operations.
+
+### `sb runtime-guard approve-contract`
+
+Approve one current live contract as the persisted baseline.
+
+**Arguments:**
+
+- `surface` (required)
+- `tool_name` (required)
+
+**Flags:**
+
+- `--approved-by`
+- `--reason`
+- `--permission-mode`
+- `--approval-mode`
+- `--web`
+- `--tool-set`
+- `--skill-root`
+- `--include-codex-home-skills, --no-include-codex-home-skills`
+- `--subagents, --no-subagents`
+- `--json` — Output JSON
+
+### `sb runtime-guard approve-edge`
+
+Approve one observed delegation topology edge.
+
+**Arguments:**
+
+- `edge_id` (required)
+
+**Flags:**
+
+- `--approved-by`
+- `--reason`
+- `--json` — Output JSON
+
+### `sb runtime-guard lock`
+
+Lock a delegation topology scope so only approved edges are allowed.
+
+**Arguments:**
+
+- `scope`
+
+**Flags:**
+
+- `--locked-by`
+- `--reason`
+- `--json` — Output JSON
+
+### `sb runtime-guard mismatches`
+
+Show only new, missing, or mismatched tool contracts.
+
+**Flags:**
+
+- `--surface`
+- `--permission-mode`
+- `--approval-mode`
+- `--web`
+- `--tool-set`
+- `--skill-root`
+- `--include-codex-home-skills, --no-include-codex-home-skills`
+- `--subagents, --no-subagents`
+- `--fail-on-drift, --no-fail-on-drift` — Exit 1 when any new, missing, or mismatched contract is found.
+- `--json` — Output JSON
+
+### `sb runtime-guard snapshot`
+
+Approve the current live contracts as the persisted baseline.
+
+**Flags:**
+
+- `--surface`
+- `--approved-by`
+- `--reason`
+- `--permission-mode`
+- `--approval-mode`
+- `--web`
+- `--tool-set`
+- `--skill-root`
+- `--include-codex-home-skills, --no-include-codex-home-skills`
+- `--subagents, --no-subagents`
+- `--json` — Output JSON
+
+### `sb runtime-guard tools`
+
+List current tool contracts compared with approved baselines.
+
+**Flags:**
+
+- `--surface`
+- `--permission-mode`
+- `--approval-mode`
+- `--web`
+- `--tool-set`
+- `--skill-root`
+- `--include-codex-home-skills, --no-include-codex-home-skills`
+- `--subagents, --no-subagents`
+- `--json` — Output JSON
+
+### `sb runtime-guard topology`
+
+List observed and approved delegation topology edges.
+
+**Flags:**
+
+- `--scope`
+- `--status`
+- `--limit`
+- `--json` — Output JSON
+
+### `sb runtime-guard unlock`
+
+Unlock a delegation topology scope.
+
+**Arguments:**
+
+- `scope`
+
+**Flags:**
+
+- `--reason`
+- `--json` — Output JSON
 
 
 ## `sb schema`
