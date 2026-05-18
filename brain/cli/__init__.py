@@ -441,6 +441,32 @@ agp_app = typer.Typer(
     help="Autogenesis Protocol — RSPL resources, SEPL self-evolution loop, and AutoTune bridge."
 )
 app.add_typer(agp_app, name="agp")
+bridge_app = typer.Typer(
+    help="File-based multi-channel task bridge — submit, inspect, complete tasks across channels."
+)
+app.add_typer(bridge_app, name="bridge")
+friction_app = typer.Typer(
+    help="Friction detector — scan for accumulating issues (stale tasks, old open loops, gaps)."
+)
+app.add_typer(friction_app, name="friction")
+sentinel_app = typer.Typer(
+    help="Workspace sentinels — pause / dnd / presenter signals that gate autonomous work."
+)
+app.add_typer(sentinel_app, name="sentinel")
+host_app = typer.Typer(help="Per-machine identity (machine_id, label) for fleet coordination.")
+app.add_typer(host_app, name="host")
+maintenance_app = typer.Typer(
+    help="Maintenance runtime — manual ticks + config for the periodic housekeeping loop."
+)
+app.add_typer(maintenance_app, name="maintenance")
+activity_app = typer.Typer(
+    help="Owner-activity tracker — record / inspect last interaction per channel."
+)
+app.add_typer(activity_app, name="activity")
+questions_app = typer.Typer(
+    help="Pending questions — deferred Q&A queue for the operator (ask, answer, cancel)."
+)
+app.add_typer(questions_app, name="questions")
 
 _home.register(app)
 _onboard.register(app)
@@ -535,6 +561,27 @@ _notifications_cmd.register(notifications_app)
 from brain.cli import daemon_cmd as _daemon_cmd  # noqa: E402
 
 _daemon_cmd.register(daemon_app)
+from brain.cli import bridge_cmd as _bridge_cmd  # noqa: E402
+
+_bridge_cmd.register(bridge_app)
+from brain.cli import friction_cmd as _friction_cmd  # noqa: E402
+
+_friction_cmd.register(friction_app)
+from brain.cli import sentinel_cmd as _sentinel_cmd  # noqa: E402
+
+_sentinel_cmd.register(sentinel_app)
+from brain.cli import identity_host_cmd as _identity_host_cmd  # noqa: E402
+
+_identity_host_cmd.register(host_app)
+from brain.cli import maintenance_cmd as _maintenance_cmd  # noqa: E402
+
+_maintenance_cmd.register(maintenance_app)
+from brain.cli import activity_cmd as _activity_cmd  # noqa: E402
+
+_activity_cmd.register(activity_app)
+from brain.cli import questions_cmd as _questions_cmd  # noqa: E402
+
+_questions_cmd.register(questions_app)
 _grounded_cmd.register(grounded_app)
 _autodata_cmd.register(autodata_app)
 _autotune_cli.register(autotune_app)

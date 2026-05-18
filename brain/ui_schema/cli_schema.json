@@ -65,6 +65,7 @@
         "a2a",
         "act",
         "actions",
+        "activity",
         "agent-enhancements",
         "agent-identity",
         "agentic",
@@ -83,6 +84,7 @@
         "bench",
         "boot",
         "brain",
+        "bridge",
         "brief",
         "cache",
         "capabilities",
@@ -123,6 +125,7 @@
         "explain",
         "explain-permissions",
         "export-pack",
+        "friction",
         "gateway",
         "gcal",
         "gmail",
@@ -133,6 +136,7 @@
         "heartbeat",
         "home",
         "hooks",
+        "host",
         "identity",
         "improve",
         "inbox",
@@ -161,6 +165,7 @@
         "knowledge",
         "linear",
         "listen",
+        "maintenance",
         "marketer",
         "mcp",
         "meet",
@@ -194,6 +199,7 @@
         "prompts",
         "providers",
         "quality",
+        "questions",
         "quota",
         "reflect",
         "registry",
@@ -211,6 +217,7 @@
         "scorecard",
         "sdk",
         "security",
+        "sentinel",
         "serve",
         "serve-token",
         "sessions",
@@ -1616,6 +1623,142 @@
         "show"
       ],
       "path_str": "sb actions show",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Owner-activity tracker \u2014 record / inspect last interaction per channel.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "activity"
+      ],
+      "path_str": "sb activity",
+      "subcommands": [
+        "recent",
+        "show",
+        "touch"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "List one record per channel, newest first.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "activity",
+        "recent"
+      ],
+      "path_str": "sb activity recent",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "channel",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "description": "Show the most-recent activity (overall or for one channel).",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "activity",
+        "show"
+      ],
+      "path_str": "sb activity show",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Record an owner-activity event for ``channel``.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "cli",
+          "flags": [
+            "--channel"
+          ],
+          "help": "Channel label (cli, chat, voice, discord, \u2026).",
+          "name": "channel",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--summary"
+          ],
+          "help": "Short note about this activity.",
+          "name": "summary",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--user-id"
+          ],
+          "help": "User identifier.",
+          "name": "user_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--metadata"
+          ],
+          "help": "JSON object of extra metadata.",
+          "name": "metadata",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "activity",
+        "touch"
+      ],
+      "path_str": "sb activity touch",
       "subcommands": []
     },
     {
@@ -10852,6 +10995,437 @@
       "subcommands": []
     },
     {
+      "arguments": [],
+      "description": "File-based multi-channel task bridge \u2014 submit, inspect, complete tasks across channels.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "bridge"
+      ],
+      "path_str": "sb bridge",
+      "subcommands": [
+        "claim",
+        "complete",
+        "handlers",
+        "list",
+        "markers",
+        "priorities",
+        "purge-archive",
+        "show",
+        "submit",
+        "tick",
+        "wait"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "task_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Move a pending task into the in_progress queue (single-worker dispatch).",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "claim"
+      ],
+      "path_str": "sb bridge claim",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "task_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Write a result for ``task_id`` and archive the task.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--body"
+          ],
+          "help": "Result body. Reads stdin if omitted. Supports marker prefixes ([deduped:...], [no-send], [REPLIED], [file:...]).",
+          "name": "body",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "completed",
+          "flags": [
+            "--status"
+          ],
+          "help": "completed | failed | deduped | skipped.",
+          "name": "status",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--error"
+          ],
+          "help": "Error message (if failed).",
+          "name": "error",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "complete"
+      ],
+      "path_str": "sb bridge complete",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List handler names registered in the default registry.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "handlers"
+      ],
+      "path_str": "sb bridge handlers",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List pending tasks (and optionally completed results).",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--with-results"
+          ],
+          "help": "Include completed results.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "include_results",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "list"
+      ],
+      "path_str": "sb bridge list",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Describe the result-body protocol markers.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "markers"
+      ],
+      "path_str": "sb bridge markers",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List available priorities and their source defaults.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "priorities"
+      ],
+      "path_str": "sb bridge priorities",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Delete archived task files older than the cutoff.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": 168.0,
+          "flags": [
+            "--older-than-hours"
+          ],
+          "help": "Delete archived tasks older than N hours.",
+          "name": "older_than_hours",
+          "required": false,
+          "type": "float"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "purge-archive"
+      ],
+      "path_str": "sb bridge purge-archive",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "task_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show one task envelope + its result if available.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "show"
+      ],
+      "path_str": "sb bridge show",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "task",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Submit a new task into the bridge inbox.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "cli",
+          "flags": [
+            "--source"
+          ],
+          "help": "Channel that originated the task.",
+          "name": "source",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--priority"
+          ],
+          "help": "urgent | normal | low (default: per-source).",
+          "name": "priority",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--channel-id"
+          ],
+          "help": "Channel identifier.",
+          "name": "channel_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--user-id"
+          ],
+          "help": "User identifier.",
+          "name": "user_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "owner",
+          "flags": [
+            "--tier"
+          ],
+          "help": "owner | team | other.",
+          "name": "access_tier",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--metadata"
+          ],
+          "help": "JSON object of extra metadata.",
+          "name": "metadata",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "submit"
+      ],
+      "path_str": "sb bridge submit",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Synchronously claim + dispatch pending tasks once (dev/debug).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 5,
+          "flags": [
+            "--batch"
+          ],
+          "help": "Max tasks claimed in this tick.",
+          "name": "batch",
+          "required": false,
+          "type": "integer range"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "tick"
+      ],
+      "path_str": "sb bridge tick",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "task_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Block until ``task_id`` has a result on file (or timeout).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": 30.0,
+          "flags": [
+            "--timeout"
+          ],
+          "help": "Max seconds to wait.",
+          "name": "timeout",
+          "required": false,
+          "type": "float range"
+        },
+        {
+          "default": 0.5,
+          "flags": [
+            "--poll"
+          ],
+          "help": "Seconds between polls.",
+          "name": "poll_interval",
+          "required": false,
+          "type": "float range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "bridge",
+        "wait"
+      ],
+      "path_str": "sb bridge wait",
+      "subcommands": []
+    },
+    {
       "arguments": [
         {
           "name": "moment_prompt",
@@ -16218,6 +16792,7 @@
       ],
       "path_str": "sb daemon",
       "subcommands": [
+        "fleet",
         "logs",
         "restart",
         "start",
@@ -16225,6 +16800,44 @@
         "stop",
         "tick"
       ]
+    },
+    {
+      "arguments": [],
+      "description": "List per-host serve-daemon heartbeats (alive / stale).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 90.0,
+          "flags": [
+            "--stale-after"
+          ],
+          "help": "Seconds after which a heartbeat counts as stale.",
+          "name": "stale_after",
+          "required": false,
+          "type": "float range"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "daemon",
+        "fleet"
+      ],
+      "path_str": "sb daemon fleet",
+      "subcommands": []
     },
     {
       "arguments": [],
@@ -20573,6 +21186,86 @@
     },
     {
       "arguments": [],
+      "description": "Friction detector \u2014 scan for accumulating issues (stale tasks, old open loops, gaps).",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "friction"
+      ],
+      "path_str": "sb friction",
+      "subcommands": [
+        "probes",
+        "scan"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "List available friction probes.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "friction",
+        "probes"
+      ],
+      "path_str": "sb friction probes",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Scan for accumulating friction (stale tasks, old loops, gaps).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": "info",
+          "flags": [
+            "--min"
+          ],
+          "help": "Minimum severity (info | warning | high).",
+          "name": "min_severity",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--only"
+          ],
+          "help": "Comma-separated probe names to run.",
+          "name": "only",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "friction",
+        "scan"
+      ],
+      "path_str": "sb friction scan",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
       "description": "Gateway runtime operations.",
       "effect": "read_only",
       "flags": [],
@@ -23313,6 +24006,95 @@
         "uninstall"
       ],
       "path_str": "sb hooks uninstall",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Per-machine identity (machine_id, label) for fleet coordination.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "host"
+      ],
+      "path_str": "sb host",
+      "subcommands": [
+        "get",
+        "rename",
+        "show"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "default": "machine_id",
+          "name": "field",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "description": "Print a single identity field (handy for shell pipelines).",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "host",
+        "get"
+      ],
+      "path_str": "sb host get",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "label",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Set the human-readable label for this machine.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "host",
+        "rename"
+      ],
+      "path_str": "sb host rename",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Show this machine's identity (creates one on first call).",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "host",
+        "show"
+      ],
+      "path_str": "sb host show",
       "subcommands": []
     },
     {
@@ -29213,6 +29995,76 @@
         "start"
       ],
       "path_str": "sb listen start",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Maintenance runtime \u2014 manual ticks + config for the periodic housekeeping loop.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "maintenance"
+      ],
+      "path_str": "sb maintenance",
+      "subcommands": [
+        "config",
+        "tick"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "Show the effective maintenance configuration.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "maintenance",
+        "config"
+      ],
+      "path_str": "sb maintenance config",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Run a single maintenance tick synchronously (no background loop).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 168.0,
+          "flags": [
+            "--archive-ttl-hours"
+          ],
+          "help": "Drop bridge-archive envelopes older than N hours.",
+          "name": "archive_ttl_hours",
+          "required": false,
+          "type": "float range"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "maintenance",
+        "tick"
+      ],
+      "path_str": "sb maintenance tick",
       "subcommands": []
     },
     {
@@ -39666,6 +40518,267 @@
     },
     {
       "arguments": [],
+      "description": "Pending questions \u2014 deferred Q&A queue for the operator (ask, answer, cancel).",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "questions"
+      ],
+      "path_str": "sb questions",
+      "subcommands": [
+        "answer",
+        "ask",
+        "cancel",
+        "list",
+        "purge",
+        "show"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "qid",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "name": "text",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Attach an answer to a pending question.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "questions",
+        "answer"
+      ],
+      "path_str": "sb questions answer",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "prompt",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Record a deferred question for the operator.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "cli",
+          "flags": [
+            "--source"
+          ],
+          "help": "Originating module / channel.",
+          "name": "source",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--channel-id"
+          ],
+          "help": "",
+          "name": "channel_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--user-id"
+          ],
+          "help": "",
+          "name": "user_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--ttl"
+          ],
+          "help": "Auto-expire after: <N>s, <N>m, <N>h, <N>d.",
+          "name": "ttl",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--metadata"
+          ],
+          "help": "JSON object of extra metadata.",
+          "name": "metadata",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "questions",
+        "ask"
+      ],
+      "path_str": "sb questions ask",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "qid",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Mark a pending question as cancelled.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--reason"
+          ],
+          "help": "Why this was cancelled.",
+          "name": "reason",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "questions",
+        "cancel"
+      ],
+      "path_str": "sb questions cancel",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List pending (or status-filtered) questions.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--status"
+          ],
+          "help": "Filter to one of: answered, cancelled, expired, pending.",
+          "name": "status",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--include-expired"
+          ],
+          "help": "Include expired entries.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "include_expired",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "questions",
+        "list"
+      ],
+      "path_str": "sb questions list",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Delete answered / cancelled / expired entries past the cutoff.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": 30.0,
+          "flags": [
+            "--older-than-days"
+          ],
+          "help": "Delete resolved entries older than N days.",
+          "name": "older_than_days",
+          "required": false,
+          "type": "float range"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "questions",
+        "purge"
+      ],
+      "path_str": "sb questions purge",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "qid",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show one question's full record.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "questions",
+        "show"
+      ],
+      "path_str": "sb questions show",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
       "description": "Token, cost, and context quota diagnostics.",
       "effect": "read_only",
       "flags": [],
@@ -42811,6 +43924,176 @@
         "consent-set"
       ],
       "path_str": "sb security consent-set",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Workspace sentinels \u2014 pause / dnd / presenter signals that gate autonomous work.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "sentinel"
+      ],
+      "path_str": "sb sentinel",
+      "subcommands": [
+        "clear",
+        "known",
+        "list",
+        "set",
+        "show"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "name",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Clear a sentinel.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "sentinel",
+        "clear"
+      ],
+      "path_str": "sb sentinel clear",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List the names recognized by built-in consumers.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "sentinel",
+        "known"
+      ],
+      "path_str": "sb sentinel known",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List live (non-expired) sentinels.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "sentinel",
+        "list"
+      ],
+      "path_str": "sb sentinel list",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "name",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Set or refresh a sentinel.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--reason"
+          ],
+          "help": "Why this sentinel was set.",
+          "name": "reason",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--duration"
+          ],
+          "help": "TTL: <N>s, <N>m, <N>h, <N>d. Defaults to no expiry.",
+          "name": "duration",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--until"
+          ],
+          "help": "ISO timestamp at which this sentinel expires.",
+          "name": "until",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "sentinel",
+        "set"
+      ],
+      "path_str": "sb sentinel set",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "name",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show a single sentinel.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "sentinel",
+        "show"
+      ],
+      "path_str": "sb sentinel show",
       "subcommands": []
     },
     {
@@ -55573,8 +56856,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 962,
-    "groups": 169,
-    "total": 1131
+    "commands": 995,
+    "groups": 176,
+    "total": 1171
   }
 }

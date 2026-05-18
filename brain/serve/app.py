@@ -12,6 +12,7 @@ from .routers import (
     a2a,
     approvals,
     automations,
+    bridge as bridge_router,
     chat,
     cli,
     cognitive,
@@ -50,6 +51,10 @@ from .session_automation_runtime import SessionAutomationRuntime
 from .static_ui import mount_static_ui
 from .workflow_automation_runtime import WorkflowAutomationRuntime
 from .ws_hub import get_hub
+from brain.bridge import BridgeWorker
+from brain.config import get_state_dir
+from brain.runtime.heartbeat import HeartbeatRuntime
+from brain.runtime.maintenance import MaintenanceRuntime
 
 
 def create_serve_app(
@@ -69,16 +74,34 @@ def create_serve_app(
         event_log=services.event_log,
     )
     session_supervisor = services.session_supervisor
+    heartbeat_runtime = HeartbeatRuntime(
+        get_state_dir(),
+        event_log=services.event_log,
+    )
+    maintenance_runtime = MaintenanceRuntime(
+        get_state_dir(),
+        event_log=services.event_log,
+    )
+    bridge_worker = BridgeWorker(
+        get_state_dir(),
+        event_log=services.event_log,
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.workflow_automation_runtime = workflow_automation_runtime
         app.state.session_automation_runtime = session_automation_runtime
+        app.state.heartbeat_runtime = heartbeat_runtime
+        app.state.maintenance_runtime = maintenance_runtime
+        app.state.bridge_worker = bridge_worker
         # Start the process-wide WS hub so emitters queued before the
         # server was up can start delivering now.
         import asyncio as _asyncio
 
         get_hub().start(_asyncio.get_running_loop())
+        await heartbeat_runtime.start()
+        await maintenance_runtime.start()
+        await bridge_worker.start()
         await workflow_automation_runtime.start()
         await session_automation_runtime.start()
         if session_supervisor is not None:
@@ -90,6 +113,9 @@ def create_serve_app(
                 await session_supervisor.stop()
             await session_automation_runtime.stop()
             await workflow_automation_runtime.stop()
+            await bridge_worker.stop()
+            await maintenance_runtime.stop()
+            await heartbeat_runtime.stop()
             try:
                 await get_hub().stop()
             except Exception:  # noqa: BLE001
@@ -202,6 +228,7 @@ def create_serve_app(
     app.include_router(workflow_automations.build_router(services, auth_token))
     app.include_router(webhooks_github.build_router(services))
     app.include_router(inbound.build_router())
+    app.include_router(bridge_router.build_router())
     app.include_router(wiki.build_router(services, auth_token))
     app.include_router(ws.build_router(services, auth_token))
     app.include_router(ops.build_router(services, auth_token))

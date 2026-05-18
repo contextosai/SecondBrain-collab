@@ -230,6 +230,48 @@ def register(app: typer.Typer) -> None:
             console.print("[red]`tail` not on PATH.[/red]")
             raise typer.Exit(1)
 
+    @app.command("fleet")
+    def daemon_fleet(
+        json_out: bool = typer.Option(False, "--json", help="Emit JSON."),
+        stale_after: float = typer.Option(
+            90.0,
+            "--stale-after",
+            min=1.0,
+            help="Seconds after which a heartbeat counts as stale.",
+        ),
+    ) -> None:
+        """List per-host serve-daemon heartbeats (alive / stale)."""
+        from brain.config import get_state_dir
+        from brain.runtime.heartbeat import list_daemons
+
+        daemons = list_daemons(get_state_dir(), stale_after_seconds=stale_after)
+        if json_out:
+            typer.echo(json.dumps([d.to_dict() for d in daemons], indent=2))
+            return
+        if not daemons:
+            console.print("[dim]No heartbeats found.[/dim]")
+            return
+        from rich.table import Table
+
+        table = Table(show_header=True, header_style="bold")
+        table.add_column("host")
+        table.add_column("pid", justify="right")
+        table.add_column("status")
+        table.add_column("age (s)", justify="right")
+        table.add_column("alive")
+        table.add_column("step")
+        for d in daemons:
+            alive_label = "[green]yes[/green]" if d.alive else "[red]no[/red]"
+            table.add_row(
+                d.host,
+                str(d.pid),
+                d.status,
+                f"{d.age_seconds:.1f}",
+                alive_label,
+                d.step or "—",
+            )
+        console.print(table)
+
 
 def _fmt_epoch(epoch: float) -> str:
     try:
