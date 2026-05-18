@@ -1,0 +1,322 @@
+"""Kernel-level context compaction — orchestrator over policies + summarisers.
+
+Compaction is the *constraint-respecting* operation: it fires when a measurable
+limit (message count or token budget) is approached and returns a reduced
+message list that fits.
+
+Two layers:
+
+- **Deterministic policies** (``brain.kernel.policies``) — pure transforms over
+  messages. No LLM. The default strategy uses them directly.
+- **LLM-summarising strategies** — drop older history and replace it with a
+  one-shot synthetic system summary produced by an injected ``Summarizer``.
+
+This module ties them together via :class:`Compactor`. It also emits the
+existing :class:`brain.kernel.events.CompactionTriggered` event so consumers
+(REPLs, dashboards) can observe compaction without instrumenting every call
+site.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Protocol, runtime_checkable
+
+from .events import CompactionTriggered, EventBus
+from .policies import (
+    ChatMessage,
+    PolicyChain,
+    PolicyContext,
+    SlidingWindowPolicy,
+    SystemPreservePolicy,
+    TokenBudgetPolicy,
+    ToolPairingPolicy,
+    estimate_messages_tokens,
+)
+
+__all__ = [
+    "CompactStrategy",
+    "CompactTrigger",
+    "Compactor",
+    "CompactionDecision",
+    "Summarizer",
+    "SummarizeStrategy",
+    "TailWindowStrategy",
+]
+
+
+# ---------------------------------------------------------------------------
+# Trigger
+# ---------------------------------------------------------------------------
+
+
+@dataclass(slots=True, frozen=True)
+class CompactTrigger:
+    """Deterministic conditions that fire compaction.
+
+    Compaction fires when *any* enabled condition is exceeded. A condition is
+    disabled when its threshold is ``0``.
+    """
+
+    max_messages: int = 0
+    max_tokens: int = 0
+    chars_per_token: int = 4
+
+    def evaluate(self, messages: list[ChatMessage]) -> tuple[bool, str]:
+        """Return ``(should_compact, reason)``.
+
+        ``reason`` is empty when the trigger did not fire.
+        """
+        if self.max_messages > 0 and len(messages) > self.max_messages:
+            return True, "max_messages"
+        if self.max_tokens > 0:
+            est = estimate_messages_tokens(messages, self.chars_per_token)
+            if est > self.max_tokens:
+                return True, "max_tokens"
+        return False, ""
+
+
+# ---------------------------------------------------------------------------
+# Strategy contract
+# ---------------------------------------------------------------------------
+
+
+@dataclass(slots=True)
+class CompactionDecision:
+    """Outcome of running a single compaction strategy."""
+
+    messages: list[ChatMessage]
+    tokens_before: int
+    tokens_after: int
+    kept_recent: int
+    strategy: str
+    summary_text: str = ""
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def changed(self) -> bool:
+        return self.kept_recent != self.tokens_before or self.tokens_after < self.tokens_before
+
+
+@runtime_checkable
+class CompactStrategy(Protocol):
+    """A pluggable compaction strategy."""
+
+    name: str
+
+    def compact(self, messages: list[ChatMessage]) -> CompactionDecision: ...
+
+
+# ---------------------------------------------------------------------------
+# Summariser contract (LLM seam)
+# ---------------------------------------------------------------------------
+
+
+@runtime_checkable
+class Summarizer(Protocol):
+    """A one-shot summary producer.
+
+    Implementations typically wrap an LLM provider. Failures must raise
+    explicitly — strategies catch and degrade.
+    """
+
+    def summarize(self, messages: list[ChatMessage]) -> str: ...
+
+
+# ---------------------------------------------------------------------------
+# Strategies
+# ---------------------------------------------------------------------------
+
+
+class TailWindowStrategy:
+    """Keep the most recent messages. No LLM. Zero cost.
+
+    Internally runs a policy chain:
+    :class:`SystemPreservePolicy` → :class:`SlidingWindowPolicy` →
+    :class:`TokenBudgetPolicy` → :class:`ToolPairingPolicy`.
+    """
+
+    name = "tail_window"
+
+    def __init__(
+        self,
+        *,
+        max_messages: int,
+        max_tokens: int | None = None,
+        chars_per_token: int = 4,
+    ) -> None:
+        if max_messages < 1:
+            raise ValueError("max_messages must be >= 1")
+        self._chain = PolicyChain([SystemPreservePolicy(), SlidingWindowPolicy(max_messages)])
+        if max_tokens is not None:
+            self._chain.add(TokenBudgetPolicy(max_tokens, chars_per_token))
+        self._chain.add(ToolPairingPolicy())
+        self._chars_per_token = chars_per_token
+
+    def compact(self, messages: list[ChatMessage]) -> CompactionDecision:
+        before = estimate_messages_tokens(messages, self._chars_per_token)
+        ctx = PolicyContext()
+        result = self._chain.apply(messages, ctx)
+        after = estimate_messages_tokens(result.messages, self._chars_per_token)
+        return CompactionDecision(
+            messages=result.messages,
+            tokens_before=before,
+            tokens_after=after,
+            kept_recent=len(result.messages),
+            strategy=self.name,
+            summary_text="",
+            notes=list(ctx.notes),
+        )
+
+
+class SummarizeStrategy:
+    """Drop older messages and replace them with one synthetic system summary.
+
+    The summary is produced by an injected :class:`Summarizer`. On summariser
+    failure the strategy falls back to :class:`TailWindowStrategy` for the
+    same retention target, so callers always get *some* trimmed output.
+    """
+
+    name = "summarize"
+
+    def __init__(
+        self,
+        *,
+        keep_recent: int,
+        summarizer: Summarizer,
+        summary_role: str = "system",
+        summary_prefix: str = "Earlier conversation summary",
+        max_tokens: int | None = None,
+        chars_per_token: int = 4,
+    ) -> None:
+        if keep_recent < 1:
+            raise ValueError("keep_recent must be >= 1")
+        self._keep = int(keep_recent)
+        self._summarizer = summarizer
+        self._role = summary_role
+        self._prefix = summary_prefix
+        self._max_tokens = max_tokens
+        self._chars_per_token = chars_per_token
+        self._fallback = TailWindowStrategy(
+            max_messages=keep_recent,
+            max_tokens=max_tokens,
+            chars_per_token=chars_per_token,
+        )
+
+    def compact(self, messages: list[ChatMessage]) -> CompactionDecision:
+        before = estimate_messages_tokens(messages, self._chars_per_token)
+
+        system_msgs = [m for m in messages if str(m.get("role", "")) == "system"]
+        non_system = [m for m in messages if str(m.get("role", "")) != "system"]
+
+        if len(non_system) <= self._keep:
+            # Nothing to summarise — but still ensure tool pairing.
+            ctx = PolicyContext()
+            result = PolicyChain([SystemPreservePolicy(), ToolPairingPolicy()]).apply(messages, ctx)
+            after = estimate_messages_tokens(result.messages, self._chars_per_token)
+            return CompactionDecision(
+                messages=result.messages,
+                tokens_before=before,
+                tokens_after=after,
+                kept_recent=len(result.messages),
+                strategy=self.name,
+                summary_text="",
+                notes=list(ctx.notes),
+            )
+
+        older = non_system[: -self._keep]
+        recent = non_system[-self._keep :]
+
+        try:
+            summary_text = (self._summarizer.summarize(older) or "").strip()
+        except Exception as exc:  # noqa: BLE001 — degrade to tail-only on summariser failure
+            fallback = self._fallback.compact(messages)
+            fallback.notes.append(f"summarizer_failed: {type(exc).__name__}")
+            fallback.strategy = self.name
+            return fallback
+
+        if not summary_text:
+            fallback = self._fallback.compact(messages)
+            fallback.notes.append("summarizer_returned_empty")
+            fallback.strategy = self.name
+            return fallback
+
+        synth = {
+            "role": self._role,
+            "content": f"[{self._prefix}] {summary_text}",
+        }
+        # Run pairing/system-preserve to keep result well-formed.
+        composed = [*system_msgs, synth, *recent]
+        ctx = PolicyContext()
+        result = PolicyChain([SystemPreservePolicy(), ToolPairingPolicy()]).apply(composed, ctx)
+        after = estimate_messages_tokens(result.messages, self._chars_per_token)
+        return CompactionDecision(
+            messages=result.messages,
+            tokens_before=before,
+            tokens_after=after,
+            kept_recent=len(recent),
+            strategy=self.name,
+            summary_text=summary_text,
+            notes=list(ctx.notes),
+        )
+
+
+# ---------------------------------------------------------------------------
+# Orchestrator
+# ---------------------------------------------------------------------------
+
+
+class Compactor:
+    """Pairs a :class:`CompactTrigger` with a :class:`CompactStrategy`.
+
+    ``maybe_compact`` is the integration point: call it before every LLM
+    round-trip. It is a no-op when the trigger does not fire. When the
+    strategy runs and an :class:`EventBus` is configured, a
+    :class:`CompactionTriggered` event is emitted with before/after estimates.
+    """
+
+    def __init__(
+        self,
+        *,
+        trigger: CompactTrigger,
+        strategy: CompactStrategy,
+        event_bus: EventBus | None = None,
+    ) -> None:
+        self._trigger = trigger
+        self._strategy = strategy
+        self._bus = event_bus
+
+    @property
+    def trigger(self) -> CompactTrigger:
+        return self._trigger
+
+    @property
+    def strategy(self) -> CompactStrategy:
+        return self._strategy
+
+    def maybe_compact(
+        self,
+        messages: list[ChatMessage],
+        *,
+        run_id: str = "",
+    ) -> CompactionDecision | None:
+        """Run the strategy when the trigger fires; otherwise return ``None``.
+
+        ``run_id`` is forwarded to any emitted ``CompactionTriggered`` event
+        so observers can correlate with the originating run.
+        """
+        should, reason = self._trigger.evaluate(messages)
+        if not should:
+            return None
+        decision = self._strategy.compact(messages)
+        if self._bus is not None:
+            self._bus.emit(
+                CompactionTriggered(
+                    run_id=run_id,
+                    before_tokens=decision.tokens_before,
+                    after_tokens=decision.tokens_after,
+                    kept_recent=decision.kept_recent,
+                    reason=reason or "context_overflow",
+                )
+            )
+        return decision

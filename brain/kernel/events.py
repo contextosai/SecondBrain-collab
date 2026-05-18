@@ -40,6 +40,7 @@ __all__ = [
     "CompactionTriggered",
     "BudgetExhausted",
     "PlanRevised",
+    "AggregationCompleted",
     # Bus
     "EventBus",
     "Subscription",
@@ -171,6 +172,20 @@ class PlanRevised(_BaseEvent):
     reason: str = ""
 
 
+@dataclass(frozen=True)
+class AggregationCompleted(_BaseEvent):
+    """An aggregation strategy ran and wrote knowledge to a sink.
+
+    Counterpart to :class:`CompactionTriggered`: compaction removes events to
+    respect a budget, aggregation creates knowledge for future runs.
+    """
+
+    strategy: str = ""
+    written_keys: int = 0
+    summary_chars: int = 0
+    reason: str = ""
+
+
 AgentEvent = (
     RunStarted
     | RunCompleted
@@ -184,7 +199,9 @@ AgentEvent = (
     | CompactionTriggered
     | BudgetExhausted
     | PlanRevised
+    | AggregationCompleted
 )
+
 
 Subscriber = Callable[[AgentEvent], None]
 ErrorHandler = Callable[[BaseException, AgentEvent, Subscriber], None]

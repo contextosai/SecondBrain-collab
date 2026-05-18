@@ -31,6 +31,7 @@ from .contracts import (
 )
 from .events import (
     AgentEvent,
+    AggregationCompleted,
     BudgetExhausted,
     CompactionTriggered,
     EventBus,
@@ -56,7 +57,37 @@ from .hooks import (
     RateLimitHook,
     SecretScanHook,
 )
+from .aggregate import (
+    AggregateOutcome,
+    AggregateStrategy,
+    AggregateTrigger,
+    Aggregator,
+    ConversationSummaryAggregate,
+    InMemoryKnowledgeSink,
+    KnowledgeSink,
+    WorkingMemoryAggregate,
+)
+from .compaction import (
+    CompactionDecision,
+    Compactor,
+    CompactStrategy,
+    CompactTrigger,
+    SummarizeStrategy,
+    Summarizer,
+    TailWindowStrategy,
+)
 from .memory import DurableMemory, EpisodicMemory, MemoryBundle, MemoryEntry, WorkingMemory
+from .policies import (
+    ChatMessage,
+    MessagePolicy,
+    PolicyChain,
+    PolicyContext,
+    PolicyDecision,
+    SlidingWindowPolicy,
+    SystemPreservePolicy,
+    TokenBudgetPolicy,
+    ToolPairingPolicy,
+)
 from .run_context import LocaleCode, RunBudget, RunContext, SafetyMode
 from .tooling import (
     PolicyAction,
@@ -123,4 +154,32 @@ __all__ = [
     "ThinkingStarted",
     "ToolInvoked",
     "ToolReturned",
+    # Context policies
+    "ChatMessage",
+    "MessagePolicy",
+    "PolicyChain",
+    "PolicyContext",
+    "PolicyDecision",
+    "SlidingWindowPolicy",
+    "SystemPreservePolicy",
+    "TokenBudgetPolicy",
+    "ToolPairingPolicy",
+    # Compaction
+    "CompactStrategy",
+    "CompactTrigger",
+    "Compactor",
+    "CompactionDecision",
+    "Summarizer",
+    "SummarizeStrategy",
+    "TailWindowStrategy",
+    # Aggregation
+    "AggregateOutcome",
+    "AggregateStrategy",
+    "AggregateTrigger",
+    "Aggregator",
+    "AggregationCompleted",
+    "ConversationSummaryAggregate",
+    "InMemoryKnowledgeSink",
+    "KnowledgeSink",
+    "WorkingMemoryAggregate",
 ]
