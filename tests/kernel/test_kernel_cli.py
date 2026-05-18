@@ -88,6 +88,7 @@ def test_kernel_tools_json():
     ids = [t["tool_id"] for t in data]
     assert "meeting.extract_actions" in ids
     assert "meeting.detect_owners" in ids
+    assert all(t["contract_fingerprint"].startswith("sha256:") for t in data)
 
 
 def test_kernel_tools_safety_filter():

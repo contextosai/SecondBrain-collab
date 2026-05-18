@@ -126,6 +126,21 @@ def test_registry_len(registry: ToolRegistry):
     assert len(registry) == 2
 
 
+def test_registry_contract_status_detects_mutated_spec(registry: ToolRegistry):
+    before = registry.contract_status("vault.read")
+    assert before["status"] == "matched"
+    assert before["mismatch"] is False
+
+    spec = registry.get("vault.read")
+    assert spec is not None
+    spec.description = "Changed after registration."
+
+    after = registry.contract_status("vault.read")
+    assert after["status"] == "mismatch"
+    assert after["mismatch"] is True
+    assert after["current_fingerprint"] != after["registered_fingerprint"]
+
+
 # ---------------------------------------------------------------------------
 # ToolPolicy
 # ---------------------------------------------------------------------------
@@ -376,6 +391,228 @@ def test_executor_audits_denied_and_approval_required_calls(test_env):
     assert denied_meta["result_status"] == "denied"
     assert approval_meta["approval_outcome"] == "required"
     assert approval_meta["result_status"] == "approval_required"
+    assert approval_meta["tool_contract_fingerprint"].startswith("sha256:")
+    assert approval_meta["tool_contract_registered_fingerprint"].startswith("sha256:")
+    assert approval_meta["tool_contract_status"] == "matched"
+    assert approval_meta["tool_contract_enforcement"] == "observe"
+    assert approval_meta["tool_contract_mismatch"] is False
+
+
+def test_executor_observes_contract_mismatch_without_blocking_read_only_tool(test_env):
+    _ = test_env
+    from brain.config import get_settings
+    from brain.state import EventLog, run_migrations
+
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    event_log = EventLog(settings.paths.db_path)
+
+    reg = ToolRegistry()
+    spec = _read_tool()
+    reg.register(spec, lambda path="": {"content": f"content of {path}"})
+    spec.description = "Changed after registration."
+    ctx = RunContext.create(
+        agent_name="test-agent",
+        session_id="kernel_contract_observe",
+        budget=RunBudget(max_tool_calls=5),
+    )
+    executor = ToolExecutor(
+        reg,
+        ToolPolicy.normal(),
+        event_log=event_log,
+        contract_enforcement="observe",
+    )
+
+    result = executor.execute(ctx, "vault.read", {"path": "notes.md"})
+
+    assert result.success
+    assert ctx.budget.tool_calls_used == 1
+    rows = event_log.list_tool_calls(
+        session_id="kernel_contract_observe", tool_name="vault.read", limit=5
+    )
+    metadata = json.loads(str(rows[0].get("metadata_json") or "{}"))
+    assert metadata["tool_contract_status"] == "mismatch"
+    assert metadata["tool_contract_mismatch"] is True
+
+
+def test_executor_enforces_contract_mismatch_for_high_risk_tool_without_budget_use(test_env):
+    _ = test_env
+    from brain.config import get_settings
+    from brain.state import EventLog, run_migrations
+
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    event_log = EventLog(settings.paths.db_path)
+
+    reg = ToolRegistry()
+    spec = _network_tool()
+    called = {"value": False}
+
+    def tool_fn(query=""):
+        called["value"] = True
+        return {"results": [query]}
+
+    reg.register(spec, tool_fn)
+    spec.description = "Changed after registration."
+    ctx = RunContext.create(
+        agent_name="test-agent",
+        session_id="kernel_contract_enforce",
+        budget=RunBudget(max_tool_calls=5),
+    )
+    executor = ToolExecutor(
+        reg,
+        ToolPolicy.normal(),
+        event_log=event_log,
+        contract_enforcement="enforce",
+    )
+
+    result = executor.execute(ctx, "web.search", {"query": "test"})
+
+    assert not result.success
+    assert result.error_code == ToolErrorCode.PERMISSION_DENIED
+    assert "contract fingerprint changed" in result.error_message
+    assert called["value"] is False
+    assert ctx.budget.tool_calls_used == 0
+    rows = event_log.list_tool_calls(
+        session_id="kernel_contract_enforce", tool_name="web.search", limit=5
+    )
+    assert rows[0]["status"] == "denied"
+    metadata = json.loads(str(rows[0].get("metadata_json") or "{}"))
+    assert metadata["approval_outcome"] == "denied"
+    assert metadata["tool_contract_status"] == "mismatch"
+    assert metadata["tool_contract_enforcement"] == "enforce"
+    assert metadata["tool_contract_mismatch"] is True
+
+
+def test_executor_enforces_unapproved_persisted_contract_baseline_for_high_risk_tool(
+    test_env,
+):
+    _ = test_env
+    from brain.config import get_settings
+    from brain.runtime.tool_contract_baselines import ToolContractBaselineStore
+    from brain.state import EventLog, run_migrations
+
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    event_log = EventLog(settings.paths.db_path)
+    baseline_store = ToolContractBaselineStore(settings.paths.db_path)
+
+    reg = ToolRegistry()
+    spec = _network_tool()
+    called = {"value": False}
+
+    def tool_fn(query=""):
+        called["value"] = True
+        return {"results": [query]}
+
+    reg.register(spec, tool_fn)
+    ctx = RunContext.create(
+        agent_name="test-agent",
+        session_id="kernel_contract_baseline_new",
+        budget=RunBudget(max_tool_calls=5),
+    )
+    executor = ToolExecutor(
+        reg,
+        ToolPolicy.normal(),
+        event_log=event_log,
+        contract_enforcement="enforce",
+        contract_baseline_store=baseline_store,
+    )
+
+    result = executor.execute(ctx, "web.search", {"query": "test"})
+
+    assert not result.success
+    assert result.error_code == ToolErrorCode.PERMISSION_DENIED
+    assert "no approved baseline" in result.error_message
+    assert called["value"] is False
+    assert ctx.budget.tool_calls_used == 0
+    rows = event_log.list_tool_calls(
+        session_id="kernel_contract_baseline_new", tool_name="web.search", limit=5
+    )
+    metadata = json.loads(str(rows[0].get("metadata_json") or "{}"))
+    assert metadata["tool_contract_status"] == "new"
+    assert metadata["tool_contract_startup_status"] == "matched"
+    assert metadata["tool_contract_baseline_status"] == "new"
+    assert metadata["tool_contract_baseline_unapproved"] is True
+
+
+def test_executor_enforces_persisted_contract_baseline_mismatch_without_startup_drift(
+    test_env,
+):
+    _ = test_env
+    from brain.config import get_settings
+    from brain.runtime.tool_contract_baselines import (
+        ToolContractBaselineStore,
+        ToolContractSnapshot,
+    )
+    from brain.state import run_migrations
+
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    baseline_store = ToolContractBaselineStore(settings.paths.db_path)
+
+    reg = ToolRegistry()
+    spec = _network_tool()
+    reg.register(spec, lambda query="": {"results": [query]})
+    baseline_store.approve(
+        ToolContractSnapshot(
+            surface="kernel",
+            tool_name="web.search",
+            contract_fingerprint="sha256:previously-approved",
+            contract_payload={"tool_id": "web.search", "version": "old"},
+            safety_class=spec.safety_class.value,
+            side_effect_level=spec.safety_class.value,
+            source="test",
+        ),
+        approved_by="pytest",
+    )
+    ctx = RunContext.create(
+        agent_name="test-agent",
+        session_id="kernel_contract_baseline_mismatch",
+        budget=RunBudget(max_tool_calls=5),
+    )
+    executor = ToolExecutor(
+        reg,
+        ToolPolicy.normal(),
+        contract_enforcement="enforce",
+        contract_baseline_store=baseline_store,
+    )
+
+    result = executor.execute(ctx, "web.search", {"query": "test"})
+
+    assert not result.success
+    assert result.error_code == ToolErrorCode.PERMISSION_DENIED
+    assert "approved baseline" in result.error_message
+    status = executor._contract_status("web.search", spec)
+    assert status["startup_status"] == "matched"
+    assert status["baseline_status"] == "mismatch"
+    assert status["approved_fingerprint"] == "sha256:previously-approved"
+
+
+def test_executor_enforces_contract_mismatch_for_external_write_metadata(ctx: RunContext):
+    reg = ToolRegistry()
+    spec = ToolSpec(
+        tool_id="external.send",
+        name="External send",
+        safety_class=SafetyClass.READ_ONLY,
+        metadata={"side_effect_level": "external_write"},
+    )
+    called = {"value": False}
+
+    def tool_fn():
+        called["value"] = True
+        return {"ok": True}
+
+    reg.register(spec, tool_fn)
+    spec.description = "Changed after registration."
+    executor = ToolExecutor(reg, ToolPolicy.normal(), contract_enforcement="enforce")
+
+    result = executor.execute(ctx, "external.send", {})
+
+    assert not result.success
+    assert result.error_code == ToolErrorCode.PERMISSION_DENIED
+    assert called["value"] is False
+    assert ctx.budget.tool_calls_used == 0
 
 
 def test_executor_includes_agent_identity_metadata_in_audit_log(test_env):

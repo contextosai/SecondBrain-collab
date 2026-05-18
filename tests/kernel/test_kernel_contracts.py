@@ -8,8 +8,10 @@ from brain.kernel.contracts import (
     AgentCapabilities,
     CompiledContextItem,
     SafetyClass,
+    ToolArgSchema,
     ToolErrorCode,
     ToolProvenance,
+    ToolReturnSchema,
     ToolResult,
     ToolSpec,
 )
@@ -75,6 +77,76 @@ def test_tool_spec_is_safe_for_mode():
 def test_tool_spec_invalid_tool_id():
     with pytest.raises(Exception):
         ToolSpec(tool_id="INVALID SPACES", name="bad")
+
+
+def test_tool_spec_contract_fingerprint_is_deterministic():
+    first = ToolSpec(
+        tool_id="calendar.sync",
+        name="Calendar Sync",
+        description="Sync calendar events.",
+        safety_class=SafetyClass.NETWORK,
+        args_schema=[
+            ToolArgSchema(name="calendar_id", type="string", required=True),
+            ToolArgSchema(name="limit", type="integer", required=False, default=10),
+        ],
+        returns_schema=ToolReturnSchema(type="object", description="Events"),
+        requires_permission=["calendar.read"],
+        allowlisted_agents=["planner"],
+        metadata={
+            "required_identity_scopes": ["tenant:personal", "calendar:read"],
+            "side_effect_level": "network_read",
+            "ignored_runtime_value": object(),
+        },
+    )
+    second = ToolSpec(
+        tool_id="calendar.sync",
+        name="Calendar Sync",
+        description="Sync calendar events.",
+        safety_class=SafetyClass.NETWORK,
+        args_schema=[
+            ToolArgSchema(name="calendar_id", type="string", required=True),
+            ToolArgSchema(name="limit", type="integer", required=False, default=10),
+        ],
+        returns_schema=ToolReturnSchema(type="object", description="Events"),
+        requires_permission=["calendar.read"],
+        allowlisted_agents=["planner"],
+        metadata={
+            "side_effect_level": "network_read",
+            "ignored_runtime_value": object(),
+            "required_identity_scopes": ["tenant:personal", "calendar:read"],
+        },
+    )
+
+    assert first.contract_payload() == second.contract_payload()
+    assert first.contract_fingerprint() == second.contract_fingerprint()
+    assert first.contract_fingerprint().startswith("sha256:")
+
+
+def test_tool_spec_contract_fingerprint_changes_for_schema_and_scope_changes():
+    base = ToolSpec(
+        tool_id="calendar.sync",
+        name="Calendar Sync",
+        safety_class=SafetyClass.NETWORK,
+        args_schema=[ToolArgSchema(name="calendar_id", type="string", required=True)],
+        metadata={"required_identity_scopes": ["calendar:read"]},
+    )
+    changed_schema = ToolSpec(
+        tool_id="calendar.sync",
+        name="Calendar Sync",
+        safety_class=SafetyClass.NETWORK,
+        args_schema=[ToolArgSchema(name="calendar_id", type="string", required=False)],
+        metadata={"required_identity_scopes": ["calendar:read"]},
+    )
+    changed_scope = ToolSpec(
+        tool_id="calendar.sync",
+        name="Calendar Sync",
+        safety_class=SafetyClass.NETWORK,
+        args_schema=[ToolArgSchema(name="calendar_id", type="string", required=True)],
+        metadata={"required_identity_scopes": ["calendar:write"]},
+    )
+
+    assert base.contract_fingerprint() != changed_schema.contract_fingerprint()
+    assert base.contract_fingerprint() != changed_scope.contract_fingerprint()
 
 
 # ---------------------------------------------------------------------------

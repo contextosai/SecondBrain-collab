@@ -187,6 +187,7 @@ nav:
       - Workforce Specs: builders/workforce-specs.md
   - Release:
       - v0.3 Roadmap: roadmap/v0.3.md
+      - Governed Action Runtime: roadmap/governed-action-runtime.md
       - v0.3.0 Draft Release: releases/v0.3.0-draft.md
   - Contributor:
       - DevEx Hub: contributor/README.md

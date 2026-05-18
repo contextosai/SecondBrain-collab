@@ -2,13 +2,31 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from brain.kernel.contracts import SafetyClass, ToolArgSchema
+from brain.kernel.contracts import SafetyClass, ToolArgSchema, stable_contract_value
 from brain.kernel.contracts import ToolSpec as KernelToolSpec
 
 ToolFn = Callable[[dict[str, Any]], dict[str, Any]]
+
+_CONTRACT_METADATA_KEYS = (
+    "adapter_kind",
+    "approval_reason",
+    "capability",
+    "capability_class",
+    "graph_permissions",
+    "kernel_tool_id",
+    "required_identity_scopes",
+    "risk_tags",
+    "risk_tier",
+    "side_effect_level",
+    "tool_family",
+    "transport",
+    "workflow_or_app",
+)
 
 
 def _json_schema_to_arg_schemas(parameters: dict[str, Any]) -> list[ToolArgSchema]:
@@ -56,6 +74,42 @@ class FunctionToolSpec:
             "parameters": self.parameters,
         }
 
+    def contract_payload(self) -> dict[str, Any]:
+        """Return stable provider-facing fields covered by the contract hash."""
+
+        metadata = {
+            key: self.metadata[key]
+            for key in _CONTRACT_METADATA_KEYS
+            if key in self.metadata and self.metadata[key] is not None
+        }
+        surface_contract = (
+            dict(self.surface_contract) if isinstance(self.surface_contract, dict) else {}
+        )
+        return stable_contract_value(
+            {
+                "schema_version": "sb-function-tool-contract/v1",
+                "name": self.name,
+                "description": self.description,
+                "parameters": self.parameters,
+                "safety_class": self.safety_class,
+                "idempotent": self.idempotent,
+                "kernel_tool_id": self.kernel_tool_id or "",
+                "metadata": metadata,
+                "surface_contract": surface_contract,
+            }
+        )
+
+    def contract_fingerprint(self) -> str:
+        """Return a deterministic hash for the provider-facing tool contract."""
+
+        payload = json.dumps(
+            self.contract_payload(),
+            ensure_ascii=True,
+            separators=(",", ":"),
+            sort_keys=True,
+        )
+        return f"sha256:{hashlib.sha256(payload.encode('utf-8')).hexdigest()}"
+
     @property
     def is_write(self) -> bool:
         return self.safety_class in {
@@ -82,6 +136,7 @@ class FunctionToolSpec:
             args_schema=_json_schema_to_arg_schemas(self.parameters),
             requires_permission=list(requires_permission or []),
             allowlisted_agents=list(allowlisted_agents or []),
+            metadata=dict(self.metadata or {}),
         )
 
     @classmethod

@@ -2,12 +2,14 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-16T14:10:38.602387+00:00 from `docs` (102 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-18T07:25:19.770150+00:00 from `docs` (106 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 
 ## (top-level)
 
+- [`agent_identity_checklist.md`](agent_identity_checklist.md) — **Agent Identity Design Checklist** — > Use this checklist when designing, reviewing, or extending any code that > creates, accepts, or acts on an agent identity in SecondBrain…
+- [`agent_identity_design.md`](agent_identity_design.md) — **Agent Identity in SecondBrain — Design** — > **Status:** implementation in progress, 2026-05-17. Companion to > [`agent_identity_checklist.md`](./agent_identity_checklist.md). This d…
 - [`index.md`](index.md) — **SecondBrain** — A local-first runtime for grounded retrieval, durable memory, governed tool execution, and agent workflows. Everything runs on your machine…
 
 ## `builders/`
@@ -53,6 +55,7 @@ Use this as a routing table — read the linked file directly when you need the 
 - [`explanation/observability.md`](explanation/observability.md) — **Observability** — Current as of 2026-04-25.
 - [`explanation/plugging-into-claude-code.md`](explanation/plugging-into-claude-code.md) — **Plugging into the SecondBrain Memory API** — The SecondBrain **Memory API** is the durable memory + grounded-retrieval layer agents plug into. **AI you can audit:** every response carr…
 - [`explanation/policy-and-approvals.md`](explanation/policy-and-approvals.md) — **Policy And Approvals** — Open-source users need to understand when SecondBrain reads, writes, asks for approval, or reaches outside the machine.
+- [`explanation/prompt-caching.md`](explanation/prompt-caching.md) — **Prompt caching** — SecondBrain runs many turns per session that share a stable prefix — the system prompt, the tool catalog, and (in agentic loops) the same c…
 - [`explanation/runtime-flow.md`](explanation/runtime-flow.md) — **Example End-to-End Flow (Refreshed 2026-04-25)** — User runs an interactive planning/research session, adjusts runtime behavior live, asks a grounded question, and then inspects the local st…
 
 ## `harness/`
@@ -132,6 +135,7 @@ Use this as a routing table — read the linked file directly when you need the 
 
 ## `roadmap/`
 
+- [`roadmap/governed-action-runtime.md`](roadmap/governed-action-runtime.md) — **Governed Action Runtime Improvement Plan** — SecondBrain already has strong local-first building blocks: kernel tool policies, approval gates, agent identity, MCP governance, backgroun…
 - [`roadmap/v0.3.md`](roadmap/v0.3.md) — **v0.3 Roadmap** — A credible public release of the existing repo:
 
 ## `tutorials/`

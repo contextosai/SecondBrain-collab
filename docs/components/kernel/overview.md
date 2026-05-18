@@ -175,6 +175,54 @@ spec = ToolSpec(
 | `max_retries` | `int` | `2` | 0–5 |
 | `timeout_ms` | `int` | `5_000` | 100–60 000 ms |
 
+### Tool contract fingerprints
+
+Every `ToolSpec` can produce a deterministic governed-contract fingerprint:
+
+```python
+fingerprint = spec.contract_fingerprint()  # "sha256:<hex>"
+```
+
+The fingerprint covers the tool id, name, description, safety class, idempotency,
+argument schema, return schema, required permissions, allowlisted agents, and
+selected governance metadata such as required identity scopes and side-effect
+risk tags. Runtime-only metadata and callables are excluded.
+
+`ToolRegistry.register(...)` records the fingerprint seen at registration time.
+`ToolExecutor` compares that value before execution:
+
+- `contract_enforcement="observe"` logs mismatches without blocking.
+- `contract_enforcement="enforce"` denies changed local-write, network,
+  destructive, and `side_effect_level=external_write` contracts before policy,
+  budget, or execution.
+- `contract_enforcement="off"` logs the current fingerprint without comparing
+  against the registration baseline.
+
+Tool-call audit metadata includes `tool_contract_fingerprint`,
+`tool_contract_registered_fingerprint`, `tool_contract_status`,
+`tool_contract_enforcement`, and `tool_contract_mismatch`.
+
+Persisted operator baselines live in the runtime database and are managed with
+the `runtime-guard` CLI:
+
+```bash
+sb runtime-guard tools --surface kernel --json
+sb runtime-guard snapshot --surface kernel --approved-by local-operator
+sb runtime-guard mismatches --surface kernel --json
+sb runtime-guard approve-contract kernel vision.analyze
+```
+
+These baselines compare the current live registry against the last approved
+contract fingerprints across process restarts. They do not replace the
+registration-time check above; they add an operator approval layer for changed,
+new, or missing contracts.
+
+Execution enforcement can consume the same baseline store. When a
+`ToolExecutor` is created with `contract_baseline_store=...` and
+`contract_enforcement="enforce"`, high-risk contracts are denied before policy,
+budget, or callable execution if they are new, changed from the approved
+baseline, or the baseline check fails. Read-only contracts remain observable.
+
 **Convenience shortcut on `ToolRegistry`:**
 
 ```python

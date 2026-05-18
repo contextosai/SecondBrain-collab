@@ -21,6 +21,11 @@ from brain.agent.delegation import (
 from brain.agent.lanes import LaneManager, LaneTask
 from brain.agent.subagent_store import SubAgentStore
 from brain.errors import SubAgentError
+from brain.runtime.delegation_topology import (
+    DelegationEdge,
+    DelegationEnforcementMode,
+    DelegationTopologyStore,
+)
 
 
 class SubAgentStatus(Enum):
@@ -526,12 +531,20 @@ class SubAgentRegistry:
         a2a_bus: A2ABus | None = None,
         store: SubAgentStore | None = None,
         event_callback: Callable[[dict[str, Any]], None] | None = None,
+        delegation_topology_store: DelegationTopologyStore | None = None,
+        delegation_enforcement: DelegationEnforcementMode = "observe",
+        delegation_scope: str = "subagent",
     ):
+        if delegation_enforcement not in {"off", "observe", "enforce"}:
+            raise ValueError("delegation_enforcement must be one of: off, observe, enforce")
         self._lane_manager = lane_manager or LaneManager()
         self._max_concurrent = max_concurrent
         self._a2a_bus = a2a_bus
         self._store = store
         self._event_callback = event_callback
+        self._delegation_topology_store = delegation_topology_store
+        self._delegation_enforcement = delegation_enforcement
+        self._delegation_scope = delegation_scope
         self._agents: dict[str, SubAgentHandle] = {}
         self._lock = threading.Lock()
 
@@ -569,6 +582,7 @@ class SubAgentRegistry:
         # Check concurrent limit
         normalized_config = self._normalize_config(config)
         self._validate_boundaries(normalized_config)
+        self._evaluate_delegation_edge(normalized_config)
 
         with self._lock:
             active = sum(1 for h in self._agents.values() if not h.is_done)
@@ -721,6 +735,39 @@ class SubAgentRegistry:
             lane_task.future.add_done_callback(_on_done)
 
         return handle
+
+    def _evaluate_delegation_edge(self, config: SubAgentConfig) -> None:
+        if self._delegation_topology_store is None:
+            return
+        edge = self._delegation_edge_for_config(config)
+        decision = self._delegation_topology_store.evaluate(
+            edge,
+            mode=self._delegation_enforcement,
+        )
+        if not decision.allowed:
+            raise SubAgentError(decision.reason, agent_type=config.agent_type)
+
+    def _delegation_edge_for_config(self, config: SubAgentConfig) -> DelegationEdge:
+        parent_agent = str(config.context.get("parent_agent_id") or "").strip()
+        parent_run = str(config.parent_run_id or "").strip()
+        parent_session = str(config.parent_session_id or "").strip()
+        source_id = parent_agent or parent_run or parent_session or "orchestrator"
+        return DelegationEdge(
+            scope=self._delegation_scope,
+            source_kind="agent",
+            source_id=source_id,
+            target_kind="subagent",
+            target_id=str(config.agent_type or "default"),
+            relation="spawn_subagent",
+            metadata={
+                "name": config.name,
+                "lane": config.lane,
+                "delegation_pattern": config.delegation_pattern,
+                "parent_session_id": parent_session,
+                "parent_run_id": parent_run,
+                "ownership_scope": list(config.ownership_scope),
+            },
+        )
 
     @staticmethod
     def _normalize_config(config: SubAgentConfig) -> SubAgentConfig:

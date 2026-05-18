@@ -125,6 +125,19 @@ Use the tool catalog command to inspect how a toolset is exposed:
 sb tools --tool-set workspace --permission-mode ask --json
 ```
 
+Use the runtime guard commands when you need a persisted approval baseline
+instead of the startup-only comparison:
+
+```bash
+sb runtime-guard tools --surface runtime --web off --json
+sb runtime-guard snapshot --surface runtime --web off --approved-by local-operator
+sb runtime-guard mismatches --surface runtime --web off --json
+sb runtime-guard approve-contract runtime local_search
+sb runtime-guard topology --scope subagent --json
+sb runtime-guard approve-edge <edge-id>
+sb runtime-guard lock subagent
+```
+
 Expected behavior:
 
 - read-only workspace and checklist reads are enabled in plan mode
@@ -132,6 +145,22 @@ Expected behavior:
   worker cancellations are classified as write-capable
 - worker check/list operations stay read-only
 - capability metadata includes the tool family and search aliases for discovery
+- every row includes `contract_fingerprint`, `registered_contract_fingerprint`,
+  `contract_status`, and `contract_mismatch` so startup-time tool contracts can
+  be compared with their current provider-facing schema
+- `AgentToolRegistry(contract_enforcement="enforce")` blocks drifted
+  write-capable, network, destructive, and external-write contracts before the
+  tool function runs; read-only drift remains observable through telemetry
+- `runtime-guard snapshot` writes the current contract fingerprints as
+  operator-approved baselines in the runtime database; future `mismatches` runs
+  report `new`, `mismatch`, or `missing` contracts until explicitly approved
+- when `AgentToolRegistry` is constructed with a contract baseline store and
+  `contract_enforcement="enforce"`, write-capable and high-risk contracts fail
+  closed unless their current fingerprint matches the persisted approved
+  baseline
+- `spawn_subagent` can record directed `agent -> subagent` topology edges;
+  locking the `subagent` scope makes unapproved child-agent targets fail before
+  the child run is submitted
 
 ## Test Guidance
 

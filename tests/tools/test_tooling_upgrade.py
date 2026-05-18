@@ -20,6 +20,8 @@ from brain.context_packs.service import ContextPackService
 from brain.contracts import FunctionToolSpec
 from brain.decisions import RuntimeDecisionStore
 from brain.ingest.refinery import ContextRefineryService
+from brain.kernel.contracts import SafetyClass
+from brain.kernel.run_context import RunContext
 from brain.kernel.tooling.registry import get_default_registry
 from brain.kernel.tools.local_platform import (
     CalendarQueryRequest,
@@ -50,6 +52,7 @@ from brain.memory import (
     content_hash,
 )
 from brain.policies import PermissionMode
+from brain.runtime.tool_contract_baselines import ToolContractBaselineStore, ToolContractSnapshot
 from brain.state import EventLog, run_migrations
 from brain.tasks import AgentTaskStore
 
@@ -113,6 +116,240 @@ def test_agent_registry_exposes_platform_tools(test_env):
     assert all_tools["vault_write"].kernel_tool_id == "vault.write"
     assert all_tools["shell_exec"].metadata["risk_tags"] == ["write", "shell"]
     assert "context_pack.v1_compat" in all_tools["get_context_pack"].description
+
+
+def test_function_tool_spec_contract_fingerprint_is_deterministic():
+    first = FunctionToolSpec(
+        name="calendar_search",
+        description="Search calendar events.",
+        parameters={
+            "required": ["query"],
+            "properties": {"query": {"type": "string"}, "limit": {"type": "integer"}},
+            "type": "object",
+        },
+        safety_class=SafetyClass.NETWORK,
+        metadata={
+            "side_effect_level": "network_read",
+            "required_identity_scopes": ["calendar:read"],
+            "runtime_only": object(),
+        },
+    )
+    second = FunctionToolSpec(
+        name="calendar_search",
+        description="Search calendar events.",
+        parameters={
+            "type": "object",
+            "properties": {"limit": {"type": "integer"}, "query": {"type": "string"}},
+            "required": ["query"],
+        },
+        safety_class=SafetyClass.NETWORK,
+        metadata={
+            "required_identity_scopes": ["calendar:read"],
+            "runtime_only": object(),
+            "side_effect_level": "network_read",
+        },
+    )
+
+    assert first.contract_payload() == second.contract_payload()
+    assert first.contract_fingerprint() == second.contract_fingerprint()
+    assert first.contract_fingerprint().startswith("sha256:")
+
+
+def test_agent_registry_tool_contract_status_detects_drift(test_env):
+    _ = test_env
+    registry = AgentToolRegistry(
+        settings=get_settings(),
+        retriever=Mock(),
+        event_log=get_event_log(),
+        vector_store=Mock(),
+        file_hash_store=Mock(),
+        web_search_client=Mock(),
+        enabled_tool_sets=["analytics"],
+    )
+
+    before = registry.tool_contract_status("local_search")
+    assert before["status"] == "matched"
+    registry.tools["local_search"].description = "Changed after startup."
+
+    after = registry.tool_contract_status("local_search")
+    assert after["status"] == "mismatch"
+    assert after["current_fingerprint"] != after["registered_fingerprint"]
+
+    rows = {
+        row["name"]: row for row in registry.describe_tools(web_mode="off", include_deferred=True)
+    }
+    assert rows["local_search"]["contract_status"] == "mismatch"
+    assert rows["local_search"]["contract_mismatch"] is True
+
+
+def test_agent_registry_enforces_drifted_write_contract_before_execution(test_env):
+    _ = test_env
+    registry = AgentToolRegistry(
+        settings=get_settings(),
+        retriever=Mock(),
+        event_log=get_event_log(),
+        vector_store=Mock(),
+        file_hash_store=Mock(),
+        web_search_client=Mock(),
+        permission_mode=PermissionMode.AUTO,
+        enabled_tool_sets=["analytics"],
+        contract_enforcement="enforce",
+    )
+    called = {"value": False}
+    registry._deferred_tools["ingest_path"].fn = lambda _args: (
+        called.__setitem__("value", True) or {}
+    )
+    registry._deferred_tools["ingest_path"].description = "Changed after startup."
+
+    result = registry.run_with_context(
+        "ingest_path",
+        {"path": "vault"},
+        run_context=RunContext(
+            session_id="sess_contract_enforce",
+            trace_id="trace_contract_enforce",
+            permission_mode=PermissionMode.AUTO.value,
+            web_mode="off",
+        ),
+        confirm_write=True,
+    )
+
+    assert result.status == "error"
+    assert "contract fingerprint changed" in str(result.error)
+    assert called["value"] is False
+    assert "contract" in result.risk_tags
+    assert "write" in result.risk_tags
+    assert result.telemetry["tool_contract_status"] == "mismatch"
+    assert result.telemetry["tool_contract_enforcement"] == "enforce"
+    assert result.telemetry["tool_contract_mismatch"] is True
+
+
+def test_agent_registry_enforce_mode_allows_drifted_read_only_contract(test_env):
+    _ = test_env
+    registry = AgentToolRegistry(
+        settings=get_settings(),
+        retriever=Mock(),
+        event_log=get_event_log(),
+        vector_store=Mock(),
+        file_hash_store=Mock(),
+        web_search_client=Mock(),
+        enabled_tool_sets=["analytics"],
+        contract_enforcement="enforce",
+    )
+    registry.retriever.search.return_value = []
+    registry.tools["local_search"].description = "Changed after startup."
+
+    result = registry.run_with_context(
+        "local_search",
+        {"query": "auth timeout", "top_k": 1},
+        run_context=RunContext(
+            session_id="sess_contract_read",
+            trace_id="trace_contract_read",
+            permission_mode=PermissionMode.ASK.value,
+            web_mode="off",
+        ),
+    )
+
+    assert result.status == "ok"
+    assert result.telemetry["tool_contract_status"] == "mismatch"
+    assert result.telemetry["tool_contract_enforcement"] == "enforce"
+
+
+def test_agent_registry_enforces_unapproved_persisted_contract_baseline_for_write_tool(
+    test_env,
+):
+    _ = test_env
+    settings = get_settings()
+    baseline_store = ToolContractBaselineStore(settings.paths.db_path)
+    registry = AgentToolRegistry(
+        settings=settings,
+        retriever=Mock(),
+        event_log=get_event_log(),
+        vector_store=Mock(),
+        file_hash_store=Mock(),
+        web_search_client=Mock(),
+        permission_mode=PermissionMode.AUTO,
+        enabled_tool_sets=["analytics"],
+        contract_enforcement="enforce",
+        contract_baseline_store=baseline_store,
+    )
+    called = {"value": False}
+    registry._deferred_tools["ingest_path"].fn = lambda _args: (
+        called.__setitem__("value", True) or {}
+    )
+
+    result = registry.run_with_context(
+        "ingest_path",
+        {"path": "vault"},
+        run_context=RunContext(
+            session_id="sess_contract_baseline_new",
+            trace_id="trace_contract_baseline_new",
+            permission_mode=PermissionMode.AUTO.value,
+            web_mode="off",
+        ),
+        confirm_write=True,
+    )
+
+    assert result.status == "error"
+    assert "no approved baseline" in str(result.error)
+    assert called["value"] is False
+    assert result.telemetry["tool_contract_status"] == "new"
+    assert result.telemetry["tool_contract_startup_status"] == "matched"
+    assert result.telemetry["tool_contract_baseline_status"] == "new"
+    assert result.telemetry["tool_contract_baseline_unapproved"] is True
+
+
+def test_agent_registry_allows_approved_persisted_contract_baseline_for_write_tool(
+    test_env,
+):
+    _ = test_env
+    settings = get_settings()
+    baseline_store = ToolContractBaselineStore(settings.paths.db_path)
+    registry = AgentToolRegistry(
+        settings=settings,
+        retriever=Mock(),
+        event_log=get_event_log(),
+        vector_store=Mock(),
+        file_hash_store=Mock(),
+        web_search_client=Mock(),
+        permission_mode=PermissionMode.AUTO,
+        enabled_tool_sets=["analytics"],
+        contract_enforcement="enforce",
+        contract_baseline_store=baseline_store,
+    )
+    spec = registry._deferred_tools["ingest_path"]
+    baseline_store.approve(
+        ToolContractSnapshot(
+            surface="runtime",
+            tool_name="ingest_path",
+            contract_fingerprint=spec.contract_fingerprint(),
+            contract_payload=spec.contract_payload(),
+            safety_class=spec.safety_class.value,
+            side_effect_level="write",
+            source="test",
+        ),
+        approved_by="pytest",
+    )
+    called = {"value": False}
+    registry._deferred_tools["ingest_path"].fn = lambda _args: (
+        called.__setitem__("value", True) or {"status": "ok", "output": {"ok": True}}
+    )
+
+    result = registry.run_with_context(
+        "ingest_path",
+        {"path": "vault", "dry_run": True},
+        run_context=RunContext(
+            session_id="sess_contract_baseline_allowed",
+            trace_id="trace_contract_baseline_allowed",
+            permission_mode=PermissionMode.AUTO.value,
+            web_mode="off",
+        ),
+        confirm_write=True,
+    )
+
+    assert result.status == "ok"
+    assert called["value"] is True
+    assert result.telemetry["tool_contract_status"] == "matched"
+    assert result.telemetry["tool_contract_baseline_status"] == "matched"
 
 
 def test_chat_tool_surface_hides_config_disabled_platform_tools(test_env, monkeypatch):

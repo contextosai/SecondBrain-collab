@@ -143,6 +143,7 @@ def register(app: typer.Typer) -> None:
                             "safety_class": s.safety_class.value,
                             "idempotent": s.idempotent,
                             "max_retries": s.max_retries,
+                            "contract_fingerprint": s.contract_fingerprint(),
                         }
                         for s in specs
                     ],
@@ -156,6 +157,13 @@ def register(app: typer.Typer) -> None:
         table.add_column("Name", style="white")
         table.add_column("Safety", style="green")
         table.add_column("Idempotent", style="yellow")
+        table.add_column("Contract", style="blue")
         for s in specs:
-            table.add_row(s.tool_id, s.name, s.safety_class.value, str(s.idempotent))
+            table.add_row(
+                s.tool_id,
+                s.name,
+                s.safety_class.value,
+                str(s.idempotent),
+                s.contract_fingerprint()[:19],
+            )
         console.print(table)

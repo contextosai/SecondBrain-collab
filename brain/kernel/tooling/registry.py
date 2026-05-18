@@ -32,6 +32,7 @@ class ToolRegistry:
         self._specs: dict[str, ToolSpec] = {}
         self._callables: dict[str, Callable[..., Any]] = {}
         self._check_fns: dict[str, CheckFn] = {}
+        self._registered_contract_fingerprints: dict[str, str] = {}
 
     # -----------------------------------------------------------------------
     # Registration
@@ -55,6 +56,7 @@ class ToolRegistry:
                        check_fn is generated from those env var names.
         """
         self._specs[spec.tool_id] = spec
+        self._registered_contract_fingerprints[spec.tool_id] = spec.contract_fingerprint()
         if fn is not None:
             self._callables[spec.tool_id] = fn
 
@@ -102,6 +104,7 @@ class ToolRegistry:
         removed = self._specs.pop(tool_id, None) is not None
         self._callables.pop(tool_id, None)
         self._check_fns.pop(tool_id, None)
+        self._registered_contract_fingerprints.pop(tool_id, None)
         return removed
 
     # -----------------------------------------------------------------------
@@ -133,6 +136,34 @@ class ToolRegistry:
 
     def get_callable(self, tool_id: str) -> Callable[..., Any] | None:
         return self._callables.get(tool_id)
+
+    def registered_contract_fingerprint(self, tool_id: str) -> str:
+        """Return the fingerprint captured when the tool was registered."""
+
+        return self._registered_contract_fingerprints.get(tool_id, "")
+
+    def contract_status(self, tool_id: str) -> dict[str, Any]:
+        """Return current-vs-registered contract fingerprint status."""
+
+        spec = self.get(tool_id)
+        if spec is None:
+            return {
+                "tool_id": tool_id,
+                "status": "missing",
+                "current_fingerprint": "",
+                "registered_fingerprint": "",
+                "mismatch": False,
+            }
+        current = spec.contract_fingerprint()
+        registered = self.registered_contract_fingerprint(tool_id)
+        mismatch = bool(registered and current != registered)
+        return {
+            "tool_id": tool_id,
+            "status": "mismatch" if mismatch else "matched",
+            "current_fingerprint": current,
+            "registered_fingerprint": registered or current,
+            "mismatch": mismatch,
+        }
 
     def list_all(self, *, available_only: bool = False) -> list[ToolSpec]:
         """Return all registered tools, optionally filtered to available ones."""

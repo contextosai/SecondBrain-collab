@@ -10,7 +10,7 @@ import time
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable
+from typing import TYPE_CHECKING, Any, Callable, Literal
 
 from brain.agent.capability_registry import CapabilityRegistry
 from brain.agent.execution_guard import ExecutionGuard
@@ -37,6 +37,10 @@ from brain.open_loops import scan_open_loops
 from brain.policies import PermissionMode
 from brain.retrieve import HybridRetriever
 from brain.runtime import DelegationBudget, ToolCallBudget, ToolResult
+from brain.runtime.tool_contract_baselines import (
+    ToolContractBaselineStore,
+    ToolContractSnapshot,
+)
 from brain.skills import discover_skills, resolve_skill_roots
 from brain.state import EventLog, FileHashStore, VectorStore
 from brain.tasks import AgentTaskStore
@@ -86,7 +90,12 @@ class AgentToolRegistry:
         enabled_tool_sets: list[str] | None = None,
         skill_roots: list[Path] | None = None,
         include_codex_home_skills: bool = False,
+        contract_enforcement: Literal["off", "observe", "enforce"] = "observe",
+        contract_baseline_store: ToolContractBaselineStore | None = None,
+        contract_baseline_surface: str = "runtime",
     ):
+        if contract_enforcement not in {"off", "observe", "enforce"}:
+            raise ValueError("contract_enforcement must be one of: off, observe, enforce")
         self.settings = settings
         self.retriever = retriever
         self.event_log = event_log
@@ -97,6 +106,9 @@ class AgentToolRegistry:
         self._harness_factory = harness_factory
         self._agent_profiles = settings.agents.profiles
         self._permission_mode = permission_mode
+        self._contract_enforcement = contract_enforcement
+        self._contract_baseline_store = contract_baseline_store
+        self._contract_baseline_surface = contract_baseline_surface
         self._write_tools: set[str] = {
             "ingest_path",
             "memory_store",
@@ -105,6 +117,7 @@ class AgentToolRegistry:
         }
         self._mcp_tool_metadata: dict[tuple[str, str], dict[str, Any]] = {}
         self._mcp_alias_metadata: dict[str, dict[str, Any]] = {}
+        self._registered_contract_fingerprints: dict[str, str] = {}
         self._capability_registry = CapabilityRegistry.default()
         self._active_run_context = threading.local()
         # Active provider/model — updated by /provider and /model commands
@@ -169,6 +182,7 @@ class AgentToolRegistry:
         self.tools: dict[str, ToolSpec] = {}
         self._deferred_tools: dict[str, ToolSpec] = {}
         self._register_tools()
+        self._snapshot_tool_contracts()
 
     def close(self) -> None:
         """Release resources owned by the registry."""
@@ -833,6 +847,167 @@ class AgentToolRegistry:
     def _tool_spec(self, name: str) -> ToolSpec | None:
         return self.tools.get(name) or self._deferred_tools.get(name)
 
+    def _snapshot_tool_contracts(self) -> None:
+        self._registered_contract_fingerprints = {
+            name: spec.contract_fingerprint() for name, spec in self.all_tools.items()
+        }
+
+    def tool_contract_status(self, name: str) -> dict[str, Any]:
+        spec = self._tool_spec(name)
+        if spec is None:
+            return {
+                "tool_name": name,
+                "status": "missing",
+                "current_fingerprint": "",
+                "registered_fingerprint": "",
+                "mismatch": False,
+            }
+        current = spec.contract_fingerprint()
+        registered = self._registered_contract_fingerprints.get(name, current)
+        mismatch = bool(registered and current != registered)
+        status = {
+            "tool_name": name,
+            "status": "mismatch" if mismatch else "matched",
+            "current_fingerprint": current,
+            "registered_fingerprint": registered or current,
+            "mismatch": mismatch,
+            "startup_status": "mismatch" if mismatch else "matched",
+            "startup_mismatch": mismatch,
+            "baseline_status": "unchecked",
+            "baseline_mismatch": False,
+            "baseline_unapproved": False,
+            "approved_fingerprint": "",
+            "approved_by": "",
+            "approved_at": "",
+            "approved_reason": "",
+        }
+        self._attach_contract_baseline_status(name, spec, status)
+        return status
+
+    def _attach_contract_baseline_status(
+        self,
+        name: str,
+        spec: ToolSpec,
+        status: dict[str, Any],
+    ) -> None:
+        if self._contract_baseline_store is None:
+            return
+        metadata = spec.metadata if isinstance(spec.metadata, dict) else {}
+        snapshot = ToolContractSnapshot(
+            surface=self._contract_baseline_surface,
+            tool_name=name,
+            contract_fingerprint=str(
+                status.get("current_fingerprint") or spec.contract_fingerprint()
+            ),
+            contract_payload=spec.contract_payload(),
+            safety_class=spec.safety_class.value,
+            side_effect_level=str(
+                metadata.get("side_effect_level") or self._tool_surface_kind(name)
+            ),
+            source=str(metadata.get("adapter_kind") or metadata.get("transport") or "runtime"),
+            metadata={
+                "startup_contract_status": status.get("startup_status", "unknown"),
+                "startup_contract_mismatch": bool(status.get("startup_mismatch", False)),
+            },
+        )
+        try:
+            comparison = self._contract_baseline_store.compare_one(snapshot)
+        except Exception as exc:  # noqa: BLE001
+            status.update(
+                {
+                    "status": ("mismatch" if status.get("startup_mismatch") else "baseline_error"),
+                    "baseline_status": "baseline_error",
+                    "baseline_error": str(exc),
+                    "baseline_unapproved": True,
+                }
+            )
+            return
+
+        status.update(
+            {
+                "baseline_status": comparison.status,
+                "baseline_mismatch": comparison.status == "mismatch",
+                "baseline_unapproved": comparison.status in {"new", "mismatch"},
+                "approved_fingerprint": comparison.approved_contract_fingerprint,
+                "approved_by": comparison.approved_by,
+                "approved_at": comparison.approved_at,
+                "approved_reason": comparison.approved_reason,
+            }
+        )
+        if status.get("startup_mismatch"):
+            return
+        if comparison.status == "mismatch":
+            status["status"] = "mismatch"
+            status["mismatch"] = True
+            return
+        if comparison.status == "new":
+            status["status"] = "new"
+            status["mismatch"] = False
+
+    def _tool_contract_telemetry(self, name: str) -> dict[str, Any]:
+        status = self.tool_contract_status(name)
+        return {
+            "tool_contract_fingerprint": status["current_fingerprint"],
+            "tool_contract_registered_fingerprint": status["registered_fingerprint"],
+            "tool_contract_status": status["status"],
+            "tool_contract_enforcement": self._contract_enforcement,
+            "tool_contract_mismatch": status["mismatch"],
+            "tool_contract_startup_status": status.get("startup_status", "unknown"),
+            "tool_contract_startup_mismatch": bool(status.get("startup_mismatch", False)),
+            "tool_contract_baseline_status": status.get("baseline_status", "unchecked"),
+            "tool_contract_baseline_mismatch": bool(status.get("baseline_mismatch", False)),
+            "tool_contract_baseline_unapproved": bool(status.get("baseline_unapproved", False)),
+            "tool_contract_approved_fingerprint": status.get("approved_fingerprint", ""),
+            "tool_contract_approved_by": status.get("approved_by", ""),
+            "tool_contract_approved_at": status.get("approved_at", ""),
+        }
+
+    def _should_deny_contract_mismatch(
+        self,
+        name: str,
+        arguments: dict[str, Any],
+        *,
+        is_write: bool,
+    ) -> bool:
+        if self._contract_enforcement != "enforce":
+            return False
+        if is_write:
+            high_risk = True
+        else:
+            spec = self._tool_spec(name)
+            if spec is None:
+                return False
+            metadata = spec.metadata if isinstance(spec.metadata, dict) else {}
+            side_effect_level = str(metadata.get("side_effect_level", "")).lower()
+            high_risk = side_effect_level in {
+                "local_write",
+                "network",
+                "external_write",
+                "destructive",
+            }
+            if not high_risk:
+                safety = self._get_tool_safety_class(name, arguments)
+                high_risk = safety in {"LOCAL_WRITE", "NETWORK", "DESTRUCTIVE"}
+        if not high_risk:
+            return False
+        status = self.tool_contract_status(name)
+        baseline_status = str(status.get("baseline_status") or "")
+        if baseline_status in {"new", "mismatch", "baseline_error"}:
+            return True
+        return bool(status.get("mismatch"))
+
+    @staticmethod
+    def _contract_denial_error(name: str, status: dict[str, Any]) -> str:
+        baseline_status = str(status.get("baseline_status") or "")
+        if baseline_status == "new":
+            return f"Tool contract has no approved baseline: {name}"
+        if baseline_status == "mismatch":
+            return f"Tool contract does not match approved baseline: {name}"
+        if baseline_status == "baseline_error":
+            detail = str(status.get("baseline_error") or "unknown error")
+            return f"Tool contract baseline check failed for {name}: {detail}"
+        return f"Tool contract fingerprint changed after registration: {name}"
+
     def _tool_surface_contract(self, name: str) -> dict[str, Any] | None:
         spec = self._tool_spec(name)
         if spec is None:
@@ -1093,6 +1268,7 @@ class AgentToolRegistry:
                 elif is_write and self._permission_mode == PermissionMode.ASK:
                     status = "confirm"
                     note = "confirmation required"
+            contract_status = self.tool_contract_status(name)
 
             rows.append(
                 {
@@ -1101,6 +1277,18 @@ class AgentToolRegistry:
                     "status": status,
                     "note": note,
                     "capability": capability,
+                    "contract_fingerprint": contract_status["current_fingerprint"],
+                    "registered_contract_fingerprint": contract_status["registered_fingerprint"],
+                    "contract_status": contract_status["status"],
+                    "contract_mismatch": contract_status["mismatch"],
+                    "contract_baseline_status": contract_status.get("baseline_status", "unchecked"),
+                    "contract_baseline_mismatch": contract_status.get("baseline_mismatch", False),
+                    "contract_baseline_unapproved": contract_status.get(
+                        "baseline_unapproved", False
+                    ),
+                    "approved_contract_fingerprint": contract_status.get(
+                        "approved_fingerprint", ""
+                    ),
                 }
             )
         return rows
@@ -1186,6 +1374,23 @@ class AgentToolRegistry:
                 telemetry={"latency_ms": int((time.perf_counter() - start) * 1000)},
             )
         is_write = self._is_write_call(name, arguments)
+        if self._should_deny_contract_mismatch(name, arguments, is_write=is_write):
+            contract_status = self.tool_contract_status(name)
+            risk_tags = ["contract"]
+            if is_write:
+                risk_tags.append("write")
+            return ToolResult(
+                tool_name=name,
+                status="error",
+                output={},
+                error=self._contract_denial_error(name, contract_status),
+                risk_tags=risk_tags,
+                telemetry={
+                    "latency_ms": int((time.perf_counter() - start) * 1000),
+                    "trace_id": run_context.trace_id,
+                    **self._tool_contract_telemetry(name),
+                },
+            )
         if is_write:
             if self._permission_mode == PermissionMode.PLAN:
                 return ToolResult(
@@ -1194,7 +1399,10 @@ class AgentToolRegistry:
                     output={},
                     error=f"Plan mode blocks write tool: {name}",
                     risk_tags=["write"],
-                    telemetry={"latency_ms": int((time.perf_counter() - start) * 1000)},
+                    telemetry={
+                        "latency_ms": int((time.perf_counter() - start) * 1000),
+                        **self._tool_contract_telemetry(name),
+                    },
                 )
             if self._permission_mode == PermissionMode.AUTO:
                 # Auto-classify: allow READ_ONLY/LOCAL_WRITE, prompt for NETWORK/DESTRUCTIVE
@@ -1206,7 +1414,10 @@ class AgentToolRegistry:
                         output={},
                         error=f"Write confirmation required for tool: {name}",
                         risk_tags=["write"],
-                        telemetry={"latency_ms": int((time.perf_counter() - start) * 1000)},
+                        telemetry={
+                            "latency_ms": int((time.perf_counter() - start) * 1000),
+                            **self._tool_contract_telemetry(name),
+                        },
                     )
                 # READ_ONLY / LOCAL_WRITE / unknown → auto-allow in AUTO mode
             elif self._permission_mode == PermissionMode.ASK and not confirm_write:
@@ -1216,7 +1427,10 @@ class AgentToolRegistry:
                     output={},
                     error=f"Write confirmation required for tool: {name}",
                     risk_tags=["write"],
-                    telemetry={"latency_ms": int((time.perf_counter() - start) * 1000)},
+                    telemetry={
+                        "latency_ms": int((time.perf_counter() - start) * 1000),
+                        **self._tool_contract_telemetry(name),
+                    },
                 )
 
         checkpoint_id: str | None = None
@@ -1245,6 +1459,7 @@ class AgentToolRegistry:
                 telemetry={
                     "latency_ms": int((time.perf_counter() - start) * 1000),
                     "trace_id": run_context.trace_id,
+                    **self._tool_contract_telemetry(name),
                 },
             )
         finally:
@@ -1310,6 +1525,7 @@ class AgentToolRegistry:
             telemetry.setdefault("latency_ms", latency_ms)
             if run_context.trace_id:
                 telemetry.setdefault("trace_id", run_context.trace_id)
+            telemetry.update(self._tool_contract_telemetry(tool_name))
             return ToolResult(
                 tool_name=tool_name,
                 status=status,
@@ -1345,6 +1561,7 @@ class AgentToolRegistry:
             telemetry={
                 "latency_ms": latency_ms,
                 "trace_id": run_context.trace_id,
+                **self._tool_contract_telemetry(tool_name),
             },
         )
 
@@ -2033,6 +2250,7 @@ class AgentToolRegistry:
         )
         parent_run_context = self._current_run_context()
         if parent_run_context is not None:
+            config.context["parent_agent_id"] = str(parent_run_context.agent_name or "").strip()
             config.parent_session_id = str(parent_run_context.session_id or "").strip() or None
             config.parent_run_id = str(parent_run_context.run_id or "").strip() or None
             budget_scope = parent_run_context.metadata.get("budget_scope")

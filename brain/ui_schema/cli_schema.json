@@ -206,6 +206,7 @@
         "route",
         "routines",
         "run",
+        "runtime-guard",
         "schema",
         "scorecard",
         "sdk",
@@ -41570,6 +41571,799 @@
     },
     {
       "arguments": [],
+      "description": "Governed runtime tool-contract operations.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "runtime-guard"
+      ],
+      "path_str": "sb runtime-guard",
+      "subcommands": [
+        "approve-contract",
+        "approve-edge",
+        "lock",
+        "mismatches",
+        "snapshot",
+        "tools",
+        "topology",
+        "unlock"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "surface",
+          "required": true,
+          "type": "choice"
+        },
+        {
+          "name": "tool_name",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Approve one current live contract as the persisted baseline.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "local-operator",
+          "flags": [
+            "--approved-by"
+          ],
+          "help": "",
+          "name": "approved_by",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--reason"
+          ],
+          "help": "",
+          "name": "reason",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--permission-mode"
+          ],
+          "help": "",
+          "name": "permission_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--approval-mode"
+          ],
+          "help": "",
+          "name": "approval_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "choices": [
+            "on",
+            "off",
+            "auto"
+          ],
+          "default": "auto",
+          "flags": [
+            "--web"
+          ],
+          "help": "",
+          "name": "web",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--tool-set"
+          ],
+          "help": "",
+          "multiple": true,
+          "name": "tool_set",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--skill-root"
+          ],
+          "help": "",
+          "multiple": true,
+          "name": "skill_root",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--include-codex-home-skills",
+            "--no-include-codex-home-skills"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "include_codex_home_skills",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--subagents",
+            "--no-subagents"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "subagents",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "runtime-guard",
+        "approve-contract"
+      ],
+      "path_str": "sb runtime-guard approve-contract",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "edge_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Approve one observed delegation topology edge.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "local-operator",
+          "flags": [
+            "--approved-by"
+          ],
+          "help": "",
+          "name": "approved_by",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--reason"
+          ],
+          "help": "",
+          "name": "reason",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "runtime-guard",
+        "approve-edge"
+      ],
+      "path_str": "sb runtime-guard approve-edge",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "default": "subagent",
+          "name": "scope",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "description": "Lock a delegation topology scope so only approved edges are allowed.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "local-operator",
+          "flags": [
+            "--locked-by"
+          ],
+          "help": "",
+          "name": "locked_by",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--reason"
+          ],
+          "help": "",
+          "name": "reason",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "runtime-guard",
+        "lock"
+      ],
+      "path_str": "sb runtime-guard lock",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Show only new, missing, or mismatched tool contracts.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "choices": [
+            "runtime",
+            "kernel",
+            "all"
+          ],
+          "default": "runtime",
+          "flags": [
+            "--surface"
+          ],
+          "help": "",
+          "name": "surface",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--permission-mode"
+          ],
+          "help": "",
+          "name": "permission_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--approval-mode"
+          ],
+          "help": "",
+          "name": "approval_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "choices": [
+            "on",
+            "off",
+            "auto"
+          ],
+          "default": "auto",
+          "flags": [
+            "--web"
+          ],
+          "help": "",
+          "name": "web",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--tool-set"
+          ],
+          "help": "",
+          "multiple": true,
+          "name": "tool_set",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--skill-root"
+          ],
+          "help": "",
+          "multiple": true,
+          "name": "skill_root",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--include-codex-home-skills",
+            "--no-include-codex-home-skills"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "include_codex_home_skills",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--subagents",
+            "--no-subagents"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "subagents",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--fail-on-drift",
+            "--no-fail-on-drift"
+          ],
+          "help": "Exit 1 when any new, missing, or mismatched contract is found.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "fail_on_drift",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "runtime-guard",
+        "mismatches"
+      ],
+      "path_str": "sb runtime-guard mismatches",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Approve the current live contracts as the persisted baseline.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "choices": [
+            "runtime",
+            "kernel",
+            "all"
+          ],
+          "default": "runtime",
+          "flags": [
+            "--surface"
+          ],
+          "help": "",
+          "name": "surface",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": "local-operator",
+          "flags": [
+            "--approved-by"
+          ],
+          "help": "",
+          "name": "approved_by",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--reason"
+          ],
+          "help": "",
+          "name": "reason",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--permission-mode"
+          ],
+          "help": "",
+          "name": "permission_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--approval-mode"
+          ],
+          "help": "",
+          "name": "approval_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "choices": [
+            "on",
+            "off",
+            "auto"
+          ],
+          "default": "auto",
+          "flags": [
+            "--web"
+          ],
+          "help": "",
+          "name": "web",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--tool-set"
+          ],
+          "help": "",
+          "multiple": true,
+          "name": "tool_set",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--skill-root"
+          ],
+          "help": "",
+          "multiple": true,
+          "name": "skill_root",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--include-codex-home-skills",
+            "--no-include-codex-home-skills"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "include_codex_home_skills",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--subagents",
+            "--no-subagents"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "subagents",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "runtime-guard",
+        "snapshot"
+      ],
+      "path_str": "sb runtime-guard snapshot",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List current tool contracts compared with approved baselines.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "choices": [
+            "runtime",
+            "kernel",
+            "all"
+          ],
+          "default": "runtime",
+          "flags": [
+            "--surface"
+          ],
+          "help": "",
+          "name": "surface",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--permission-mode"
+          ],
+          "help": "",
+          "name": "permission_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--approval-mode"
+          ],
+          "help": "",
+          "name": "approval_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "choices": [
+            "on",
+            "off",
+            "auto"
+          ],
+          "default": "auto",
+          "flags": [
+            "--web"
+          ],
+          "help": "",
+          "name": "web",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--tool-set"
+          ],
+          "help": "",
+          "multiple": true,
+          "name": "tool_set",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--skill-root"
+          ],
+          "help": "",
+          "multiple": true,
+          "name": "skill_root",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--include-codex-home-skills",
+            "--no-include-codex-home-skills"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "include_codex_home_skills",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--subagents",
+            "--no-subagents"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "subagents",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "runtime-guard",
+        "tools"
+      ],
+      "path_str": "sb runtime-guard tools",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List observed and approved delegation topology edges.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "subagent",
+          "flags": [
+            "--scope"
+          ],
+          "help": "",
+          "name": "scope",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "choices": [
+            "observed",
+            "approved",
+            "all"
+          ],
+          "default": "all",
+          "flags": [
+            "--status"
+          ],
+          "help": "",
+          "name": "status",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--limit"
+          ],
+          "help": "",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "runtime-guard",
+        "topology"
+      ],
+      "path_str": "sb runtime-guard topology",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "default": "subagent",
+          "name": "scope",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "description": "Unlock a delegation topology scope.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--reason"
+          ],
+          "help": "",
+          "name": "reason",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "runtime-guard",
+        "unlock"
+      ],
+      "path_str": "sb runtime-guard unlock",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
       "description": "Schema registry operations.",
       "effect": "read_only",
       "flags": [],
@@ -54779,8 +55573,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 954,
-    "groups": 168,
-    "total": 1122
+    "commands": 962,
+    "groups": 169,
+    "total": 1131
   }
 }

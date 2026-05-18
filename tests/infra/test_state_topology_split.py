@@ -45,6 +45,9 @@ def test_run_migrations_creates_split_domain_dbs(tmp_path) -> None:
     assert "events" in runtime_tables
     assert "state_topology_meta" in runtime_tables
     assert "background_agent_artifacts" in runtime_tables
+    assert "runtime_delegation_edges" in runtime_tables
+    assert "runtime_delegation_locks" in runtime_tables
+    assert "runtime_tool_contract_baselines" in runtime_tables
     assert "chat_sessions_v2" not in runtime_tables
     assert "context_compactions" not in runtime_tables
     assert "facts" not in runtime_tables

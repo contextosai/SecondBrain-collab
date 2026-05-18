@@ -31,6 +31,84 @@ def test_tools_command_json_plan_mode_blocks_write_tool(test_env):
     ingest = next((t for t in payload["tools"] if t["name"] == "ingest_path"), None)
     assert ingest is not None
     assert ingest["status"] == "blocked"
+    assert ingest["contract_fingerprint"].startswith("sha256:")
+    assert ingest["registered_contract_fingerprint"].startswith("sha256:")
+    assert ingest["contract_status"] == "matched"
+    assert ingest["contract_mismatch"] is False
+
+
+def test_runtime_guard_tools_json_reports_unapproved_contracts(test_env):
+    _ = test_env
+    result = runner.invoke(
+        app,
+        [
+            "runtime-guard",
+            "tools",
+            "--surface",
+            "runtime",
+            "--permission-mode",
+            "ask",
+            "--web",
+            "off",
+            "--json",
+        ],
+    )
+    assert result.exit_code == 0
+    payload = _load_json(result.stdout)
+    assert payload["surfaces"] == ["runtime"]
+    assert payload["counts"]["new"] > 0
+    tool_rows = {row["tool_name"]: row for row in payload["contracts"]}
+    assert tool_rows["local_search"]["status"] == "new"
+    assert tool_rows["local_search"]["current_contract_fingerprint"].startswith("sha256:")
+
+
+def test_runtime_guard_snapshot_then_mismatches_is_clean(test_env):
+    _ = test_env
+    snapshot_result = runner.invoke(
+        app,
+        [
+            "runtime-guard",
+            "snapshot",
+            "--surface",
+            "runtime",
+            "--permission-mode",
+            "ask",
+            "--web",
+            "off",
+            "--approved-by",
+            "pytest",
+            "--reason",
+            "integration test",
+            "--json",
+        ],
+    )
+    assert snapshot_result.exit_code == 0
+    snapshot_payload = _load_json(snapshot_result.stdout)
+    assert snapshot_payload["approved_count"] > 0
+
+    mismatch_result = runner.invoke(
+        app,
+        [
+            "runtime-guard",
+            "mismatches",
+            "--surface",
+            "runtime",
+            "--permission-mode",
+            "ask",
+            "--web",
+            "off",
+            "--json",
+        ],
+    )
+    assert mismatch_result.exit_code == 0
+    mismatch_payload = _load_json(mismatch_result.stdout)
+    assert mismatch_payload["counts"] == {
+        "matched": 0,
+        "new": 0,
+        "mismatch": 0,
+        "missing": 0,
+    }
+    assert mismatch_payload["contracts"] == []
 
 
 def test_tools_command_json_ask_mode_marks_write_tool_confirm(test_env):

@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from brain.agent.subagent import SubAgentConfig, SubAgentRegistry, SubAgentStatus
 from brain.agent.subagent_store import SubAgentStore
+from brain.runtime.delegation_topology import DelegationEdge, DelegationTopologyStore
 
 
 @dataclass
@@ -298,5 +299,96 @@ def test_subagent_registry_persists_snapshots(tmp_path):
         assert persisted[0]["agent_id"] == handle.agent_id
         assert persisted[0]["parent_session_id"] == "sess_parent"
         assert persisted[0]["status"] == "completed"
+    finally:
+        registry.shutdown()
+
+
+def test_subagent_registry_observes_delegation_edge(tmp_path):
+    topology = DelegationTopologyStore(tmp_path / "events.db")
+    registry = SubAgentRegistry(max_concurrent=2, delegation_topology_store=topology)
+    try:
+        handle = registry.spawn(
+            SubAgentConfig(
+                name="worker",
+                task="inspect",
+                agent_type="research",
+                context={"parent_agent_id": "planner"},
+            ),
+            harness_factory=lambda _config: _QuickHarness(),
+        )
+        registry.wait(handle.agent_id, timeout=5.0)
+
+        edges = topology.list(scope="subagent")
+        assert len(edges) == 1
+        assert edges[0].source_id == "planner"
+        assert edges[0].target_id == "research"
+        assert edges[0].relation == "spawn_subagent"
+        assert edges[0].status == "observed"
+    finally:
+        registry.shutdown()
+
+
+def test_subagent_registry_locked_topology_denies_unapproved_edge(tmp_path):
+    topology = DelegationTopologyStore(tmp_path / "events.db")
+    topology.set_locked("subagent", True)
+    registry = SubAgentRegistry(
+        max_concurrent=2,
+        delegation_topology_store=topology,
+        delegation_enforcement="enforce",
+    )
+    try:
+        try:
+            registry.spawn(
+                SubAgentConfig(
+                    name="worker",
+                    task="inspect",
+                    agent_type="research",
+                    context={"parent_agent_id": "planner"},
+                ),
+                harness_factory=lambda _config: _QuickHarness(),
+            )
+        except Exception as exc:  # noqa: BLE001
+            assert "not approved" in str(exc)
+        else:
+            raise AssertionError("expected locked topology to deny unapproved edge")
+
+        edges = topology.list(scope="subagent")
+        assert len(edges) == 1
+        assert edges[0].status == "observed"
+    finally:
+        registry.shutdown()
+
+
+def test_subagent_registry_locked_topology_allows_approved_edge(tmp_path):
+    topology = DelegationTopologyStore(tmp_path / "events.db")
+    topology.approve_edge(
+        DelegationEdge(
+            scope="subagent",
+            source_kind="agent",
+            source_id="planner",
+            target_kind="subagent",
+            target_id="research",
+            relation="spawn_subagent",
+        ),
+        approved_by="pytest",
+    )
+    topology.set_locked("subagent", True)
+    registry = SubAgentRegistry(
+        max_concurrent=2,
+        delegation_topology_store=topology,
+        delegation_enforcement="enforce",
+    )
+    try:
+        handle = registry.spawn(
+            SubAgentConfig(
+                name="worker",
+                task="inspect",
+                agent_type="research",
+                context={"parent_agent_id": "planner"},
+            ),
+            harness_factory=lambda _config: _QuickHarness(),
+        )
+        result = registry.wait(handle.agent_id, timeout=5.0)
+        assert result.status == SubAgentStatus.COMPLETED
     finally:
         registry.shutdown()

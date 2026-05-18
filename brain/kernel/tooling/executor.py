@@ -19,14 +19,18 @@ import logging
 import signal
 import threading
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
-from brain.kernel.contracts import ToolErrorCode, ToolResult, ToolSpec
+from brain.kernel.contracts import SafetyClass, ToolErrorCode, ToolResult, ToolSpec
 from brain.kernel.hook_registry import HookRegistry, get_hook_registry
 from brain.kernel.metrics import record_tool_call
 from brain.kernel.run_context import RunContext
-from brain.kernel.tooling.permissions import PolicyAction, ToolPolicy
+from brain.kernel.tooling.permissions import PolicyAction, PolicyDecision, ToolPolicy
 from brain.kernel.tooling.registry import ToolRegistry
+from brain.runtime.tool_contract_baselines import (
+    ToolContractBaselineStore,
+    ToolContractSnapshot,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -50,11 +54,19 @@ class ToolExecutor:
         policy: ToolPolicy | None = None,
         event_log: Any = None,  # brain.state.EventLog | None
         hook_registry: HookRegistry | None = None,
+        contract_enforcement: Literal["off", "observe", "enforce"] = "observe",
+        contract_baseline_store: ToolContractBaselineStore | None = None,
+        contract_baseline_surface: str = "kernel",
     ) -> None:
+        if contract_enforcement not in {"off", "observe", "enforce"}:
+            raise ValueError("contract_enforcement must be one of: off, observe, enforce")
         self._registry = registry
         self._policy = policy or ToolPolicy.normal()
         self._event_log = event_log
         self._hooks = hook_registry or get_hook_registry()
+        self._contract_enforcement = contract_enforcement
+        self._contract_baseline_store = contract_baseline_store
+        self._contract_baseline_surface = contract_baseline_surface
 
     # -----------------------------------------------------------------------
     # Main entry point
@@ -96,6 +108,31 @@ class ToolExecutor:
             self._emit(ctx, tool_id, args, result)
             return result
 
+        contract_status = self._contract_status(tool_id, spec)
+        if self._should_deny_contract_mismatch(spec, contract_status):
+            decision = PolicyDecision(
+                PolicyAction.DENY,
+                reason=self._contract_denial_reason(tool_id, contract_status),
+                gate_id=f"contract:{tool_id}",
+            )
+            result = ToolResult.error(
+                tool_id=tool_id,
+                code=ToolErrorCode.PERMISSION_DENIED,
+                message=decision.reason,
+                trace_id=ctx.trace_id,
+                span_id=span_id,
+            )
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
+            return result
+
         # ── 2. Policy evaluation ───────────────────────────────────────────
         decision = self._policy.evaluate(
             spec,
@@ -112,7 +149,15 @@ class ToolExecutor:
                     trace_id=ctx.trace_id,
                     span_id=span_id,
                 )
-                self._emit(ctx, tool_id, args, result, spec=spec, decision=decision)
+                self._emit(
+                    ctx,
+                    tool_id,
+                    args,
+                    result,
+                    spec=spec,
+                    decision=decision,
+                    contract_status=contract_status,
+                )
                 return result
             result = ToolResult.error(
                 tool_id=tool_id,
@@ -121,7 +166,15 @@ class ToolExecutor:
                 trace_id=ctx.trace_id,
                 span_id=span_id,
             )
-            self._emit(ctx, tool_id, args, result, spec=spec, decision=decision)
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
             return result
 
         # ── 3. Availability check ─────────────────────────────────────────
@@ -133,7 +186,15 @@ class ToolExecutor:
                 trace_id=ctx.trace_id,
                 span_id=span_id,
             )
-            self._emit(ctx, tool_id, args, result, spec=spec, decision=decision)
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
             return result
 
         # ── 4. Locate callable ────────────────────────────────────────────
@@ -146,7 +207,15 @@ class ToolExecutor:
                 trace_id=ctx.trace_id,
                 span_id=span_id,
             )
-            self._emit(ctx, tool_id, args, result, spec=spec, decision=decision)
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
             return result
 
         # ── 5. Budget check — atomic claim (thread-safe under parallel waves) ─
@@ -158,7 +227,15 @@ class ToolExecutor:
                 trace_id=ctx.trace_id,
                 span_id=span_id,
             )
-            self._emit(ctx, tool_id, args, result, spec=spec, decision=decision)
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
             return result
 
         # ── 6. Pre-hooks ──────────────────────────────────────────────────
@@ -177,7 +254,15 @@ class ToolExecutor:
                     trace_id=ctx.trace_id,
                     span_id=span_id,
                 )
-                self._emit(ctx, tool_id, args, result, spec=spec, decision=decision)
+                self._emit(
+                    ctx,
+                    tool_id,
+                    args,
+                    result,
+                    spec=spec,
+                    decision=decision,
+                    contract_status=contract_status,
+                )
                 return result
 
         # ── 7. Execute with retry ─────────────────────────────────────────
@@ -204,7 +289,15 @@ class ToolExecutor:
                         trace_id=ctx.trace_id,
                         span_id=span_id,
                     )
-                    self._emit(ctx, tool_id, args, result, spec=spec, decision=decision)
+                    self._emit(
+                        ctx,
+                        tool_id,
+                        args,
+                        result,
+                        spec=spec,
+                        decision=decision,
+                        contract_status=contract_status,
+                    )
                     return result
                 ctx.budget.add_latency(latency)
                 result = ToolResult.ok(
@@ -220,7 +313,15 @@ class ToolExecutor:
                         result = post.after(spec, result, ctx)
                     except Exception:  # noqa: BLE001
                         pass  # Post-hooks must not break result delivery
-                self._emit(ctx, tool_id, args, result, spec=spec, decision=decision)
+                self._emit(
+                    ctx,
+                    tool_id,
+                    args,
+                    result,
+                    spec=spec,
+                    decision=decision,
+                    contract_status=contract_status,
+                )
                 return result
 
             except _ToolExecutionTimeout as exc:
@@ -235,7 +336,15 @@ class ToolExecutor:
                     trace_id=ctx.trace_id,
                     span_id=span_id,
                 )
-                self._emit(ctx, tool_id, args, result, spec=spec, decision=decision)
+                self._emit(
+                    ctx,
+                    tool_id,
+                    args,
+                    result,
+                    spec=spec,
+                    decision=decision,
+                    contract_status=contract_status,
+                )
                 return result
 
             except Exception as exc:  # noqa: BLE001
@@ -261,8 +370,149 @@ class ToolExecutor:
             trace_id=ctx.trace_id,
             span_id=span_id,
         )
-        self._emit(ctx, tool_id, args, result, spec=spec, decision=decision)
+        self._emit(
+            ctx,
+            tool_id,
+            args,
+            result,
+            spec=spec,
+            decision=decision,
+            contract_status=contract_status,
+        )
         return result
+
+    def _contract_status(self, tool_id: str, spec: ToolSpec) -> dict[str, Any]:
+        if self._contract_enforcement == "off":
+            current = spec.contract_fingerprint()
+            return {
+                "tool_id": tool_id,
+                "status": "unchecked",
+                "current_fingerprint": current,
+                "registered_fingerprint": current,
+                "mismatch": False,
+                "mode": "off",
+                "startup_status": "unchecked",
+                "startup_mismatch": False,
+                "baseline_status": "unchecked",
+                "baseline_mismatch": False,
+                "baseline_unapproved": False,
+                "approved_fingerprint": "",
+                "approved_by": "",
+                "approved_at": "",
+                "approved_reason": "",
+            }
+        status = self._registry.contract_status(tool_id)
+        status["mode"] = self._contract_enforcement
+        status["startup_status"] = status.get("status", "unknown")
+        status["startup_mismatch"] = bool(status.get("mismatch", False))
+        self._attach_contract_baseline_status(tool_id, spec, status)
+        return status
+
+    def _attach_contract_baseline_status(
+        self,
+        tool_id: str,
+        spec: ToolSpec,
+        status: dict[str, Any],
+    ) -> None:
+        status.setdefault("baseline_status", "unchecked")
+        status.setdefault("baseline_mismatch", False)
+        status.setdefault("baseline_unapproved", False)
+        status.setdefault("approved_fingerprint", "")
+        status.setdefault("approved_by", "")
+        status.setdefault("approved_at", "")
+        status.setdefault("approved_reason", "")
+        if self._contract_baseline_store is None:
+            return
+
+        metadata = spec.metadata if isinstance(spec.metadata, dict) else {}
+        snapshot = ToolContractSnapshot(
+            surface=self._contract_baseline_surface,
+            tool_name=tool_id,
+            contract_fingerprint=str(
+                status.get("current_fingerprint") or spec.contract_fingerprint()
+            ),
+            contract_payload=spec.contract_payload(),
+            safety_class=spec.safety_class.value,
+            side_effect_level=str(metadata.get("side_effect_level") or spec.safety_class.value),
+            source=str(metadata.get("adapter_kind") or metadata.get("transport") or "kernel"),
+            metadata={
+                "requires_permission": list(spec.requires_permission),
+                "allowlisted_agents": list(spec.allowlisted_agents),
+                "startup_contract_status": status.get("startup_status", "unknown"),
+                "startup_contract_mismatch": bool(status.get("startup_mismatch", False)),
+            },
+        )
+        try:
+            comparison = self._contract_baseline_store.compare_one(snapshot)
+        except Exception as exc:  # noqa: BLE001
+            status.update(
+                {
+                    "status": ("mismatch" if status.get("startup_mismatch") else "baseline_error"),
+                    "baseline_status": "baseline_error",
+                    "baseline_error": str(exc),
+                    "baseline_unapproved": True,
+                }
+            )
+            return
+
+        baseline_unapproved = comparison.status in {"new", "mismatch"}
+        status.update(
+            {
+                "baseline_status": comparison.status,
+                "baseline_mismatch": comparison.status == "mismatch",
+                "baseline_unapproved": baseline_unapproved,
+                "approved_fingerprint": comparison.approved_contract_fingerprint,
+                "approved_by": comparison.approved_by,
+                "approved_at": comparison.approved_at,
+                "approved_reason": comparison.approved_reason,
+            }
+        )
+        if status.get("startup_mismatch"):
+            return
+        if comparison.status == "mismatch":
+            status["status"] = "mismatch"
+            status["mismatch"] = True
+            return
+        if comparison.status == "new":
+            status["status"] = "new"
+            status["mismatch"] = False
+
+    def _should_deny_contract_mismatch(
+        self,
+        spec: ToolSpec,
+        contract_status: dict[str, Any],
+    ) -> bool:
+        if self._contract_enforcement != "enforce":
+            return False
+        if not self._is_high_risk_contract(spec):
+            return False
+        baseline_status = str(contract_status.get("baseline_status") or "")
+        if baseline_status in {"new", "mismatch", "baseline_error"}:
+            return True
+        return bool(contract_status.get("mismatch"))
+
+    @staticmethod
+    def _is_high_risk_contract(spec: ToolSpec) -> bool:
+        side_effect_level = str(spec.metadata.get("side_effect_level", "")).lower()
+        if side_effect_level in {"local_write", "network", "external_write", "destructive"}:
+            return True
+        return spec.safety_class in {
+            SafetyClass.LOCAL_WRITE,
+            SafetyClass.NETWORK,
+            SafetyClass.DESTRUCTIVE,
+        }
+
+    @staticmethod
+    def _contract_denial_reason(tool_id: str, contract_status: dict[str, Any]) -> str:
+        baseline_status = str(contract_status.get("baseline_status") or "")
+        if baseline_status == "new":
+            return f"Tool {tool_id!r} contract has no approved baseline."
+        if baseline_status == "mismatch":
+            return f"Tool {tool_id!r} contract does not match its approved baseline."
+        if baseline_status == "baseline_error":
+            detail = str(contract_status.get("baseline_error") or "unknown error")
+            return f"Tool {tool_id!r} contract baseline check failed: {detail}"
+        return f"Tool {tool_id!r} contract fingerprint changed after registration."
 
     def _call_with_timeout(
         self,
@@ -313,6 +563,7 @@ class ToolExecutor:
         *,
         spec: ToolSpec | None = None,
         decision: Any | None = None,
+        contract_status: dict[str, Any] | None = None,
     ) -> None:
         logger.debug(
             "kernel.tool %s success=%s latency_ms=%.1f trace=%s",
@@ -375,6 +626,9 @@ class ToolExecutor:
                     result_status = "failed"
 
                 metadata = dict(spec.metadata) if spec is not None else {}
+                if contract_status is None and spec is not None:
+                    contract_status = self._contract_status(tool_id, spec)
+                contract_status = contract_status or {}
                 transport_mode = metadata.get("transport_mode", "direct")
                 retry_count = result.retries
                 if result.success and isinstance(result.data, dict):
@@ -398,6 +652,35 @@ class ToolExecutor:
                         "result_status": result_status,
                         "span_id": result.span_id,
                         "success": result.success,
+                        "tool_contract_fingerprint": contract_status.get("current_fingerprint", ""),
+                        "tool_contract_registered_fingerprint": contract_status.get(
+                            "registered_fingerprint", ""
+                        ),
+                        "tool_contract_status": contract_status.get("status", "unknown"),
+                        "tool_contract_enforcement": contract_status.get(
+                            "mode", self._contract_enforcement
+                        ),
+                        "tool_contract_mismatch": bool(contract_status.get("mismatch", False)),
+                        "tool_contract_startup_status": contract_status.get(
+                            "startup_status", "unknown"
+                        ),
+                        "tool_contract_startup_mismatch": bool(
+                            contract_status.get("startup_mismatch", False)
+                        ),
+                        "tool_contract_baseline_status": contract_status.get(
+                            "baseline_status", "unchecked"
+                        ),
+                        "tool_contract_baseline_mismatch": bool(
+                            contract_status.get("baseline_mismatch", False)
+                        ),
+                        "tool_contract_baseline_unapproved": bool(
+                            contract_status.get("baseline_unapproved", False)
+                        ),
+                        "tool_contract_approved_fingerprint": contract_status.get(
+                            "approved_fingerprint", ""
+                        ),
+                        "tool_contract_approved_by": contract_status.get("approved_by", ""),
+                        "tool_contract_approved_at": contract_status.get("approved_at", ""),
                     }
                 )
                 metadata.update(ctx.agent_identity_audit_metadata())

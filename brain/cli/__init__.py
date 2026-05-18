@@ -156,6 +156,7 @@ from brain.cli import route_cmd as _route_cmd
 from brain.cli import routines as _routines
 from brain.cli import routines_templates_cmd as _routines_templates_cmd
 from brain.cli import run_pattern as _run_pattern
+from brain.cli import runtime_guard_cmd as _runtime_guard_cmd
 from brain.cli import sdk_cmd as _sdk_cmd
 from brain.cli import security as _security
 from brain.cli import serve as _serve
@@ -359,6 +360,7 @@ embeddings_app = typer.Typer(
 )
 stack_app = typer.Typer(help="Optional integration stack health checks.")
 privacy_app = typer.Typer(help="Privacy and trust audit commands.")
+runtime_guard_app = typer.Typer(help="Governed runtime tool-contract operations.")
 
 app.add_typer(graph_app, name="graph")
 app.add_typer(decisions_app, name="decisions")
@@ -434,6 +436,7 @@ app.add_typer(dify_app, name="dify")
 app.add_typer(ollama_app, name="ollama")
 app.add_typer(stack_app, name="stack")
 app.add_typer(privacy_app, name="privacy")
+app.add_typer(runtime_guard_app, name="runtime-guard")
 agp_app = typer.Typer(
     help="Autogenesis Protocol — RSPL resources, SEPL self-evolution loop, and AutoTune bridge."
 )
@@ -579,6 +582,7 @@ _asana_cmd.register(app)
 _discord_cmd.register(app)
 _obsidian_cmd.register(app)
 _privacy_cmd.register(app, privacy_app)
+_runtime_guard_cmd.register(runtime_guard_app)
 
 from brain.connectors.notion import commands as _notion_cmds  # noqa: E402
 

@@ -7,6 +7,8 @@ the kernel enforces them.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from enum import Enum
 from typing import Any
 from uuid import uuid4
@@ -50,6 +52,49 @@ class ToolReturnSchema(BaseModel):
     schema_ref: str = ""  # JSON Schema ref if complex
 
 
+_CONTRACT_METADATA_KEYS = (
+    "adapter_kind",
+    "approval_reason",
+    "capability_class",
+    "graph_permissions",
+    "required_identity_scopes",
+    "risk_tags",
+    "risk_tier",
+    "side_effect_level",
+    "tool_family",
+    "transport",
+    "workflow_or_app",
+)
+
+
+def stable_contract_value(value: Any) -> Any:
+    """Return a deterministic JSON-compatible representation for fingerprints."""
+
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, BaseModel):
+        return stable_contract_value(value.model_dump(mode="json"))
+    if isinstance(value, dict):
+        return {
+            str(key): stable_contract_value(value[key])
+            for key in sorted(value, key=lambda item: str(item))
+        }
+    if isinstance(value, list | tuple):
+        return [stable_contract_value(item) for item in value]
+    if isinstance(value, set | frozenset):
+        return [stable_contract_value(item) for item in sorted(value, key=str)]
+    if isinstance(value, str | int | float | bool) or value is None:
+        return value
+    if callable(value):
+        module = getattr(value, "__module__", "")
+        qualname = getattr(value, "__qualname__", getattr(value, "__name__", "callable"))
+        return f"{module}.{qualname}".strip(".")
+    return str(value)
+
+
+_stable_contract_value = stable_contract_value
+
+
 class ToolSpec(BaseModel):
     """Declarative specification for a governed tool.
 
@@ -89,6 +134,41 @@ class ToolSpec(BaseModel):
         if mode in ("safe", "strict"):
             return self.safety_class == SafetyClass.READ_ONLY
         return True
+
+    def contract_payload(self) -> dict[str, Any]:
+        """Return the stable contract fields covered by the tool fingerprint."""
+
+        metadata = {
+            key: self.metadata[key]
+            for key in _CONTRACT_METADATA_KEYS
+            if key in self.metadata and self.metadata[key] is not None
+        }
+        return stable_contract_value(
+            {
+                "schema_version": "sb-tool-contract/v1",
+                "tool_id": self.tool_id,
+                "name": self.name,
+                "description": self.description,
+                "safety_class": self.safety_class,
+                "idempotent": self.idempotent,
+                "args_schema": self.args_schema,
+                "returns_schema": self.returns_schema,
+                "requires_permission": self.requires_permission,
+                "allowlisted_agents": self.allowlisted_agents,
+                "metadata": metadata,
+            }
+        )
+
+    def contract_fingerprint(self) -> str:
+        """Return a deterministic hash for the governed tool contract."""
+
+        payload = json.dumps(
+            self.contract_payload(),
+            ensure_ascii=True,
+            separators=(",", ":"),
+            sort_keys=True,
+        )
+        return f"sha256:{hashlib.sha256(payload.encode('utf-8')).hexdigest()}"
 
 
 # ---------------------------------------------------------------------------
