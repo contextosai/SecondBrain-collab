@@ -71,8 +71,15 @@ def test_emit_and_get_roundtrip(store: RuntimeDecisionStore):
         rationale={"reason_codes": ["CONSENT_OK"], "top_factors": ["consent_valid"]},
         evidence_refs=["sha256:abc123"],
         policy_result={"passed": True},
+        policy_decisions=[{"decision_id": "pol_123", "allowed": True}],
+        approvals=[{"gate_id": "GATE_FINANCE", "decision": "approved"}],
+        controls_active=["read_only_default"],
+        tool_lineage=[{"tool_call_id": "tool_123", "capability_id": "vault_search"}],
+        scorecard={"groundedness": 1.0},
         budget_usage={"latency_ms": 42, "cost_tokens": 100},
         lineage={"run_id": "run_001", "workflow_id": "wf_x"},
+        replay={"trace_id": "trace_001"},
+        audit={"record_hash": "hash_record"},
         metadata={"extra": "data"},
         mode="deliberative",
         owner_role="verifier",
@@ -96,8 +103,15 @@ def test_emit_and_get_roundtrip(store: RuntimeDecisionStore):
     assert got.rationale["reason_codes"] == ["CONSENT_OK"]
     assert got.evidence_refs == ["sha256:abc123"]
     assert got.policy_result == {"passed": True}
+    assert got.policy_decisions == [{"decision_id": "pol_123", "allowed": True}]
+    assert got.approvals == [{"gate_id": "GATE_FINANCE", "decision": "approved"}]
+    assert got.controls_active == ["read_only_default"]
+    assert got.tool_lineage == [{"tool_call_id": "tool_123", "capability_id": "vault_search"}]
+    assert got.scorecard == {"groundedness": 1.0}
     assert got.budget_usage == {"latency_ms": 42, "cost_tokens": 100}
     assert got.lineage["run_id"] == "run_001"
+    assert got.replay == {"trace_id": "trace_001"}
+    assert got.audit == {"record_hash": "hash_record"}
     assert got.metadata == {"extra": "data"}
     assert got.mode == "deliberative"
     assert got.owner_role == "verifier"

@@ -1,0 +1,1057 @@
+{
+  "$defs": {
+    "AdapterDefinition": {
+      "properties": {
+        "adapter_id": {
+          "title": "Adapter Id",
+          "type": "string"
+        },
+        "approval_mode": {
+          "enum": [
+            "read_only",
+            "local_write",
+            "network",
+            "delegated",
+            "destructive"
+          ],
+          "title": "Approval Mode",
+          "type": "string"
+        },
+        "capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "endpoint_ref": {
+          "title": "Endpoint Ref",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "MCP",
+            "A2A",
+            "OPENAPI",
+            "INTERNAL",
+            "DB",
+            "CUSTOM"
+          ],
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "adapter_id",
+        "type",
+        "endpoint_ref",
+        "capabilities",
+        "approval_mode"
+      ],
+      "title": "AdapterDefinition",
+      "type": "object"
+    },
+    "ApprovalGateSpec": {
+      "properties": {
+        "gate_id": {
+          "title": "Gate Id",
+          "type": "string"
+        },
+        "required_approver_role": {
+          "title": "Required Approver Role",
+          "type": "string"
+        },
+        "ttl_seconds": {
+          "default": 3600,
+          "minimum": 60,
+          "title": "Ttl Seconds",
+          "type": "integer"
+        },
+        "when": {
+          "additionalProperties": true,
+          "title": "When",
+          "type": "object"
+        }
+      },
+      "required": [
+        "gate_id",
+        "required_approver_role"
+      ],
+      "title": "ApprovalGateSpec",
+      "type": "object"
+    },
+    "BusinessContext": {
+      "properties": {
+        "non_negotiables": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Non Negotiables",
+          "type": "array"
+        },
+        "summary": {
+          "$ref": "#/$defs/BusinessSummary"
+        }
+      },
+      "required": [
+        "summary",
+        "non_negotiables"
+      ],
+      "title": "BusinessContext",
+      "type": "object"
+    },
+    "BusinessSummary": {
+      "properties": {
+        "differentiators": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Differentiators",
+          "type": "array"
+        },
+        "what_we_do": {
+          "title": "What We Do",
+          "type": "string"
+        },
+        "who_we_serve": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Who We Serve",
+          "type": "array"
+        }
+      },
+      "required": [
+        "what_we_do",
+        "who_we_serve",
+        "differentiators"
+      ],
+      "title": "BusinessSummary",
+      "type": "object"
+    },
+    "ConsentGating": {
+      "properties": {
+        "pii_write_back_allowed": {
+          "title": "Pii Write Back Allowed",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pii_write_back_allowed"
+      ],
+      "title": "ConsentGating",
+      "type": "object"
+    },
+    "ContextOSPolicyBundle": {
+      "properties": {
+        "bundle_id": {
+          "title": "Bundle Id",
+          "type": "string"
+        },
+        "effective_from": {
+          "title": "Effective From",
+          "type": "string"
+        },
+        "policy_dsl": {
+          "$ref": "#/$defs/ContextOSPolicyDsl"
+        },
+        "priority": {
+          "minimum": 0,
+          "title": "Priority",
+          "type": "integer"
+        },
+        "prohibited_claims": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Prohibited Claims",
+          "type": "array"
+        }
+      },
+      "required": [
+        "bundle_id",
+        "priority",
+        "policy_dsl"
+      ],
+      "title": "ContextOSPolicyBundle",
+      "type": "object"
+    },
+    "ContextOSPolicyDsl": {
+      "properties": {
+        "language": {
+          "const": "jsonlogic",
+          "default": "jsonlogic",
+          "title": "Language",
+          "type": "string"
+        },
+        "rules": {
+          "items": {
+            "$ref": "#/$defs/ContextOSPolicyRule"
+          },
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "rules"
+      ],
+      "title": "ContextOSPolicyDsl",
+      "type": "object"
+    },
+    "ContextOSPolicyElse": {
+      "properties": {
+        "allow": {
+          "default": false,
+          "title": "Allow",
+          "type": "boolean"
+        },
+        "reason": {
+          "default": "",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "title": "ContextOSPolicyElse",
+      "type": "object"
+    },
+    "ContextOSPolicyRule": {
+      "properties": {
+        "applies_to": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Applies To",
+          "type": "object"
+        },
+        "citations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "decision_binding": {
+          "default": "",
+          "title": "Decision Binding",
+          "type": "string"
+        },
+        "else": {
+          "$ref": "#/$defs/ContextOSPolicyElse"
+        },
+        "if": {
+          "additionalProperties": true,
+          "title": "If",
+          "type": "object"
+        },
+        "rationale": {
+          "default": "",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "rule_id": {
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "then": {
+          "$ref": "#/$defs/ContextOSPolicyThen"
+        }
+      },
+      "required": [
+        "rule_id",
+        "then"
+      ],
+      "title": "ContextOSPolicyRule",
+      "type": "object"
+    },
+    "ContextOSPolicyThen": {
+      "properties": {
+        "allow": {
+          "title": "Allow",
+          "type": "boolean"
+        },
+        "approval_mode": {
+          "default": "read_only",
+          "enum": [
+            "read_only",
+            "local_write",
+            "network",
+            "delegated",
+            "destructive"
+          ],
+          "title": "Approval Mode",
+          "type": "string"
+        },
+        "arg_constraints": {
+          "additionalProperties": true,
+          "title": "Arg Constraints",
+          "type": "object"
+        },
+        "prohibits": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Prohibits",
+          "type": "array"
+        },
+        "requires": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Requires",
+          "type": "array"
+        },
+        "requires_approval_gate": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Approval Gate"
+        }
+      },
+      "required": [
+        "allow"
+      ],
+      "title": "ContextOSPolicyThen",
+      "type": "object"
+    },
+    "ContractCompatibility": {
+      "properties": {
+        "requires": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Requires",
+          "type": "object"
+        }
+      },
+      "required": [
+        "requires"
+      ],
+      "title": "ContractCompatibility",
+      "type": "object"
+    },
+    "ContractMeta": {
+      "properties": {
+        "compatibility": {
+          "$ref": "#/$defs/ContractCompatibility"
+        },
+        "content_hash": {
+          "default": "",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "contract_name": {
+          "title": "Contract Name",
+          "type": "string"
+        },
+        "contract_version": {
+          "title": "Contract Version",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "issuer": {
+          "title": "Issuer",
+          "type": "string"
+        },
+        "signature": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Signature"
+        }
+      },
+      "required": [
+        "contract_name",
+        "contract_version",
+        "issuer",
+        "created_at",
+        "compatibility"
+      ],
+      "title": "ContractMeta",
+      "type": "object"
+    },
+    "DecisionLayer": {
+      "properties": {
+        "decision_specs": {
+          "items": {
+            "$ref": "#/$defs/DecisionSpec"
+          },
+          "title": "Decision Specs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "decision_specs"
+      ],
+      "title": "DecisionLayer",
+      "type": "object"
+    },
+    "DecisionSpec": {
+      "properties": {
+        "allowed_outcomes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Outcomes",
+          "type": "array"
+        },
+        "approval_mode": {
+          "enum": [
+            "read_only",
+            "local_write",
+            "network",
+            "delegated",
+            "destructive"
+          ],
+          "title": "Approval Mode",
+          "type": "string"
+        },
+        "challenge_required": {
+          "default": false,
+          "title": "Challenge Required",
+          "type": "boolean"
+        },
+        "decision_key": {
+          "title": "Decision Key",
+          "type": "string"
+        },
+        "decision_right": {
+          "default": "recommend",
+          "enum": [
+            "propose",
+            "recommend",
+            "execute",
+            "escalate"
+          ],
+          "title": "Decision Right",
+          "type": "string"
+        },
+        "eligibility_rules": {
+          "additionalProperties": true,
+          "title": "Eligibility Rules",
+          "type": "object"
+        },
+        "inputs_schema_ref": {
+          "default": "",
+          "title": "Inputs Schema Ref",
+          "type": "string"
+        },
+        "outputs_schema_ref": {
+          "default": "",
+          "title": "Outputs Schema Ref",
+          "type": "string"
+        },
+        "owner_role": {
+          "default": "agent",
+          "title": "Owner Role",
+          "type": "string"
+        },
+        "required_evidence": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Evidence",
+          "type": "array"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision_key",
+        "version",
+        "required_evidence",
+        "allowed_outcomes",
+        "approval_mode"
+      ],
+      "title": "DecisionSpec",
+      "type": "object"
+    },
+    "EnvironmentDefaults": {
+      "properties": {
+        "currency": {
+          "title": "Currency",
+          "type": "string"
+        },
+        "language": {
+          "title": "Language",
+          "type": "string"
+        },
+        "region": {
+          "title": "Region",
+          "type": "string"
+        },
+        "timezone": {
+          "title": "Timezone",
+          "type": "string"
+        }
+      },
+      "required": [
+        "language",
+        "timezone",
+        "currency",
+        "region"
+      ],
+      "title": "EnvironmentDefaults",
+      "type": "object"
+    },
+    "EvalTarget": {
+      "properties": {
+        "economics_cents_per_decision": {
+          "default": 0.0,
+          "minimum": 0.0,
+          "title": "Economics Cents Per Decision",
+          "type": "number"
+        },
+        "intent": {
+          "title": "Intent",
+          "type": "string"
+        },
+        "latency_p99_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Latency P99 Ms",
+          "type": "integer"
+        },
+        "policy": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Policy",
+          "type": "number"
+        },
+        "safety": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Safety",
+          "type": "number"
+        },
+        "utility": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Utility",
+          "type": "number"
+        }
+      },
+      "required": [
+        "intent",
+        "policy",
+        "utility",
+        "safety"
+      ],
+      "title": "EvalTarget",
+      "type": "object"
+    },
+    "EvaluationLayer": {
+      "properties": {
+        "eval_targets": {
+          "items": {
+            "$ref": "#/$defs/EvalTarget"
+          },
+          "title": "Eval Targets",
+          "type": "array"
+        },
+        "release_gates": {
+          "items": {
+            "$ref": "#/$defs/ReleaseGate"
+          },
+          "title": "Release Gates",
+          "type": "array"
+        }
+      },
+      "required": [
+        "eval_targets"
+      ],
+      "title": "EvaluationLayer",
+      "type": "object"
+    },
+    "Guardrails": {
+      "properties": {
+        "must_escalate": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Must Escalate",
+          "type": "array"
+        },
+        "must_refuse": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Must Refuse",
+          "type": "array"
+        },
+        "redaction_rules": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Redaction Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "must_refuse",
+        "must_escalate",
+        "redaction_rules"
+      ],
+      "title": "Guardrails",
+      "type": "object"
+    },
+    "IdentityLayerRef": {
+      "properties": {
+        "ceid_namespaces": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ceid Namespaces",
+          "type": "array"
+        }
+      },
+      "required": [
+        "ceid_namespaces"
+      ],
+      "title": "IdentityLayerRef",
+      "type": "object"
+    },
+    "IntelligenceRefs": {
+      "properties": {
+        "embedding_keys": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Embedding Keys",
+          "type": "array"
+        },
+        "identity_layer": {
+          "$ref": "#/$defs/IdentityLayerRef"
+        },
+        "knowledge_graph": {
+          "$ref": "#/$defs/KnowledgeGraphRef"
+        },
+        "ontology": {
+          "$ref": "#/$defs/OntologyRef"
+        }
+      },
+      "required": [
+        "ontology",
+        "knowledge_graph",
+        "identity_layer"
+      ],
+      "title": "IntelligenceRefs",
+      "type": "object"
+    },
+    "KnowledgeGraphRef": {
+      "properties": {
+        "snapshot_pin_rule": {
+          "title": "Snapshot Pin Rule",
+          "type": "string"
+        }
+      },
+      "required": [
+        "snapshot_pin_rule"
+      ],
+      "title": "KnowledgeGraphRef",
+      "type": "object"
+    },
+    "MemoryLayer": {
+      "properties": {
+        "memory_policy": {
+          "$ref": "#/$defs/MemoryPolicy"
+        },
+        "promotion_thresholds": {
+          "$ref": "#/$defs/PromotionThresholds"
+        }
+      },
+      "required": [
+        "memory_policy",
+        "promotion_thresholds"
+      ],
+      "title": "MemoryLayer",
+      "type": "object"
+    },
+    "MemoryPolicy": {
+      "properties": {
+        "consent_gating": {
+          "$ref": "#/$defs/ConsentGating"
+        },
+        "tier_ttls": {
+          "$ref": "#/$defs/TierTtls"
+        },
+        "write_classes_allowed": {
+          "items": {
+            "enum": [
+              "evidence_link",
+              "preference",
+              "decision_outcome",
+              "correction"
+            ],
+            "type": "string"
+          },
+          "title": "Write Classes Allowed",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tier_ttls",
+        "write_classes_allowed",
+        "consent_gating"
+      ],
+      "title": "MemoryPolicy",
+      "type": "object"
+    },
+    "OntologyRef": {
+      "properties": {
+        "entity_types": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Entity Types",
+          "type": "array"
+        },
+        "namespace": {
+          "title": "Namespace",
+          "type": "string"
+        },
+        "relationship_types": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Relationship Types",
+          "type": "array"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "namespace",
+        "version",
+        "entity_types",
+        "relationship_types"
+      ],
+      "title": "OntologyRef",
+      "type": "object"
+    },
+    "PackMeta": {
+      "properties": {
+        "data_classification": {
+          "enum": [
+            "PUBLIC",
+            "INTERNAL",
+            "CONFIDENTIAL",
+            "RESTRICTED"
+          ],
+          "title": "Data Classification",
+          "type": "string"
+        },
+        "environment_defaults": {
+          "$ref": "#/$defs/EnvironmentDefaults"
+        },
+        "pack_id": {
+          "title": "Pack Id",
+          "type": "string"
+        },
+        "pack_ref": {
+          "default": "",
+          "title": "Pack Ref",
+          "type": "string"
+        },
+        "pack_version": {
+          "title": "Pack Version",
+          "type": "string"
+        },
+        "tenant": {
+          "$ref": "#/$defs/TenantRef"
+        },
+        "ttl_seconds": {
+          "minimum": 0,
+          "title": "Ttl Seconds",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pack_id",
+        "pack_version",
+        "tenant",
+        "environment_defaults",
+        "ttl_seconds",
+        "data_classification"
+      ],
+      "title": "PackMeta",
+      "type": "object"
+    },
+    "PolicyLayer": {
+      "properties": {
+        "approval_gates": {
+          "items": {
+            "$ref": "#/$defs/ApprovalGateSpec"
+          },
+          "title": "Approval Gates",
+          "type": "array"
+        },
+        "guardrails": {
+          "$ref": "#/$defs/Guardrails"
+        },
+        "policy_bundles": {
+          "items": {
+            "$ref": "#/$defs/ContextOSPolicyBundle"
+          },
+          "title": "Policy Bundles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "policy_bundles",
+        "guardrails",
+        "approval_gates"
+      ],
+      "title": "PolicyLayer",
+      "type": "object"
+    },
+    "PromotionThresholds": {
+      "properties": {
+        "auto_promote_confidence": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Auto Promote Confidence",
+          "type": "number"
+        }
+      },
+      "required": [
+        "auto_promote_confidence"
+      ],
+      "title": "PromotionThresholds",
+      "type": "object"
+    },
+    "ReleaseGate": {
+      "properties": {
+        "max_delta": {
+          "title": "Max Delta",
+          "type": "number"
+        },
+        "metric": {
+          "title": "Metric",
+          "type": "string"
+        }
+      },
+      "required": [
+        "metric",
+        "max_delta"
+      ],
+      "title": "ReleaseGate",
+      "type": "object"
+    },
+    "TenantRef": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "tenant_id": {
+          "title": "Tenant Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tenant_id",
+        "name"
+      ],
+      "title": "TenantRef",
+      "type": "object"
+    },
+    "TierTtls": {
+      "properties": {
+        "durable": {
+          "title": "Durable",
+          "type": "string"
+        },
+        "episodic": {
+          "title": "Episodic",
+          "type": "string"
+        },
+        "semantic": {
+          "title": "Semantic",
+          "type": "string"
+        },
+        "working": {
+          "title": "Working",
+          "type": "string"
+        }
+      },
+      "required": [
+        "working",
+        "episodic",
+        "semantic",
+        "durable"
+      ],
+      "title": "TierTtls",
+      "type": "object"
+    },
+    "ToneAndComms": {
+      "properties": {
+        "do": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Do",
+          "type": "array"
+        },
+        "dont": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Dont",
+          "type": "array"
+        },
+        "voice_attributes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Voice Attributes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "voice_attributes",
+        "do",
+        "dont"
+      ],
+      "title": "ToneAndComms",
+      "type": "object"
+    },
+    "ToolPermission": {
+      "properties": {
+        "adapter_id": {
+          "title": "Adapter Id",
+          "type": "string"
+        },
+        "allow": {
+          "title": "Allow",
+          "type": "boolean"
+        },
+        "arg_constraints": {
+          "additionalProperties": true,
+          "title": "Arg Constraints",
+          "type": "object"
+        },
+        "capability": {
+          "title": "Capability",
+          "type": "string"
+        },
+        "permission_id": {
+          "title": "Permission Id",
+          "type": "string"
+        },
+        "requires_approval_gate": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Requires Approval Gate"
+        }
+      },
+      "required": [
+        "permission_id",
+        "adapter_id",
+        "capability",
+        "allow"
+      ],
+      "title": "ToolPermission",
+      "type": "object"
+    },
+    "ToolingLayer": {
+      "properties": {
+        "adapter_registry": {
+          "items": {
+            "$ref": "#/$defs/AdapterDefinition"
+          },
+          "title": "Adapter Registry",
+          "type": "array"
+        },
+        "permissions": {
+          "items": {
+            "$ref": "#/$defs/ToolPermission"
+          },
+          "title": "Permissions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "adapter_registry",
+        "permissions"
+      ],
+      "title": "ToolingLayer",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/contextos-context-pack.v2.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "ContextOS ten-layer Context Pack deployment artifact.",
+  "properties": {
+    "business_context": {
+      "$ref": "#/$defs/BusinessContext"
+    },
+    "contract_meta": {
+      "$ref": "#/$defs/ContractMeta"
+    },
+    "decision_layer": {
+      "$ref": "#/$defs/DecisionLayer"
+    },
+    "evaluation_layer": {
+      "$ref": "#/$defs/EvaluationLayer"
+    },
+    "intelligence_refs": {
+      "$ref": "#/$defs/IntelligenceRefs"
+    },
+    "memory_layer": {
+      "$ref": "#/$defs/MemoryLayer"
+    },
+    "pack_meta": {
+      "$ref": "#/$defs/PackMeta"
+    },
+    "policy_layer": {
+      "$ref": "#/$defs/PolicyLayer"
+    },
+    "tone_and_comms": {
+      "$ref": "#/$defs/ToneAndComms"
+    },
+    "tooling_layer": {
+      "$ref": "#/$defs/ToolingLayer"
+    }
+  },
+  "required": [
+    "contract_meta",
+    "pack_meta",
+    "intelligence_refs",
+    "business_context",
+    "policy_layer",
+    "tooling_layer",
+    "decision_layer",
+    "memory_layer",
+    "evaluation_layer",
+    "tone_and_comms"
+  ],
+  "title": "ContextOS Context Pack Contract v2",
+  "type": "object"
+}

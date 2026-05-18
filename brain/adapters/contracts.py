@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+from brain.policies.approval_mode import ApprovalMode
+
 
 @dataclass(frozen=True)
 class RetryPolicy:
@@ -18,6 +20,7 @@ class CapabilityContract:
 
     schema_version: str = "1.0.0"
     data_classes: tuple[str, ...] = ()
+    approval_mode: ApprovalMode | str | None = None
     arg_constraints: dict[str, Any] = field(default_factory=dict)
     timeout_ms: int = 15_000
     retry_policy: RetryPolicy = field(default_factory=RetryPolicy)
@@ -35,6 +38,7 @@ def default_contract(*, read_only: bool = True) -> CapabilityContract:
     return CapabilityContract(
         schema_version="1.0.0",
         data_classes=("INTERNAL",),
+        approval_mode=ApprovalMode.READ_ONLY if read_only else ApprovalMode.LOCAL_WRITE,
         arg_constraints={},
         timeout_ms=10_000 if read_only else 20_000,
         retry_policy=RetryPolicy(max_retries=1 if read_only else 0, retryable=read_only),

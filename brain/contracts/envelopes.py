@@ -167,6 +167,51 @@ class ToolManagerErrorEnvelope(BaseModel):
     error: ErrorEnvelope
 
 
+ApprovalModeValue = Literal["read_only", "local_write", "network", "delegated", "destructive"]
+
+
+class ToolCallEnvelope(BaseModel):
+    """Auditable envelope for a governed capability invocation."""
+
+    envelope_version: Literal["contextos.tool_call.v1"] = "contextos.tool_call.v1"
+    tool_call_id: str
+    run_id: str
+    trace_id: str
+    session_id: str | None = None
+    capability_id: str
+    args: dict[str, Any] = Field(default_factory=dict)
+    principal_chain: list[dict[str, Any]] = Field(default_factory=list)
+    approval_mode_requested: ApprovalModeValue
+    approval_mode_effective: ApprovalModeValue
+    approval_mode_highest: ApprovalModeValue
+    policy_decision_id: str | None = None
+    evidence_refs: list[str] = Field(default_factory=list)
+    idempotency_key: str | None = None
+    auth_ref: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
+class ToolResultEnvelope(BaseModel):
+    """Auditable envelope for a governed capability result."""
+
+    envelope_version: Literal["contextos.tool_result.v1"] = "contextos.tool_result.v1"
+    tool_call_id: str
+    run_id: str
+    trace_id: str
+    session_id: str | None = None
+    capability_id: str
+    status: Literal["ok", "error", "paused", "completed", "failed", "rejected", "blocked"]
+    output: dict[str, Any] = Field(default_factory=dict)
+    error: str | None = None
+    artifacts: list[str] = Field(default_factory=list)
+    citations: list[dict[str, Any]] = Field(default_factory=list)
+    mutations: list[str] = Field(default_factory=list)
+    risk_tags: list[str] = Field(default_factory=list)
+    policy_decision_id: str | None = None
+    latency_ms: int = Field(default=0, ge=0)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
 class OrchestratorRequestEnvelope(BaseModel):
     compiled_prompt: dict[str, Any]
     manifests: dict[str, Any]

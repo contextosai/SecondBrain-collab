@@ -109,6 +109,21 @@ def test_tool_manager_schema_has_required_envelopes() -> None:
     ]
 
 
+def test_tool_envelope_schema_has_contextos_approval_modes() -> None:
+    payload = _load_json(CONTRACTS_DIR / "tool-envelope.v1.schema.json")
+    assert payload.get("$schema", "").startswith("https://json-schema.org/")
+    assert payload == canonical_runtime_schemas()["tool-envelope.v1.schema.json"]
+    call = payload["$defs"]["ToolCallEnvelope"]
+    assert call["properties"]["approval_mode_effective"]["enum"] == [
+        "read_only",
+        "local_write",
+        "network",
+        "delegated",
+        "destructive",
+    ]
+    assert "ToolResultEnvelope" in payload["$defs"]
+
+
 def test_orchestrator_schema_supports_paused_handoff() -> None:
     payload = _load_json(CONTRACTS_DIR / "orchestrator.v1.schema.json")
     assert payload.get("$schema", "").startswith("https://json-schema.org/")
@@ -147,6 +162,26 @@ def test_runtime_context_pack_schema_has_policy_confirmation_state() -> None:
         "pending",
         "satisfied",
     ]
+
+
+def test_contextos_context_pack_schema_freezes_required_layers() -> None:
+    payload = _load_json(CONTRACTS_DIR / "contextos-context-pack.v2.schema.json")
+    assert payload.get("$schema", "").startswith("https://json-schema.org/")
+    assert payload == canonical_runtime_schemas()["contextos-context-pack.v2.schema.json"]
+    assert payload["required"] == [
+        "contract_meta",
+        "pack_meta",
+        "intelligence_refs",
+        "business_context",
+        "policy_layer",
+        "tooling_layer",
+        "decision_layer",
+        "memory_layer",
+        "evaluation_layer",
+        "tone_and_comms",
+    ]
+    approval_enum = payload["$defs"]["AdapterDefinition"]["properties"]["approval_mode"]["enum"]
+    assert approval_enum == ["read_only", "local_write", "network", "delegated", "destructive"]
 
 
 def test_response_plan_schema_has_rendering_and_synthesis_modes() -> None:

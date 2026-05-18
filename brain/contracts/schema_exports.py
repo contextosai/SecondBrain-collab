@@ -21,6 +21,7 @@ from brain.agent_harness.contracts import (
     VerificationPlan,
     VerificationResultBridge,
 )
+from brain.context_packs.contextos_schema import ContextOSContextPackV2
 from brain.contracts.envelopes import (
     ContextEnvelope,
     ObservabilityErrorEnvelope,
@@ -33,6 +34,8 @@ from brain.contracts.envelopes import (
     ToolManagerErrorEnvelope,
     ToolManagerRequestEnvelope,
     ToolManagerSuccessEnvelope,
+    ToolCallEnvelope,
+    ToolResultEnvelope,
 )
 from brain.contracts.paths import runtime_contracts_dir
 from brain.contracts.turn_runtime import (
@@ -67,6 +70,10 @@ def _tool_manager_schema() -> dict[str, Any]:
     ).json_schema()
 
 
+def _tool_envelope_schema() -> dict[str, Any]:
+    return TypeAdapter(ToolCallEnvelope | ToolResultEnvelope).json_schema()
+
+
 def _orchestrator_schema() -> dict[str, Any]:
     return TypeAdapter(
         OrchestratorRequestEnvelope
@@ -94,6 +101,11 @@ RUNTIME_SCHEMA_EXPORTS: tuple[SchemaExport, ...] = (
         build_schema=_tool_manager_schema,
     ),
     SchemaExport(
+        filename="tool-envelope.v1.schema.json",
+        title="Tool Call and Result Envelope Contract v1",
+        build_schema=_tool_envelope_schema,
+    ),
+    SchemaExport(
         filename="orchestrator.v1.schema.json",
         title="Orchestrator Envelope Contract v1",
         build_schema=_orchestrator_schema,
@@ -112,6 +124,11 @@ RUNTIME_SCHEMA_EXPORTS: tuple[SchemaExport, ...] = (
         filename="runtime-context-pack.v1.schema.json",
         title="Runtime ContextPack Contract v1",
         build_schema=_model_schema(ContextPack),
+    ),
+    SchemaExport(
+        filename="contextos-context-pack.v2.schema.json",
+        title="ContextOS Context Pack Contract v2",
+        build_schema=_model_schema(ContextOSContextPackV2),
     ),
     SchemaExport(
         filename="case-state.v1.schema.json",

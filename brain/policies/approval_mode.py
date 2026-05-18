@@ -12,6 +12,13 @@ class ApprovalMode(str, Enum):
     """User-facing approval levels for tool execution."""
 
     READ_ONLY = "read_only"
+    LOCAL_WRITE = "local_write"
+    NETWORK = "network"
+    DELEGATED = "delegated"
+    DESTRUCTIVE = "destructive"
+
+    # Legacy execution-mode shorthands.  These remain accepted at user-facing
+    # surfaces, while runtime contracts should use ``canonical_approval_mode``.
     SAFE = "safe"
     FULL = "full"
 
@@ -35,6 +42,14 @@ _APPROVAL_ALIASES: dict[str, ApprovalMode] = {
     "plan-only": ApprovalMode.READ_ONLY,
     "auto_read": ApprovalMode.READ_ONLY,
     "auto-read": ApprovalMode.READ_ONLY,
+    "local_write": ApprovalMode.LOCAL_WRITE,
+    "local-write": ApprovalMode.LOCAL_WRITE,
+    "localwrite": ApprovalMode.LOCAL_WRITE,
+    "write": ApprovalMode.LOCAL_WRITE,
+    "network": ApprovalMode.NETWORK,
+    "delegated": ApprovalMode.DELEGATED,
+    "destructive": ApprovalMode.DESTRUCTIVE,
+    "dangerous": ApprovalMode.DESTRUCTIVE,
     "safe": ApprovalMode.SAFE,
     "auto_safe": ApprovalMode.SAFE,
     "auto-safe": ApprovalMode.SAFE,
@@ -65,6 +80,10 @@ _PERMISSION_ALIASES: dict[str, PermissionMode] = {
 
 _APPROVAL_TO_PERMISSION: dict[ApprovalMode, PermissionMode] = {
     ApprovalMode.READ_ONLY: PermissionMode.PLAN,
+    ApprovalMode.LOCAL_WRITE: PermissionMode.ASK,
+    ApprovalMode.NETWORK: PermissionMode.ASK,
+    ApprovalMode.DELEGATED: PermissionMode.ASK,
+    ApprovalMode.DESTRUCTIVE: PermissionMode.ASK,
     ApprovalMode.SAFE: PermissionMode.ASK,
     ApprovalMode.FULL: PermissionMode.AUTO_EDIT,
 }
@@ -77,6 +96,24 @@ _PERMISSION_TO_APPROVAL: dict[PermissionMode, ApprovalMode] = {
     PermissionMode.AUTO: ApprovalMode.SAFE,  # auto behaves like safe for approval display
 }
 
+_CANONICAL_APPROVAL_MODES: tuple[ApprovalMode, ...] = (
+    ApprovalMode.READ_ONLY,
+    ApprovalMode.LOCAL_WRITE,
+    ApprovalMode.NETWORK,
+    ApprovalMode.DELEGATED,
+    ApprovalMode.DESTRUCTIVE,
+)
+
+_CANONICAL_APPROVAL_ALIASES: dict[ApprovalMode, ApprovalMode] = {
+    ApprovalMode.READ_ONLY: ApprovalMode.READ_ONLY,
+    ApprovalMode.LOCAL_WRITE: ApprovalMode.LOCAL_WRITE,
+    ApprovalMode.NETWORK: ApprovalMode.NETWORK,
+    ApprovalMode.DELEGATED: ApprovalMode.DELEGATED,
+    ApprovalMode.DESTRUCTIVE: ApprovalMode.DESTRUCTIVE,
+    ApprovalMode.SAFE: ApprovalMode.LOCAL_WRITE,
+    ApprovalMode.FULL: ApprovalMode.DESTRUCTIVE,
+}
+
 
 def parse_approval_mode(value: str) -> ApprovalMode:
     normalized = str(value).strip().lower()
@@ -84,6 +121,23 @@ def parse_approval_mode(value: str) -> ApprovalMode:
     if mode is None:
         raise ValueError(f"Invalid approval mode: {value}")
     return mode
+
+
+def canonical_approval_mode(value: ApprovalMode | str) -> ApprovalMode:
+    """Return the five-tier ContextOS-compatible approval mode for *value*."""
+
+    mode = value if isinstance(value, ApprovalMode) else parse_approval_mode(str(value))
+    return _CANONICAL_APPROVAL_ALIASES[mode]
+
+
+def is_canonical_approval_mode(value: ApprovalMode | str) -> bool:
+    """Return whether *value* already belongs to the five-tier approval taxonomy."""
+
+    try:
+        mode = value if isinstance(value, ApprovalMode) else parse_approval_mode(str(value))
+    except ValueError:
+        return False
+    return mode in _CANONICAL_APPROVAL_MODES
 
 
 def parse_permission_mode(value: str) -> PermissionMode:

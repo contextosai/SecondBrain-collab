@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from fnmatch import fnmatch
 from typing import Any, Literal
+from uuid import uuid4
 
 from .bundles import PolicyBundleEvaluator
 
@@ -20,6 +21,7 @@ class PolicyDecision:
     approval_gates: tuple[str, ...] = field(default_factory=tuple)
     active_policy_rules: tuple[str, ...] = field(default_factory=tuple)
     policy_error_code: str | None = None
+    decision_id: str = field(default_factory=lambda: f"pol_{uuid4().hex}")
 
 
 class PermissionMode(str, Enum):

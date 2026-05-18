@@ -1,0 +1,289 @@
+{
+  "$defs": {
+    "ToolCallEnvelope": {
+      "description": "Auditable envelope for a governed capability invocation.",
+      "properties": {
+        "approval_mode_effective": {
+          "enum": [
+            "read_only",
+            "local_write",
+            "network",
+            "delegated",
+            "destructive"
+          ],
+          "title": "Approval Mode Effective",
+          "type": "string"
+        },
+        "approval_mode_highest": {
+          "enum": [
+            "read_only",
+            "local_write",
+            "network",
+            "delegated",
+            "destructive"
+          ],
+          "title": "Approval Mode Highest",
+          "type": "string"
+        },
+        "approval_mode_requested": {
+          "enum": [
+            "read_only",
+            "local_write",
+            "network",
+            "delegated",
+            "destructive"
+          ],
+          "title": "Approval Mode Requested",
+          "type": "string"
+        },
+        "args": {
+          "additionalProperties": true,
+          "title": "Args",
+          "type": "object"
+        },
+        "auth_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Auth Ref"
+        },
+        "capability_id": {
+          "title": "Capability Id",
+          "type": "string"
+        },
+        "envelope_version": {
+          "const": "contextos.tool_call.v1",
+          "default": "contextos.tool_call.v1",
+          "title": "Envelope Version",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "idempotency_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Idempotency Key"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "policy_decision_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Policy Decision Id"
+        },
+        "principal_chain": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Principal Chain",
+          "type": "array"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Id"
+        },
+        "tool_call_id": {
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "title": "Trace Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool_call_id",
+        "run_id",
+        "trace_id",
+        "capability_id",
+        "approval_mode_requested",
+        "approval_mode_effective",
+        "approval_mode_highest"
+      ],
+      "title": "ToolCallEnvelope",
+      "type": "object"
+    },
+    "ToolResultEnvelope": {
+      "description": "Auditable envelope for a governed capability result.",
+      "properties": {
+        "artifacts": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Artifacts",
+          "type": "array"
+        },
+        "capability_id": {
+          "title": "Capability Id",
+          "type": "string"
+        },
+        "citations": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "envelope_version": {
+          "const": "contextos.tool_result.v1",
+          "default": "contextos.tool_result.v1",
+          "title": "Envelope Version",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Error"
+        },
+        "latency_ms": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "mutations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mutations",
+          "type": "array"
+        },
+        "output": {
+          "additionalProperties": true,
+          "title": "Output",
+          "type": "object"
+        },
+        "policy_decision_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Policy Decision Id"
+        },
+        "risk_tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risk Tags",
+          "type": "array"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "string"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Id"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "error",
+            "paused",
+            "completed",
+            "failed",
+            "rejected",
+            "blocked"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "tool_call_id": {
+          "title": "Tool Call Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "title": "Trace Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool_call_id",
+        "run_id",
+        "trace_id",
+        "capability_id",
+        "status"
+      ],
+      "title": "ToolResultEnvelope",
+      "type": "object"
+    }
+  },
+  "$id": "https://secondbrain.local/contracts/runtime/tool-envelope.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ToolCallEnvelope"
+    },
+    {
+      "$ref": "#/$defs/ToolResultEnvelope"
+    }
+  ],
+  "title": "Tool Call and Result Envelope Contract v1"
+}

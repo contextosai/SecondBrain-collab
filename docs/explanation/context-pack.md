@@ -9,6 +9,7 @@ It exists to give the runtime the smallest useful set of evidence, memory, decis
 ## Current Implementations
 
 - `brain/context_packs/schema_v2.py`
+- `brain/context_packs/contextos_contract.py`
 - `brain/context_packs/service.py`
 - `brain/context/compiler.py`
 - related committed schemas under `contracts/runtime/`
@@ -100,6 +101,31 @@ This gives downstream replay and diagnostics one stable place to answer:
 - which policies were active
 - whether context was dropped to fit a budget
 - which immutable context hash should be tied to later decisions
+
+## ContextOS Compatibility
+
+SecondBrain keeps `ContextPackV2` as the live local runtime shape, then projects
+it into a ContextOS-compatible ten-layer deployment artifact when a strict
+contract boundary is needed. The adapter is `contextos_pack_from_runtime()` in
+`brain/context_packs/contextos_contract.py`.
+
+The projected artifact has the required ContextOS layers:
+
+- `contract_meta`
+- `pack_meta`
+- `intelligence_refs`
+- `business_context`
+- `policy_layer`
+- `tooling_layer`
+- `decision_layer`
+- `memory_layer`
+- `evaluation_layer`
+- `tone_and_comms`
+
+The projection preserves compiler evidence IDs, tool permissions, approval
+modes, runtime controls, memory policy defaults, evaluator targets, and a
+content hash for immutable `pack_id@version` replay. The generated contract
+schema is committed as `contracts/runtime/contextos-context-pack.v2.schema.json`.
 
 ## Update Lifecycle
 

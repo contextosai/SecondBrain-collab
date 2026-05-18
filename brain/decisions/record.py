@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field, model_validator
 
 log = logging.getLogger(__name__)
 _INSTITUTIONAL_METADATA_KEY = "institutional_governance"
+_CONTEXTOS_AUDIT_METADATA_KEY = "contextos_audit"
 
 
 class DecisionStatus(str, Enum):
@@ -98,8 +99,15 @@ class RuntimeDecisionRecord(BaseModel):
 
     # --- governance / audit ---
     policy_result: dict[str, Any] = Field(default_factory=dict)
+    policy_decisions: list[dict[str, Any]] = Field(default_factory=list)
+    approvals: list[dict[str, Any]] = Field(default_factory=list)
+    controls_active: list[str] = Field(default_factory=list)
+    tool_lineage: list[dict[str, Any]] = Field(default_factory=list)
+    scorecard: dict[str, Any] = Field(default_factory=dict)
     budget_usage: dict[str, Any] = Field(default_factory=dict)
     lineage: dict[str, Any] = Field(default_factory=dict)
+    replay: dict[str, Any] = Field(default_factory=dict)
+    audit: dict[str, Any] = Field(default_factory=dict)
     metadata: dict[str, Any] = Field(default_factory=dict)
     mode: str = Field(default="deliberative")
     owner_role: str = Field(default="planner")
@@ -119,6 +127,25 @@ class RuntimeDecisionRecord(BaseModel):
         metadata = data.get("metadata")
         if not isinstance(metadata, dict):
             return data
+        contextos_audit = metadata.get(_CONTEXTOS_AUDIT_METADATA_KEY)
+        if isinstance(contextos_audit, dict):
+            data["metadata"] = {
+                key: value
+                for key, value in metadata.items()
+                if key != _CONTEXTOS_AUDIT_METADATA_KEY
+            }
+            for field_name in (
+                "policy_decisions",
+                "approvals",
+                "controls_active",
+                "tool_lineage",
+                "scorecard",
+                "replay",
+                "audit",
+            ):
+                if field_name not in data and field_name in contextos_audit:
+                    data[field_name] = contextos_audit[field_name]
+            metadata = data["metadata"]
         governance = metadata.get(_INSTITUTIONAL_METADATA_KEY)
         if not isinstance(governance, dict):
             return data
@@ -210,4 +237,13 @@ class RuntimeDecisionRecord(BaseModel):
     def storage_metadata(self) -> dict[str, Any]:
         payload = dict(self.metadata)
         payload[_INSTITUTIONAL_METADATA_KEY] = self.governance_payload()
+        payload[_CONTEXTOS_AUDIT_METADATA_KEY] = {
+            "policy_decisions": list(self.policy_decisions),
+            "approvals": list(self.approvals),
+            "controls_active": list(self.controls_active),
+            "tool_lineage": list(self.tool_lineage),
+            "scorecard": dict(self.scorecard),
+            "replay": dict(self.replay),
+            "audit": dict(self.audit),
+        }
         return payload

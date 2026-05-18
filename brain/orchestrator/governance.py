@@ -25,6 +25,7 @@ from brain.adapters import AdapterRegistry, validate_arguments
 from brain.errors import RuntimeErrorCode, make_error_payload
 from brain.kernel import RunContext
 from brain.policies import PolicyEngine
+from brain.policies.engine import PolicyDecision
 from brain.runtime import ToolResult
 from brain.security import ConsentStore, redact_payload
 
@@ -39,6 +40,7 @@ class GovernanceOutcome:
     status: str = "ok"
     result: ToolResult | None = None
     is_read_only: bool = True
+    policy_decision: PolicyDecision | None = None
 
     @property
     def blocked(self) -> bool:
@@ -167,6 +169,7 @@ class GovernanceChecker:
                         telemetry=self._telemetry(start, run_context),
                     ),
                     is_read_only=is_read_only,
+                    policy_decision=decision,
                 )
 
         # 4. Policy denial (after approval gates)
@@ -193,6 +196,7 @@ class GovernanceChecker:
                     telemetry=self._telemetry(start, run_context),
                 ),
                 is_read_only=is_read_only,
+                policy_decision=decision,
             )
 
         # 5. Consent for sensitive capabilities
@@ -221,9 +225,14 @@ class GovernanceChecker:
                         telemetry=self._telemetry(start, run_context),
                     ),
                     is_read_only=is_read_only,
+                    policy_decision=decision,
                 )
 
-        return GovernanceOutcome(allowed=True, is_read_only=is_read_only)
+        return GovernanceOutcome(
+            allowed=True,
+            is_read_only=is_read_only,
+            policy_decision=decision,
+        )
 
     @staticmethod
     def _telemetry(start: float, run_context: RunContext) -> dict[str, Any]:

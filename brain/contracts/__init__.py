@@ -29,6 +29,8 @@ from .envelopes import (
     ToolManagerErrorEnvelope,
     ToolManagerRequestEnvelope,
     ToolManagerSuccessEnvelope,
+    ToolCallEnvelope,
+    ToolResultEnvelope,
     ToolManifestEntry,
 )
 from .paths import (
@@ -64,6 +66,8 @@ __all__ = [
     "ToolManagerRequestEnvelope",
     "ToolManagerSuccessEnvelope",
     "ToolManagerErrorEnvelope",
+    "ToolCallEnvelope",
+    "ToolResultEnvelope",
     "OrchestratorRequestEnvelope",
     "OrchestratorToolCall",
     "OrchestratorDecision",

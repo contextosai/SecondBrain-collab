@@ -7,6 +7,8 @@ from .compiler import (
     build_compiler_from_registry,
     load_active_policy_bundles,
 )
+from .contextos_contract import contextos_pack_from_runtime, contextos_pack_hash
+from .contextos_schema import ContextOSContextPackV2
 from .filters import FILTER_REGISTRY, apply_filters
 from .injection import InjectionPlan, PromptBlock
 from .injector import ContextInjector
@@ -25,6 +27,9 @@ __all__ = [
     "ContextPackService",
     "CompilerRequest",
     "ContextPackCompiler",
+    "ContextOSContextPackV2",
+    "contextos_pack_from_runtime",
+    "contextos_pack_hash",
     "build_compiler_from_registry",
     "load_active_policy_bundles",
     "ContextPackBase",

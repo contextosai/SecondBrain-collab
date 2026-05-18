@@ -450,6 +450,9 @@ class RuntimeDecisionStore:
                 d[key] = val
         metadata = d.get("metadata")
         if isinstance(metadata, dict):
+            contextos_audit = metadata.pop("contextos_audit", None)
+            if isinstance(contextos_audit, dict):
+                d.update(contextos_audit)
             governance = metadata.pop("institutional_governance", None)
             if isinstance(governance, dict):
                 d.update(governance)

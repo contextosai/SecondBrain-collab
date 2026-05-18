@@ -77,6 +77,7 @@ class AdapterRegistry:
             contract=CapabilityContract(
                 schema_version="1.0.0",
                 data_classes=("INTERNAL",),
+                approval_mode="read_only",
                 arg_constraints={
                     "path": {"type": "string", "required": True},
                 },
@@ -93,6 +94,7 @@ class AdapterRegistry:
             contract=CapabilityContract(
                 schema_version="1.0.0",
                 data_classes=("INTERNAL",),
+                approval_mode="read_only",
                 arg_constraints={
                     "query": {"type": "string", "required": True},
                     "top_k": {"type": "integer", "minimum": 1, "maximum": 50},
@@ -110,6 +112,7 @@ class AdapterRegistry:
             contract=CapabilityContract(
                 schema_version="1.0.0",
                 data_classes=("INTERNAL",),
+                approval_mode="read_only",
                 arg_constraints={
                     "query": {"type": "string", "required": True},
                     "limit": {"type": "integer", "minimum": 1, "maximum": 100},
@@ -127,6 +130,7 @@ class AdapterRegistry:
             contract=CapabilityContract(
                 schema_version="1.0.0",
                 data_classes=("INTERNAL",),
+                approval_mode="read_only",
                 arg_constraints={
                     "project": {"type": "string"},
                     "limit": {"type": "integer", "minimum": 1, "maximum": 100},
@@ -144,6 +148,7 @@ class AdapterRegistry:
             contract=CapabilityContract(
                 schema_version="1.0.0",
                 data_classes=("INTERNAL",),
+                approval_mode="local_write",
                 arg_constraints={
                     "path": {"type": "string", "required": True},
                 },
