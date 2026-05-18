@@ -12,6 +12,7 @@ from brain.agent.subagent_store import SubAgentStore
 from brain.agent_runtime.policy import PermissionPolicy
 from brain.background_sessions.automations import BackgroundSessionAutomationStore
 from brain.background_sessions.models import BackgroundSessionRecord
+from brain.background_sessions.session_channel import background_session_channel_projection
 from brain.background_sessions.store import BackgroundSessionStore
 from brain.chat.session_store import SessionStore
 from brain.memory.review_queue import MemoryReviewQueueStore
@@ -2046,6 +2047,11 @@ def session_detail_payload(services: ServeServices, session_id: str) -> dict[str
         if background_session is not None
         else None
     )
+    channel = (
+        background_session_channel_projection(background_session, events)
+        if background_session is not None
+        else None
+    )
     return {
         "session": session.metadata.to_dict(),
         "background_session": (
@@ -2069,6 +2075,7 @@ def session_detail_payload(services: ServeServices, session_id: str) -> dict[str
             for event in events
         ],
         "tool_calls": tool_calls,
+        "channel": channel,
         "cognition": cognition,
         "inspection": inspection,
         "quota": {

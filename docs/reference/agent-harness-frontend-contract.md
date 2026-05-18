@@ -289,6 +289,9 @@ result surface for successful post-hook tool payloads.
 - `subagents`: persisted delegated-work snapshots tied to the session
 - `background_artifacts`: typed artifacts claimed by a background session, such
   as task graphs, isolated workspaces, agentic run records, and final outputs
+- `channel`: a deterministic projection of the session event log into stable
+  participants and stamped envelopes. The raw event log remains authoritative;
+  the projection is for bounded timeline rendering and operator audit.
 
 `GET /sessions/{session_id}` exposes the durable background row plus:
 
@@ -322,6 +325,16 @@ Resume flows:
   render continuity context without replaying the full source history
 - branched background sessions carry `parent_session_id`,
   `branch_source_event_id`, and `branch_resume_cursor` on the durable row
+
+Session channel projection:
+
+- `channel.channel_id` is `session:{session_id}`.
+- `participants` includes the runtime, the session agent, and any observed
+  local operator or tool participants.
+- `envelopes` mirrors recent `session_events` rows with `sender_id`,
+  `recipient_ids`, `event_type`, `summary`, and the original payload.
+- Approval events route through the local operator participant instead of using
+  an implicit side path.
 
 ## Background Session Kernel Contract
 
