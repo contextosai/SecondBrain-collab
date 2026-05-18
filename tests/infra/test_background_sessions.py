@@ -837,6 +837,11 @@ def test_serve_sessions_api_exposes_background_session(test_env, monkeypatch) ->
     assert payload["health"]["session_id"] == session_id
     assert "recovery" in payload["health"]
     assert "budget" in payload["health"]
+    assert payload["channel"]["session_id"] == session_id
+    assert {item["participant_id"] for item in payload["channel"]["participants"]} >= {
+        "runtime:secondbrain",
+        f"agent:{session_id}",
+    }
     assert any(row["event_type"] == "session_state" for row in payload["runtime_events"])
     assert {hint["action"] for hint in payload["resume_hints"]} == {"resume", "cancel"}
 

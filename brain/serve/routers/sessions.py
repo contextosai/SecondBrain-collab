@@ -18,6 +18,7 @@ from brain.background_sessions.runtime import (
     run_background_session_once,
     start_background_session,
 )
+from brain.background_sessions.session_channel import background_session_channel_projection
 from brain.background_sessions.store import BackgroundSessionStore
 from brain.chat.session_store import SessionStore
 from brain.runtime.model_diagnostics import normalize_runtime_events, session_resume_hints
@@ -186,9 +187,11 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
             events = health_payload["chat"].get("events", [])
         else:
             events = []
+        session_events = events if isinstance(events, list) else []
+        payload["channel"] = background_session_channel_projection(row, session_events)
         payload["runtime_events"] = normalize_runtime_events(
             session_id=session_id,
-            events=events if isinstance(events, list) else [],
+            events=session_events,
             checkpoints=checkpoints,
         )
         payload["resume_hints"] = session_resume_hints(row.model_dump(mode="json"))

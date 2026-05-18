@@ -298,6 +298,8 @@ result surface for successful post-hook tool payloads.
 - `checkpoints`: latest persisted background checkpoints
 - `artifacts`: typed background artifacts, ordered newest first
 - `health`: current operator-facing health snapshot
+- `channel`: the same participant/envelope projection exposed on chat session
+  detail, rooted at the background session id
 
 `GET /sessions/{session_id}/health/stream` emits `health_snapshot` SSE
 envelopes whenever the derived snapshot changes. Start, resume, pause, cancel,
@@ -326,7 +328,8 @@ Resume flows:
 - branched background sessions carry `parent_session_id`,
   `branch_source_event_id`, and `branch_resume_cursor` on the durable row
 
-Session channel projection:
+Session channel projection is exposed on `GET /chat/sessions/{session_id}` and
+`GET /sessions/{session_id}`:
 
 - `channel.channel_id` is `session:{session_id}`.
 - `participants` includes the runtime, the session agent, and any observed

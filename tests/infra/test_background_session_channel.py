@@ -70,6 +70,41 @@ def test_channel_projection_routes_events_to_stable_participants() -> None:
     assert envelopes["completed"]["sender_id"] == "agent:bg_channel"
 
 
+def test_channel_projection_accepts_serialized_event_dicts() -> None:
+    record = BackgroundSessionRecord(
+        session_id="bg_channel",
+        engine="native",
+        runner_kind="agentic",
+        title="Inspect repository",
+        goal="Inspect repository",
+    )
+    projection = background_session_channel_projection(
+        record,
+        [
+            {
+                "event_id": 10,
+                "session_id": "bg_channel",
+                "ts": "2026-01-01T00:00:10+00:00",
+                "type": "approval_required",
+                "payload": {"reason": "Pause for review."},
+            },
+            {
+                "event_id": 11,
+                "session_id": "bg_channel",
+                "ts": "2026-01-01T00:00:11+00:00",
+                "event_type": "tool_outcome",
+                "payload_json": '{"tool_name": "repo.inspect", "status": "ok"}',
+            },
+        ],
+    )
+
+    assert projection["cursor"] == 11
+    envelopes = {item["event_type"]: item for item in projection["envelopes"]}
+    assert envelopes["approval_required"]["recipient_ids"] == [LOCAL_OPERATOR_PARTICIPANT_ID]
+    assert envelopes["tool_outcome"]["sender_id"] == "tool:repo.inspect"
+    assert envelopes["tool_outcome"]["payload"]["status"] == "ok"
+
+
 def test_session_detail_payload_includes_background_channel(test_env) -> None:
     _ = test_env
     services = build_services(enforce_approvals=True)

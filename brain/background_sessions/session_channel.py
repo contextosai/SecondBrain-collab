@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import asdict, dataclass, field
 from typing import Any, Iterable, Literal
 
@@ -45,9 +46,18 @@ class SessionChannelEnvelope:
         return asdict(self)
 
 
+@dataclass(frozen=True, slots=True)
+class _ProjectionEvent:
+    event_id: int
+    session_id: str
+    ts: str
+    type: str
+    payload: dict[str, Any]
+
+
 def background_session_channel_projection(
     record: BackgroundSessionRecord,
-    events: Iterable[SessionEvent],
+    events: Iterable[SessionEvent | dict[str, Any]],
     *,
     limit: int = 120,
 ) -> dict[str, Any]:
@@ -58,7 +68,10 @@ def background_session_channel_projection(
     state without smuggling routing or HITL semantics into model prompts.
     """
 
-    ordered_events = list(events)
+    ordered_events = [
+        _coerce_event(record, event, fallback_event_id=idx)
+        for idx, event in enumerate(events, start=1)
+    ]
     visible_events = ordered_events[-max(1, int(limit)) :]
     participants = _base_participants(record)
     envelopes: list[SessionChannelEnvelope] = []
@@ -126,7 +139,7 @@ def _ensure_participant(
     participants: dict[str, SessionChannelParticipant],
     record: BackgroundSessionRecord,
     participant_id: str,
-    event: SessionEvent,
+    event: _ProjectionEvent,
 ) -> None:
     if participant_id in participants:
         return
@@ -136,7 +149,7 @@ def _ensure_participant(
 def _participant_for_id(
     record: BackgroundSessionRecord,
     participant_id: str,
-    event: SessionEvent,
+    event: _ProjectionEvent,
 ) -> SessionChannelParticipant:
     if participant_id == _agent_participant_id(record):
         return _base_participants(record)[participant_id]
@@ -167,7 +180,7 @@ def _participant_for_id(
 
 def _event_envelope(
     record: BackgroundSessionRecord,
-    event: SessionEvent,
+    event: _ProjectionEvent,
 ) -> SessionChannelEnvelope:
     sender_id, recipient_ids = _route_event(record, event)
     return SessionChannelEnvelope(
@@ -185,7 +198,7 @@ def _event_envelope(
 
 def _route_event(
     record: BackgroundSessionRecord,
-    event: SessionEvent,
+    event: _ProjectionEvent,
 ) -> tuple[str, list[str]]:
     agent_id = _agent_participant_id(record)
     event_type = event.type
@@ -231,7 +244,7 @@ def _tool_label(payload: dict[str, Any]) -> str:
     return ""
 
 
-def _event_summary(event: SessionEvent) -> str:
+def _event_summary(event: _ProjectionEvent) -> str:
     payload = event.payload
     for key in ("summary_text", "reason", "text", "message", "description"):
         value = str(payload.get(key) or "").strip()
@@ -241,6 +254,50 @@ def _event_summary(event: SessionEvent) -> str:
     if status:
         return f"{event.type}: {status}"
     return event.type
+
+
+def _coerce_event(
+    record: BackgroundSessionRecord,
+    event: SessionEvent | dict[str, Any],
+    *,
+    fallback_event_id: int,
+) -> _ProjectionEvent:
+    if isinstance(event, SessionEvent):
+        return _ProjectionEvent(
+            event_id=int(event.event_id),
+            session_id=event.session_id,
+            ts=event.ts,
+            type=event.type,
+            payload=event.payload if isinstance(event.payload, dict) else {},
+        )
+
+    payload = event.get("payload")
+    if not isinstance(payload, dict):
+        payload = _json_dict(event.get("payload_json"))
+    return _ProjectionEvent(
+        event_id=_int_or_default(event.get("event_id"), fallback_event_id),
+        session_id=str(event.get("session_id") or record.session_id),
+        ts=str(event.get("ts") or event.get("created_at") or ""),
+        type=str(event.get("type") or event.get("event_type") or "event"),
+        payload=payload,
+    )
+
+
+def _json_dict(value: Any) -> dict[str, Any]:
+    if not isinstance(value, str) or not value.strip():
+        return {}
+    try:
+        parsed = json.loads(value)
+    except json.JSONDecodeError:
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def _int_or_default(value: Any, default: int) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
 
 
 def _one_line(text: str, *, limit: int) -> str:
