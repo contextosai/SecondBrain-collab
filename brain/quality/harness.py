@@ -289,6 +289,8 @@ class HarnessQualityService:
         for row in summary.get("replay_backlog") or []:
             if str(row.get("status") or "proposed") not in {"proposed", "accepted"}:
                 continue
+            if _is_recursive_internal_replay_case(row):
+                continue
             out.append(
                 {
                     "category": "replay_backlog",
@@ -365,6 +367,17 @@ def _coverage_findings(gaps: list[dict[str, Any]]) -> list[HarnessFinding]:
         )
         for item in gaps
     ]
+
+
+def _is_recursive_internal_replay_case(row: dict[str, Any]) -> bool:
+    source_quality_run_id = str(row.get("source_quality_run_id") or "")
+    target_suite = str(row.get("target_suite") or "")
+    signatures = [str(item or "") for item in row.get("failure_signatures") or []]
+    if not source_quality_run_id.startswith("suite:eval:"):
+        return False
+    if not target_suite.startswith("internal_replay:"):
+        return False
+    return any(signature.startswith("suite_failed:internal_replay") for signature in signatures)
 
 
 def _oversized_findings(

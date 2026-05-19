@@ -17,6 +17,7 @@ from brain.agent_harness.contracts import (
     ContextBudget,
     PermissionDecision,
     SkillManifestExport,
+    TaskContract,
     TaskRun,
     VerificationPlan,
     VerificationResultBridge,
@@ -144,6 +145,11 @@ RUNTIME_SCHEMA_EXPORTS: tuple[SchemaExport, ...] = (
         filename="response-plan.v1.schema.json",
         title="ResponsePlan Contract v1",
         build_schema=_model_schema(ResponsePlan),
+    ),
+    SchemaExport(
+        filename="agent-task-contract.v1.schema.json",
+        title="Agent TaskContract Contract v1",
+        build_schema=_model_schema(TaskContract),
     ),
     SchemaExport(
         filename="agent-task-run.v1.schema.json",

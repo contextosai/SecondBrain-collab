@@ -123,6 +123,8 @@ def _lane_for_replay_case(replay_case: QualityReplayCase) -> str | None:
         _lane_from_route(replay_case.route),
         _lane_from_route(source_metadata.get("route")),
         _lane_from_target_suite(replay_case.target_suite),
+        _lane_from_source_suite(source_metadata.get("suite_id")),
+        _lane_from_coverage_targets(source_metadata.get("coverage_targets")),
     )
     return lane if lane in _AUTOTUNE_LANES else None
 
@@ -355,6 +357,24 @@ def _lane_from_target_suite(target_suite: str) -> str | None:
     if suffix.startswith("environment_"):
         return "repl_prompt"
     return _lane_from_route(suffix)
+
+
+def _lane_from_source_suite(suite_id: Any) -> str | None:
+    suite_text = str(suite_id or "").strip()
+    if suite_text.startswith("grounded:"):
+        return "vault_retrieval"
+    return None
+
+
+def _lane_from_coverage_targets(value: Any) -> str | None:
+    if not isinstance(value, list | tuple | set):
+        return None
+    targets = {str(item or "").strip() for item in value}
+    if {"retrieval", "memory_retrieval"} & targets:
+        return "vault_retrieval"
+    if "chat" in targets:
+        return "repl_prompt"
+    return None
 
 
 def _failure_type(signatures: list[str]) -> str:

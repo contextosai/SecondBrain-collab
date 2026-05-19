@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
 from unittest.mock import MagicMock
 
 from brain.agent.callbacks import NullCallbacks
@@ -289,7 +290,18 @@ def test_harness_can_persist_direct_agent_run_trace(tmp_path):
         def run(self, name: str, arguments: dict[str, object]):
             _ = arguments
             if name == "get_context_pack":
-                return {"context_pack": {"query": "trace me", "relevant_facts": []}}
+                return {
+                    "context_pack": {
+                        "query": "trace me",
+                        "constraints": ["cite local evidence"],
+                        "relevant_facts": [
+                            {
+                                "source_anchor": "vault/trace.md#L1",
+                                "content": "Traceable fact.",
+                            }
+                        ],
+                    }
+                }
             raise AssertionError(f"unexpected direct tool call: {name}")
 
     class _Provider:
@@ -329,9 +341,54 @@ def test_harness_can_persist_direct_agent_run_trace(tmp_path):
     assert trace.task_run is not None
     assert trace.task_run.status.value == "completed"
     assert trace.task_run.metadata["source"] == "direct_test"
+    assert trace.task_contract is not None
+    assert trace.task_run.task_contract is not None
+    assert trace.task_contract.objective == "trace me"
+    assert trace.task_contract.constraints == ["cite local evidence"]
+    assert trace.task_contract.success_criteria == [
+        "final_response_non_empty",
+        "respect_runtime_budget",
+        "ground_response_in_compiled_context",
+    ]
+    assert trace.task_contract.source_context_refs == ["vault/trace.md#L1"]
+    assert trace.metadata["replay_coverage"]["task_contract"] is True
+    assert trace.metadata["replay_coverage"]["verification_receipt"] is True
+    assert trace.verification_plan is not None
+    assert trace.verification_result is not None
+    assert trace.task_run.verification_plan is not None
+    assert trace.task_run.verification_result is not None
+    assert trace.verification_result.status.value == "pass"
+    assert {check.name for check in trace.verification_result.checks} == {
+        "final_response_non_empty",
+        "terminal_event_recorded",
+        "generated_text_redacted",
+        "context_refs_preserved",
+    }
     assert trace.context_budget is not None
     assert trace.context_budget.used_input_tokens == 9
     assert [event.event_type for event in trace.events] == [
         "agent.turn_started",
+        "agent.task_contract",
+        "agent.context_compiled",
+        "agent.budget_assigned",
+        "agent.output_composed",
         "agent.completed",
     ]
+    context_event = next(
+        event for event in trace.events if event.event_type == "agent.context_compiled"
+    )
+    assert context_event.payload["raw_context_included"] is False
+    assert context_event.payload["context_refs"] == ["vault/trace.md#L1"]
+    output_event = next(
+        event for event in trace.events if event.event_type == "agent.output_composed"
+    )
+    assert output_event.payload["raw_response_included"] is False
+    assert output_event.payload["response_length"] == len("traced")
+    assert output_event.payload["response_sha256"] == sha256(b"traced").hexdigest()
+    completed_event = trace.events[-1]
+    assert completed_event.event_type == "agent.completed"
+    assert completed_event.summary == "final response completed"
+    assert "text" not in completed_event.payload
+    assert completed_event.payload["raw_response_included"] is False
+    assert completed_event.payload["response_sha256"] == sha256(b"traced").hexdigest()
+    assert trace.metadata["replay_coverage"]["raw_response_excluded_from_completed"] is True

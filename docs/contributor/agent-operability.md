@@ -83,6 +83,29 @@ hints, skill validation metadata, docs hygiene, and pending replay coverage.
 Docs hygiene includes `AGENTS.md` routing, docs-index freshness, active plan
 lifecycle shape, MkDocs nav coverage, and component-test entrypoint coverage.
 
+## Stream Contract
+
+When adding a new chat stream event type, keep the server, contract endpoint,
+frontend reducer, and UI rendering in the same diff:
+
+1. `brain/serve/chat_runtime.py`
+   Add `on_<event>` to `QueueCallbacks` and add the event type string to
+   `STREAM_EVENT_TYPES`.
+2. `brain/serve/routers/core.py`
+   `GET /stream-events` serves `STREAM_EVENT_TYPES`; code changes are usually
+   unnecessary unless the endpoint contract changes.
+3. `serve-ui/src/lib/chat.ts`
+   Handle the event in `reduceStreamEvent` and add the type to
+   `HANDLED_EVENT_TYPES`.
+4. `serve-ui/src/pages/ChatPage.tsx`
+   Render the new state in the thread UI.
+
+Startup drift check:
+
+- The web UI fetches `/stream-events` on load.
+- If the server emits an unhandled type, the browser logs `console.warn`.
+- After adding an event, check the browser DevTools console for drift warnings.
+
 ## Decision Logs
 
 Use a short decision log when a plan or guide records a choice that future agents

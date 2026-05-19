@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from hashlib import sha256
 from contextlib import suppress
 from pathlib import Path
 from typing import Any
@@ -16,8 +17,10 @@ from brain.agent_harness.contracts import (
     ContextBudget,
     PermissionDecision,
     PermissionDecisionStatus,
+    TaskContract,
     TaskRun,
 )
+from brain.agent_harness.trace_verification import build_trace_verification
 from brain.agent_harness.trace_store import AgentRunTraceStore
 
 
@@ -54,6 +57,168 @@ def _runner_kind(value: str) -> AgentRunnerKind:
     with suppress(ValueError):
         return AgentRunnerKind(str(value or "").strip().lower())
     return AgentRunnerKind.AGENTIC
+
+
+def _string_list(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value.strip() else []
+    if isinstance(value, dict):
+        return [str(key) for key in value if str(key).strip()]
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [str(item) for item in value if str(item).strip()]
+    return [str(value)] if str(value).strip() else []
+
+
+def _context_ref_candidates(context_pack: dict[str, Any]) -> list[str]:
+    refs: list[str] = []
+    for key in ("evidence", "relevant_facts", "durable_facts", "prior_decisions"):
+        rows = context_pack.get(key)
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if isinstance(row, dict):
+                for ref_key in (
+                    "evidence_id",
+                    "source_id",
+                    "source_anchor",
+                    "path",
+                    "anchor",
+                    "id",
+                ):
+                    value = row.get(ref_key)
+                    if value:
+                        refs.append(str(value))
+                        break
+            elif row:
+                refs.append(str(row))
+    return list(dict.fromkeys(refs))
+
+
+def _context_evidence_count(context_pack: dict[str, Any]) -> int:
+    return sum(
+        len(context_pack.get(key) or [])
+        for key in ("evidence", "relevant_facts", "durable_facts", "prior_decisions")
+        if isinstance(context_pack.get(key), list)
+    )
+
+
+def _text_digest(value: Any) -> str:
+    text = str(value or "")
+    return sha256(text.encode("utf-8")).hexdigest() if text else ""
+
+
+def _response_receipt(result: Any | None) -> dict[str, Any]:
+    text = str(getattr(result, "text", "") or "")
+    return {
+        "response_length": len(text),
+        "response_sha256": _text_digest(text),
+        "local_citation_count": len(getattr(result, "local_citations", []) or []),
+        "web_citation_count": len(getattr(result, "web_citations", []) or []),
+        "terminal_reason": str(getattr(result, "terminal_reason", "") or ""),
+        "raw_response_included": False,
+    }
+
+
+def _contract_allowed_tools(
+    *,
+    context_pack: dict[str, Any],
+    allowed_tools: list[str],
+    tool_results: list[dict[str, Any]],
+    permission_denials: list[str],
+) -> list[str]:
+    names: list[str] = []
+    for key in ("allowed_tools", "allowed_actions", "tool_capabilities"):
+        names.extend(_string_list(context_pack.get(key)))
+    names.extend(allowed_tools)
+    names.extend(str(row.get("tool_name") or "") for row in tool_results if isinstance(row, dict))
+    names.extend(permission_denials)
+    return sorted({name for name in names if name})
+
+
+def _risk_class(
+    *,
+    tool_results: list[dict[str, Any]],
+    permission_denials: list[str],
+    allowed_tools: list[str],
+) -> str:
+    if permission_denials:
+        return "restricted"
+    lowered = {name.lower() for name in allowed_tools}
+    if any(
+        term in name for name in lowered for term in ("delete", "destructive", "send", "publish")
+    ):
+        return "high"
+    if any(row.get("status") == "error" for row in tool_results if isinstance(row, dict)):
+        return "medium"
+    return "medium" if tool_results else "low"
+
+
+def _build_task_contract(
+    *,
+    task_id: str,
+    message: str,
+    context_pack: dict[str, Any],
+    allowed_tools: list[str],
+    tool_results: list[dict[str, Any]],
+    permission_denials: list[str],
+    budget_snapshot: dict[str, Any],
+    result: Any | None,
+    surface: str,
+) -> TaskContract:
+    resolved_allowed_tools = _contract_allowed_tools(
+        context_pack=context_pack,
+        allowed_tools=allowed_tools,
+        tool_results=tool_results,
+        permission_denials=permission_denials,
+    )
+    objective = message.strip() or "(empty user message)"
+    terminal_reason = str(getattr(result, "terminal_reason", "") or "")
+    task_type = "tool_assisted" if tool_results else "direct_answer"
+    if terminal_reason and terminal_reason not in {"end_turn", "stop"}:
+        task_type = f"{task_type}:{terminal_reason}"
+    max_steps = _coerce_int(budget_snapshot.get("steps_max") or budget_snapshot.get("max_steps"))
+    max_tool_calls = _coerce_int(
+        budget_snapshot.get("tool_calls_max") or budget_snapshot.get("max_tool_calls")
+    )
+    success_criteria = ["final_response_non_empty", "respect_runtime_budget"]
+    if _context_evidence_count(context_pack):
+        success_criteria.append("ground_response_in_compiled_context")
+    if resolved_allowed_tools:
+        success_criteria.append("use_only_allowed_tools")
+    return TaskContract(
+        task_id=task_id,
+        task_type=task_type,
+        objective=objective,
+        constraints=_string_list(context_pack.get("constraints")),
+        risk_class=_risk_class(
+            tool_results=tool_results,
+            permission_denials=permission_denials,
+            allowed_tools=resolved_allowed_tools,
+        ),
+        allowed_tools=resolved_allowed_tools,
+        approval_required=bool(permission_denials),
+        success_criteria=success_criteria,
+        stop_conditions=[
+            item
+            for item in (
+                f"max_steps={max_steps}" if max_steps else "",
+                f"max_tool_calls={max_tool_calls}" if max_tool_calls else "",
+                f"timeout_s={budget_snapshot.get('timeout_s')}"
+                if budget_snapshot.get("timeout_s") is not None
+                else "",
+            )
+            if item
+        ],
+        source_context_refs=_context_ref_candidates(context_pack),
+        metadata={
+            "source": surface,
+            "context_pack_keys": sorted(context_pack.keys()),
+            "evidence_count": _context_evidence_count(context_pack),
+            "terminal_reason": terminal_reason,
+        },
+    )
 
 
 def _terminal_status(status: str) -> AgentRunStatus:
@@ -148,6 +313,7 @@ def record_agent_harness_turn_trace(
     permission_denials: list[str] | None = None,
     budget_snapshot: dict[str, Any] | None = None,
     context_pack: dict[str, Any] | None = None,
+    allowed_tools: list[str] | None = None,
     context_window: int = 0,
     surface: str = "agent_harness",
     runner_kind: str = "agentic",
@@ -161,6 +327,20 @@ def record_agent_harness_turn_trace(
     with suppress(Exception):
         run_id = _run_id(turn_id)
         tool_rows = [dict(item) for item in tool_results or [] if isinstance(item, dict)]
+        context_payload = dict(context_pack or {})
+        denials = [str(item) for item in permission_denials or [] if str(item).strip()]
+        allowed_tool_names = [str(item) for item in allowed_tools or [] if str(item).strip()]
+        task_contract = _build_task_contract(
+            task_id=turn_id,
+            message=message,
+            context_pack=context_payload,
+            allowed_tools=allowed_tool_names,
+            tool_results=tool_rows,
+            permission_denials=denials,
+            budget_snapshot=dict(budget_snapshot or {}),
+            result=result,
+            surface=surface,
+        )
         budget = _context_budget(
             run_id=run_id,
             result=result,
@@ -169,7 +349,6 @@ def record_agent_harness_turn_trace(
             context_window=context_window,
             surface=surface,
         )
-        denials = [str(item) for item in permission_denials or [] if str(item).strip()]
         permission_rows = _permission_decisions(
             run_id=run_id,
             task_id=turn_id,
@@ -193,7 +372,7 @@ def record_agent_harness_turn_trace(
                 run_id=run_id,
                 session_id=session_id,
                 status="running",
-                summary=message[:500],
+                summary=task_contract.objective[:500],
                 payload={
                     "session_id": session_id,
                     "turn_id": turn_id,
@@ -203,6 +382,41 @@ def record_agent_harness_turn_trace(
                 },
             )
         ]
+        events.append(
+            AgentRunTraceEvent(
+                event_type="agent.task_contract",
+                run_id=run_id,
+                session_id=session_id,
+                status="compiled",
+                summary=task_contract.objective[:500],
+                payload=task_contract.model_dump(mode="json"),
+            )
+        )
+        events.append(
+            AgentRunTraceEvent(
+                event_type="agent.context_compiled",
+                run_id=run_id,
+                session_id=session_id,
+                status="compiled",
+                summary=f"{_context_evidence_count(context_payload)} evidence item(s)",
+                payload={
+                    "context_pack_keys": sorted(context_payload.keys()),
+                    "context_refs": task_contract.source_context_refs,
+                    "evidence_count": _context_evidence_count(context_payload),
+                    "raw_context_included": False,
+                },
+            )
+        )
+        events.append(
+            AgentRunTraceEvent(
+                event_type="agent.budget_assigned",
+                run_id=run_id,
+                session_id=session_id,
+                status="assigned",
+                summary=f"{budget.max_wall_time_sec}s / {budget.max_tool_calls} tool call(s)",
+                payload=budget.model_dump(mode="json"),
+            )
+        )
         for idx, item in enumerate(tool_rows, start=1):
             events.append(
                 AgentRunTraceEvent(
@@ -217,28 +431,57 @@ def record_agent_harness_turn_trace(
             )
         events.append(
             AgentRunTraceEvent(
+                event_type="agent.output_composed",
+                run_id=run_id,
+                session_id=session_id,
+                status=str(getattr(result, "terminal_reason", "") or "end_turn"),
+                summary="final response composed",
+                payload=_response_receipt(result),
+            )
+        )
+        events.append(
+            AgentRunTraceEvent(
                 event_type="agent.failed"
                 if terminal_status == AgentRunStatus.FAILED
                 else "agent.completed",
                 run_id=run_id,
                 session_id=session_id,
                 status=terminal_status.value,
-                summary=str(error or getattr(result, "text", "") or "")[:500],
+                summary=str(error or "final response completed")[:500],
                 payload={
                     "session_id": session_id,
                     "turn_id": turn_id,
-                    "text": str(getattr(result, "text", "") or ""),
                     "error": error,
+                    **_response_receipt(result),
                     "terminal_reason": str(getattr(result, "terminal_reason", "") or ""),
                 },
             )
+        )
+        verification_plan, verification_result = build_trace_verification(
+            run_id=run_id,
+            task_id=turn_id,
+            goal=task_contract.objective,
+            events=events,
+            response_present=bool(str(getattr(result, "text", "") or "").strip()),
+            context_refs=task_contract.source_context_refs,
+            source=surface,
         )
         trace_metadata = {
             "source": surface,
             "turn_id": turn_id,
             "session_id": session_id,
             "event_count": len(events),
-            "context_pack_keys": sorted((context_pack or {}).keys()),
+            "context_pack_keys": sorted(context_payload.keys()),
+            "replay_coverage": {
+                "task_contract": True,
+                "context_budget": True,
+                "context_compiled_event": True,
+                "output_composed_event": True,
+                "raw_context_excluded": True,
+                "raw_response_excluded_from_output_composed": True,
+                "raw_response_excluded_from_completed": True,
+                "verification_receipt": True,
+            },
         }
         trace_metadata.update(dict(metadata or {}))
         task_run = TaskRun(
@@ -249,11 +492,14 @@ def record_agent_harness_turn_trace(
             engine=AgentRunEngine.NATIVE,
             runner_kind=_runner_kind(runner_kind),
             status=terminal_status,
-            title=message[:80],
-            goal=message,
+            title=task_contract.objective[:80],
+            goal=task_contract.objective,
             provider=provider,
             model=model_name,
+            task_contract=task_contract,
             context_budget=budget,
+            verification_plan=verification_plan,
+            verification_result=verification_result,
             permission_decisions=permission_rows,
             evidence_refs=list(dict.fromkeys([*citations, *web_refs])),
             error=error,
@@ -264,7 +510,10 @@ def record_agent_harness_turn_trace(
             run_id=run_id,
             session_id=session_id,
             task_run=task_run,
+            task_contract=task_contract,
             context_budget=budget,
+            verification_plan=verification_plan,
+            verification_result=verification_result,
             permission_decisions=permission_rows,
             events=events,
             metadata=trace_metadata,

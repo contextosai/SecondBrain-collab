@@ -325,6 +325,25 @@ class SkillManifestExport(AgentHarnessContractModel):
         )
 
 
+class TaskContract(AgentHarnessContractModel):
+    """Typed objective, controls, and success criteria for one agent task."""
+
+    schema_version: Literal["1.0"] = AGENT_RUN_CONTRACT_VERSION
+    contract_id: str = Field(default_factory=lambda: _contract_id("tcontract"))
+    task_id: str = Field(default_factory=lambda: _contract_id("task"))
+    task_type: str = "agent_turn"
+    objective: str = Field(min_length=1)
+    constraints: list[str] = Field(default_factory=list)
+    risk_class: str = "low"
+    allowed_tools: list[str] = Field(default_factory=list)
+    approval_required: bool = False
+    success_criteria: list[str] = Field(default_factory=list)
+    stop_conditions: list[str] = Field(default_factory=list)
+    source_context_refs: list[str] = Field(default_factory=list)
+    created_at: str = Field(default_factory=_utc_now)
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
 class TaskRun(AgentHarnessContractModel):
     """Portable lifecycle record for one durable agent task."""
 
@@ -343,6 +362,7 @@ class TaskRun(AgentHarnessContractModel):
     provider: str = ""
     model: str = ""
     agent_profile: str = ""
+    task_contract: TaskContract | None = None
     context_budget: ContextBudget | None = None
     verification_plan: VerificationPlan | None = None
     verification_result: VerificationResultBridge | None = None
@@ -382,6 +402,7 @@ class AgentRunTrace(AgentHarnessContractModel):
     run_id: str
     session_id: str | None = None
     task_run: TaskRun | None = None
+    task_contract: TaskContract | None = None
     context_budget: ContextBudget | None = None
     permission_decisions: list[PermissionDecision] = Field(default_factory=list)
     checkpoints: list[Checkpoint] = Field(default_factory=list)

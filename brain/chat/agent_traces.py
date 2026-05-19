@@ -23,6 +23,13 @@ from brain.agent_harness import (
     TaskRun,
 )
 from brain.chat.session_store import SessionEvent, SessionStore
+from brain.chat.trace_redaction import (
+    sanitize_trace_payload,
+    text_receipt,
+    trace_event_type,
+    trace_event_summary,
+)
+from brain.agent_harness.trace_verification import build_trace_verification
 
 
 def _clean_id(value: str) -> str:
@@ -103,32 +110,6 @@ def _checkpoint_status(value: str) -> CheckpointStatus:
     if normalized in {"running", "pending", "awaiting_approval", "compacted"}:
         return CheckpointStatus.PENDING
     return CheckpointStatus.READY
-
-
-def _trace_event_type(event_type: str) -> str:
-    normalized = str(event_type or "").strip()
-    mapping = {
-        "turn_start": "chat.turn_started",
-        "turn_end": "chat.turn_ended",
-        "completed": "chat.completed",
-        "error": "chat.failed",
-        "approval_required": "chat.approval_required",
-        "approval_applied": "chat.approval_applied",
-        "policy_decision": "chat.policy_decision",
-        "session_checkpoint": "chat.checkpoint",
-        "context_compacted": "chat.context_compacted",
-        "tool_call": "chat.tool_called",
-        "tool_result": "chat.tool_completed",
-        "tool_outcome": "chat.tool_outcome",
-        "usage": "chat.usage",
-        "retrieval": "chat.retrieval",
-        "session_state": "chat.session_state",
-        "sandbox_notice": "chat.sandbox_notice",
-        "transport_diagnostic": "chat.transport_diagnostic",
-        "thinking": "chat.thinking",
-        "reflection": "chat.reflection",
-    }
-    return mapping.get(normalized, f"chat.{normalized or 'event'}")
 
 
 def _turn_events(
@@ -280,23 +261,18 @@ def _trace_events(
     trace_events: list[AgentRunTraceEvent] = []
     for event in events:
         payload = event.payload if isinstance(event.payload, dict) else {}
+        sanitized_payload = sanitize_trace_payload(event.type, payload)
         trace_events.append(
             AgentRunTraceEvent(
                 event_id=f"evt_session_{event.event_id}",
-                event_type=_trace_event_type(event.type),
+                event_type=trace_event_type(event.type),
                 timestamp=event.ts,
                 run_id=run_id,
                 session_id=event.session_id,
                 checkpoint_id=checkpoint_by_source.get(event.event_id),
                 status=str(payload.get("status") or payload.get("outcome") or ""),
-                summary=str(
-                    payload.get("summary_text")
-                    or payload.get("message")
-                    or payload.get("reason")
-                    or payload.get("text")
-                    or ""
-                )[:500],
-                payload=payload,
+                summary=trace_event_summary(event.type, payload),
+                payload=sanitized_payload,
             )
         )
     return trace_events
@@ -349,6 +325,16 @@ def record_chat_turn_trace(
             events=events,
         )
         evidence_refs = _evidence_refs(completed)
+        trace_events = _trace_events(run_id=run_id, events=events, checkpoints=checkpoints)
+        verification_plan, verification_result = build_trace_verification(
+            run_id=run_id,
+            task_id=task_id,
+            goal=str(message or ""),
+            events=trace_events,
+            response_present=bool(str(completed.get("text") or "").strip()),
+            context_refs=evidence_refs,
+            source="serve_chat",
+        )
         task_run = TaskRun(
             run_id=run_id,
             task_id=task_id,
@@ -367,6 +353,8 @@ def record_chat_turn_trace(
             model=model_name,
             agent_profile=profile_name,
             context_budget=budget,
+            verification_plan=verification_plan,
+            verification_result=verification_result,
             permission_decisions=permission_decisions,
             checkpoints=checkpoints,
             evidence_refs=evidence_refs,
@@ -389,9 +377,11 @@ def record_chat_turn_trace(
             session_id=session_id,
             task_run=task_run,
             context_budget=budget,
+            verification_plan=verification_plan,
+            verification_result=verification_result,
             permission_decisions=permission_decisions,
             checkpoints=checkpoints,
-            events=_trace_events(run_id=run_id, events=events, checkpoints=checkpoints),
+            events=trace_events,
             metadata={
                 "source": "serve_chat",
                 "turn_id": turn_id,
@@ -516,18 +506,27 @@ def record_repl_chat_turn_trace(
                 run_id=run_id,
                 session_id=session_id,
                 status=terminal_status.value,
-                summary=str(error or getattr(result, "text", "") or "")[:500],
+                summary=str(error or "final response completed")[:500],
                 payload={
                     "session_id": session_id,
                     "turn_id": turn_id,
-                    "text": str(getattr(result, "text", "") or ""),
                     "error": error,
+                    **text_receipt(getattr(result, "text", "")),
                     "terminal_reason": str(
                         getattr(result, "terminal_reason", row.get("terminal_reason", "")) or ""
                     ),
                     "latency_ms": _coerce_int(row.get("latency_ms")),
                 },
             )
+        )
+        verification_plan, verification_result = build_trace_verification(
+            run_id=run_id,
+            task_id=turn_id,
+            goal=message,
+            events=trace_events,
+            response_present=bool(str(getattr(result, "text", "") or "").strip()),
+            context_refs=list(dict.fromkeys([*citations, *web_refs])),
+            source="terminal_repl",
         )
         task_run = TaskRun(
             run_id=run_id,
@@ -542,6 +541,8 @@ def record_repl_chat_turn_trace(
             provider=provider,
             model=model_name,
             context_budget=budget,
+            verification_plan=verification_plan,
+            verification_result=verification_result,
             permission_decisions=permission_decisions,
             evidence_refs=list(dict.fromkeys([*citations, *web_refs])),
             error=error,
@@ -567,6 +568,8 @@ def record_repl_chat_turn_trace(
             session_id=session_id,
             task_run=task_run,
             context_budget=budget,
+            verification_plan=verification_plan,
+            verification_result=verification_result,
             permission_decisions=permission_decisions,
             events=trace_events,
             metadata={

@@ -592,6 +592,94 @@
       "title": "SkillManifestExport",
       "type": "object"
     },
+    "TaskContract": {
+      "description": "Typed objective, controls, and success criteria for one agent task.",
+      "properties": {
+        "allowed_tools": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Allowed Tools",
+          "type": "array"
+        },
+        "approval_required": {
+          "default": false,
+          "title": "Approval Required",
+          "type": "boolean"
+        },
+        "constraints": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Constraints",
+          "type": "array"
+        },
+        "contract_id": {
+          "title": "Contract Id",
+          "type": "string"
+        },
+        "created_at": {
+          "title": "Created At",
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": true,
+          "title": "Metadata",
+          "type": "object"
+        },
+        "objective": {
+          "minLength": 1,
+          "title": "Objective",
+          "type": "string"
+        },
+        "risk_class": {
+          "default": "low",
+          "title": "Risk Class",
+          "type": "string"
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "source_context_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Context Refs",
+          "type": "array"
+        },
+        "stop_conditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Stop Conditions",
+          "type": "array"
+        },
+        "success_criteria": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Success Criteria",
+          "type": "array"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "string"
+        },
+        "task_type": {
+          "default": "agent_turn",
+          "title": "Task Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "objective"
+      ],
+      "title": "TaskContract",
+      "type": "object"
+    },
     "VerificationCheckResult": {
       "description": "Result for one verification check.",
       "properties": {
@@ -1050,6 +1138,17 @@
     "status": {
       "$ref": "#/$defs/AgentRunStatus",
       "default": "queued"
+    },
+    "task_contract": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/TaskContract"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "task_id": {
       "title": "Task Id",

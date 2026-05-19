@@ -15,6 +15,7 @@ from brain.agent_harness.contracts import (
     PermissionDecision,
     PermissionDecisionStatus,
     SkillManifestExport,
+    TaskContract,
     TaskRun,
     VerificationCheckSpec,
     VerificationPlan,
@@ -44,6 +45,7 @@ AGENT_CONTRACT_FILES = {
     "agent-verification-plan.v1.schema.json",
     "agent-verification-result-bridge.v1.schema.json",
     "agent-skill-manifest.v1.schema.json",
+    "agent-task-contract.v1.schema.json",
 }
 
 
@@ -63,6 +65,17 @@ def test_agent_run_contracts_import_and_validate() -> None:
             "approval_required": False,
             "future_field": "ignored",
         }
+    )
+    task_contract = TaskContract(
+        task_id="task_1",
+        task_type="code_change",
+        objective="Implement durable agent contracts.",
+        constraints=["stay within repo"],
+        risk_class="medium",
+        allowed_tools=["read_file", "write_file"],
+        success_criteria=["tests pass"],
+        stop_conditions=["max_tool_calls=6"],
+        source_context_refs=["docs/harness/index.md"],
     )
     checkpoint = Checkpoint(
         run_id="run_1",
@@ -88,6 +101,7 @@ def test_agent_run_contracts_import_and_validate() -> None:
         task_id="task_1",
         goal="Implement durable agent contracts.",
         engine="codex",
+        task_contract=task_contract,
         context_budget=budget,
         verification_plan=plan,
         verification_result=result,
@@ -98,6 +112,7 @@ def test_agent_run_contracts_import_and_validate() -> None:
         trace_id="trace_1",
         run_id=run.run_id,
         task_run=run,
+        task_contract=task_contract,
         context_budget=budget,
         permission_decisions=[decision],
         checkpoints=[checkpoint],
@@ -108,6 +123,8 @@ def test_agent_run_contracts_import_and_validate() -> None:
     assert run.schema_version == AGENT_RUN_CONTRACT_VERSION
     assert trace.task_run is not None
     assert trace.task_run.engine.value == "codex"
+    assert trace.task_contract is not None
+    assert trace.task_contract.allowed_tools == ["read_file", "write_file"]
     assert decision.decision is PermissionDecisionStatus.ALLOW
     assert not hasattr(decision, "future_field")
 

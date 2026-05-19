@@ -324,3 +324,39 @@ def test_harness_gc_turns_replay_backlog_into_proposals(tmp_path: Path) -> None:
     assert {"docs", "replay_case", "lint"} <= kinds
     assert report.source_summary["replay_backlog"] == 1
     assert "docs_hygiene" in report.source_summary
+
+
+def test_harness_audit_ignores_recursive_internal_replay_backlog(tmp_path: Path) -> None:
+    _write(tmp_path / "AGENTS.md", "# Agent guide\n")
+    _write(tmp_path / "brain" / "runtime.py", "def ok():\n    return True\n")
+
+    class FakeQualityService:
+        def summary(self, run_limit: int = 50) -> dict[str, object]:
+            _ = run_limit
+            return {
+                "replay_backlog": [
+                    {
+                        "case_id": "replay:suite:eval:eval_failed_replay",
+                        "source_quality_run_id": "suite:eval:eval_failed_replay",
+                        "target_suite": "internal_replay:suite_artifact",
+                        "failure_signatures": [
+                            "status:failed",
+                            "suite_failed:internal_replay:suite_artifact",
+                        ],
+                    },
+                    {
+                        "case_id": "replay:suite:grounded:overall",
+                        "source_quality_run_id": "suite:grounded:overall",
+                        "target_suite": "internal_replay:suite_artifact",
+                        "failure_signatures": ["status:failed"],
+                    },
+                ],
+            }
+
+    service = HarnessQualityService(repo_root=tmp_path, quality_service=FakeQualityService())
+
+    report = service.audit()
+
+    assert [item["case_id"] for item in report.missing_replay_eval_coverage] == [
+        "replay:suite:grounded:overall"
+    ]

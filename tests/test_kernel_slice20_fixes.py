@@ -609,7 +609,9 @@ def test_run_help_advertises_no_enable_autotune():
     """Round-5 P3: help surface advertises both --enable / --no-enable forms."""
 
     cli = CliRunner()
-    result = cli.invoke(agent_app, ["run", "--help"])
+    # Force a wide terminal so Rich doesn't truncate the option names with `…`
+    # on CI runners that default to a narrower width.
+    result = cli.invoke(agent_app, ["run", "--help"], env={"COLUMNS": "200"})
     assert result.exit_code == 0
     assert "--enable-autotune" in result.stdout
     assert "--no-enable-autotune" in result.stdout
@@ -890,7 +892,9 @@ def test_chat_help_advertises_no_enable_autotune():
     """``sb agent chat`` help surface advertises both --enable / --no-enable."""
 
     cli = CliRunner()
-    result = cli.invoke(agent_app, ["chat", "--help"])
+    # Force a wide terminal so Rich doesn't truncate the option names with `…`
+    # on CI runners that default to a narrower width.
+    result = cli.invoke(agent_app, ["chat", "--help"], env={"COLUMNS": "200"})
     assert result.exit_code == 0
     assert "--enable-autotune" in result.stdout
     assert "--no-enable-autotune" in result.stdout
