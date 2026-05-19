@@ -26,7 +26,7 @@ crosses boundaries. Use `sb dev review` before release work or broad refactors.
 
 | Area | Narrow loop | Broader loop |
 | --- | --- | --- |
-| Docs | `pytest -q tests/test_docs_index.py` | `make docs`; `sb codebase docs-index --write` |
+| Docs | `pytest -q tests/codebase/test_docs_index.py` | `make docs`; `sb codebase docs-index --write` |
 | CLI schema workflow | `pytest -q tests/infra/test_cli_schema_sync.py` | `sb ui-schema --check`; `sb ui-schema --write-default` when command surfaces change |
 
 ## Escalation Rule

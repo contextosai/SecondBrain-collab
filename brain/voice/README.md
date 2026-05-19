@@ -301,4 +301,4 @@ voice:
 - ElevenLabs adapter (mocked SDK, no API key needed)
 - Env var resolution (46 tests covering all SB_VOICE_* vars)
 
-Tests are in `tests/test_voice_*.py`.
+Tests are in `tests/voice/test_voice_*.py`.

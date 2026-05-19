@@ -40,7 +40,7 @@ _PROVIDER_FILES = (
     "brain/runtime/provider_diagnostics.py",
     "brain/config_types_runtime.py",
     "tests/providers/test_provider_registry_integration.py",
-    "tests/test_providers_cost.py",
+    "tests/providers/test_providers_cost.py",
     "docs/reference/providers.md",
     "docs/getting-started/provider-keys.md",
 )

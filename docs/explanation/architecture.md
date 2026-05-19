@@ -366,7 +366,7 @@ When deciding where a change belongs, read in this order:
 1. This page — to identify the layer.
 2. The component overview under `docs/components/<name>/` — for the public API and contracts.
 3. The package under `brain/<name>/` — for the actual implementation.
-4. `tests/test_<name>*.py` — for the contract under load.
+4. `tests/<module>/test_<name>*.py` — for the contract under load.
 5. The frontend contract (`docs/specs/agent-harness-frontend-contract.md`) — only if the change crosses the chat-stream boundary.
 
 Cross-links to the deep-dive component docs:

@@ -1,6 +1,6 @@
 """Tests for the ``sb dev silent-failures`` CLI command.
 
-The underlying analyzer is covered by ``tests/test_check_silent_failures.py``.
+The underlying analyzer is covered by ``tests/infra/test_check_silent_failures.py``.
 These tests focus on the CLI surface: exit codes, table vs JSON output,
 and the baseline-comparison behavior.
 """

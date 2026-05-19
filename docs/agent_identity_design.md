@@ -221,7 +221,7 @@ protocol-aligned card with `agentUrn` and identity metadata.
   `is_safe_mode()` toggles classes of tools.
 - `brain/kernel/tooling/permissions.py` + `executor.py` — central
   `ToolPolicy` / `ToolExecutor` evaluating before each call.
-- `tests/test_research_brief_agent.py:34` — contracts already carry an
+- `tests/agents/test_research_brief_agent.py:34` — contracts already carry an
   `approval_tier` (`"gate"` vs auto) and a `tool_allowlist`.
 - `brain/policies/injection.py:46` — `identity_override` rule treats
   identity as a defended boundary.

@@ -35,7 +35,7 @@ Current `sb` usage is CLI-centric and powerful but fragmented for:
 ### CLI
 - Source of truth is recursive CLI help + generated schema (`brain/ui_schema/cli_schema.json`).
 - Current command inventory from schema: 219 commands, 34 groups.
-- CI parity guard exists via `tests/test_cli_schema_sync.py`.
+- CI parity guard exists via `tests/infra/test_cli_schema_sync.py`.
 
 ### Stores / Runtime Data
 - Chat sessions: `brain/chat/session_store.py` and chat tables (`chat_sessions`, `chat_messages`, `session_events`).

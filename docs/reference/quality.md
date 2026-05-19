@@ -106,7 +106,7 @@ Memory API's improvement over "just grep" is honest:
   bigger context windows, manual ranking by line proximity) could
   close some of the gap.
 
-The headline assertion `tests/test_dogfood_eval.py::test_dogfood_runner_returns_memory_api_better_than_grep`
+The headline assertion `tests/evals/test_dogfood_eval.py::test_dogfood_runner_returns_memory_api_better_than_grep`
 runs in CI and fails if the Memory API ever drops below grep on any of the
 four quality metrics, or if `citation_recall@10 < 0.80`. That's the
 floor we commit to keeping.
@@ -473,8 +473,8 @@ curl -s http://localhost:8765/metrics | grep -E '(chitta|manas|viveka|karma|auto
 ## Citation envelope invariants (always-on, gated by tests)
 
 These aren't measured — they're enforced. The contract test suite at
-`tests/test_memory_api_contract.py` and the end-to-end test at
-`tests/test_memory_api_v1_e2e.py` assert that every memory-bearing response
+`tests/memory/test_memory_api_contract.py` and the end-to-end test at
+`tests/memory/test_memory_api_v1_e2e.py` assert that every memory-bearing response
 across the Memory API v1 route set carries:
 
 - a non-empty `chunk_hash` (16-hex stable content-addressed identifier)
@@ -513,7 +513,7 @@ preferred long-term form, since substrings drift with content edits.
 ## What's coming
 
 - **Chunk-id-pinned goldens** for tighter precision/recall measurement
-- **Per-route latency budget** in `tests/test_memory_api_v1_e2e.py` so the
+- **Per-route latency budget** in `tests/memory/test_memory_api_v1_e2e.py` so the
   Memory API carries a published p50/p95 budget per HTTP route, not just
   retrieval
 - **Provider matrix** — same goldens across bge-m3 / Voyage / Cohere /

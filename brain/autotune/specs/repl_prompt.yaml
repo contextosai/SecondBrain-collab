@@ -6,7 +6,7 @@ mutable_paths:
 frozen_paths:
   - brain/autotune/**/*.py
   - brain/autotune/specs/repl_prompt.yaml
-  - tests/test_autotune*.py
+  - tests/autotune/test_autotune*.py
 evaluator: prompt.repl
 budget:
   wall_clock_sec: 300

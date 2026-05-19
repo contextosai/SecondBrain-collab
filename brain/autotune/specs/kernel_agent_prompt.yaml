@@ -15,7 +15,7 @@ frozen_paths:
   - brain/autotune/**/*.py
   - brain/autotune/specs/kernel_agent_prompt.yaml
   - brain/kernel/**/*.py
-  - tests/test_kernel_agent_prompt_lane.py
+  - tests/kernel/test_kernel_agent_prompt_lane*.py
 evaluator: kernel.agent_eval
 budget:
   wall_clock_sec: 180

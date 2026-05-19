@@ -1404,16 +1404,16 @@ for step in trace:
 
 ```bash
 # Run all Antahkarana tests (205 total: 177 core + 28 decision bridge)
-.venv/bin/python -m pytest tests/test_antahkarana.py tests/test_antahkarana_decision_bridge.py -v
+.venv/bin/python -m pytest tests/antahkarana/test_antahkarana.py tests/antahkarana/test_antahkarana_decision_bridge.py -v
 
 # Run a specific layer's tests
-.venv/bin/python -m pytest tests/test_antahkarana.py -k "Manas" -v
-.venv/bin/python -m pytest tests/test_antahkarana.py -k "Chitta" -v
-.venv/bin/python -m pytest tests/test_antahkarana.py -k "Buddhi" -v
-.venv/bin/python -m pytest tests/test_antahkarana.py -k "CognitiveLoop" -v
+.venv/bin/python -m pytest tests/antahkarana/test_antahkarana.py -k "Manas" -v
+.venv/bin/python -m pytest tests/antahkarana/test_antahkarana.py -k "Chitta" -v
+.venv/bin/python -m pytest tests/antahkarana/test_antahkarana.py -k "Buddhi" -v
+.venv/bin/python -m pytest tests/antahkarana/test_antahkarana.py -k "CognitiveLoop" -v
 
 # Decision bridge tests
-.venv/bin/python -m pytest tests/test_antahkarana_decision_bridge.py -v
+.venv/bin/python -m pytest tests/antahkarana/test_antahkarana_decision_bridge.py -v
 ```
 
 Test coverage by layer:
@@ -1710,6 +1710,6 @@ sqlite3 ~/.secondbrain/state/antahkarana.db ".tables" | tr ' ' '\n' | grep -E 'a
 #   sabha_deliberations, prana_reminders
 
 # 4. Run tests
-.venv/bin/python -m pytest tests/test_antahkarana.py -q
+.venv/bin/python -m pytest tests/antahkarana/test_antahkarana.py -q
 # Expected: 168 passed
 ```

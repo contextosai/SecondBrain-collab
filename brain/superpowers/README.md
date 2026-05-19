@@ -283,7 +283,7 @@ sb codex run "explain brain/superpowers/" --context "superpowers bridges"
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest tests/test_superpowers.py -q
+.venv/bin/python -m pytest tests/infra/test_superpowers.py -q
 # Expected: 43 passed
 ```
 

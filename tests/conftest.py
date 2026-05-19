@@ -218,7 +218,7 @@ _SLOW_PATH_FRAGMENTS = (
     "tests/capture/test_capture_cli.py",
     "tests/data_agent/test_data_agent.py",
     # Memory API v1 e2e — single test, core routes plus assimilation in sequence.
-    "tests/test_memory_api_v1_e2e.py",
+    "tests/memory/test_memory_api_v1_e2e.py",
     # Voice PTT — held-key recording loop, ~72s.
     "tests/voice/test_voice_ptt.py",
     # Context CLI find/suggest — multi-pass retrieval.

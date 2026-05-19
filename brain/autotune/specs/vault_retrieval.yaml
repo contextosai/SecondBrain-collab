@@ -7,7 +7,7 @@ frozen_paths:
   - brain/autotune/**/*.py
   - brain/autotune/fixtures/**
   - brain/autotune/specs/vault_retrieval.yaml
-  - tests/test_autotune*.py
+  - tests/autotune/test_autotune*.py
 evaluator: retrieval.vault
 budget:
   wall_clock_sec: 300

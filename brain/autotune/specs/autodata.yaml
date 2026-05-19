@@ -12,7 +12,7 @@ frozen_paths:
   - brain/autotune/evaluators/autodata.py
   - brain/autotune/fixtures/autodata*
   - brain/autotune/specs/autodata.yaml
-  - tests/test_autodata*.py
+  - tests/autodata/test_autodata*.py
 evaluator: autodata.synth
 budget:
   wall_clock_sec: 240

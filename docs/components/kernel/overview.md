@@ -592,9 +592,9 @@ calling the executor.
 make test-kernel
 
 # Individual suites
-.venv/bin/python -m pytest tests/test_kernel_run_context.py  -q
-.venv/bin/python -m pytest tests/test_kernel_contracts.py    -q
-.venv/bin/python -m pytest tests/test_kernel_tooling.py      -q
-.venv/bin/python -m pytest tests/test_kernel_memory.py       -q
-.venv/bin/python -m pytest tests/test_kernel_cli.py          -q
+.venv/bin/python -m pytest tests/kernel/test_kernel_run_context.py  -q
+.venv/bin/python -m pytest tests/kernel/test_kernel_contracts.py    -q
+.venv/bin/python -m pytest tests/kernel/test_kernel_tooling.py      -q
+.venv/bin/python -m pytest tests/kernel/test_kernel_memory.py       -q
+.venv/bin/python -m pytest tests/kernel/test_kernel_cli.py          -q
 ```

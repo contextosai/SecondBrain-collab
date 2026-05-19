@@ -280,7 +280,7 @@ brain/data_agent/
 
 Primary test coverage:
 
-- `tests/test_data_agent.py`
+- `tests/data_agent/test_data_agent.py`
   - intent classification
   - prompt construction, context-pack packaging, and truncation
   - semantic planning and semantic catalog loading
@@ -293,5 +293,5 @@ Primary test coverage:
 Run:
 
 ```bash
-uv run pytest -q tests/test_data_agent.py tests/test_execution_guard.py
+uv run pytest -q tests/data_agent/test_data_agent.py tests/infra/test_execution_guard.py
 ```

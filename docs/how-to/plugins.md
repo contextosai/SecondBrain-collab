@@ -194,5 +194,5 @@ resolution uses basic Microsoft Entra user read permissions such as
 Live Graph smoke coverage is opt-in and skipped by default:
 
 ```bash
-SECOND_BRAIN_TEAMS_LIVE=1 .venv/bin/python -m pytest -q tests/test_teams_live_smoke.py
+SECOND_BRAIN_TEAMS_LIVE=1 .venv/bin/python -m pytest -q tests/connectors/test_teams_live_smoke.py
 ```

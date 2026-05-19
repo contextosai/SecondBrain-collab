@@ -411,13 +411,13 @@ Defined in `brain/config.py` (`MemorySettings`):
 
 Primary coverage:
 
-- `tests/test_memory_store.py`
-- `tests/test_memory_retriever.py`
-- `tests/test_memory_extractor.py`
-- `tests/test_memory_consolidator.py`
-- `tests/test_memory_cli.py`
-- `tests/test_memory_chat_integration.py`
-- `tests/test_memory_pack_integration.py`
+- `tests/memory/test_memory_store.py`
+- `tests/memory/test_memory_retriever.py`
+- `tests/memory/test_memory_extractor.py`
+- `tests/memory/test_memory_consolidator.py`
+- `tests/memory/test_memory_cli.py`
+- `tests/memory/test_memory_chat_integration.py`
+- `tests/memory/test_memory_pack_integration.py`
 
 Covered behaviors include:
 

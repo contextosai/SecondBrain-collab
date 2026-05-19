@@ -88,7 +88,7 @@ sb antahkarana chitta-eval --json   # machine-readable
 ### Smoke test
 
 ```bash
-.venv/bin/python -m pytest tests/test_chitta_evals.py -q
+.venv/bin/python -m pytest tests/autotune/test_chitta_evals.py -q
 ```
 
 ## Files

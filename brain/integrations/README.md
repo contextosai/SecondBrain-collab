@@ -279,7 +279,7 @@ This enables agent use cases like:
 2. Implement the `MusicProvider` protocol from `models.py`
 3. Add a branch in `brain/cli/music.py:_get_provider()` for the new name
 4. Register exports in `brain/integrations/music/providers/__init__.py`
-5. Add tests in `tests/test_music_integration.py`
+5. Add tests in `tests/music/test_music_integration.py`
 
 ---
 

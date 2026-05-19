@@ -130,10 +130,10 @@ UI/docs follow-up only where the contract is stable.
 | Workstream | Implementation target | Verification |
 | --- | --- | --- |
 | Skills reference | Generate an active `docs/reference/skills.md` page from `skills/*/SKILL.md` frontmatter and include name, description, version, trust level, safety class, examples, and tests. | `sb skills docs-write`; `pytest -q tests/skills`; `make docs` |
-| Project lifecycle | Extend `sb project` with prototype-first `init`, additive `enhance` / `upgrade`, and `--dry-run` flows that preview file changes before writing. | `pytest -q tests/test_project_mode.py`; `sb project --help` |
-| Behavior scaffold | Seed project-mode scaffolds with a tiny replay or behavior-eval skeleton so agent behavior expectations do not get encoded as brittle pytest assertions. | `pytest -q tests/quality tests/test_project_mode.py`; `sb quality replay-cases --json` |
+| Project lifecycle | Extend `sb project` with prototype-first `init`, additive `enhance` / `upgrade`, and `--dry-run` flows that preview file changes before writing. | `pytest -q tests/projects/test_project_mode.py`; `sb project --help` |
+| Behavior scaffold | Seed project-mode scaffolds with a tiny replay or behavior-eval skeleton so agent behavior expectations do not get encoded as brittle pytest assertions. | `pytest -q tests/quality tests/projects/test_project_mode.py`; `sb quality replay-cases --json` |
 | Skill validation | Make `sb skills validate --strict` warn when a skill lacks examples, tests, trigger guidance, or clear phase-specific routing language. | `pytest -q tests/skills/test_skills_validator.py tests/skills/test_skills_cli.py` |
-| Evidence-first handoff | Teach project finalization to include trace IDs, session IDs, quality run IDs, replay IDs, and exact verification commands when available. | `pytest -q tests/test_project_mode.py tests/quality`; `sb project finalize --help` |
+| Evidence-first handoff | Teach project finalization to include trace IDs, session IDs, quality run IDs, replay IDs, and exact verification commands when available. | `pytest -q tests/projects/test_project_mode.py tests/quality`; `sb project finalize --help` |
 | Approval posture | Keep network, deployment, daemon, publish, and destructive workflow actions behind explicit operator controls and approval ledger records. | `pytest -q tests/infra -k "approval or policy"`; `sb approvals ledger --json` |
 
 Suggested sequencing:

@@ -12,7 +12,7 @@ sb grounded answer "What is SecondBrain?"
 sb grounded eval --json
 
 # Run tests
-.venv/bin/python -m pytest tests/test_grounded.py -v
+.venv/bin/python -m pytest tests/infra/test_grounded.py -v
 ```
 
 ## Module structure

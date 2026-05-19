@@ -188,36 +188,36 @@ Scanned 715 test files; classified 232 as slow or integration.
 | `tests/tasks/test_tasks_run_compiled_controls.py` | subprocess |
 | `tests/tasks/test_tasks_template_gate_enforcement_cli.py` | subprocess |
 | `tests/tasks/test_tasks_templates_cli.py` | subprocess |
-| `tests/test_agent_enhancements.py` | anthropic, network |
-| `tests/test_agent_sdk_runner_extensions.py` | subprocess, anthropic, agent_run |
-| `tests/test_autodata.py` | subprocess |
-| `tests/test_autodata_dataset_export.py` | subprocess |
-| `tests/test_autodata_diversity.py` | subprocess |
-| `tests/test_autodata_fixture_init.py` | subprocess |
-| `tests/test_autodata_proposer.py` | subprocess |
-| `tests/test_check_layers.py` | subprocess |
-| `tests/test_cognitive_counters_tenant.py` | testclient |
-| `tests/test_cognitive_uplift_route.py` | testclient |
-| `tests/test_connectors_status.py` | subprocess |
-| `tests/test_docs_cli.py` | subprocess |
-| `tests/test_docs_index.py` | subprocess |
-| `tests/test_entity_aware_retrieval.py` | subprocess |
-| `tests/test_grounded_streaming.py` | testclient |
-| `tests/test_harness_router.py` | subprocess |
-| `tests/test_memory_api_v1_e2e.py` | testclient |
-| `tests/test_memory_api_v1_routes.py` | testclient |
-| `tests/test_plan_mode_velocity_denials.py` | subprocess |
-| `tests/test_project_mode.py` | subprocess |
-| `tests/test_serve_health.py` | testclient, real_db |
-| `tests/test_serve_logging.py` | testclient |
-| `tests/test_serve_metrics.py` | testclient, real_db |
-| `tests/test_session_commit_gate.py` | subprocess |
-| `tests/test_teams_channel_adapter.py` | testclient |
-| `tests/test_teams_connector.py` | subprocess |
-| `tests/test_terminal_callbacks_display.py` | anthropic |
-| `tests/test_web_ui.py` | testclient |
-| `tests/test_workspace_middleware.py` | testclient |
-| `tests/test_worktree.py` | subprocess |
+| `tests/agent/test_agent_enhancements.py` | anthropic, network |
+| `tests/agent_sdk/test_agent_sdk_runner_extensions.py` | subprocess, anthropic, agent_run |
+| `tests/autodata/test_autodata.py` | subprocess |
+| `tests/autodata/test_autodata_dataset_export.py` | subprocess |
+| `tests/autodata/test_autodata_diversity.py` | subprocess |
+| `tests/autodata/test_autodata_fixture_init.py` | subprocess |
+| `tests/autodata/test_autodata_proposer.py` | subprocess |
+| `tests/infra/test_check_layers.py` | subprocess |
+| `tests/serve/test_cognitive_counters_tenant.py` | testclient |
+| `tests/serve/test_cognitive_uplift_route.py` | testclient |
+| `tests/connectors/test_connectors_status.py` | subprocess |
+| `tests/codebase/test_docs_cli.py` | subprocess |
+| `tests/codebase/test_docs_index.py` | subprocess |
+| `tests/retrieve/test_entity_aware_retrieval.py` | subprocess |
+| `tests/grounded/test_grounded_streaming.py` | testclient |
+| `tests/superpowers/test_harness_router.py` | subprocess |
+| `tests/memory/test_memory_api_v1_e2e.py` | testclient |
+| `tests/memory/test_memory_api_v1_routes.py` | testclient |
+| `tests/chat/test_plan_mode_velocity_denials.py` | subprocess |
+| `tests/projects/test_project_mode.py` | subprocess |
+| `tests/serve/test_serve_health.py` | testclient, real_db |
+| `tests/serve/test_serve_logging.py` | testclient |
+| `tests/serve/test_serve_metrics.py` | testclient, real_db |
+| `tests/projects/test_session_commit_gate.py` | subprocess |
+| `tests/connectors/test_teams_channel_adapter.py` | testclient |
+| `tests/connectors/test_teams_connector.py` | subprocess |
+| `tests/chat/test_terminal_callbacks_display.py` | anthropic |
+| `tests/serve/test_web_ui.py` | testclient |
+| `tests/workspaces/test_workspace_middleware.py` | testclient |
+| `tests/agent/test_worktree.py` | subprocess |
 | `tests/tools/test_tooling_upgrade.py` | subprocess, real_db, model_load, network, sleep |
 | `tests/tools/test_tools_cli.py` | subprocess |
 | `tests/tools/test_tools_extended.py` | subprocess |
@@ -265,16 +265,16 @@ Scanned 715 test files; classified 232 as slow or integration.
 | `tests/providers/test_gemini_streaming.py` | network |
 | `tests/providers/test_provider_registry_integration.py` | network |
 | `tests/runtime/test_session_env.py` | sleep |
-| `tests/test_connector_asana.py` | network |
-| `tests/test_connector_discord.py` | network |
-| `tests/test_connector_github.py` | network |
-| `tests/test_connector_linear.py` | network |
-| `tests/test_embedding_providers.py` | real_db |
-| `tests/test_near_dup_dedup.py` | real_db, model_load |
-| `tests/test_ollama_embeddings.py` | real_db, model_load |
-| `tests/test_response_cache.py` | real_db |
-| `tests/test_sandbox.py` | sleep |
-| `tests/test_workspace_migration.py` | real_db |
+| `tests/connectors/test_connector_asana.py` | network |
+| `tests/connectors/test_connector_discord.py` | network |
+| `tests/connectors/test_connector_github.py` | network |
+| `tests/connectors/test_connector_linear.py` | network |
+| `tests/providers/test_embedding_providers.py` | real_db |
+| `tests/ingest/test_near_dup_dedup.py` | real_db, model_load |
+| `tests/providers/test_ollama_embeddings.py` | real_db, model_load |
+| `tests/cache/test_response_cache.py` | real_db |
+| `tests/sandbox/test_sandbox.py` | sleep |
+| `tests/workspaces/test_workspace_migration.py` | real_db |
 | `tests/voice/test_voice_barge_in.py` | model_load |
 | `tests/voice/test_voice_command.py` | model_load |
 | `tests/voice/test_voice_elevenlabs.py` | model_load |

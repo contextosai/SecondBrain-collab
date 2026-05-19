@@ -13,7 +13,7 @@ LLM path (when a provider is available):
   - After all tool calls, a synthesis turn produces structured JSON.
   - Falls back to deterministic path on any provider error or missing API key.
 
-This agent is covered by tests/test_meeting_copilot.py.
+This agent is covered by tests/meeting/test_meeting_copilot.py.
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ class MeetingCopilotAgent:
     - ContextPacks: ConversationPack, IdentityPack, PolicyPack
     - Tool allowlist: meeting.* (all read-only)
     - DecisionRecords: support.meeting.extract, support.meeting.followup
-    - EvalSuite: tests/test_meeting_copilot.py
+    - EvalSuite: tests/meeting/test_meeting_copilot.py
     """
 
     def __init__(

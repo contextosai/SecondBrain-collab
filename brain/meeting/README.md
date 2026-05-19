@@ -127,7 +127,7 @@ The agent emits two `RuntimeDecisionRecord` entries per run:
 ```bash
 make test-meeting
 # or
-.venv/bin/python -m pytest tests/test_meeting_copilot.py -q
+.venv/bin/python -m pytest tests/meeting/test_meeting_copilot.py -q
 ```
 
 44 unit + integration tests cover:

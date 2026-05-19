@@ -276,19 +276,19 @@ items also append to `accepted.jsonl` and a run-level summary lands in
 
 | File | Coverage |
 | --- | --- |
-| `tests/test_autodata.py` | Contracts, gates, refinement, judge fallbacks, inner loop, persistence, CLI registration (26) |
-| `tests/test_autodata_autotune.py` | Tuning load/apply, lane spec resolution, evaluator end-to-end, MetaOptimizer over the new tuning surface (11) |
-| `tests/test_autodata_karma.py` | record_round shapes, make_karma_feed filter, loop integration, karma_bridge mapping (8) |
-| `tests/test_autodata_proposer.py` | propose/validate/apply flow, no-op handling, seed determinism (9) |
-| `tests/test_autodata_mcp.py` | MCP tool registration, return shapes, error handling, determinism (5) |
-| `tests/test_autodata_diversity.py` | Token-Jaccard math, near-dup clustering, accepted.jsonl loading, full report (16) |
-| `tests/test_autodata_fixture_init.py` | Glob discovery, H1 title extraction, id collisions, score-bound validation, evaluator absolute-path support (14) |
-| `tests/test_autodata_dataset_export.py` | flatten_item shape, CSV/JSONL/JSON formats, dedup integration, profile_run round-trip via brain.datasets (15) |
+| `tests/autodata/test_autodata.py` | Contracts, gates, refinement, judge fallbacks, inner loop, persistence, CLI registration (26) |
+| `tests/autodata/test_autodata_autotune.py` | Tuning load/apply, lane spec resolution, evaluator end-to-end, MetaOptimizer over the new tuning surface (11) |
+| `tests/autodata/test_autodata_karma.py` | record_round shapes, make_karma_feed filter, loop integration, karma_bridge mapping (8) |
+| `tests/autodata/test_autodata_proposer.py` | propose/validate/apply flow, no-op handling, seed determinism (9) |
+| `tests/autodata/test_autodata_mcp.py` | MCP tool registration, return shapes, error handling, determinism (5) |
+| `tests/autodata/test_autodata_diversity.py` | Token-Jaccard math, near-dup clustering, accepted.jsonl loading, full report (16) |
+| `tests/autodata/test_autodata_fixture_init.py` | Glob discovery, H1 title extraction, id collisions, score-bound validation, evaluator absolute-path support (14) |
+| `tests/autodata/test_autodata_dataset_export.py` | flatten_item shape, CSV/JSONL/JSON formats, dedup integration, profile_run round-trip via brain.datasets (15) |
 
 **123 tests** total, all offline (deterministic stub provider). Total ~4.7 s.
 
 ```bash
-.venv/bin/python -m pytest tests/test_autodata*.py -q --override-ini="addopts="
+.venv/bin/python -m pytest tests/autodata/test_autodata*.py -q --override-ini="addopts="
 ```
 
 ## References

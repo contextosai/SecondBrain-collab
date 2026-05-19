@@ -49,7 +49,7 @@ SecondBrain follows [Semantic Versioning](https://semver.org/).
    ```
 3. Add `"v1.1"` to `SchemaVersionRegistry.SUPPORTED_VERSIONS`
 4. Update `SchemaVersionRegistry.CURRENT_VERSION` to `"v1.1"`
-5. Add tests in `tests/test_snapshot_upcasters.py`
+5. Add tests in `tests/infra/test_snapshot_upcasters.py`
 6. Update golden files: `pytest --update-goldens`
 
 ## Consumer Pinning

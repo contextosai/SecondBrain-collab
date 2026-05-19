@@ -1,6 +1,6 @@
 """Tests for the ``sb dev test-quality`` CLI command.
 
-The underlying analyzer is covered by ``tests/test_check_test_quality.py``.
+The underlying analyzer is covered by ``tests/infra/test_check_test_quality.py``.
 These tests focus on the CLI surface: exit codes, table vs JSON output,
 and the baseline-comparison behavior.
 """

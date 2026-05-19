@@ -8,7 +8,7 @@ Source of truth: `brain/ui_schema/cli_schema.json` generated from recursive CLI 
 ## Parity SLA
 
 1. `sb ui-schema --write-default` is required whenever CLI help/flags/subcommands change.
-2. CI gate: `tests/test_cli_schema_sync.py` fails if generated schema drifts from committed schema.
+2. CI gate: `tests/infra/test_cli_schema_sync.py` fails if generated schema drifts from committed schema.
 3. UI command palette and command runner must load `/cli/schema` at runtime and render all schema commands.
 4. If schema load fails, UI falls back to Raw mode (`sb ...`) with warning banner and link to diagnostics.
 

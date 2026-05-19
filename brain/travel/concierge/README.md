@@ -123,7 +123,7 @@ sb concierge sessions
 
 ```bash
 # Unit tests (103 tests; LLM paths stubbed — no API key required)
-.venv/bin/python -m pytest tests/test_travel_concierge.py -v
+.venv/bin/python -m pytest tests/travel/test_travel_concierge.py -v
 
 # Live smoke test — exercises LLM paths (requires ANTHROPIC_API_KEY or equivalent)
 sb concierge plan "Plan a 3-day trip from Berlin to Jaipur for 2 adults. Vegan, boutique hotel, slow pace." --user smoke_test

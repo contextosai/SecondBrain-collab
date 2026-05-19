@@ -654,20 +654,20 @@ Chat slash command (`/travel`):
    - confidence and assumptions
    - follow-up questions
 3. Add tool-level coverage if needed in `travel_answer_query`.
-4. Add tests in `tests/test_travel_assistant.py`.
+4. Add tests in `tests/travel/test_travel_assistant.py`.
 
 ### Add a new road corridor
 
 1. Add corridor/endpoints/stops in `_CORRIDORS` in `brain/travel/route_advisor.py`.
 2. Ensure aliases are normalized in `_normalize_place`.
-3. Add happy-path + reverse-direction tests in `tests/test_travel_route_advisor.py`.
+3. Add happy-path + reverse-direction tests in `tests/travel/test_travel_route_advisor.py`.
 
 ### Extend scoring and constraints
 
 1. Add hard rules in `TravelConstraintChecker`.
 2. Add score terms and weights in `TravelPlanScorer`.
 3. Keep score fields explicit in persisted plan `scores_json`.
-4. Update tests in `tests/test_travel_planner.py` and simulation tests if risk logic changes.
+4. Update tests in `tests/travel/test_travel_planner.py` and simulation tests if risk logic changes.
 
 ### Add a new command/tool capability
 
@@ -676,8 +676,8 @@ Chat slash command (`/travel`):
 3. Add CLI command in `brain/cli/travel.py`.
 4. Add chat command in `brain/chat/commands/travel.py`.
 5. Add tests in:
-   - `tests/test_travel_agent_tools.py`
-   - `tests/test_travel_cli.py`
+   - `tests/travel/test_travel_agent_tools.py`
+   - `tests/travel/test_travel_cli.py`
 
 ### Add a new sub-agent
 
@@ -688,7 +688,7 @@ Chat slash command (`/travel`):
 4. Add to execution plans in `CognitiveTravelCoordinator._build_execution_plan()`.
 5. Add a `_synthesize_<intent>` method if the agent powers a new intent.
 6. Add rendering in `brain/chat/commands/travel.py` `_cognitive()` for the result shape.
-7. Add tests in `tests/test_travel_cognitive.py`.
+7. Add tests in `tests/travel/test_travel_cognitive.py`.
 
 ### Update docs and prompts together
 
@@ -704,9 +704,9 @@ Run these before merge:
 ```bash
 ruff check brain tests
 ruff format brain tests
-pytest -q tests/test_travel_*.py
-pytest -q tests/test_travel_cognitive.py
-pytest -q tests/test_travel_cli.py tests/test_travel_agent_tools.py tests/test_agent_profiles.py tests/test_prompts.py
+pytest -q tests/travel/test_travel_*.py
+pytest -q tests/travel/test_travel_cognitive.py
+pytest -q tests/travel/test_travel_cli.py tests/travel/test_travel_agent_tools.py tests/agent/test_agent_profiles.py tests/prompts/
 sb chat --help
 sb travel --help
 ```
