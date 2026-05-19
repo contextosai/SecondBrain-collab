@@ -66,6 +66,7 @@
         "act",
         "actions",
         "activity",
+        "agent",
         "agent-enhancements",
         "agent-identity",
         "agentic",
@@ -1759,6 +1760,455 @@
         "touch"
       ],
       "path_str": "sb activity touch",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Run YAML-defined kernel agents.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "agent"
+      ],
+      "path_str": "sb agent",
+      "subcommands": [
+        "chat",
+        "eval",
+        "list-defs",
+        "list-tools",
+        "run",
+        "show",
+        "validate"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "file",
+          "required": true,
+          "type": "file"
+        }
+      ],
+      "description": "Open an interactive chat REPL against the agent.\n\nEach user line becomes one ``Runner.run`` call against the agent;\nthe reply is rendered as it arrives. Conversation state is kept\nacross turns so the agent sees the full history. Quit with\n``/exit``, ``/quit``, an empty Ctrl-D, or Ctrl-C. ``/reset`` clears\nthe session in-place.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--provider"
+          ],
+          "help": "Provider name; defaults to YAML `provider:` or 'anthropic'.",
+          "name": "provider",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--model"
+          ],
+          "help": "Override agent model.",
+          "name": "model",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--agent"
+          ],
+          "help": "Pick entry-point for multi-agent YAML.",
+          "name": "agent_name",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--stream"
+          ],
+          "help": "Stream provider tokens as they arrive.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "stream",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--session-id"
+          ],
+          "help": "When set, persist the conversation to .secondbrain/state/kernel_chat.db so subsequent runs resume it.",
+          "name": "session_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--with-antahkarana"
+          ],
+          "help": "Wire the antahkarana stack + bootstrap hooks.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "with_stack",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--enable-autotune",
+            "--no-enable-autotune"
+          ],
+          "help": "Flip karma_autotune_bridge_enabled on the antahkarana config so regretted kernel runs feed the kernel_agent_prompt autotune lane (requires --with-antahkarana). The bridge stamps the agent's YAML path on the karma entry; the lane mutates that file's `instructions:` field. The evaluator defaults to a hermetic stub \u2014 set a provider on the lane's `evaluator_config` (or SB_KERNEL_AGENT_EVAL_PROVIDER) for real-LLM evaluation.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "enable_autotune",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 8,
+          "flags": [
+            "--max-turns"
+          ],
+          "help": "",
+          "name": "max_turns",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "agent",
+        "chat"
+      ],
+      "path_str": "sb agent chat",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "suite",
+          "required": true,
+          "type": "file"
+        }
+      ],
+      "description": "Run an eval suite against an agent and print a scorecard.\n\nExits non-zero when any case fails so CI can gate merges on the\npass rate.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--agent-file",
+            "-a"
+          ],
+          "help": "Override the suite's `agent:` field with this YAML file.",
+          "name": "agent_file",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--provider"
+          ],
+          "help": "Override the suite/case provider.",
+          "name": "provider",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--model"
+          ],
+          "help": "Override agent model.",
+          "name": "model",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--fail-fast"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "fail_fast",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 8,
+          "flags": [
+            "--max-turns"
+          ],
+          "help": "",
+          "name": "max_turns",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "agent",
+        "eval"
+      ],
+      "path_str": "sb agent eval",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "file",
+          "required": true,
+          "type": "file"
+        }
+      ],
+      "description": "List every agent declared in a YAML file (single- or multi-agent).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "JSON output",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "agent",
+        "list-defs"
+      ],
+      "path_str": "sb agent list-defs",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List every registered ToolSpec id in the default registry.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--only-safety"
+          ],
+          "help": "read_only|local_write|network|destructive",
+          "name": "only_safety",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "JSON output",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "agent",
+        "list-tools"
+      ],
+      "path_str": "sb agent list-tools",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "file",
+          "required": true,
+          "type": "file"
+        },
+        {
+          "name": "prompt",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Run the agent once against the chosen provider and print the reply.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--provider"
+          ],
+          "help": "Provider name (anthropic, openai, openai-responses, ollama, gemini, bedrock, cohere). Defaults to YAML `provider:` field or 'anthropic'.",
+          "name": "provider",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--model"
+          ],
+          "help": "Override agent model",
+          "name": "model",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--agent"
+          ],
+          "help": "For multi-agent YAML, pick the entry-point agent by name (defaults to the file's `entry_point:` or the first agent listed).",
+          "name": "agent_name",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--with-antahkarana"
+          ],
+          "help": "Wire the antahkarana stack + bootstrap hooks",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "with_stack",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--enable-autotune",
+            "--no-enable-autotune"
+          ],
+          "help": "Flip karma_autotune_bridge_enabled on the antahkarana config so regretted kernel runs feed the kernel_agent_prompt autotune lane (requires --with-antahkarana). The bridge stamps the agent's YAML path on the karma entry; the lane mutates that file's `instructions:` field. The evaluator defaults to a hermetic stub \u2014 set a provider on the lane's `evaluator_config` (or SB_KERNEL_AGENT_EVAL_PROVIDER) for real-LLM evaluation.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "enable_autotune",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 8,
+          "flags": [
+            "--max-turns"
+          ],
+          "help": "",
+          "name": "max_turns",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "JSON output",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "agent",
+        "run"
+      ],
+      "path_str": "sb agent run",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "file",
+          "required": true,
+          "type": "file"
+        }
+      ],
+      "description": "Render the resolved agent definition as JSON.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "agent",
+        "show"
+      ],
+      "path_str": "sb agent show",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "file",
+          "required": true,
+          "type": "file"
+        }
+      ],
+      "description": "Parse a YAML agent definition and report any errors.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "JSON output",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "agent",
+        "validate"
+      ],
+      "path_str": "sb agent validate",
       "subcommands": []
     },
     {
@@ -56856,8 +57306,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 995,
-    "groups": 176,
-    "total": 1171
+    "commands": 1002,
+    "groups": 177,
+    "total": 1179
   }
 }

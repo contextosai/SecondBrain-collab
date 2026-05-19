@@ -108,7 +108,18 @@ class OpenAIResponsesProvider(LLMProvider):
         tool_choice: str = "auto",
         stream: bool = False,
         timeout_s: int = 60,
+        **kwargs: Any,
     ) -> ProviderResult:
+        """Generate via the OpenAI Responses API.
+
+        Accepts the same per-call kwargs as the base provider so kernel
+        callers can thread :class:`AgentDefinition.model_settings`
+        through without provider-specific glue. The Responses API
+        consumes ``max_output_tokens``, ``temperature``, ``top_p``,
+        ``seed`` — others are silently ignored so unrelated bridge
+        kwargs (``thinking_budget_tokens``, ``response_schema``) do
+        not raise.
+        """
         if not self._client_config().api_key:
             raise RuntimeError(
                 "OPENAI_API_KEY is not set. Set OPENAI_API_KEY (and optional SB_OPENAI_MODEL)."
@@ -120,6 +131,23 @@ class OpenAIResponsesProvider(LLMProvider):
             "input": self._to_responses_input(messages),
             "stream": stream,
         }
+        # max_tokens (chat-style) maps to max_output_tokens for Responses.
+        if "max_tokens" in kwargs and kwargs["max_tokens"] is not None:
+            create_kwargs["max_output_tokens"] = int(kwargs["max_tokens"])
+        for key in ("temperature", "top_p", "seed"):
+            if key in kwargs and kwargs[key] is not None:
+                create_kwargs[key] = kwargs[key]
+        # response_schema → text.format pass-through (only when explicitly set).
+        if kwargs.get("response_schema") is not None:
+            create_kwargs["text"] = {
+                "format": {
+                    "type": "json_schema",
+                    "name": "structured_output",
+                    "schema": kwargs["response_schema"],
+                }
+            }
+        # `thinking_budget_tokens` and any other unknown extras are
+        # intentionally ignored — the bridge passes them generically.
         if tools:
             create_kwargs["tools"] = tools
             create_kwargs["tool_choice"] = tool_choice
@@ -189,6 +217,7 @@ class OpenAIResponsesProvider(LLMProvider):
         tools: list[dict[str, Any]],
         tool_choice: str = "auto",
         timeout_s: int = 60,
+        **kwargs: Any,
     ) -> Iterator[StreamEvent]:
         """Stream responses using the OpenAI Responses API."""
         if not self._client_config().api_key:
@@ -202,6 +231,11 @@ class OpenAIResponsesProvider(LLMProvider):
             "input": self._to_responses_input(messages),
             "stream": True,
         }
+        if "max_tokens" in kwargs and kwargs["max_tokens"] is not None:
+            create_kwargs["max_output_tokens"] = int(kwargs["max_tokens"])
+        for key in ("temperature", "top_p", "seed"):
+            if key in kwargs and kwargs[key] is not None:
+                create_kwargs[key] = kwargs[key]
         if tools:
             create_kwargs["tools"] = tools
             create_kwargs["tool_choice"] = tool_choice

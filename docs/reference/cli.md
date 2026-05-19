@@ -4,13 +4,15 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1128.
+Total commands documented: 1176.
 
 ## Command families
 
 - [`sb a2a`](#sb-a2a)
 - [`sb act`](#sb-act)
 - [`sb actions`](#sb-actions)
+- [`sb activity`](#sb-activity)
+- [`sb agent`](#sb-agent)
 - [`sb agent-enhancements`](#sb-agent-enhancements)
 - [`sb agent-identity`](#sb-agent-identity)
 - [`sb agentic`](#sb-agentic)
@@ -29,6 +31,7 @@ Total commands documented: 1128.
 - [`sb bench`](#sb-bench)
 - [`sb boot`](#sb-boot)
 - [`sb brain`](#sb-brain)
+- [`sb bridge`](#sb-bridge)
 - [`sb brief`](#sb-brief)
 - [`sb cache`](#sb-cache)
 - [`sb capabilities`](#sb-capabilities)
@@ -69,6 +72,7 @@ Total commands documented: 1128.
 - [`sb explain`](#sb-explain)
 - [`sb explain-permissions`](#sb-explain-permissions)
 - [`sb export-pack`](#sb-export-pack)
+- [`sb friction`](#sb-friction)
 - [`sb gateway`](#sb-gateway)
 - [`sb gcal`](#sb-gcal)
 - [`sb gmail`](#sb-gmail)
@@ -79,6 +83,7 @@ Total commands documented: 1128.
 - [`sb heartbeat`](#sb-heartbeat)
 - [`sb home`](#sb-home)
 - [`sb hooks`](#sb-hooks)
+- [`sb host`](#sb-host)
 - [`sb identity`](#sb-identity)
 - [`sb improve`](#sb-improve)
 - [`sb inbox`](#sb-inbox)
@@ -107,6 +112,7 @@ Total commands documented: 1128.
 - [`sb knowledge`](#sb-knowledge)
 - [`sb linear`](#sb-linear)
 - [`sb listen`](#sb-listen)
+- [`sb maintenance`](#sb-maintenance)
 - [`sb marketer`](#sb-marketer)
 - [`sb mcp`](#sb-mcp)
 - [`sb meet`](#sb-meet)
@@ -140,6 +146,7 @@ Total commands documented: 1128.
 - [`sb prompts`](#sb-prompts)
 - [`sb providers`](#sb-providers)
 - [`sb quality`](#sb-quality)
+- [`sb questions`](#sb-questions)
 - [`sb quota`](#sb-quota)
 - [`sb reflect`](#sb-reflect)
 - [`sb registry`](#sb-registry)
@@ -157,6 +164,7 @@ Total commands documented: 1128.
 - [`sb scorecard`](#sb-scorecard)
 - [`sb sdk`](#sb-sdk)
 - [`sb security`](#sb-security)
+- [`sb sentinel`](#sb-sentinel)
 - [`sb serve`](#sb-serve)
 - [`sb serve-token`](#sb-serve-token)
 - [`sb sessions`](#sb-sessions)
@@ -499,6 +507,143 @@ Show one governed action.
 **Flags:**
 
 - `--json` — Output JSON
+
+
+## `sb activity`
+
+Owner-activity tracker — record / inspect last interaction per channel.
+
+### `sb activity recent`
+
+List one record per channel, newest first.
+
+**Flags:**
+
+- `--json` — Emit JSON.
+
+### `sb activity show`
+
+Show the most-recent activity (overall or for one channel).
+
+**Arguments:**
+
+- `channel`
+
+**Flags:**
+
+- `--json` — Emit JSON.
+
+### `sb activity touch`
+
+Record an owner-activity event for ``channel``.
+
+**Flags:**
+
+- `--channel` — Channel label (cli, chat, voice, discord, …).
+- `--summary` — Short note about this activity.
+- `--user-id` — User identifier.
+- `--metadata` — JSON object of extra metadata.
+
+
+## `sb agent`
+
+Run YAML-defined kernel agents.
+
+### `sb agent chat`
+
+Open an interactive chat REPL against the agent.
+
+**Arguments:**
+
+- `file` (required)
+
+**Flags:**
+
+- `--provider` — Provider name; defaults to YAML `provider:` or 'anthropic'.
+- `--model` — Override agent model.
+- `--agent` — Pick entry-point for multi-agent YAML.
+- `--stream` — Stream provider tokens as they arrive.
+- `--session-id` — When set, persist the conversation to .secondbrain/state/kernel_chat.db so subsequent runs resume it.
+- `--with-antahkarana` — Wire the antahkarana stack + bootstrap hooks.
+- `--enable-autotune, --no-enable-autotune` — Flip karma_autotune_bridge_enabled on the antahkarana config so regretted kernel runs feed the kernel_agent_prompt autotune lane (requires --with-antahkarana). The bridge stamps the agent's YAML path on the karma entry; the lane mutates that file's `instructions:` field. The evaluator defaults to a hermetic stub — set a provider on the lane's `evaluator_config` (or SB_KERNEL_AGENT_EVAL_PROVIDER) for real-LLM evaluation.
+- `--max-turns`
+
+### `sb agent eval`
+
+Run an eval suite against an agent and print a scorecard.
+
+**Arguments:**
+
+- `suite` (required)
+
+**Flags:**
+
+- `--agent-file, -a` — Override the suite's `agent:` field with this YAML file.
+- `--provider` — Override the suite/case provider.
+- `--model` — Override agent model.
+- `--fail-fast`
+- `--max-turns`
+- `--json`
+
+### `sb agent list-defs`
+
+List every agent declared in a YAML file (single- or multi-agent).
+
+**Arguments:**
+
+- `file` (required)
+
+**Flags:**
+
+- `--json` — JSON output
+
+### `sb agent list-tools`
+
+List every registered ToolSpec id in the default registry.
+
+**Flags:**
+
+- `--only-safety` — read_only|local_write|network|destructive
+- `--json` — JSON output
+
+### `sb agent run`
+
+Run the agent once against the chosen provider and print the reply.
+
+**Arguments:**
+
+- `file` (required)
+- `prompt` (required)
+
+**Flags:**
+
+- `--provider` — Provider name (anthropic, openai, openai-responses, ollama, gemini, bedrock, cohere). Defaults to YAML `provider:` field or 'anthropic'.
+- `--model` — Override agent model
+- `--agent` — For multi-agent YAML, pick the entry-point agent by name (defaults to the file's `entry_point:` or the first agent listed).
+- `--with-antahkarana` — Wire the antahkarana stack + bootstrap hooks
+- `--enable-autotune, --no-enable-autotune` — Flip karma_autotune_bridge_enabled on the antahkarana config so regretted kernel runs feed the kernel_agent_prompt autotune lane (requires --with-antahkarana). The bridge stamps the agent's YAML path on the karma entry; the lane mutates that file's `instructions:` field. The evaluator defaults to a hermetic stub — set a provider on the lane's `evaluator_config` (or SB_KERNEL_AGENT_EVAL_PROVIDER) for real-LLM evaluation.
+- `--max-turns`
+- `--json` — JSON output
+
+### `sb agent show`
+
+Render the resolved agent definition as JSON.
+
+**Arguments:**
+
+- `file` (required)
+
+### `sb agent validate`
+
+Parse a YAML agent definition and report any errors.
+
+**Arguments:**
+
+- `file` (required)
+
+**Flags:**
+
+- `--json` — JSON output
 
 
 ## `sb agent-enhancements`
@@ -2443,6 +2588,118 @@ Process due autonomous research queue items.
 - `--json` — Emit JSON output
 
 
+## `sb bridge`
+
+File-based multi-channel task bridge — submit, inspect, complete tasks across channels.
+
+### `sb bridge claim`
+
+Move a pending task into the in_progress queue (single-worker dispatch).
+
+**Arguments:**
+
+- `task_id` (required)
+
+### `sb bridge complete`
+
+Write a result for ``task_id`` and archive the task.
+
+**Arguments:**
+
+- `task_id` (required)
+
+**Flags:**
+
+- `--body` — Result body. Reads stdin if omitted. Supports marker prefixes ([deduped:...], [no-send], [REPLIED], [file:...]).
+- `--status` — completed | failed | deduped | skipped.
+- `--error` — Error message (if failed).
+
+### `sb bridge handlers`
+
+List handler names registered in the default registry.
+
+**Flags:**
+
+- `--json` — Emit JSON.
+
+### `sb bridge list`
+
+List pending tasks (and optionally completed results).
+
+**Flags:**
+
+- `--json` — Emit JSON.
+- `--with-results` — Include completed results.
+
+### `sb bridge markers`
+
+Describe the result-body protocol markers.
+
+### `sb bridge priorities`
+
+List available priorities and their source defaults.
+
+### `sb bridge purge-archive`
+
+Delete archived task files older than the cutoff.
+
+**Flags:**
+
+- `--older-than-hours` — Delete archived tasks older than N hours.
+
+### `sb bridge show`
+
+Show one task envelope + its result if available.
+
+**Arguments:**
+
+- `task_id` (required)
+
+**Flags:**
+
+- `--json` — Emit JSON.
+
+### `sb bridge submit`
+
+Submit a new task into the bridge inbox.
+
+**Arguments:**
+
+- `task` (required)
+
+**Flags:**
+
+- `--source` — Channel that originated the task.
+- `--priority` — urgent | normal | low (default: per-source).
+- `--channel-id` — Channel identifier.
+- `--user-id` — User identifier.
+- `--tier` — owner | team | other.
+- `--metadata` — JSON object of extra metadata.
+
+### `sb bridge tick`
+
+Synchronously claim + dispatch pending tasks once (dev/debug).
+
+**Flags:**
+
+- `--json` — Emit JSON.
+- `--batch` — Max tasks claimed in this tick.
+
+### `sb bridge wait`
+
+Block until ``task_id`` has a result on file (or timeout).
+
+**Arguments:**
+
+- `task_id` (required)
+
+**Flags:**
+
+- `--timeout` — Max seconds to wait.
+- `--poll` — Seconds between polls.
+- `--json` — Emit JSON.
+
+
 ## `sb brief`
 
 Ask My Life: Antahkarana-powered briefing for any moment.
@@ -3456,6 +3713,15 @@ Suggest best profile for a task based on codified context.
 
 SB daemon — long-running background worker (sweeper, task queue, harness refresh).
 
+### `sb daemon fleet`
+
+List per-host serve-daemon heartbeats (alive / stale).
+
+**Flags:**
+
+- `--json` — Emit JSON.
+- `--stale-after` — Seconds after which a heartbeat counts as stale.
+
 ### `sb daemon logs`
 
 Tail the daemon log file.
@@ -4404,6 +4670,25 @@ Explain effective permission modes, trust boundaries, and approval gates.
 Export the compatibility Context Pack view in JSON or Markdown format.
 
 
+## `sb friction`
+
+Friction detector — scan for accumulating issues (stale tasks, old open loops, gaps).
+
+### `sb friction probes`
+
+List available friction probes.
+
+### `sb friction scan`
+
+Scan for accumulating friction (stale tasks, old loops, gaps).
+
+**Flags:**
+
+- `--json` — Emit JSON.
+- `--min` — Minimum severity (info | warning | high).
+- `--only` — Comma-separated probe names to run.
+
+
 ## `sb gateway`
 
 Gateway runtime operations.
@@ -4988,6 +5273,35 @@ Show the current Claude Code hooks configuration.
 ### `sb hooks uninstall`
 
 Remove SecondBrain hooks from ~/.claude/settings.json.
+
+
+## `sb host`
+
+Per-machine identity (machine_id, label) for fleet coordination.
+
+### `sb host get`
+
+Print a single identity field (handy for shell pipelines).
+
+**Arguments:**
+
+- `field`
+
+### `sb host rename`
+
+Set the human-readable label for this machine.
+
+**Arguments:**
+
+- `label` (required)
+
+### `sb host show`
+
+Show this machine's identity (creates one on first call).
+
+**Flags:**
+
+- `--json` — Emit JSON.
 
 
 ## `sb identity`
@@ -6044,6 +6358,24 @@ Start live audio capture. Press Ctrl-C to stop and extract intelligence.
 - `--provider` — LLM provider for extraction (anthropic, openai, …). Empty = auto.
 - `--ingest, --no-ingest` — Ingest the vault note into the vector store after capture.
 - `--json` — Emit JSON output.
+
+
+## `sb maintenance`
+
+Maintenance runtime — manual ticks + config for the periodic housekeeping loop.
+
+### `sb maintenance config`
+
+Show the effective maintenance configuration.
+
+### `sb maintenance tick`
+
+Run a single maintenance tick synchronously (no background loop).
+
+**Flags:**
+
+- `--json` — Emit JSON.
+- `--archive-ttl-hours` — Drop bridge-archive envelopes older than N hours.
 
 
 ## `sb marketer`
@@ -8292,6 +8624,78 @@ Show the aggregated control-plane summary.
 - `--json` — Output JSON
 
 
+## `sb questions`
+
+Pending questions — deferred Q&A queue for the operator (ask, answer, cancel).
+
+### `sb questions answer`
+
+Attach an answer to a pending question.
+
+**Arguments:**
+
+- `qid` (required)
+- `text` (required)
+
+### `sb questions ask`
+
+Record a deferred question for the operator.
+
+**Arguments:**
+
+- `prompt` (required)
+
+**Flags:**
+
+- `--source` — Originating module / channel.
+- `--channel-id`
+- `--user-id`
+- `--ttl` — Auto-expire after: <N>s, <N>m, <N>h, <N>d.
+- `--metadata` — JSON object of extra metadata.
+
+### `sb questions cancel`
+
+Mark a pending question as cancelled.
+
+**Arguments:**
+
+- `qid` (required)
+
+**Flags:**
+
+- `--reason` — Why this was cancelled.
+
+### `sb questions list`
+
+List pending (or status-filtered) questions.
+
+**Flags:**
+
+- `--status` — Filter to one of: answered, cancelled, expired, pending.
+- `--include-expired` — Include expired entries.
+- `--json` — Emit JSON.
+
+### `sb questions purge`
+
+Delete answered / cancelled / expired entries past the cutoff.
+
+**Flags:**
+
+- `--older-than-days` — Delete resolved entries older than N days.
+
+### `sb questions show`
+
+Show one question's full record.
+
+**Arguments:**
+
+- `qid` (required)
+
+**Flags:**
+
+- `--json` — Emit JSON.
+
+
 ## `sb quota`
 
 Token, cost, and context quota diagnostics.
@@ -8873,6 +9277,57 @@ Security and consent operations.
 **Flags:**
 
 - `--granted, --denied`
+
+
+## `sb sentinel`
+
+Workspace sentinels — pause / dnd / presenter signals that gate autonomous work.
+
+### `sb sentinel clear`
+
+Clear a sentinel.
+
+**Arguments:**
+
+- `name` (required)
+
+### `sb sentinel known`
+
+List the names recognized by built-in consumers.
+
+### `sb sentinel list`
+
+List live (non-expired) sentinels.
+
+**Flags:**
+
+- `--json` — Emit JSON.
+
+### `sb sentinel set`
+
+Set or refresh a sentinel.
+
+**Arguments:**
+
+- `name` (required)
+
+**Flags:**
+
+- `--reason` — Why this sentinel was set.
+- `--duration` — TTL: <N>s, <N>m, <N>h, <N>d. Defaults to no expiry.
+- `--until` — ISO timestamp at which this sentinel expires.
+
+### `sb sentinel show`
+
+Show a single sentinel.
+
+**Arguments:**
+
+- `name` (required)
+
+**Flags:**
+
+- `--json` — Emit JSON.
 
 
 ## `sb serve`

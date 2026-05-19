@@ -111,14 +111,22 @@ class LLMProvider:
         tools: list[dict[str, Any]],
         tool_choice: str = "auto",
         timeout_s: int = 60,
+        **kwargs: Any,
     ) -> Iterator[StreamEvent]:
-        """Stream generation events. Default fallback calls generate() and yields events."""
+        """Stream generation events. Default fallback calls generate() and yields events.
+
+        ``**kwargs`` carries per-call provider-specific knobs (max_tokens,
+        temperature, etc.). The default fallback forwards them to
+        :meth:`generate` so subclasses that override only ``generate``
+        still receive them on streaming runs.
+        """
         result = self.generate(
             messages=messages,
             tools=tools,
             tool_choice=tool_choice,
             stream=False,
             timeout_s=timeout_s,
+            **kwargs,
         )
         if result.text:
             yield StreamEvent(type="text_delta", text=result.text)

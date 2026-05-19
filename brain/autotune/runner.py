@@ -17,6 +17,7 @@ from brain.autotune.experience import HarnessExperienceStore
 from brain.autotune.gitops import DiffStats, GitOps
 from brain.autotune.health import LaneHealthManager
 from brain.autotune.ideas import IdeaMemory
+from brain.autotune.kernel_agent_mutations import KernelAgentPromptMutationStrategy
 from brain.autotune.mutation import (
     AntahkaranaTuningMutationStrategy,
     AutoDataTuningMutationStrategy,
@@ -206,6 +207,19 @@ class AutotuneRunner:
             for attempt_index in range(attempts_limit):
                 if time.perf_counter() - started >= spec.budget.wall_clock_sec:
                     break
+                # When no explicit idea-text is supplied, pull the next
+                # proposed IdeaRecord for the lane so karma-driven
+                # mutation targets (idea.target_files) actually reach
+                # ``_mutation_context``. Previously this path always
+                # passed ``idea_record=None`` so target_files written by
+                # ``propose_idea_from_karma`` were orphaned and the
+                # mutator had no idea what to edit.
+                idea_record_for_attempt: IdeaRecord | None = None
+                if idea is None:
+                    try:
+                        idea_record_for_attempt = self.idea_memory.next_for_lane(lane)
+                    except Exception:  # noqa: BLE001 — never block on idea memory
+                        idea_record_for_attempt = None
                 futures.append(
                     executor.submit(
                         self._execute_attempt,
@@ -216,7 +230,7 @@ class AutotuneRunner:
                         pack=pack,
                         session_id=session_id,
                         explicit_idea=idea,
-                        idea_record=None,
+                        idea_record=idea_record_for_attempt,
                         worker_id=f"w{(attempt_index % parallel) + 1}",
                         run_context=run_context,
                     )
@@ -350,6 +364,7 @@ class AutotuneRunner:
                 baseline_eval=baseline_eval,
                 idea_text=idea_text,
                 trace_id=trace_id,
+                idea_record=idea_record,
             )
             proposal = mutation.propose_mutation(
                 spec=spec,
@@ -1333,6 +1348,7 @@ class AutotuneRunner:
         baseline_eval: EvaluationResult,
         idea_text: str | None,
         trace_id: str,
+        idea_record: IdeaRecord | None = None,
     ) -> dict[str, object]:
         recent_candidates = self.store.list_benchmark_candidates(
             lane=spec.name,
@@ -1348,6 +1364,13 @@ class AutotuneRunner:
             and any(benchmark_counts.get(name, 0) > 0 for name in ("hard", "recent_failures"))
         )
         llm_provider = self._resolve_llm_provider()
+        # Expose the consuming idea's ``target_files`` so per-lane
+        # mutators that need a specific file (e.g. kernel_agent_prompt,
+        # which edits a specific kernel YAML) can find it. Mutators
+        # that don't care simply ignore the key.
+        idea_target_files: list[str] = []
+        if idea_record is not None and idea_record.target_files:
+            idea_target_files = list(idea_record.target_files)
         return {
             "requested_pack": pack,
             "effective_pack": effective_pack,
@@ -1360,6 +1383,8 @@ class AutotuneRunner:
             "experience_history": self._experience_context(spec),
             "trace_id": trace_id,
             "idea_text": idea_text,
+            "idea_record": idea_record,
+            "target_files": idea_target_files,
             "llm_provider": llm_provider,
             "ctx": self.kernel_ctx,
         }
@@ -1412,6 +1437,7 @@ _LANE_NAME_STRATEGIES: dict[str, type] = {
     "antahkarana_loop": AntahkaranaTuningMutationStrategy,
     "autodata": AutoDataTuningMutationStrategy,
     "superpower_worker": SuperpowerWorkerPolicyMutationStrategy,
+    "kernel_agent_prompt": KernelAgentPromptMutationStrategy,
 }
 
 

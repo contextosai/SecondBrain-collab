@@ -52,7 +52,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:  # pragma: no cover - type-only imports
     from brain.antahkarana.karma.models import KarmaEntry
@@ -95,6 +95,23 @@ KARMA_ACTION_TO_LANE: dict[str, str] = {
     "briefing_build": "repl_prompt",
     "repl": "repl_prompt",
     "prompt_response": "repl_prompt",
+    # ── Kernel `sb agent` runs → kernel_agent_prompt ────────────────
+    # `KarmaRecordingHooks` writes ``action_type="query"`` for run
+    # outcomes and ``action_type="tool_call"`` per tool entry. The
+    # kernel_agent_prompt lane knows how to mutate the ``instructions:``
+    # field on the originating kernel YAML agent (see
+    # ``brain/autotune/kernel_agent_mutations.py``). The bridge passes
+    # the source YAML path through via ``entry.metadata
+    # ["kernel_agent_yaml_path"]`` (stamped by KarmaRecordingHooks when
+    # constructed with ``agent_yaml_path=...``); without that field
+    # ``propose_idea_from_karma`` still creates an idea but with empty
+    # ``target_files`` (which the mutator treats as "use spec default").
+    #
+    # Slice 18 mapped both action types to ``repl_prompt`` — wrong
+    # artifact. Slice 19 removed the mapping. Slice 21 added the proper
+    # lane (this entry).
+    "query": "kernel_agent_prompt",
+    "tool_call": "kernel_agent_prompt",
     # ── Retrieval regrets → vault_retrieval ──────────────────────────
     # The action did a search; the regret means retrieval ranked the
     # right chunk poorly or missed it entirely.
@@ -122,6 +139,50 @@ def lane_for_action_type(action_type: str) -> str | None:
     if not action_type:
         return None
     return KARMA_ACTION_TO_LANE.get(action_type.strip())
+
+
+def _repo_root_for_normalization() -> Path:
+    """Locate the repo root used as the base for relativizing kernel paths.
+
+    Falls back to the current working directory when settings or git
+    aren't reachable — the worst case is we leave the original path
+    unchanged and the mutator rejects it at use-time.
+    """
+    try:
+        from brain.config import get_settings
+
+        settings = get_settings()
+        repo_root = getattr(getattr(settings, "paths", None), "repo_root", None)
+        if repo_root:
+            return Path(repo_root).resolve()
+    except Exception:
+        pass
+    return Path.cwd().resolve()
+
+
+def _normalize_kernel_path_for_target_files(raw: str) -> str | None:
+    """Turn a kernel-stamped agent YAML path into a worktree-safe relative one.
+
+    The autotune runner copies the repo into a managed worktree and
+    joins ``workspace_root / target`` to locate the mutation target. An
+    absolute path stamped by the kernel (e.g. ``/opt/SecondBrain/agents/x.yaml``)
+    would silently escape that worktree, so we relativize against the
+    repo root here. Returns ``None`` when the path can't be safely
+    relativized — caller falls back to operator-supplied targets.
+    """
+    if not raw:
+        return None
+    candidate = Path(str(raw))
+    if not candidate.is_absolute():
+        # Already relative — defer the safety check to the mutator,
+        # which knows the actual workspace_root at run time.
+        return str(candidate)
+    repo_root = _repo_root_for_normalization()
+    try:
+        rel = candidate.resolve().relative_to(repo_root)
+    except (ValueError, OSError):
+        return None  # outside the repo — bridge can't safely mutate
+    return str(rel)
 
 
 def _resolve_default_store() -> "AutotuneStore | None":
@@ -198,6 +259,28 @@ def propose_idea_from_karma(
         f"may reduce repeat failures."
     )
 
+    # Carry the kernel YAML path forward so kernel_agent_prompt knows
+    # which agent file to mutate. Empty list when not a kernel run —
+    # other lanes ignore target_files and resolve from spec.mutable_paths.
+    # ``target_files`` MUST be repo-relative because the autotune runner
+    # operates on a worktree under :class:`ManagedWorkspace` — absolute
+    # paths recorded by the kernel would otherwise escape the worktree
+    # when the mutator joins ``workspace_root / target``.
+    entry_metadata = getattr(entry, "metadata", None) or {}
+    target_files: list[str] = []
+    extra_tags: list[str] = []
+    kernel_path = entry_metadata.get("kernel_agent_yaml_path")
+    if kernel_path:
+        normalized = _normalize_kernel_path_for_target_files(kernel_path)
+        if normalized:
+            target_files = [normalized]
+        # Tag carries the original string for operator traceability even
+        # when we couldn't normalize it (e.g. ran from a sibling repo).
+        extra_tags.append(f"kernel_agent_path:{kernel_path}")
+    kernel_agent_name = entry_metadata.get("kernel_agent_name")
+    if kernel_agent_name:
+        extra_tags.append(f"kernel_agent_name:{kernel_agent_name}")
+
     try:
         from brain.autotune.ideas import IdeaMemory
 
@@ -208,8 +291,8 @@ def propose_idea_from_karma(
             hypothesis=hypothesis,
             expected_effect=("Reduce frequency of this regret class on the lane's primary metric"),
             mutation_strategy="prompt_mutations",
-            target_files=[],
-            tags=["karma_regret", entry.action_type, dedupe_tag],
+            target_files=target_files,
+            tags=["karma_regret", entry.action_type, dedupe_tag, *extra_tags],
             priority=1.0 + min(float(entry.confidence or 0.0), 1.0),
         )
     except Exception:  # noqa: BLE001 — never block on autotune internals
@@ -260,6 +343,16 @@ _FAILURE_TYPE_BY_ACTION: dict[str, str] = {
     "memory_promotion": "bad_answer",
     "memory_retrieval_action": "retrieval_miss",
     "memory_search": "retrieval_miss",
+    # Kernel agent runs — classify by what KarmaRecordingHooks emits.
+    # "query" is the run-outcome row; failure means the agent didn't
+    # produce a final output or guardrails tripped → bad_answer is the
+    # closest existing failure type (a real "no_output" type would be
+    # better, but bad_answer already routes through promotion paths).
+    # "tool_call" rows are recorded with outcome=no_result on tool
+    # failure — treat as bad_answer for now (only fired when a tool
+    # returns None or raises; otherwise marked success and not a regret).
+    "query": "bad_answer",
+    "tool_call": "bad_answer",
 }
 
 
@@ -330,6 +423,45 @@ def propose_benchmark_candidate_from_karma(
     )
     severity = _severity_from_entry(entry)
 
+    # Pass kernel-side context (yaml path + agent name) through so the
+    # candidate carries enough info to be replayed against the *right*
+    # kernel agent when the kernel_agent_prompt evaluator picks it up.
+    # Survives promotion to BenchmarkCase via BenchmarkCase.metadata.
+    entry_metadata = getattr(entry, "metadata", None) or {}
+    candidate_metadata: dict[str, Any] = {
+        "karma_action_id": entry.action_id,
+        "karma_action_type": entry.action_type,
+        "karma_trace_id": entry.trace_id,
+        "karma_outcome": entry.outcome,
+        "karma_confidence": entry.confidence,
+        "karma_lesson": lesson or None,
+        "karma_created_at": entry.created_at.isoformat()
+        if hasattr(entry.created_at, "isoformat")
+        else str(entry.created_at),
+    }
+    candidate_tags = ["karma_regret", entry.action_type, f"karma:{entry.action_id}"]
+    kernel_path = entry_metadata.get("kernel_agent_yaml_path")
+    if kernel_path:
+        # Same normalization the IdeaRecord path gets — if the raw karma
+        # path is absolute, store the *repo-relative* form on the
+        # candidate so the evaluator can join workspace_root / path
+        # without escaping the autotune worktree. The raw string is
+        # preserved on a separate metadata key + the tag for operator
+        # traceability.
+        normalized_path = _normalize_kernel_path_for_target_files(kernel_path)
+        if normalized_path:
+            candidate_metadata["kernel_agent_yaml_path"] = normalized_path
+        # Always keep the original — diagnostics, deduplication, audit.
+        candidate_metadata["kernel_agent_yaml_path_raw"] = str(kernel_path)
+        candidate_tags.append(f"kernel_agent_path:{kernel_path}")
+    kernel_agent_name = entry_metadata.get("kernel_agent_name")
+    if kernel_agent_name:
+        candidate_metadata["kernel_agent_name"] = str(kernel_agent_name)
+        candidate_tags.append(f"kernel_agent_name:{kernel_agent_name}")
+    kernel_tool_name = entry_metadata.get("kernel_tool_name")
+    if kernel_tool_name:
+        candidate_metadata["kernel_tool_name"] = str(kernel_tool_name)
+
     import uuid
 
     try:
@@ -347,21 +479,11 @@ def propose_benchmark_candidate_from_karma(
             failure_type=failure_type,  # type: ignore[arg-type]
             failure_reason=lesson or None,
             observed_output_summary=entry.output_summary or None,
-            metadata={
-                "karma_action_id": entry.action_id,
-                "karma_action_type": entry.action_type,
-                "karma_trace_id": entry.trace_id,
-                "karma_outcome": entry.outcome,
-                "karma_confidence": entry.confidence,
-                "karma_lesson": lesson or None,
-                "karma_created_at": entry.created_at.isoformat()
-                if hasattr(entry.created_at, "isoformat")
-                else str(entry.created_at),
-            },
+            metadata=candidate_metadata,
             severity=severity,
             difficulty_score=float(severity),
             review_notes=review_notes,
-            tags=["karma_regret", entry.action_type, f"karma:{entry.action_id}"],
+            tags=candidate_tags,
             status="pending_triage",
             dedupe_key=dedupe_key,
             pack_suggestions=list(_DEFAULT_PACK_SUGGESTIONS),

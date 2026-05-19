@@ -270,11 +270,29 @@ class AnthropicMessagesProvider(LLMProvider):
         system_blocks, converted_messages = self._to_anthropic_messages(
             messages, cache_ttl=self.cache_ttl
         )
+
+        # Per-call kwargs (typically from `AgentDefinition.model_settings`)
+        # override the instance/env defaults. Anthropic accepts:
+        # max_tokens (required), temperature, top_p, top_k, stop_sequences,
+        # metadata, user (no seed — pre-empted by API). Each is only added
+        # to the payload when the caller explicitly set it, so older
+        # callers that pass nothing see exactly the previous behaviour.
+        effective_max_tokens = int(kwargs.get("max_tokens", self.max_tokens))
         payload: dict[str, Any] = {
             "model": self.model,
-            "max_tokens": self.max_tokens,
+            "max_tokens": effective_max_tokens,
             "messages": converted_messages,
         }
+        for opt_key, payload_key in (
+            ("temperature", "temperature"),
+            ("top_p", "top_p"),
+            ("top_k", "top_k"),
+        ):
+            if opt_key in kwargs and kwargs[opt_key] is not None:
+                payload[payload_key] = kwargs[opt_key]
+        stop = kwargs.get("stop")
+        if stop is not None:
+            payload["stop_sequences"] = list(stop) if not isinstance(stop, str) else [stop]
         if system_blocks:
             # Pass as a list of content blocks to enable cache_control per block.
             payload["system"] = system_blocks
@@ -370,19 +388,37 @@ class AnthropicMessagesProvider(LLMProvider):
         tools: list[dict[str, Any]],
         tool_choice: str = "auto",
         timeout_s: int = 60,
+        **kwargs: Any,
     ) -> Iterator[StreamEvent]:
-        """Stream via Anthropic SSE API."""
+        """Stream via Anthropic SSE API.
+
+        Accepts the same per-call kwargs as :meth:`generate` (max_tokens,
+        temperature, top_p, top_k, stop) so kernel-side
+        :class:`AgentDefinition.model_settings` flow through streaming
+        runs too.
+        """
         self._ensure_api_key()
 
         system_blocks, converted = self._to_anthropic_messages(messages, cache_ttl=self.cache_ttl)
         resolved_tools = self._to_tools(tools, cache_ttl=self.cache_ttl)
 
+        effective_max_tokens = int(kwargs.get("max_tokens", self.max_tokens))
         payload: dict[str, Any] = {
             "model": self.model,
-            "max_tokens": self.max_tokens,
+            "max_tokens": effective_max_tokens,
             "messages": converted,
             "stream": True,
         }
+        for opt_key, payload_key in (
+            ("temperature", "temperature"),
+            ("top_p", "top_p"),
+            ("top_k", "top_k"),
+        ):
+            if opt_key in kwargs and kwargs[opt_key] is not None:
+                payload[payload_key] = kwargs[opt_key]
+        stop = kwargs.get("stop")
+        if stop is not None:
+            payload["stop_sequences"] = list(stop) if not isinstance(stop, str) else [stop]
         if system_blocks:
             payload["system"] = system_blocks
         if resolved_tools:

@@ -205,3 +205,111 @@ from brain.kernel import (
 
 Covers run context, contracts, tooling, memory, hooks, policies, compaction,
 aggregation, and the kernel CLI.
+
+---
+
+## Agent execution surface (slices 1-17)
+
+The kernel grew an opinionated **agent execution substrate** on top of the
+original primitives above. It is not a replacement for any existing SecondBrain
+agent surface; it is the bottom of the stack the other surfaces compose with.
+
+### Layered map
+
+```
+┌───────────────────────────────────────────────────────────┐
+│  Antahkarana — 12-layer cognitive loop                    │  cognition / ethics
+│  (atman/viveka/sabha/karma/chitta/prana/…)                │
+└────────────────────────────────┬──────────────────────────┘
+                                 │  AntahkaranaHooks / viveka_input_guardrail
+                                 │  KarmaRecordingHooks / PranaBudgetHooks
+                                 │  wrap_handoff_with_sabha_consensus
+                                 ▼
+┌───────────────────────────────────────────────────────────┐
+│  brain/kernel  — agent execution substrate                │  ⇐ this directory
+│  Runner, AgentDefinition, FunctionTool, Handoff,          │
+│  Guardrails, Hooks, Approvals, RunState, Eval, …          │
+└────────┬────────────────────────────┬─────────────────────┘
+         │  make_model_call_fn         │  toolspec_to_function_tool
+         │  ↓                           │  mcp_tool_to_function_tool
+         ▼                              ▼
+┌──────────────────────┐        ┌──────────────────────────┐
+│ brain/providers/     │        │  brain/kernel/tooling/   │
+│ Anthropic, OpenAI,   │        │  ToolSpec governed       │
+│ Ollama, Gemini, …    │        │  catalogue + MCP servers │
+└──────────────────────┘        └──────────────────────────┘
+```
+
+### When to use what
+
+| Surface | Use when |
+|---|---|
+| **`sb agent`** *(kernel CLI)* | YAML-defined agents you want declarative, testable (`sb agent eval`), and runnable from CI. Multi-agent handoff graphs in one file. Adapter into antahkarana via `--with-antahkarana`. |
+| **`sb agents`** *(profile catalog)* | Browsing the existing SecondBrain agent profiles + their owner/decision policies. Pre-dates the kernel; not deprecated. |
+| **`sb agent-harness`** *(interactive harness)* | The long-running ChatPage-style harness with full prompt-hardening, replay control, trust gates. Production chat surface. |
+| **`sb agentic`** *(planner-critic loop)* | Goal-directed wave/critic runs against `AgenticRuntime`. Best for "solve this open-ended task" prompts. |
+| **`AntahkaranaStack`** *(cognitive loop)* | When you want the full 12-layer cognitive flow (perception → routing → reasoning → ethics → action → memory). The kernel hooks **observe** and **gate** runs through antahkarana but do not replace it. |
+
+### What the kernel adds (slice index)
+
+| Slice | Surface | One-line |
+|---|---|---|
+| 1 | `guardrails`, `function_schema`, `strict_schema`, `session`, `run_error_handlers` | Run-level input/output guardrails with tripwires; Python-function → strict JSON schema; provider-neutral session protocol; typed error handlers |
+| 2 | `lifecycle`, `stream_events`, `handoff`, `repl` | `RunHooks` + `AgentHooks` + `HookChain`; typed stream event taxonomy; handoff abstraction; generic `run_demo_loop` |
+| 3 | `items`, `run_state`, `approvals`, `retry_policy` | Typed `RunItem` union; versioned RunState snapshot/resume; HITL ApprovalRegistry; normalised retry decisions |
+| 4 | `output_schema`, `usage`, `model_settings`, `tool_use_tracker`, `agent_definition` | Pydantic structured output; per-call cost/usage accounting; typed sampling knobs; per-tool stats; declarative agent bundle |
+| 5 | `tool`, `run_result`, `runner` | `@tool` decorator + FunctionTool; RunResult + StreamedRunResult; reference Runner.run/run_streamed |
+| 6 | `agent_as_tool`, `prompt_filter`, `parallel_tools`, `session_compactor` | Sub-agent delegation; pre-LLM item filters; parallel tool execution; session ↔ compactor bridge |
+| 7 | `agent_registry`, `wave_planner`, `prompt_template`, `message_serializer` | Typed agent catalog; tool dependency waves; tiny templating engine; provider-message serialisers/parsers |
+| 8 | `anthropic_adapter` | Wires existing `AnthropicMessagesProvider` into kernel Runner |
+| 9 | `toolspec_adapter`, `mcp_adapter` | Reuses existing `ToolSpec` registry + MCP servers as `FunctionTool` |
+| 10 | `antahkarana_bridge`, `karma_session`, `prana_budget` | Streams kernel lifecycle into atman/karma/prana; viveka & sabha guardrail wrappers |
+| 11 | `yaml_loader`, `bootstrap`, `sb agent` CLI | YAML-defined agents; `KernelBootstrap` one-liner; `sb agent validate/show/run/list-tools` |
+| 12 | `providers` | Name-dispatch table for all 7 LLMProviders; YAML `provider:` field |
+| 13 | Multi-agent YAML | `agents:` list + `entry_point:`; `sb agent list-defs` + `--agent` flag; handoff cross-validation |
+| 14 | `eval` | `EvalSuite` from YAML; 6 matcher kinds; `sb agent eval` exits 0/2 for CI gating |
+| 15 | `sb agent chat` | Interactive REPL with sessions, streaming, /reset |
+| 16 | Shippability fixes | `KernelBootstrap` uses `build_stack`; model_settings reach providers; agent hooks honoured; karma sees initial_prompt; CLI docs regenerated; runner uses wave planner |
+| 17 | Provider per-call kwargs | `AnthropicMessagesProvider` + `OpenAICompatibleProvider.generate(**kwargs)` honour `max_tokens / temperature / top_p / top_k / stop / seed / presence_penalty / frequency_penalty` from `AgentDefinition.model_settings` |
+
+### Not goals
+
+- **Not a replacement for `AntahkaranaStack`.** The bridge modules are
+  observers and gates; the cognitive loop still owns ethics, identity,
+  memory, and learning.
+- **Not a replacement for `AgentBuilder`.** AgentBuilder ships rich
+  per-domain agent profiles with owner/decision-policy bindings. The
+  kernel is the lower-level runtime those profiles can run on.
+- **Not a new provider abstraction.** It uses `brain/providers/`
+  unchanged; one tiny per-call kwarg pass-through is the only provider
+  change made (slice 17).
+
+### Hello world
+
+```bash
+cat > agents/echo.yaml <<'YAML'
+name: echo
+instructions: You echo what the user says, briefly.
+model_settings:
+  temperature: 0.0
+  max_tokens: 256
+YAML
+
+sb agent validate agents/echo.yaml
+sb agent run agents/echo.yaml "hi"
+```
+
+Multi-agent + eval + chat:
+
+```bash
+sb agent list-defs customer-service.yaml
+sb agent eval suites/customer-service.yaml --fail-fast --json
+sb agent chat customer-service.yaml --agent triage --stream --session-id today
+```
+
+Antahkarana-aware:
+
+```bash
+sb agent run research.yaml "..." --with-antahkarana
+# atman observes; viveka can veto; karma ledger captures the run.
+```

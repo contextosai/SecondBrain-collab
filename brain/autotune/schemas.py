@@ -139,6 +139,15 @@ class LaneSpec(BaseModel):
     idea_sources: list[str] = Field(default_factory=list)
     session_defaults: SessionDefaults | None = None
     circuit_breaker: CircuitBreakerSpec | None = None
+    # Free-form per-evaluator configuration. Read by the evaluator at
+    # ``evaluate()`` time. Today only ``KernelAgentEvaluator`` consumes
+    # this — keys are ``provider`` (e.g. ``"anthropic"``), ``model``
+    # (override), ``tool_choice``, ``timeout_s``,
+    # ``thinking_budget_tokens``. Empty dict (default) keeps every
+    # existing evaluator on its hermetic path. Spec-level config can be
+    # overridden per-run via ``SB_KERNEL_AGENT_EVAL_PROVIDER`` and
+    # ``SB_KERNEL_AGENT_EVAL_MODEL`` env vars.
+    evaluator_config: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator(
         "mutable_paths", "frozen_paths", "tags", "depends_on", "invalidated_by", "idea_sources"

@@ -1,0 +1,91 @@
+name: kernel_agent_prompt
+kind: prompt
+description: >-
+  Mutate the `instructions:` block on kernel YAML agents in response to
+  karma regrets on action_type=query / action_type=tool_call. The bridge
+  routes a regret + originating-agent yaml_path into an Idea here, and
+  the mutator appends a guidance bullet derived from the lesson. Real
+  evaluation requires a configured provider on the evaluator; the
+  hermetic default exercises the mutate→evaluate plumbing only.
+mutable_paths:
+  - examples/kernel_agents/**/*.yaml
+  - vault/agents/**/*.yaml
+  - tests/fixtures/autotune/kernel_agents/*.yaml
+frozen_paths:
+  - brain/autotune/**/*.py
+  - brain/autotune/specs/kernel_agent_prompt.yaml
+  - brain/kernel/**/*.py
+  - tests/test_kernel_agent_prompt_lane.py
+evaluator: kernel.agent_eval
+budget:
+  wall_clock_sec: 180
+  max_attempts: 3
+metric:
+  primary: kernel_agent_task_success_rate
+  direction: max
+guards:
+  - name: schema_valid
+    operator: ==
+    threshold: true
+    direction: bool
+  # Reject candidates where the configured LLM provider failed to
+  # construct. Without this guard, ``KernelAgentEvaluator`` silently
+  # falls back to the hermetic stub on factory failure (e.g. missing
+  # API key) and a candidate that "improves" against the stub's canned
+  # outputs would get accepted, even though no real LLM evaluated it.
+  # The evaluator only emits ``provider_unavailable=true`` when a
+  # provider was *configured* AND its factory raised — hermetic runs
+  # (no provider configured at all) report ``false`` and pass the guard.
+  - name: provider_unavailable
+    operator: ==
+    threshold: false
+    direction: bool
+  # Reject candidates where any case's per-case agent binding
+  # ``metadata["kernel_agent_yaml_path"]`` couldn't be safely resolved
+  # under the autotune worktree. Without this guard, the evaluator
+  # would refuse to load the bound agent but pass the test through
+  # schema_valid by way of a "different agent" — landing mutations on
+  # an unrelated YAML. ``case_target_unresolved=true`` means at least
+  # one case had a binding the evaluator could not honour.
+  - name: case_target_unresolved
+    operator: ==
+    threshold: false
+    direction: bool
+acceptance:
+  min_primary_gain: 0.02
+  no_guard_regression: true
+  max_lines_added: 10
+  max_files_touched: 1
+  complexity_tax_weight: 0.05
+priority: 1.0
+max_parallel_workers: 1
+benchmark_packs:
+  - name: recent_failures
+    stage: recent_failures
+idea_sources:
+  - derived
+  - human
+session_defaults:
+  scheduler: priority
+  pack: recent_failures
+  max_parallel: 1
+rollback: restore_commit
+enabled: true
+tags:
+  - prompt
+  - kernel
+# Provider configuration for the kernel agent evaluator. Leave empty
+# (or omit) to keep the evaluator on its hermetic stub — useful for
+# tests / dry-runs. Set ``provider`` (and optionally ``model``) to make
+# `KernelAgentEvaluator` build a real `model_call_fn` via
+# `brain.kernel.providers.build_model_call_fn` and exercise the kernel
+# agent against benchmark cases through a live LLM. Env-var overrides:
+# ``SB_KERNEL_AGENT_EVAL_PROVIDER`` and ``SB_KERNEL_AGENT_EVAL_MODEL``
+# take precedence over spec values (so operators can A/B without spec
+# edits or merge conflicts).
+evaluator_config: {}
+  # provider: anthropic
+  # model: claude-sonnet-4-6
+  # tool_choice: auto
+  # thinking_budget_tokens: 0
+  # timeout_s: 60

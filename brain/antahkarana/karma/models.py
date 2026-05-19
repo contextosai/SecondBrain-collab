@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from typing import Any
 
 
 @dataclass
@@ -24,6 +25,15 @@ class KarmaEntry:
     created_at: datetime = field(
         default_factory=lambda: datetime.now(timezone.utc),
     )
+    # In-memory side-channel for cross-layer context that doesn't belong
+    # in any of the indexed columns. The karma_ledger SQLite schema has no
+    # ``metadata`` column, so this field is *not persisted* — it travels
+    # with the entry only until it leaves the recording site. Used by the
+    # karma→autotune bridge to carry the originating kernel agent's YAML
+    # path so a regret on action_type ``query``/``tool_call`` can be routed
+    # to the right ``kernel_agent_prompt`` mutation target. Other producers
+    # may stamp their own keys here; the bridge ignores unknown keys.
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass

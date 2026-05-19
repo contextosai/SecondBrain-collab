@@ -15,6 +15,7 @@ from brain.autotune.evaluators import (
     RouterEvaluator,
     SuperpowerWorkerEvaluator,
 )
+from brain.autotune.evaluators.kernel_agent import KernelAgentEvaluator
 from brain.autotune.schemas import LaneSpec
 
 
@@ -32,6 +33,7 @@ class LaneRegistry:
             "prompt.repl": PromptEvaluator,
             "router.default": RouterEvaluator,
             "superpower.worker": SuperpowerWorkerEvaluator,
+            "kernel.agent_eval": KernelAgentEvaluator,
         }
 
     def list(self) -> list[LaneSpec]:

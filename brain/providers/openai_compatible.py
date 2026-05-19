@@ -157,12 +157,29 @@ class OpenAICompatibleProvider(LLMProvider):
         stream: bool,
         response_format: dict[str, Any] | None,
         response_schema: dict[str, Any] | None,
+        extras: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         payload: dict[str, Any] = {
             "model": self.model,
             "messages": self._convert_messages(messages),
             "stream": stream,
         }
+        # Per-call kwargs (typically from AgentDefinition.model_settings)
+        # take precedence over instance defaults. Each is only added to
+        # the payload when explicitly set so existing callers that pass
+        # no extras see exactly the previous behaviour. The OpenAI Chat
+        # Completions API accepts these fields by name.
+        for key in (
+            "max_tokens",
+            "temperature",
+            "top_p",
+            "presence_penalty",
+            "frequency_penalty",
+            "seed",
+            "stop",
+        ):
+            if extras and key in extras and extras[key] is not None:
+                payload[key] = extras[key]
         if tools:
             payload["tools"] = self._convert_tools(tools)
             payload["tool_choice"] = self._convert_tool_choice(tool_choice)
@@ -383,7 +400,6 @@ class OpenAICompatibleProvider(LLMProvider):
         response_format: dict[str, Any] | None = None,
         **kwargs: Any,
     ) -> ProviderResult:
-        _ = kwargs
         self._ensure_ready()
         payload = self._build_payload(
             messages,
@@ -392,6 +408,7 @@ class OpenAICompatibleProvider(LLMProvider):
             stream=False,
             response_format=response_format,
             response_schema=response_schema,
+            extras=kwargs,
         )
         try:
             with self._request(payload, timeout_s=timeout_s, stream=False) as resp:
@@ -408,6 +425,7 @@ class OpenAICompatibleProvider(LLMProvider):
         tools: list[dict[str, Any]],
         tool_choice: str = "auto",
         timeout_s: int = 60,
+        **kwargs: Any,
     ) -> Iterator[StreamEvent]:
         self._ensure_ready()
         payload = self._build_payload(
@@ -417,6 +435,7 @@ class OpenAICompatibleProvider(LLMProvider):
             stream=True,
             response_format=None,
             response_schema=None,
+            extras=kwargs,
         )
         pending_tool_calls: dict[int, dict[str, str]] = {}
         input_tokens = 0
@@ -539,6 +558,7 @@ class AzureOpenAIProvider(OpenAICompatibleProvider):
         stream: bool,
         response_format: dict[str, Any] | None,
         response_schema: dict[str, Any] | None,
+        extras: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         payload = super()._build_payload(
             messages,
@@ -547,6 +567,7 @@ class AzureOpenAIProvider(OpenAICompatibleProvider):
             stream=stream,
             response_format=response_format,
             response_schema=response_schema,
+            extras=extras,
         )
         payload.pop("model", None)
         return payload

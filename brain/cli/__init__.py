@@ -51,6 +51,7 @@ import typer
 from brain.autotune import cli as _autotune_cli
 from brain.cli import a2a as _a2a
 from brain.cli import actions_cmd as _actions_cmd
+from brain.cli import agent_cmd as _agent_cmd
 from brain.cli import agent_enhancements_cmd as _agent_enhancements_cmd
 from brain.cli import agent_harness_cmd as _agent_harness_cmd
 from brain.cli import agentic_cmd as _agentic_cmd
@@ -535,6 +536,7 @@ _experiment_cmds.register_dataset(dataset_app)
 _dataset_profile_cmd.register(dataset_app)
 _experiment_cmds.register_experiment(experiment_app)
 _report_cmd.register(report_app)
+_agent_cmd.register(app)
 _agent_enhancements_cmd.register(app)
 _prompt_cmds.register(prompts_app)
 _agentic_cmd.register(agentic_app)

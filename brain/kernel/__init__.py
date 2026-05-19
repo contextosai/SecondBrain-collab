@@ -76,7 +76,202 @@ from .compaction import (
     Summarizer,
     TailWindowStrategy,
 )
+from .agent_as_tool import OutputExtractor, SubRunFn, agent_as_tool, default_sub_runner
+from .agent_definition import AgentDefinition, InstructionsFn
+from .agent_registry import AgentRegistry, AgentRegistryError, get_default_agent_registry
+from .antahkarana_bridge import (
+    AntahkaranaHooks,
+    StackLike,
+    sabha_consensus_guardrail,
+    viveka_input_guardrail,
+    viveka_output_guardrail,
+    wrap_handoff_with_sabha_consensus,
+)
+from .bootstrap import KernelBootstrap
+from .eval import (
+    EvalCase,
+    EvalCaseResult,
+    EvalLoadError,
+    EvalMatcher,
+    EvalReport,
+    EvalRunner,
+    EvalSuite,
+    load_suite_from_yaml,
+)
+from .providers import (
+    ProviderUnknown,
+    build_model_call_fn,
+    list_known_providers,
+    register_provider,
+)
+from .yaml_loader import (
+    AgentDefinitionLoadError,
+    AgentGraph,
+    load_agent_from_dict,
+    load_agent_from_yaml,
+    load_agents_from_dict,
+    load_agents_from_yaml,
+)
+from .anthropic_adapter import (
+    function_tools_to_provider_schema,
+    items_to_provider_messages,
+    make_model_call_fn,
+    make_streaming_model_call_fn,
+    provider_result_to_model_reply,
+)
+from .karma_session import (
+    KarmaLedgerLike,
+    KarmaRecordingHooks,
+    record_run_to_karma,
+)
+from .prana_budget import (
+    PranaBudgetHooks,
+    PranaStackLike,
+    make_prana_budget_bridge,
+)
+from .mcp_adapter import (
+    MCPCaller,
+    MCPToolLike,
+    function_tools_from_mcp_catalog,
+    function_tools_from_mcp_client,
+    mcp_tool_to_function_tool,
+)
+from .toolspec_adapter import (
+    function_tools_from_registry,
+    toolspec_to_function_tool,
+    toolspec_to_json_schema,
+)
+from .message_serializer import (
+    items_to_anthropic_messages,
+    items_to_openai_messages,
+    parse_anthropic_response_to_reply,
+    parse_openai_response_to_reply,
+)
+from .prompt_template import PromptRenderError, PromptTemplate
+from .wave_planner import (
+    PlannedCall,
+    PlannerHints,
+    WavePlan,
+    WavePlanError,
+    plan_waves,
+)
+from .parallel_tools import ParallelOutcome, ParallelToolBatch, parallel_invoke_tools
+from .prompt_filter import (
+    DropRolesFilter,
+    InjectSystemFilter,
+    PromptFilter,
+    PromptFilterChain,
+    PromptFilterFn,
+    RedactPatternFilter,
+    TruncateFilter,
+)
+from .run_result import RunResult, StreamedRunResult
+from .runner import ModelCallFn, ModelReply, ModelToolCall, Runner, RunnerConfig
+from .session_compactor import (
+    compact_session_for_call,
+    rewrite_session_in_place,
+    session_items_to_messages,
+)
+from .tool import FunctionTool, ToolExecutionError, tool
+from .approvals import (
+    AlwaysApproval,
+    ApprovalDecision,
+    ApprovalPolicy,
+    ApprovalRegistry,
+    ApprovalRequest,
+    ApprovalResponse,
+    ApprovalTimeout,
+    MappingApproval,
+    NeverApproval,
+    PredicateApproval,
+    approval_policy_from,
+)
+from .model_settings import ModelSettings, ResponseFormat
+from .output_schema import (
+    WRAPPER_KEY as OUTPUT_WRAPPER_KEY,
+    AgentOutputSchema,
+    AgentOutputSchemaBase,
+    OutputValidationError,
+)
+from .tool_use_tracker import ToolStats, ToolUseTracker
+from .usage import CostRates, RequestUsage, Usage, estimate_cost_cents
+from .function_schema import (
+    DocstringStyle,
+    FuncDocumentation,
+    FuncSchema,
+    function_schema,
+    parse_docstring,
+)
+from .items import (
+    GuardrailItem,
+    HandoffItem,
+    MessageItem,
+    ReasoningItem,
+    RunItem,
+    RunItemKind,
+    ToolCallItem,
+    ToolOutputItem,
+    UserMessageItem,
+    filter_items,
+    pair_tool_calls,
+    to_messages,
+)
+from .retry_policy import (
+    BackoffSettings,
+    ModelRetryPolicy,
+    NormalizedModelError,
+    RetryDecision,
+    policy_from_callable,
+)
+from .run_state import RunState, RunStateError, SCHEMA_VERSION as RUN_STATE_SCHEMA_VERSION
+from .handoff import (
+    Handoff,
+    HandoffInputData,
+    HandoffInputFilter,
+    default_handoff_tool_name,
+    handoff,
+    trim_to_user_messages,
+)
+from .lifecycle import AgentHooks, HookChain, RunHooks
+from .repl import ReplRunner, render_event, run_demo_loop
+from .stream_events import (
+    AgentSwitchedEvent,
+    GuardrailTrippedEvent,
+    HandoffEvent,
+    RawDeltaEvent,
+    RunCompletedEvent,
+    RunItemEvent,
+    RunItemName,
+    StreamEvent,
+    StreamReducer,
+    ToolEndedEvent,
+    ToolStartedEvent,
+)
+from .guardrails import (
+    GuardrailResult,
+    InputGuardrail,
+    InputGuardrailRunResult,
+    InputGuardrailTripwire,
+    OutputGuardrail,
+    OutputGuardrailRunResult,
+    OutputGuardrailTripwire,
+    ToolGuardrailAction,
+    input_guardrail,
+    output_guardrail,
+    run_input_guardrails,
+    run_output_guardrails,
+)
 from .memory import DurableMemory, EpisodicMemory, MemoryBundle, MemoryEntry, WorkingMemory
+from .run_error_handlers import (
+    ErrorKind,
+    RunErrorData,
+    RunErrorHandler,
+    RunErrorHandlerInput,
+    RunErrorHandlerResult,
+    RunErrorHandlers,
+)
+from .session import InMemorySession, SQLiteSession, SessionBase, SessionProtocol
+from .strict_schema import StrictSchemaError, ensure_strict_json_schema, resolve_ref
 from .policies import (
     ChatMessage,
     MessagePolicy,
@@ -182,4 +377,226 @@ __all__ = [
     "InMemoryKnowledgeSink",
     "KnowledgeSink",
     "WorkingMemoryAggregate",
+    # Guardrails
+    "GuardrailResult",
+    "InputGuardrail",
+    "InputGuardrailRunResult",
+    "InputGuardrailTripwire",
+    "OutputGuardrail",
+    "OutputGuardrailRunResult",
+    "OutputGuardrailTripwire",
+    "ToolGuardrailAction",
+    "input_guardrail",
+    "output_guardrail",
+    "run_input_guardrails",
+    "run_output_guardrails",
+    # Function schema
+    "DocstringStyle",
+    "FuncDocumentation",
+    "FuncSchema",
+    "function_schema",
+    "parse_docstring",
+    # Strict JSON schema
+    "StrictSchemaError",
+    "ensure_strict_json_schema",
+    "resolve_ref",
+    # Session
+    "InMemorySession",
+    "SQLiteSession",
+    "SessionBase",
+    "SessionProtocol",
+    # Run error handlers
+    "ErrorKind",
+    "RunErrorData",
+    "RunErrorHandler",
+    "RunErrorHandlerInput",
+    "RunErrorHandlerResult",
+    "RunErrorHandlers",
+    # Lifecycle hooks
+    "AgentHooks",
+    "HookChain",
+    "RunHooks",
+    # Stream events
+    "AgentSwitchedEvent",
+    "GuardrailTrippedEvent",
+    "HandoffEvent",
+    "RawDeltaEvent",
+    "RunCompletedEvent",
+    "RunItemEvent",
+    "RunItemName",
+    "StreamEvent",
+    "StreamReducer",
+    "ToolEndedEvent",
+    "ToolStartedEvent",
+    # Handoff
+    "Handoff",
+    "HandoffInputData",
+    "HandoffInputFilter",
+    "default_handoff_tool_name",
+    "handoff",
+    "trim_to_user_messages",
+    # REPL
+    "ReplRunner",
+    "render_event",
+    "run_demo_loop",
+    # Items
+    "GuardrailItem",
+    "HandoffItem",
+    "MessageItem",
+    "ReasoningItem",
+    "RunItem",
+    "RunItemKind",
+    "ToolCallItem",
+    "ToolOutputItem",
+    "UserMessageItem",
+    "filter_items",
+    "pair_tool_calls",
+    "to_messages",
+    # Run state
+    "RUN_STATE_SCHEMA_VERSION",
+    "RunState",
+    "RunStateError",
+    # Approvals
+    "AlwaysApproval",
+    "ApprovalDecision",
+    "ApprovalPolicy",
+    "ApprovalRegistry",
+    "ApprovalRequest",
+    "ApprovalResponse",
+    "ApprovalTimeout",
+    "MappingApproval",
+    "NeverApproval",
+    "PredicateApproval",
+    "approval_policy_from",
+    # Retry
+    "BackoffSettings",
+    "ModelRetryPolicy",
+    "NormalizedModelError",
+    "RetryDecision",
+    "policy_from_callable",
+    # Output schema
+    "AgentOutputSchema",
+    "AgentOutputSchemaBase",
+    "OUTPUT_WRAPPER_KEY",
+    "OutputValidationError",
+    # Usage
+    "CostRates",
+    "RequestUsage",
+    "Usage",
+    "estimate_cost_cents",
+    # Model settings
+    "ModelSettings",
+    "ResponseFormat",
+    # Tool-use tracker
+    "ToolStats",
+    "ToolUseTracker",
+    # Agent definition
+    "AgentDefinition",
+    "InstructionsFn",
+    # Tool primitive
+    "FunctionTool",
+    "ToolExecutionError",
+    "tool",
+    # Run result
+    "RunResult",
+    "StreamedRunResult",
+    # Runner
+    "ModelCallFn",
+    "ModelReply",
+    "ModelToolCall",
+    "Runner",
+    "RunnerConfig",
+    # Agent-as-tool
+    "OutputExtractor",
+    "SubRunFn",
+    "agent_as_tool",
+    "default_sub_runner",
+    # Prompt filters
+    "DropRolesFilter",
+    "InjectSystemFilter",
+    "PromptFilter",
+    "PromptFilterChain",
+    "PromptFilterFn",
+    "RedactPatternFilter",
+    "TruncateFilter",
+    # Parallel tools
+    "ParallelOutcome",
+    "ParallelToolBatch",
+    "parallel_invoke_tools",
+    # Session compactor
+    "compact_session_for_call",
+    "rewrite_session_in_place",
+    "session_items_to_messages",
+    # Agent registry
+    "AgentRegistry",
+    "AgentRegistryError",
+    "get_default_agent_registry",
+    # Wave planner
+    "PlannedCall",
+    "PlannerHints",
+    "WavePlan",
+    "WavePlanError",
+    "plan_waves",
+    # Prompt template
+    "PromptRenderError",
+    "PromptTemplate",
+    # Message serializer
+    "items_to_anthropic_messages",
+    "items_to_openai_messages",
+    "parse_anthropic_response_to_reply",
+    "parse_openai_response_to_reply",
+    # Anthropic adapter
+    "function_tools_to_provider_schema",
+    "items_to_provider_messages",
+    "make_model_call_fn",
+    "make_streaming_model_call_fn",
+    "provider_result_to_model_reply",
+    # ToolSpec adapter
+    "function_tools_from_registry",
+    "toolspec_to_function_tool",
+    "toolspec_to_json_schema",
+    # MCP adapter
+    "MCPCaller",
+    "MCPToolLike",
+    "function_tools_from_mcp_catalog",
+    "function_tools_from_mcp_client",
+    "mcp_tool_to_function_tool",
+    # Antahkarana bridge
+    "AntahkaranaHooks",
+    "StackLike",
+    "sabha_consensus_guardrail",
+    "viveka_input_guardrail",
+    "viveka_output_guardrail",
+    "wrap_handoff_with_sabha_consensus",
+    # Karma session
+    "KarmaLedgerLike",
+    "KarmaRecordingHooks",
+    "record_run_to_karma",
+    # Prana budget bridge
+    "PranaBudgetHooks",
+    "PranaStackLike",
+    "make_prana_budget_bridge",
+    # Bootstrap
+    "KernelBootstrap",
+    # Eval harness
+    "EvalCase",
+    "EvalCaseResult",
+    "EvalLoadError",
+    "EvalMatcher",
+    "EvalReport",
+    "EvalRunner",
+    "EvalSuite",
+    "load_suite_from_yaml",
+    # YAML loader
+    "AgentDefinitionLoadError",
+    "AgentGraph",
+    "load_agent_from_dict",
+    "load_agent_from_yaml",
+    "load_agents_from_dict",
+    "load_agents_from_yaml",
+    # Provider dispatch
+    "ProviderUnknown",
+    "build_model_call_fn",
+    "list_known_providers",
+    "register_provider",
 ]
