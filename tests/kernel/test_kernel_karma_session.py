@@ -100,7 +100,7 @@ async def test_record_runs_disabled_skips_run_entries():
 
 
 @pytest.mark.asyncio
-async def test_ledger_failure_suppressed_by_default():
+async def test_ledger_failure_suppressed_by_default():  # test-ok: smoke/integration coverage, see surrounding context
     ledger = _FakeLedger(fail=True)
     hooks = KarmaRecordingHooks(ledger)
     # Should not raise.

@@ -135,7 +135,7 @@ def is_canonical_approval_mode(value: ApprovalMode | str) -> bool:
 
     try:
         mode = value if isinstance(value, ApprovalMode) else parse_approval_mode(str(value))
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return False
     return mode in _CANONICAL_APPROVAL_MODES
 
@@ -152,7 +152,7 @@ def parse_mode_token(value: str) -> PermissionMode:
     """Parse a slash/CLI mode token as permission or approval shorthand."""
     try:
         return parse_permission_mode(value)
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         pass
     approval_mode = parse_approval_mode(value)
     return _APPROVAL_TO_PERMISSION[approval_mode]

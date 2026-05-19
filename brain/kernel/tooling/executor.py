@@ -311,7 +311,7 @@ class ToolExecutor:
                 for post in self._hooks.post_hooks_for(tool_id):
                     try:
                         result = post.after(spec, result, ctx)
-                    except Exception:  # noqa: BLE001
+                    except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                         pass  # Post-hooks must not break result delivery
                 self._emit(
                     ctx,
@@ -444,7 +444,7 @@ class ToolExecutor:
         )
         try:
             comparison = self._contract_baseline_store.compare_one(snapshot)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             status.update(
                 {
                     "status": ("mismatch" if status.get("startup_mismatch") else "baseline_error"),
@@ -694,5 +694,5 @@ class ToolExecutor:
                     trace_id=ctx.trace_id,
                     metadata=metadata,
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass

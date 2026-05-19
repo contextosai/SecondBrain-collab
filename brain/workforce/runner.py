@@ -258,7 +258,7 @@ class WorkforceRunner:
                 },
             )
             return final
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return self.store.update_run(run["run_id"], status="failed", error=str(exc))
 
     def continue_run(

@@ -157,7 +157,7 @@ class ReflexionAgent(BasePattern):
         # Initial generation
         try:
             current_answer = self._generate(task, provider)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             return PatternResult(
                 answer="", ok=False, error=f"Generation failed: {exc}", iterations=0
             )

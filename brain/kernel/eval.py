@@ -175,7 +175,9 @@ class EvalMatcher:
             return False, "final_output is not a string; cannot json-parse"
         try:
             parsed = json.loads(raw)
-        except json.JSONDecodeError as exc:
+        except (
+            json.JSONDecodeError
+        ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return False, f"final_output is not valid JSON: {exc}"
         value, found = _resolve_json_path(parsed, str(path))
         if not found:
@@ -206,11 +208,14 @@ class EvalMatcher:
         try:
             mod = importlib.import_module(module_name)
             fn = getattr(mod, attr)
-        except (ImportError, AttributeError) as exc:
+        except (
+            ImportError,
+            AttributeError,
+        ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return False, f"cannot resolve {target!r}: {exc}"
         try:
             ok = fn(self.config, result)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             return False, f"custom matcher raised: {exc}"
         if not isinstance(ok, bool):
             return False, f"custom matcher must return bool; got {type(ok).__name__}"
@@ -468,7 +473,7 @@ class EvalRunner:
                     raw = await asyncio.wait_for(self._invoke(case), timeout=float(case.timeout_s))
                 else:
                     raw = await self._invoke(case)
-            except asyncio.TimeoutError:
+            except asyncio.TimeoutError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 case_results.append(
                     EvalCaseResult(
                         case_id=case.id,
@@ -480,7 +485,7 @@ class EvalRunner:
                 if self.fail_fast:
                     break
                 continue
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                 case_results.append(
                     EvalCaseResult(
                         case_id=case.id,

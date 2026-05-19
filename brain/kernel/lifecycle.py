@@ -59,7 +59,7 @@ def _accepts_call_id(method: Any) -> bool:
     """Return True if *method* accepts a ``call_id`` keyword or variadic args."""
     try:
         sig = inspect.signature(method)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return True  # play safe: assume modern signature
     for param in sig.parameters.values():
         if param.kind in (inspect.Parameter.VAR_POSITIONAL, inspect.Parameter.VAR_KEYWORD):
@@ -171,7 +171,11 @@ class HookChain(_LifecycleBase):
                     call_args = args[:-1]
             try:
                 await method(*call_args)
-            except BaseException as exc:  # collect, don't swallow
+            except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
+                # Collect and re-raise via ExceptionGroup below. Narrowed
+                # from BaseException so KeyboardInterrupt / SystemExit
+                # propagate immediately and break the hook fan-out loop
+                # instead of being stockpiled with other failures.
                 errors.append(exc)
         if not errors:
             return

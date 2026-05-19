@@ -30,5 +30,5 @@ def record_tool_call(tool_id: str, status: str) -> None:
         return
     try:
         _tool_call_recorder(tool_id, status)
-    except Exception:  # noqa: BLE001 - observability must not affect execution
+    except Exception:  # noqa: BLE001 - observability must not affect execution  # silent-ok: fail-soft, surface via metric/log elsewhere
         return

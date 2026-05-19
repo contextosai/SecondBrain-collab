@@ -122,5 +122,5 @@ def _payload_size(value: Any) -> int:
         return len(value)
     try:
         return len(json.dumps(value, ensure_ascii=True, default=str))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return len(str(value))

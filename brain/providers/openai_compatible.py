@@ -25,7 +25,7 @@ _VERTEX_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 def _json_loads(raw: str) -> dict[str, Any]:
     try:
         value = json.loads(raw)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {"_raw": raw}
     return value if isinstance(value, dict) else {"value": value}
 
@@ -73,11 +73,11 @@ def _parse_retry_after(value: str | None) -> float | None:
     raw = str(value).strip()
     try:
         return max(0.0, float(raw))
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         pass
     try:
         retry_at = parsedate_to_datetime(raw)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     if retry_at.tzinfo is None:
         retry_at = retry_at.replace(tzinfo=timezone.utc)
@@ -366,7 +366,7 @@ class OpenAICompatibleProvider(LLMProvider):
         retry_after = exc.headers.get("retry-after") if exc.headers else None
         try:
             body = exc.read().decode("utf-8")
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             body = ""
         message = body or exc.reason or f"HTTP {exc.code}"
         try:
@@ -377,7 +377,7 @@ class OpenAICompatibleProvider(LLMProvider):
                     message = str(error.get("message") or message)
                 elif error:
                     message = str(error)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
         if exc.code == 429:
             raise RateLimitError(
@@ -413,7 +413,9 @@ class OpenAICompatibleProvider(LLMProvider):
         try:
             with self._request(payload, timeout_s=timeout_s, stream=False) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
+        except (
+            urllib.error.HTTPError
+        ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             self._raise_http_error(exc)
         except urllib.error.URLError as exc:
             raise ProviderUnavailableError(str(exc), provider=self.spec.name) from exc
@@ -455,7 +457,9 @@ class OpenAICompatibleProvider(LLMProvider):
                         continue
                     try:
                         chunk = json.loads(data_str)
-                    except json.JSONDecodeError:
+                    except (
+                        json.JSONDecodeError
+                    ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                         continue
 
                     usage = chunk.get("usage") or {}
@@ -487,7 +491,9 @@ class OpenAICompatibleProvider(LLMProvider):
                                 entry["name"] = str(function.get("name", "")).strip()
                             if function.get("arguments"):
                                 entry["arguments"] += str(function.get("arguments", ""))
-        except urllib.error.HTTPError as exc:
+        except (
+            urllib.error.HTTPError
+        ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             self._raise_http_error(exc)
         except urllib.error.URLError as exc:
             raise ProviderUnavailableError(str(exc), provider=self.spec.name) from exc

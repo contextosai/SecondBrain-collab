@@ -32,7 +32,7 @@ def _json_loads(value: str | None) -> dict[str, Any]:
         return {}
     try:
         decoded = json.loads(value)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {}
     return decoded if isinstance(decoded, dict) else {}
 

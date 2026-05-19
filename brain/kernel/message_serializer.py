@@ -219,7 +219,7 @@ def parse_openai_response_to_reply(response: Mapping[str, Any]) -> ModelReply:
         args_raw = fn.get("arguments", "")
         try:
             args = json.loads(args_raw) if args_raw else {}
-        except json.JSONDecodeError:
+        except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             args = {"_raw": args_raw}
         tool_calls.append(
             ModelToolCall(
@@ -277,5 +277,5 @@ def _coerce_tool_output(value: Any) -> Any:
         return value
     try:
         return json.dumps(value, ensure_ascii=False, default=str)
-    except TypeError:
+    except TypeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return str(value)

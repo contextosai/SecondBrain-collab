@@ -161,7 +161,7 @@ def items_to_provider_messages(
 
                 try:
                     content = json.dumps(content, ensure_ascii=False, default=str)
-                except TypeError:
+                except TypeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     content = str(content)
             messages.append(
                 {
@@ -275,7 +275,7 @@ async def _handoff_tools_schema(agent: AgentDefinition, ctx: RunContext) -> list
         try:
             if not await h.resolve_is_enabled(ctx, agent.name):
                 continue
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             # Defensive: never let a flaky predicate hide the handoff.
             pass
         out.append(

@@ -115,10 +115,10 @@ async def parallel_invoke_tools(
         error: BaseException | None = None
         try:
             value = await tool.invoke(ctx, arguments)
-        except ToolExecutionError as exc:
+        except ToolExecutionError as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             success = False
             error = exc
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             success = False
             error = exc
         finally:

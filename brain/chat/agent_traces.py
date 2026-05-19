@@ -50,14 +50,14 @@ def _run_id(turn_id: str) -> str:
 def _coerce_int(value: Any) -> int:
     try:
         return max(0, int(value or 0))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return 0
 
 
 def _coerce_float(value: Any) -> float:
     try:
         return float(value or 0.0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return 0.0
 
 

@@ -62,7 +62,7 @@ def _execute_environment_replay(
             environment,
             reset_options=_reset_options_for_quality_replay(episode),
         )
-    except Exception as exc:  # noqa: BLE001 - replay execution should be captured as evidence
+    except Exception as exc:  # noqa: BLE001 - replay execution should be captured as evidence  # silent-ok: fail-soft, surface via metric/log elsewhere
         return ReplayExecutionResult(
             case_id=replay_case.case_id,
             adapter="environment_episode",
@@ -165,7 +165,7 @@ def _environment_min_score(replay_case: QualityReplayCase) -> float:
     for value in values:
         try:
             score = float(value)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
             continue
         return max(0.0, min(1.0, score))
     return 1.0

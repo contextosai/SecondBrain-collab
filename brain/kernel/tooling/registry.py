@@ -390,7 +390,7 @@ def _refresh_optional_integrations(registry: ToolRegistry) -> None:
     try:
         settings = get_settings()
         event_log = EventLog(settings.paths.db_path)
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         settings = get_settings()
         event_log = None
 

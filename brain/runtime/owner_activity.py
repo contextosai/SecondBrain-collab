@@ -177,7 +177,7 @@ def seconds_since_last(
         return None
     try:
         ts = datetime.fromisoformat(record.ts)
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     if ts.tzinfo is None:
         ts = ts.replace(tzinfo=timezone.utc)
@@ -203,7 +203,7 @@ def _read_record(path: Path) -> Optional[OwnerActivity]:
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     return OwnerActivity.from_dict(data)
 

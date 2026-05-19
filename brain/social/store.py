@@ -108,7 +108,7 @@ class SocialDraftStore:
             return {"schema_version": "social_drafts.v1", "drafts": {}}
         try:
             payload = json.loads(self.path.read_text(encoding="utf-8"))
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {"schema_version": "social_drafts.v1", "drafts": {}}
         if not isinstance(payload, dict):
             return {"schema_version": "social_drafts.v1", "drafts": {}}

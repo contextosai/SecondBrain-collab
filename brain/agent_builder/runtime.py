@@ -336,7 +336,7 @@ class AgentRuntime:
                         ttl_seconds=ttl_seconds or self.ttl_seconds,
                         message_id=message_id,
                     )
-                except ValueError:
+                except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     task = self._bus.get_task(task_id, history_length=history_length)
                     if not bool(getattr(request.configuration, "accepted_output_modes", [])):
                         task = task.without_artifacts()
@@ -405,7 +405,7 @@ class AgentRuntime:
                     latency_ms=0,
                     **audit,
                 )
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
         execute_local = False
@@ -538,7 +538,7 @@ class AgentRuntime:
                 status="completed",
                 result=normalized,
             )
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             self._bus.nack(message_id=message.message_id, error=str(exc))
             return ExecutionResult(
                 message_id=message.message_id,
@@ -680,7 +680,7 @@ class AgentRuntime:
             return message, None
         try:
             task = self._bus.get_task(message.task_id, history_length=0)
-        except ValueError as exc:
+        except ValueError as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return message, str(exc)
         if task.context_id and message.context_id and task.context_id != message.context_id:
             return message, "Task continuation contextId does not match the existing task context."
@@ -810,7 +810,7 @@ class AgentRuntime:
 
         try:
             parent_claim = normalize_identity_claim(parent_payload)
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {}, f"Malformed parent identity claim: {exc}"
 
         issuer = LocalIdentityKeyStore(self.state_dir).identity_issuer()
@@ -837,7 +837,7 @@ class AgentRuntime:
                 ceiling_scopes=ceiling_scopes or None,
                 ttl_s=min(self.ttl_seconds, 300),
             )
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {}, f"Unable to mint delegated identity claim: {exc}"
 
         return {

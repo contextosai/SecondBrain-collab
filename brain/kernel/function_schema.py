@@ -264,7 +264,7 @@ def function_schema(
 
     try:
         hints = get_type_hints(func, include_extras=False)
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         # Stringified annotations referencing names not in scope: fall back
         # to raw __annotations__ and treat them as Any.
         hints = {}

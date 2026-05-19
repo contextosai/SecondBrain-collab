@@ -413,7 +413,7 @@ def read_topology_meta(runtime_db_path: Path) -> dict[str, Any]:
     for key, value_json in rows:
         try:
             out[str(key)] = json.loads(str(value_json))
-        except json.JSONDecodeError:
+        except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             out[str(key)] = str(value_json)
     return out
 
@@ -511,7 +511,9 @@ def _rebuild_fts_if_needed(db: StateDatabase, db_path: Path) -> None:
         for statement in statements:
             try:
                 conn.executescript(statement)
-            except sqlite3.OperationalError:
+            except (
+                sqlite3.OperationalError
+            ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
 
 

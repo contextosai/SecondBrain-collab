@@ -98,7 +98,7 @@ def _build_provider():
         from brain.providers import make_provider_chain
 
         return make_provider_chain(["anthropic", "openai"])
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
 
 
@@ -183,7 +183,7 @@ class MeetingCopilotAgent:
             try:
                 result = self._run_with_llm(inp, ctx, memory)
                 method = "llm-directed"
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                 result = self._run_deterministic(inp, ctx, memory)
                 method = "rule-based"
 
@@ -223,7 +223,7 @@ class MeetingCopilotAgent:
             try:
                 self._decision_store.emit(dr_extract)
                 self._decision_store.emit(dr_followup)
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
         # ── Memory: persist action items to episodic + durable ─────────────
@@ -549,21 +549,21 @@ def _parse_follow_ups(result: Any) -> list[MeetingFollowUp]:
 def _safe_priority(value: str) -> Priority:
     try:
         return Priority(value.lower())
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return Priority.MEDIUM
 
 
 def _safe_risk(value: str) -> RiskLevel:
     try:
         return RiskLevel(value.lower())
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return RiskLevel.MEDIUM
 
 
 def _safe_confidence(value: Any, default: float) -> float:
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return default
 
 

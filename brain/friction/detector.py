@@ -57,7 +57,7 @@ def probe_stale_bridge_tasks(ctx: ProbeContext) -> list[FrictionFinding]:
 
     try:
         bridge = TaskBridge(ctx.state_dir)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         return []
     pending = bridge.list_pending()
     if not pending:
@@ -70,7 +70,7 @@ def probe_stale_bridge_tasks(ctx: ProbeContext) -> list[FrictionFinding]:
         try:
             if task_path.stat().st_mtime < cutoff:
                 very_old.append(env.id)
-        except OSError:
+        except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             continue
     findings.append(
         FrictionFinding(
@@ -111,7 +111,7 @@ def probe_stale_inprogress(ctx: ProbeContext) -> list[FrictionFinding]:
         try:
             if p.stat().st_mtime < cutoff:
                 stuck.append(p.stem.replace(".task", ""))
-        except OSError:
+        except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             continue
     if not stuck:
         return []
@@ -132,13 +132,13 @@ def probe_old_open_loops(ctx: ProbeContext) -> list[FrictionFinding]:
     """Open loops in the vault that have lingered for a long time."""
     try:
         from brain.open_loops import scan_open_loops
-    except ImportError:
+    except ImportError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return []
     if not ctx.vault_dir.exists():
         return []
     try:
         items = scan_open_loops(ctx.vault_dir, limit=500)
-    except Exception:  # noqa: BLE001 — friction scan must never raise
+    except Exception:  # noqa: BLE001 — friction scan must never raise  # silent-ok: fail-soft, surface via metric/log elsewhere
         return []
     if not items:
         return []
@@ -200,7 +200,7 @@ def probe_aged_pending_questions(ctx: ProbeContext) -> list[FrictionFinding]:
     """Deferred questions to the operator that have lingered too long."""
     try:
         from brain.runtime.pending_questions import aged_open_questions, open_questions
-    except ImportError:
+    except ImportError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return []
     warn_cutoff = 24 * 3600.0  # 24h
     high_cutoff = 72 * 3600.0  # 72h
@@ -249,7 +249,7 @@ def probe_owner_silence(ctx: ProbeContext) -> list[FrictionFinding]:
     """The owner hasn't been seen in a long time on any channel."""
     try:
         from brain.runtime.owner_activity import read_last, seconds_since_last
-    except ImportError:
+    except ImportError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return []
     last = read_last(ctx.state_dir)
     if last is None:
@@ -347,7 +347,7 @@ class FrictionScanner:
                 continue
             try:
                 findings.extend(probe(ctx))
-            except Exception:  # noqa: BLE001 — one bad probe must not break others
+            except Exception:  # noqa: BLE001 — one bad probe must not break others  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
         return FrictionReport(findings=findings)
 

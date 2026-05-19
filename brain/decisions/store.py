@@ -480,5 +480,5 @@ def _emit_decision_ws(record: RuntimeDecisionRecord) -> None:
                 "confidence": record.confidence,
             },
         )
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         pass

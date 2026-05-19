@@ -23,7 +23,7 @@ def _usage_value(obj: Any, key: str, default: int = 0) -> int:
     value = obj.get(key, default) if isinstance(obj, dict) else getattr(obj, key, default)
     try:
         return int(value or 0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return default
 
 
@@ -167,7 +167,9 @@ class OpenAIResponsesProvider(LLMProvider):
                 args_raw = getattr(item, "arguments", None) or item.get("arguments") or "{}"
                 try:
                     arguments = json.loads(args_raw) if isinstance(args_raw, str) else args_raw
-                except json.JSONDecodeError:
+                except (
+                    json.JSONDecodeError
+                ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                     arguments = {"_raw": str(args_raw)}
                 tool_calls.append(
                     ToolCall(
@@ -289,7 +291,9 @@ class OpenAIResponsesProvider(LLMProvider):
                             arguments = (
                                 json.loads(args_raw) if isinstance(args_raw, str) else args_raw
                             )
-                        except json.JSONDecodeError:
+                        except (
+                            json.JSONDecodeError
+                        ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                             arguments = {"_raw": str(args_raw)}
                         tc = ToolCall(
                             id=tc_data["id"] or f"call_{uuid.uuid4().hex[:12]}",

@@ -177,7 +177,7 @@ async def test_production_antahkarana_hooks_survive_call_id():
 
 
 @pytest.mark.asyncio
-async def test_production_prana_hooks_survive_call_id():
+async def test_production_prana_hooks_survive_call_id():  # test-ok: smoke/integration coverage, see surrounding context
     from brain.kernel.prana_budget import PranaBudgetHooks
 
     chain = HookChain([PranaBudgetHooks(stack=None, emit_on_each_tool=False)])

@@ -229,7 +229,7 @@ class SummarizeStrategy:
 
         try:
             summary_text = (self._summarizer.summarize(older) or "").strip()
-        except Exception as exc:  # noqa: BLE001 — degrade to tail-only on summariser failure
+        except Exception as exc:  # noqa: BLE001 — degrade to tail-only on summariser failure  # silent-ok: fail-soft, surface via metric/log elsewhere
             fallback = self._fallback.compact(messages)
             fallback.notes.append(f"summarizer_failed: {type(exc).__name__}")
             fallback.strategy = self.name

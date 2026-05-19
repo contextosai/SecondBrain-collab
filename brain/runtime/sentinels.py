@@ -104,7 +104,7 @@ class Sentinel:
             return False
         try:
             deadline = datetime.fromisoformat(self.until)
-        except ValueError:
+        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return False
         if deadline.tzinfo is None:
             deadline = deadline.replace(tzinfo=timezone.utc)
@@ -150,9 +150,9 @@ def clear_sentinel(state_dir: Path, name: str) -> bool:
     try:
         path.unlink()
         return True
-    except FileNotFoundError:
+    except FileNotFoundError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return False
-    except OSError:
+    except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return False
 
 
@@ -163,7 +163,7 @@ def read_sentinel(state_dir: Path, name: str) -> Optional[Sentinel]:
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     sentinel = Sentinel.from_dict(data)
     if sentinel.is_expired():
@@ -171,7 +171,7 @@ def read_sentinel(state_dir: Path, name: str) -> Optional[Sentinel]:
         # paying the JSON-parse cost for a stale sentinel.
         try:
             path.unlink()
-        except OSError:
+        except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
         return None
     return sentinel

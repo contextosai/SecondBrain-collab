@@ -80,7 +80,7 @@ def _normalize_path_default(value: Path) -> str:
     resolved = value.resolve() if value.is_absolute() else (Path.cwd() / value).resolve()
     try:
         rel = resolved.relative_to(_REPO_ROOT)
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return str(value)
     rel_str = rel.as_posix()
     return "." if rel_str in ("", ".") else rel_str

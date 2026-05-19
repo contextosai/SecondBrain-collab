@@ -65,7 +65,7 @@ def _parse_plan(text: str) -> list[str]:
             plan = json.loads(match.group())
             if isinstance(plan, list):
                 return [str(s) for s in plan]
-        except json.JSONDecodeError:
+        except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
     # Fallback: numbered lines
     steps = []
@@ -129,7 +129,7 @@ class PlanAndExecuteAgent(BasePattern):
             if tool_name.lower() in step_desc.lower():
                 try:
                     return tool_fn(step_desc)
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                     return f"Tool error: {exc}"
 
         # Fall back to LLM execution
@@ -143,7 +143,7 @@ class PlanAndExecuteAgent(BasePattern):
         try:
             result = provider.generate(messages, tools=[], tool_choice="none")
             return result.text.strip()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             return f"Execution error: {exc}"
 
     def _synthesize(self, task: str, steps: list[Step], provider: LLMProvider) -> str:
@@ -169,7 +169,7 @@ class PlanAndExecuteAgent(BasePattern):
         # Phase 1: Plan
         try:
             plan = self._plan(task, provider)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             return PatternResult(answer="", ok=False, error=f"Planning failed: {exc}")
 
         if not plan:

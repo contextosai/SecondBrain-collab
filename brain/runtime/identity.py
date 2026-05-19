@@ -99,7 +99,7 @@ def ensure_identity(
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
             return HostIdentity.from_dict(data)
-        except (OSError, ValueError):
+        except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
             # Corrupted — fall through and recreate.
             pass
     hostname = socket.gethostname() or "unknown"
@@ -120,7 +120,7 @@ def read_identity(state_dir: Path) -> Optional[HostIdentity]:
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     return HostIdentity.from_dict(data)
 

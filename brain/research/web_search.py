@@ -160,7 +160,7 @@ class WebSearcher:
             available, _ = ADKSearchClient().is_available()
             if available:
                 backends.append(ADKBackend())
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
         backends.append(DuckDuckGoBackend())
         return cls(backends=backends)

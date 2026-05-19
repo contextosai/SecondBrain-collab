@@ -122,7 +122,7 @@ def write_heartbeat(
             identity = ensure_identity(state_dir)
             enriched.setdefault("machine_id", identity.machine_id)
             enriched.setdefault("label", identity.label)
-        except Exception:  # noqa: BLE001 — never block heartbeat on identity write
+        except Exception:  # noqa: BLE001 — never block heartbeat on identity write  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
     payload = HeartbeatPayload(
         host=host,
@@ -145,9 +145,9 @@ def clear_heartbeat(state_dir: Path, hostname: Optional[str] = None) -> None:
     for p in (alive_path(state_dir, hostname), status_path(state_dir, hostname)):
         try:
             p.unlink()
-        except FileNotFoundError:
+        except FileNotFoundError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
-        except OSError:
+        except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             # silent-ok: shutdown should never raise from a cleanup hook
             pass
 
@@ -195,13 +195,13 @@ def read_daemon_status(
         return None
     try:
         mtime = apath.stat().st_mtime
-    except OSError:
+    except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     age = (now if now is not None else time.time()) - mtime
 
     try:
         data = json.loads(apath.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     return DaemonStatus(
         host=str(data.get("host", "")),
@@ -271,7 +271,7 @@ class HeartbeatRuntime:
         # Eager first beat so peers see liveness immediately on startup.
         try:
             write_heartbeat(self.state_dir, status="running", started_at=self._started_at)
-        except Exception:  # noqa: BLE001 — keep daemon alive even if state is unwritable
+        except Exception:  # noqa: BLE001 — keep daemon alive even if state is unwritable  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
         self._task = asyncio.create_task(self._loop(), name="sb.heartbeat")
         if self._event_log is not None:
@@ -302,11 +302,11 @@ class HeartbeatRuntime:
         while not self._stop.is_set():
             try:
                 write_heartbeat(self.state_dir, status="running", started_at=self._started_at)
-            except Exception:  # noqa: BLE001 — never crash on a missed beat
+            except Exception:  # noqa: BLE001 — never crash on a missed beat  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=self.interval_seconds)
-            except asyncio.TimeoutError:
+            except asyncio.TimeoutError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
 
 

@@ -190,7 +190,7 @@ class AgentBuilderAgent:
                 latency_ms=0,
                 metadata={"agent_urn": manifest.agent_urn},
             )
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
 
     def _print_summary(

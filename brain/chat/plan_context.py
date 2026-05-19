@@ -132,7 +132,7 @@ def build_plan_grounding_context(
 def _repo_root(cwd: Path) -> Path | None:
     try:
         start = cwd.resolve()
-    except OSError:
+    except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     if not start.exists():
         return None
@@ -230,7 +230,7 @@ def _file_summary(root: Path, rel_path: str) -> str:
     path = root / rel_path
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
+    except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return f"- {rel_path}"
 
     split = text.splitlines()
@@ -293,7 +293,7 @@ def _safe_existing_file(root: Path, rel_path: str) -> bool:
     try:
         resolved = (root / rel_path).resolve()
         resolved.relative_to(root.resolve())
-    except (OSError, ValueError):
+    except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return False
     return resolved.is_file()
 
@@ -308,7 +308,10 @@ def _run(command: list[str], *, cwd: Path, timeout_s: float = 2.0) -> str:
             timeout=timeout_s,
             check=False,
         )
-    except (OSError, subprocess.TimeoutExpired):
+    except (
+        OSError,
+        subprocess.TimeoutExpired,
+    ):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return ""
     if completed.returncode != 0:
         return ""

@@ -32,14 +32,14 @@ def _extract_json(text: str) -> dict[str, Any] | None:
         return None
     try:
         return json.loads(text)
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         pass
     m = _JSON_BLOCK_RE.search(text)
     if not m:
         return None
     try:
         return json.loads(m.group(0))
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
 
 
@@ -106,7 +106,7 @@ def _aggregate_from_per_criterion(payload: dict[str, Any], rubric: Rubric) -> fl
         weight = entry.get("weight") or weight_by_name.get(name, 1)
         try:
             weight = int(weight)
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             weight = 1
         weight = max(1, min(7, weight))
         verdict = str(entry.get("verdict", "")).lower()

@@ -54,7 +54,7 @@ def estimate_tokens(text: str) -> int:
 
         enc = tiktoken.get_encoding("cl100k_base")
         return len(enc.encode(text))
-    except (ImportError, Exception):
+    except (ImportError, Exception):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return len(text) // 4
 
 
@@ -317,7 +317,7 @@ class ContextCompactor:
                 tools=[],
             )
             return result.text.strip()
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return self._simple_summarize(messages)
 
     def _simple_summarize(self, messages: list[dict[str, Any]]) -> str:

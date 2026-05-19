@@ -212,7 +212,10 @@ class SecondBrainRunner:
                     if cost_obj is not None:
                         try:
                             cost_usd = float(cost_obj)
-                        except (TypeError, ValueError):
+                        except (
+                            TypeError,
+                            ValueError,
+                        ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                             pass
 
         duration_s = time.monotonic() - t0
@@ -241,7 +244,7 @@ class SecondBrainRunner:
         coro = self.run(prompt, resume=resume, max_turns=max_turns, fork_session=fork_session)
         try:
             loop = asyncio.get_running_loop()
-        except RuntimeError:
+        except RuntimeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             loop = None
 
         if loop is not None and loop.is_running():

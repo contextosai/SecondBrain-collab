@@ -912,7 +912,7 @@ class AgentToolRegistry:
         )
         try:
             comparison = self._contract_baseline_store.compare_one(snapshot)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             status.update(
                 {
                     "status": ("mismatch" if status.get("startup_mismatch") else "baseline_error"),
@@ -1113,7 +1113,7 @@ class AgentToolRegistry:
             if callable(resolver):
                 try:
                     resolved = resolver(self, arguments)
-                except Exception:
+                except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     resolved = None
                 kind = ""
                 if isinstance(resolved, dict):
@@ -1449,7 +1449,7 @@ class AgentToolRegistry:
         self._active_run_context.value = run_context
         try:
             raw = self.tools[name].fn(arguments)
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return ToolResult(
                 tool_name=name,
                 status="error",
@@ -1670,7 +1670,7 @@ class AgentToolRegistry:
                 from brain.agent.toolsets.workspace import resolve_workspace_write_path
 
                 resolved = resolve_workspace_write_path(self, arguments.get("path"))
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 resolved = None
             if resolved is not None:
                 return [resolved]
@@ -1713,7 +1713,7 @@ class AgentToolRegistry:
                 },
                 default_root=Path.cwd(),
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             return ToolResult(
                 tool_name=name,
                 status="error",
@@ -2085,7 +2085,7 @@ class AgentToolRegistry:
                 "plan": result.plan,
                 "run_id": result.run_id,
             }
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {"error": str(exc), "question": question}
 
     def _memory_recall(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -2364,7 +2364,7 @@ class AgentToolRegistry:
                 delegation_pattern=delegation_pattern,
                 work_definition=work_definition,
             )
-        except ValueError as exc:
+        except ValueError as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {"error": str(exc)}
 
         parent_run_context = self._current_run_context()
@@ -2398,7 +2398,7 @@ class AgentToolRegistry:
                 },
                 "message": f"Sub-agent '{name}' spawned successfully",
             }
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {"error": str(exc)}
 
     def _check_subagent(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -2414,7 +2414,7 @@ class AgentToolRegistry:
 
         try:
             payload = self._subagent_registry.describe(agent_id, wait=wait, timeout=60.0)
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {"error": str(exc)}
         if payload is None:
             return {"error": f"Sub-agent not found: {agent_id}"}
@@ -2553,7 +2553,7 @@ class AgentToolRegistry:
                 ("research", resolve_agent_type("research")),
             ]
             critic_agent_type = resolve_agent_type("critic")
-        except ValueError as exc:
+        except ValueError as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {"error": str(exc)}
 
         initial_children: list[OrchestratedSubAgent] = []
@@ -2602,7 +2602,7 @@ class AgentToolRegistry:
             )
             team.update(critic_result.team)
             outputs.update(critic_result.outputs)
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             team["critic"] = {"status": "failed", "agent_type": "critic", "error": str(exc)}
 
         statuses = [str(details.get("status", "failed")) for details in team.values()]

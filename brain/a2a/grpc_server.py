@@ -191,7 +191,7 @@ class A2AGrpcGateway:
 
             try:
                 claim = normalize_identity_claim(claim_payload)
-            except Exception as exc:
+            except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 context.abort(
                     grpc.StatusCode.INVALID_ARGUMENT,
                     f"Malformed agent identity claim: {exc}",
@@ -215,7 +215,7 @@ class A2AGrpcGateway:
 
             try:
                 envelope_chain = principal_chain_from_dicts(chain_payload)
-            except Exception as exc:
+            except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 context.abort(
                     grpc.StatusCode.INVALID_ARGUMENT,
                     f"Malformed on_behalf_of principal chain: {exc}",
@@ -347,7 +347,7 @@ class A2AGrpcGateway:
                     batch = subscription.queue.get(
                         timeout=min(remaining, _JOURNAL_TAIL_INTERVAL_SECONDS)
                     )
-                except queue.Empty:
+                except queue.Empty:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     batch = []
                 terminal_seen = False
                 for event in batch:
@@ -382,7 +382,7 @@ class A2AGrpcGateway:
             task = self._bus().get_task(
                 A2AGetTaskRequest(id=task_id, historyLength=payload.get("historyLength"))
             )
-        except ValueError as exc:
+        except ValueError as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             context.abort(grpc.StatusCode.NOT_FOUND, str(exc))
         return _dict_to_struct(
             {"task": task.model_dump(by_alias=True, exclude_none=True, mode="json")}
@@ -403,7 +403,10 @@ class A2AGrpcGateway:
                     includeArtifacts=bool(payload.get("includeArtifacts", False)),
                 )
             )
-        except (TypeError, ValueError) as exc:
+        except (
+            TypeError,
+            ValueError,
+        ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
         return _dict_to_struct(response.model_dump(by_alias=True, exclude_none=True, mode="json"))
 
@@ -415,7 +418,7 @@ class A2AGrpcGateway:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Missing taskId.")
         try:
             task = self._bus().cancel_task(task_id, metadata=payload.get("metadata"))
-        except ValueError as exc:
+        except ValueError as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, str(exc))
         return _dict_to_struct(
             {"task": task.model_dump(by_alias=True, exclude_none=True, mode="json")}
@@ -435,7 +438,7 @@ class A2AGrpcGateway:
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Missing taskId.")
         try:
             self._bus().get_task(task_id)
-        except ValueError as exc:
+        except ValueError as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             context.abort(grpc.StatusCode.NOT_FOUND, str(exc))
 
         broker = get_a2a_live_event_broker()
@@ -458,7 +461,7 @@ class A2AGrpcGateway:
                     batch = subscription.queue.get(
                         timeout=min(remaining, _JOURNAL_TAIL_INTERVAL_SECONDS)
                     )
-                except queue.Empty:
+                except queue.Empty:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     batch = []
                 terminal_seen = False
                 for event in batch:

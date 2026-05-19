@@ -62,7 +62,9 @@ class RetrievalReplayAdapter:
                             "score": item.score,
                         }
                     )
-            except sqlite3.OperationalError:
+            except (
+                sqlite3.OperationalError
+            ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                 rows = []
             remaining = max(0, top_k - len(rows))
             if remaining:
@@ -76,7 +78,9 @@ class RetrievalReplayAdapter:
                                 "score": item.score,
                             }
                         )
-                except sqlite3.OperationalError:
+                except (
+                    sqlite3.OperationalError
+                ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                     pass
             return rows[:top_k]
 

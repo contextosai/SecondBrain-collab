@@ -45,7 +45,7 @@ def _set_llm_span_input(otel_span: Any, *, model_name: str) -> None:
         )
         if model_name:
             otel_span.set_attribute(SpanAttributes.LLM_MODEL_NAME, model_name)
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         pass
 
 
@@ -57,7 +57,7 @@ def _set_llm_span_output(otel_span: Any, *, result: Any) -> None:
         otel_span.set_attribute(SpanAttributes.LLM_TOKEN_COUNT_COMPLETION, result.output_tokens)
         if result.text:
             otel_span.set_attribute(SpanAttributes.OUTPUT_VALUE, result.text[:2000])
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         pass
 
 

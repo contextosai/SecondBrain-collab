@@ -53,7 +53,7 @@ def _loads(raw: Any, default: Any) -> Any:
             return default
         try:
             return json.loads(text)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return default
     return default
 
@@ -72,7 +72,7 @@ def _parse_iso(value: Any) -> datetime:
         return datetime.min.replace(tzinfo=timezone.utc)
     try:
         parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return datetime.min.replace(tzinfo=timezone.utc)
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
@@ -82,7 +82,7 @@ def _parse_iso(value: Any) -> datetime:
 def _iso_epoch(value: Any) -> str:
     try:
         seconds = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return utc_now()
     if seconds <= 0:
         return utc_now()
@@ -94,7 +94,7 @@ def _norm_score(value: Any) -> float | None:
         return None
     try:
         score = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     if score > 1.0:
         score /= 100.0
@@ -325,7 +325,7 @@ def _improvement_issue_from_row(row: dict[str, Any]) -> QualityImprovementIssue:
     if isinstance(payload, dict) and payload:
         try:
             return QualityImprovementIssue.model_validate(payload)
-        except ValidationError:
+        except ValidationError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
     return QualityImprovementIssue(
         issue_id=str(row.get("issue_id") or ""),
@@ -985,7 +985,9 @@ class QualityService:
             ):
                 try:
                     payload[key.removesuffix("_json")] = json.loads(payload.get(key) or "null")
-                except json.JSONDecodeError:
+                except (
+                    json.JSONDecodeError
+                ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                     payload[key.removesuffix("_json")] = fallback
                 payload.pop(key, None)
             out.append(payload)
@@ -2137,7 +2139,7 @@ class QualityService:
         metadata = replay_case.metadata if isinstance(replay_case.metadata, dict) else {}
         try:
             return max(1, int(metadata.get("recurrence") or 1))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
             return 1
 
     @staticmethod

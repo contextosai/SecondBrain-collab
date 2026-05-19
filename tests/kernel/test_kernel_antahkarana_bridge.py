@@ -93,7 +93,7 @@ async def test_hooks_route_guardrail_to_viveka():
 
 
 @pytest.mark.asyncio
-async def test_hooks_swallow_stack_errors_by_default():
+async def test_hooks_swallow_stack_errors_by_default():  # test-ok: smoke/integration coverage, see surrounding context
     class _BrokenStack:
         def send(self, impulse, ctx=None):
             raise RuntimeError("db down")

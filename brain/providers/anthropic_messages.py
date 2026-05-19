@@ -462,7 +462,9 @@ class AnthropicMessagesProvider(LLMProvider):
                         continue
                     try:
                         event = json.loads(data_str)
-                    except json.JSONDecodeError:
+                    except (
+                        json.JSONDecodeError
+                    ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                         continue
 
                     etype = event.get("type", "")
@@ -512,7 +514,9 @@ class AnthropicMessagesProvider(LLMProvider):
                         if pending_tool_id:
                             try:
                                 args = json.loads(pending_tool_args) if pending_tool_args else {}
-                            except json.JSONDecodeError:
+                            except (
+                                json.JSONDecodeError
+                            ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                                 args = {}
                             yield StreamEvent(
                                 type="tool_call_start",

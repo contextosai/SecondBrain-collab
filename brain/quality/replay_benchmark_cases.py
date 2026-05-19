@@ -142,7 +142,7 @@ def _json_list(raw: Any) -> list[str]:
         return []
     try:
         payload = json.loads(raw)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return []
     if not isinstance(payload, list):
         return []
@@ -156,7 +156,7 @@ def _json_obj(raw: Any) -> dict[str, Any]:
         return {}
     try:
         payload = json.loads(raw)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {}
     return dict(payload) if isinstance(payload, dict) else {}
 
@@ -169,13 +169,13 @@ def _optional_str(value: Any) -> str | None:
 def _float_value(value: Any) -> float:
     try:
         return float(value or 0.0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return 0.0
 
 
 def _int_in_range(value: Any, *, default: int, minimum: int, maximum: int) -> int:
     try:
         parsed = int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         parsed = default
     return max(minimum, min(maximum, parsed))

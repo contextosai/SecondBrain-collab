@@ -304,7 +304,7 @@ class Runner:
                     streamed=streamed,
                 )
                 streamed.complete(result)
-            except BaseException as exc:  # noqa: BLE001
+            except BaseException as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                 streamed.fail(exc)
 
         asyncio.ensure_future(_runner_task())
@@ -368,7 +368,7 @@ async def _execute(
         input_guardrail_results = await run_input_guardrails(
             list(current_agent.input_guardrails), ctx, current_agent.name, prompt
         )
-    except InputGuardrailTripwire as exc:
+    except InputGuardrailTripwire as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
         name = exc.run_result.guardrail.display_name()
         if streamed is not None:
             streamed.push(
@@ -590,7 +590,9 @@ async def _execute(
                                 json.dumps(arg_payload) if arg_payload is not None else None
                             )
                             await handoff_taken.on_invoke(ctx, input_json)
-                        except Exception as exc:
+                        except (
+                            Exception
+                        ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                             _record_handoff_failure(f"handoff payload invalid: {exc}")
                             continue  # skip swap; model can retry
                     # The current turn only ever appends ToolCall+ToolOutput
@@ -654,7 +656,9 @@ async def _execute(
             ):
                 try:
                     final_output = current_agent.output_schema.validate_json(reply.content)
-                except OutputValidationError as exc:
+                except (
+                    OutputValidationError
+                ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     if streamed is not None:
                         streamed.push(
                             RunCompletedEvent(
@@ -687,7 +691,9 @@ async def _execute(
                     current_agent.name,
                     final_output,
                 )
-            except OutputGuardrailTripwire as exc:
+            except (
+                OutputGuardrailTripwire
+            ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 name = exc.run_result.guardrail.display_name()
                 if streamed is not None:
                     streamed.push(
@@ -987,7 +993,7 @@ async def _invoke_tool_collected(
     result: Any = None
     try:
         result = await tool.invoke(ctx, call.arguments)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         success = False
         error = str(exc)
     latency_ms = (asyncio.get_event_loop().time() - started) * 1000.0

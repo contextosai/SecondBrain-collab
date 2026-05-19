@@ -205,7 +205,7 @@ class A2APushNotificationConfig(A2ABaseModel):
             raise ValueError("A2A push notification url must not target localhost.")
         try:
             parsed_ip = ip_address(host.strip("[]"))
-        except ValueError:
+        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return value
         if (
             parsed_ip.is_loopback
@@ -730,7 +730,7 @@ class A2AMessage(A2ABaseModel):
             return None
         try:
             return A2AProtocolMessage.model_validate(candidate)
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
 
     def _history_messages(self) -> list[A2AProtocolMessage]:

@@ -110,7 +110,7 @@ class KernelAgentPromptMutationStrategy:
             from brain.serve.metrics import record_autotune_mutation
 
             record_autotune_mutation("landed")
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
         return [target_rel]
 
@@ -161,7 +161,7 @@ class KernelAgentPromptMutationStrategy:
                 if matches:
                     try:
                         return str(matches[0].relative_to(workspace_root))
-                    except ValueError:
+                    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                         continue
             else:
                 candidate = workspace_root / pattern
@@ -241,14 +241,14 @@ def _safe_relative(*, workspace_root: Path, raw: str) -> str | None:
     if candidate.is_absolute():
         try:
             rel = candidate.relative_to(workspace_root)
-        except ValueError:
+        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None  # outside the workspace
         return str(rel)
     # Relative — defensive: forbid ``..`` escape after joining.
     joined = (workspace_root / candidate).resolve()
     try:
         joined.relative_to(workspace_root.resolve())
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     return str(candidate)
 

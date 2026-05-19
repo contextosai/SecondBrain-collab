@@ -33,7 +33,7 @@ def parse_datetime(value: str | None) -> datetime:
         return utc_now()
     try:
         parsed = datetime.fromisoformat(value)
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return utc_now()
     if parsed.tzinfo is None:
         return parsed.replace(tzinfo=timezone.utc)
@@ -115,5 +115,5 @@ def _parse_score(value: Any) -> float | None:
         return None
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None

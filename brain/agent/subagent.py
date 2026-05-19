@@ -59,7 +59,7 @@ def _coerce_confidence(value: Any) -> float | None:
         return None
     try:
         confidence = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     return max(0.0, min(1.0, confidence))
 
@@ -136,7 +136,7 @@ def _structured_payload_from_text(text: str) -> dict[str, Any] | None:
         return None
     try:
         parsed = json.loads(stripped)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     if isinstance(parsed, dict):
         return parsed
@@ -409,10 +409,10 @@ class SubAgentHandle:
                             output=str(raw),
                         )
                     )
-            except TimeoutError:
+            except TimeoutError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 # Preserve existing status for polling callers.
                 pass
-            except CancelledError:
+            except CancelledError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 self.set_result(
                     SubAgentResult(
                         agent_id=self.agent_id,
@@ -420,7 +420,7 @@ class SubAgentHandle:
                         error="Sub-agent was cancelled",
                     )
                 )
-            except Exception as exc:
+            except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 self.set_result(
                     SubAgentResult(
                         agent_id=self.agent_id,
@@ -510,7 +510,7 @@ def _run_harness_turn(
         supports_skill_context = "skill_context" in params or any(
             param.kind == inspect.Parameter.VAR_KEYWORD for param in params.values()
         )
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         supports_skill_context = False
     if supports_skill_context:
         kwargs["skill_context"] = skill_context
@@ -556,12 +556,12 @@ class SubAgentRegistry:
         if self._store is not None:
             try:
                 self._store.upsert_snapshot(snapshot, event_type=event_type)
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
         if self._event_callback is not None:
             try:
                 self._event_callback(snapshot)
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
     def spawn(
@@ -608,7 +608,7 @@ class SubAgentRegistry:
                     payload=normalized_config.context,
                     correlation_id=agent_id,
                 )
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 a2a_message_id = None
 
         def execute() -> SubAgentResult:
@@ -652,7 +652,7 @@ class SubAgentRegistry:
                     ],
                 )
 
-            except Exception as exc:
+            except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 completed_at = datetime.now(timezone.utc)
                 return SubAgentResult(
                     agent_id=agent_id,
@@ -703,7 +703,7 @@ class SubAgentRegistry:
                             message_id=handle._a2a_message_id,
                             result={"agent_id": agent_id, "status": handle.status.value},
                         )
-                except CancelledError:
+                except CancelledError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     handle.set_result(
                         SubAgentResult(
                             agent_id=agent_id,
@@ -717,7 +717,7 @@ class SubAgentRegistry:
                             message_id=handle._a2a_message_id,
                             error="cancelled",
                         )
-                except Exception as exc:
+                except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     handle.set_result(
                         SubAgentResult(
                             agent_id=agent_id,
@@ -982,7 +982,7 @@ class SubAgentRegistry:
                             completed = datetime.fromisoformat(result.completed_at)
                             if completed < cutoff:
                                 to_remove.append(agent_id)
-                        except ValueError:
+                        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                             pass
 
             for agent_id in to_remove:

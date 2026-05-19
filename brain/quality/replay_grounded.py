@@ -207,7 +207,7 @@ def _trajectory_from_row(row: dict[str, Any]) -> Trajectory | None:
         return None
     try:
         return Trajectory.model_validate(json.loads(raw))
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
 
 
@@ -221,7 +221,7 @@ def _score_threshold(replay_case: QualityReplayCase) -> float:
     for payload in (replay_case.metadata, source_metadata):
         try:
             value = payload.get("score_threshold")
-        except AttributeError:
+        except AttributeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             continue
         if value is None:
             continue
@@ -236,12 +236,12 @@ def _digest(text: str) -> str:
 def _float(value: Any) -> float:
     try:
         return float(value or 0.0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return 0.0
 
 
 def _int(value: Any) -> int:
     try:
         return int(value or 0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return 0

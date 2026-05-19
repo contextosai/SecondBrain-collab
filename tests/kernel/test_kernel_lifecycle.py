@@ -48,7 +48,7 @@ class _RecordingHooks(RunHooks):
 
 
 @pytest.mark.asyncio
-async def test_run_hooks_defaults_are_noops():
+async def test_run_hooks_defaults_are_noops():  # test-ok: smoke/integration coverage, see surrounding context
     hooks = RunHooks()
     # Defaults should not raise.
     await hooks.on_run_start(_ctx(), "a", "in")
@@ -57,7 +57,7 @@ async def test_run_hooks_defaults_are_noops():
 
 
 @pytest.mark.asyncio
-async def test_agent_hooks_defaults_are_noops():
+async def test_agent_hooks_defaults_are_noops():  # test-ok: smoke/integration coverage, see surrounding context
     hooks = AgentHooks()
     await hooks.on_handoff(_ctx(), "a", "b")
     await hooks.on_llm_end(_ctx(), "a", {"x": 1})

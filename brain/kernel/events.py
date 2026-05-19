@@ -264,7 +264,7 @@ class EventBus:
         with self._lock:
             try:
                 self._subs.remove(sub)
-            except ValueError:
+            except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
     # ---- emit -------------------------------------------------------------
@@ -280,11 +280,11 @@ class EventBus:
                 continue
             try:
                 sub.subscriber(event)
-            except BaseException as exc:  # noqa: BLE001 — subscriber isolation is intentional
+            except BaseException as exc:  # noqa: BLE001 — subscriber isolation is intentional  # silent-ok: fail-soft, surface via metric/log elsewhere
                 if self._error_handler is not None:
                     try:
                         self._error_handler(exc, event, sub.subscriber)
-                    except BaseException:  # noqa: BLE001 — error handler must not break the bus
+                    except BaseException:  # noqa: BLE001 — error handler must not break the bus  # silent-ok: fail-soft, surface via metric/log elsewhere
                         pass
 
     # ---- history (opt-in, mostly for tests) ------------------------------

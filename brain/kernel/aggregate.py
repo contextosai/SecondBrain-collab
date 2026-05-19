@@ -329,7 +329,7 @@ class Aggregator:
         for strategy in self._strategies:
             try:
                 outcome = strategy.aggregate(messages, self._sink)
-            except Exception as exc:  # noqa: BLE001 — isolate each strategy
+            except Exception as exc:  # noqa: BLE001 — isolate each strategy  # silent-ok: fail-soft, surface via metric/log elsewhere
                 name = str(getattr(strategy, "name", strategy.__class__.__name__))
                 outcomes.append(
                     AggregateOutcome(

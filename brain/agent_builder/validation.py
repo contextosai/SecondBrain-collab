@@ -435,7 +435,7 @@ def _validate_subagents(
         ):
             try:
                 resolved_child = registry.get_agent(child.agent_id)
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 resolved_child = None
                 registry_unavailable = True
             else:

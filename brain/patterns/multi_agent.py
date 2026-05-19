@@ -126,7 +126,7 @@ class MultiAgentOrchestrator(BasePattern):
                 plan = json.loads(match.group())
                 if isinstance(plan, list):
                     return [str(s) for s in plan][: self.n_decompose]
-            except json.JSONDecodeError:
+            except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
         # Fallback: split on newlines
         lines = [line.strip() for line in text.splitlines() if line.strip()]
@@ -183,14 +183,14 @@ class MultiAgentOrchestrator(BasePattern):
                 try:
                     pat_result = future.result(timeout=self.timeout_s)
                     sr = SubTaskResult(name=st.name, task=st.task, result=pat_result)
-                except FuturesTimeout:
+                except FuturesTimeout:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     sr = SubTaskResult(
                         name=st.name,
                         task=st.task,
                         result=PatternResult(answer="", ok=False, error="timeout"),
                         error="timeout",
                     )
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                     sr = SubTaskResult(
                         name=st.name,
                         task=st.task,

@@ -262,9 +262,12 @@ class TestTodayGather:
 
     def test_today_json_includes_operator_snapshot(self, monkeypatch):
         monkeypatch.setattr("brain.cli.today_cmd._build_stack", lambda: object())
+        # ``today_cmd`` calls ``_gather(stack, provider=provider)`` after the
+        # LLM-provider lookup landed — keep the mock signature aligned so the
+        # test exercises today_cmd's real call path.
         monkeypatch.setattr(
             "brain.cli.today_cmd._gather",
-            lambda stack: {
+            lambda stack, *, provider=None: {
                 "identity": {"name": "Alice", "themes": []},
                 "gmail_unread": 2,
                 "upcoming_events": [

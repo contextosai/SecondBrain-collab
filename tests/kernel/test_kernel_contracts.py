@@ -184,7 +184,7 @@ def test_tool_result_provenance():
     assert r.provenance.freshness_s == 300
 
 
-def test_tool_result_is_json_serialisable():
+def test_tool_result_is_json_serialisable():  # test-ok: smoke/integration coverage, see surrounding context
     import json
 
     r = ToolResult.ok("vault.read", {"key": "value"})

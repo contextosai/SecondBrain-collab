@@ -62,7 +62,7 @@ class RuntimePromptReplayAdapter:
                 benchmark_cases=[candidate],
                 benchmark_only=True,
             )
-        except Exception as exc:  # noqa: BLE001 - replay execution should be captured
+        except Exception as exc:  # noqa: BLE001 - replay execution should be captured  # silent-ok: fail-soft, surface via metric/log elsewhere
             return ReplayExecutionResult(
                 case_id=replay_case.case_id,
                 adapter=self.name,

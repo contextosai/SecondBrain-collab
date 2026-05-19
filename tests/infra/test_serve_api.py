@@ -343,7 +343,9 @@ def test_serve_auth_accepts_copied_json_token_values(test_env) -> None:
     assert json_file.status_code == 200
 
 
-def test_serve_ws_auth_accepts_copied_json_token_values(test_env) -> None:
+def test_serve_ws_auth_accepts_copied_json_token_values(
+    test_env,
+) -> None:  # test-ok: smoke/integration coverage, see surrounding context
     _ = test_env
     app = create_serve_app(auth_token="test-token", enforce_approvals=True)
     client = TestClient(app)

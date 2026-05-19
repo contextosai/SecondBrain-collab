@@ -141,7 +141,7 @@ def _snapshot_tree(root: Path) -> dict[str, tuple[int, int]]:
             continue
         try:
             stat = path.stat()
-        except OSError:
+        except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             continue
         snapshot[str(path)] = (stat.st_size, stat.st_mtime_ns)
     return snapshot
@@ -925,7 +925,9 @@ class LocalPlatformToolService:
                 duration_ms=duration_ms,
                 file_writes=file_writes,
             )
-        except subprocess.TimeoutExpired as exc:
+        except (
+            subprocess.TimeoutExpired
+        ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             duration_ms = int((time.perf_counter() - start) * 1000)
             stdout, stdout_truncated = _truncate_text(
                 (exc.stdout or ""), self.settings.shell_exec.stdout_limit_bytes
@@ -979,7 +981,7 @@ class LocalPlatformToolService:
                 age = (_utc_now() - fetched_at).total_seconds()
                 if age <= self.settings.web_fetch.cache_ttl_seconds:
                     return WebFetchResult.model_validate({**cached, "cache_hit": True})
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
         headers = {"User-Agent": "SecondBrain/0.3 (+local-first-web-fetch)"}
@@ -1910,14 +1912,16 @@ class LocalPlatformToolService:
                     continue
                 try:
                     payload = json.loads(line)
-                except json.JSONDecodeError:
+                except (
+                    json.JSONDecodeError
+                ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                     continue
                 if isinstance(payload, dict):
                     records.append(payload)
             return records
         try:
             payload = json.loads(path.read_text(encoding="utf-8", errors="replace"))
-        except json.JSONDecodeError:
+        except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return []
         if isinstance(payload, list):
             return [item for item in payload if isinstance(item, dict)]
@@ -1999,7 +2003,7 @@ class LocalPlatformToolService:
             return dict(default)
         try:
             payload = json.loads(path.read_text(encoding="utf-8"))
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return dict(default)
         return payload if isinstance(payload, dict) else dict(default)
 
@@ -2099,7 +2103,7 @@ class LocalPlatformToolService:
                 outputs=outputs,
                 status=status,
             )
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return
 
 

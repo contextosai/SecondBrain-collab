@@ -76,7 +76,7 @@ class HarnessQualityService:
                 include_codex_home=bool(settings.skills.include_codex_home),
                 cwd=repo_root,
             )
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             skill_roots = [repo_root / "skills"]
         return cls(
             repo_root=repo_root,
@@ -252,14 +252,14 @@ class HarnessQualityService:
             return {}
         try:
             return self.quality_service.summary(run_limit=100)
-        except Exception as exc:  # noqa: BLE001 - advisory surface
+        except Exception as exc:  # noqa: BLE001 - advisory surface  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {"error": str(exc)}
 
     def _pipeline_gc_proposals(self) -> list[HarnessGcProposal]:
         proposals: list[HarnessGcProposal] = []
         try:
             repeated = self.pipeline.repeated_finding_proposals()
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return proposals
         for item in repeated[:20]:
             proposals.append(

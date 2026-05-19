@@ -119,7 +119,10 @@ async def run_demo_loop(
             out.write(prompt_prefix)
             out.flush()
             line = await asyncio.to_thread(in_.readline)
-        except (KeyboardInterrupt, EOFError):
+        except (
+            KeyboardInterrupt,
+            EOFError,
+        ):  # silent-ok: fail-soft, surface via metric/log elsewhere
             out.write("\n")
             return
 
@@ -135,11 +138,11 @@ async def run_demo_loop(
         try:
             async for event in runner(prompt, session=session):
                 renderer(event)
-        except KeyboardInterrupt:
+        except KeyboardInterrupt:  # silent-ok: fail-soft, surface via metric/log elsewhere
             out.write("\n[interrupted]\n")
             out.flush()
             continue
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             out.write(f"\n[error: {exc}]\n")
             out.flush()
             continue

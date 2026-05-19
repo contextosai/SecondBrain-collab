@@ -57,7 +57,10 @@ def _clean_json(text: str) -> str:
 def _parse_json_array(text: str) -> list[Any]:
     try:
         data = json.loads(_clean_json(text))
-    except (json.JSONDecodeError, TypeError):
+    except (
+        json.JSONDecodeError,
+        TypeError,
+    ):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return []
     return data if isinstance(data, list) else []
 
@@ -65,7 +68,10 @@ def _parse_json_array(text: str) -> list[Any]:
 def _parse_json_object(text: str) -> dict[str, Any]:
     try:
         data = json.loads(_clean_json(text))
-    except (json.JSONDecodeError, TypeError):
+    except (
+        json.JSONDecodeError,
+        TypeError,
+    ):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {}
     return data if isinstance(data, dict) else {}
 

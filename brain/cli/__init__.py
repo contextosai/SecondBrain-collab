@@ -11,7 +11,7 @@ def _bootstrap_env() -> None:
     """Load local env files when running CLI directly (python -m brain.cli)."""
     try:
         from dotenv import load_dotenv
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return
 
     repo_root = Path(__file__).resolve().parents[2]
@@ -32,7 +32,7 @@ def _bootstrap_env() -> None:
         from brain.secrets.keyring_store import inject_into_env
 
         inject_into_env(overwrite=False)
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         pass  # keyring optional — never crash startup
 
 

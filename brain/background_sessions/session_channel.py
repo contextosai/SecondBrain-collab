@@ -288,7 +288,7 @@ def _json_dict(value: Any) -> dict[str, Any]:
         return {}
     try:
         parsed = json.loads(value)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {}
     return parsed if isinstance(parsed, dict) else {}
 
@@ -296,7 +296,7 @@ def _json_dict(value: Any) -> dict[str, Any]:
 def _int_or_default(value: Any, default: int) -> int:
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return default
 
 

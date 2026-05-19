@@ -276,5 +276,5 @@ def register(app: typer.Typer) -> None:
 def _fmt_epoch(epoch: float) -> str:
     try:
         return _dt.datetime.fromtimestamp(epoch).strftime("%Y-%m-%d %H:%M:%S")
-    except (OSError, ValueError):
+    except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return str(epoch)

@@ -128,7 +128,7 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
             project_id = str(row.get("project_id") or "")
             try:
                 decision = project_access_decision(store, project_id, actor_id)
-            except KeyError:
+            except KeyError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
             if decision.allowed:
                 visible_rows.append(row)
@@ -630,10 +630,10 @@ def _parse_local_date(value: str) -> date | None:
         return None
     try:
         return datetime.fromisoformat(value.replace("Z", "+00:00")).date()
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         try:
             return date.fromisoformat(value[:10])
-        except ValueError:
+        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
 
 
@@ -888,7 +888,7 @@ def _loads_json_list(value: Any) -> list[str]:
         return []
     try:
         parsed = json.loads(value)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return []
     if not isinstance(parsed, list):
         return []

@@ -31,7 +31,7 @@ def _json_dumps(value: Any) -> str:
 def _json_loads_dict(raw: str) -> dict[str, Any]:
     try:
         value = json.loads(raw)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {"_raw": raw}
     return value if isinstance(value, dict) else {"value": value}
 
@@ -407,7 +407,7 @@ class BedrockConverseProvider(LLMProvider):
             payload = json.loads(body) if body else {}
             if isinstance(payload, dict):
                 message = str(payload.get("message") or payload.get("error") or message)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
         if exc.code == 429:
             raise RateLimitError(message=message, provider="bedrock") from exc
@@ -438,7 +438,9 @@ class BedrockConverseProvider(LLMProvider):
         try:
             with self._request(payload, timeout_s=timeout_s) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as exc:
+        except (
+            urllib.error.HTTPError
+        ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             self._raise_http_error(exc)
         except urllib.error.URLError as exc:
             raise ProviderUnavailableError(str(exc), provider="bedrock") from exc

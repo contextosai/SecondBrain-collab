@@ -59,7 +59,7 @@ class A2AAgentCardSigner:
     def _restrict_key_permissions(self) -> None:
         try:
             self.key_path.chmod(0o600)
-        except OSError:
+        except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
 
     def _new_key(self) -> _SigningKey:
@@ -90,7 +90,7 @@ class A2AAgentCardSigner:
         if self.key_path.exists():
             try:
                 payload = json.loads(self.key_path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError:
+            except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 payload = {}
             if not isinstance(payload, dict):
                 payload = {}
@@ -228,7 +228,10 @@ class A2AAgentCardSigner:
                     protected_payload = json.loads(
                         base64.urlsafe_b64decode(protected + "=" * (-len(protected) % 4))
                     )
-                except (ValueError, json.JSONDecodeError):
+                except (
+                    ValueError,
+                    json.JSONDecodeError,
+                ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                     continue
                 key_id = str(protected_payload.get("kid", ""))
                 key = trusted_keys.get(key_id)

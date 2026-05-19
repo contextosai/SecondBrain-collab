@@ -21,6 +21,25 @@ def _strip_ansi(text: str) -> str:
     return re.sub(r"\x1b\[[0-9;]*m", "", text)
 
 
+@pytest.fixture(autouse=True)
+def _force_wide_rich(monkeypatch):
+    """Force Typer's Rich console to render at a wide terminal.
+
+    Linux CI runners detect a narrow stdout (~60-80 cols) when the
+    CliRunner captures into a pipe. Rich then truncates table cells
+    and wraps option names, so substring assertions like
+    ``"meeting.extract_actions" in result.output`` fail even though
+    the tool IS registered and rendered. Patching
+    ``typer.rich_utils.MAX_WIDTH`` is the cross-version way to force
+    a known width — ``Console(..., width=MAX_WIDTH)`` reads it at
+    construction time, before any terminal-size detection runs.
+    """
+    import typer.rich_utils as _rich_utils
+
+    monkeypatch.setattr(_rich_utils, "MAX_WIDTH", 1000)
+    monkeypatch.setenv("COLUMNS", "1000")
+
+
 # ---------------------------------------------------------------------------
 # sb kernel info
 # ---------------------------------------------------------------------------

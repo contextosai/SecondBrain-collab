@@ -114,7 +114,7 @@ class AutotuneRunner:
                     name = providers[0]
             if name:
                 self._llm_provider = make_provider(str(name), None)
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             self._llm_provider = None
         return self._llm_provider
 
@@ -218,7 +218,7 @@ class AutotuneRunner:
                 if idea is None:
                     try:
                         idea_record_for_attempt = self.idea_memory.next_for_lane(lane)
-                    except Exception:  # noqa: BLE001 — never block on idea memory
+                    except Exception:  # noqa: BLE001 — never block on idea memory  # silent-ok: fail-soft, surface via metric/log elsewhere
                         idea_record_for_attempt = None
                 futures.append(
                     executor.submit(
@@ -583,9 +583,9 @@ class AutotuneRunner:
             )
             self._record_cognitive_outcome(run=run, spec=spec)
             return run
-        except IndexError:
+        except IndexError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             parent_commit = managed.workspace.base_ref if managed is not None else base_ref
             failed_run = CandidateRun(
                 run_id=run_id,
@@ -1396,7 +1396,7 @@ class AutotuneRunner:
                 primary_direction=spec.metric.direction,
                 limit=8,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {"error": str(exc)}
 
     def _write_experience(
@@ -1420,7 +1420,7 @@ class AutotuneRunner:
                 proposal=proposal,
                 mutation_context=mutation_context,
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             run.metadata["experience_error"] = str(exc)
             return
         run.metadata["experience_dir"] = record.artifact_dir

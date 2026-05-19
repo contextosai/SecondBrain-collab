@@ -134,7 +134,7 @@ class PendingQuestion:
             return False
         try:
             deadline = datetime.fromisoformat(self.expires_at)
-        except ValueError:
+        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return False
         if deadline.tzinfo is None:
             deadline = deadline.replace(tzinfo=timezone.utc)
@@ -235,7 +235,7 @@ def list_questions(
             record.status = EXPIRED
             try:
                 atomic_write_json(p, record.to_dict(), mode=0o644)
-            except OSError:
+            except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
         if status is not None and record.status != status:
             continue
@@ -260,7 +260,7 @@ def aged_open_questions(state_dir: Path, older_than_seconds: float) -> list[Pend
     for record in open_questions(state_dir):
         try:
             ts = datetime.fromisoformat(record.ts)
-        except ValueError:
+        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             continue
         if ts.tzinfo is None:
             ts = ts.replace(tzinfo=timezone.utc)
@@ -287,7 +287,7 @@ def purge_resolved(state_dir: Path, *, older_than_seconds: float = 30 * 24 * 360
             if p.stat().st_mtime < cutoff:
                 p.unlink()
                 removed += 1
-        except OSError:
+        except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             continue
     return removed
 
@@ -304,11 +304,15 @@ def _read_record(path: Path) -> Optional[PendingQuestion]:
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
     try:
         return PendingQuestion.from_dict(data)
-    except (KeyError, TypeError, ValueError):
+    except (
+        KeyError,
+        TypeError,
+        ValueError,
+    ):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
 
 

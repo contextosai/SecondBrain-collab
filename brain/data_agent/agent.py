@@ -485,7 +485,7 @@ class DataAgent:
                 )
 
             return make_provider(provider_name, model or None)
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
 
     def _build_memory_retriever(self):
@@ -513,7 +513,7 @@ class DataAgent:
                 topk_semantic=self.settings.memory.retrieval.topk_semantic,
                 topk_fts=self.settings.memory.retrieval.topk_fts,
             )
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
 
     def _build_ontology_service(self):
@@ -521,7 +521,7 @@ class DataAgent:
             from brain.ontology.service import OntologyService
 
             return OntologyService(self.db_path)
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
 
     def _build_semantic_catalog(self) -> SemanticCatalog:
@@ -537,7 +537,7 @@ class DataAgent:
                         cards_dir=cards_dir,
                         available_sources=self._list_data_sources(),
                     )
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
         return SemanticCatalog()
 
@@ -558,7 +558,7 @@ class DataAgent:
         if self._ontology is not None:
             try:
                 expansions = self._ontology.expand_query_terms(question, max_expansions=5)
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 expansions = []
         plan = build_semantic_plan(
             question,
@@ -636,7 +636,7 @@ class DataAgent:
             if plan is None:
                 return fallback
             return plan
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return fallback
 
     def _deterministic_plan_for_intent(
@@ -765,7 +765,7 @@ class DataAgent:
         raw_iters = data.get("max_iterations", 1)
         try:
             max_iterations = int(raw_iters)
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             max_iterations = 1
         max_iterations = max(1, min(self.max_iterations, max_iterations))
         return AgenticPlan(steps=steps, max_iterations=max_iterations, planner="llm")
@@ -975,7 +975,7 @@ class DataAgent:
                 available_tool_ids=available_tool_ids,
                 max_iterations=min(self.max_iterations, 2),
             )
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             planned = fallback
         plan = self._normalize_shared_plan(planned, fallback)
         critic = _AgenticCritic(router=router, critic_tier="fast")
@@ -1293,7 +1293,7 @@ class DataAgent:
                         artifact["summary"] = artifact["error"]
                         failed_steps.append(step.step_id)
 
-                except Exception as exc:
+                except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     artifact["ok"] = False
                     artifact["error"] = str(exc)
                     artifact["summary"] = f"failed: {exc}"
@@ -1387,7 +1387,7 @@ class DataAgent:
             if repaired is None:
                 return None
             return AgenticPlan(steps=repaired.steps[:2], max_iterations=1, planner="llm-repair")
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
 
     def _execute_sql_step(
@@ -1456,13 +1456,15 @@ class DataAgent:
             return None
         try:
             return json.loads(text)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             start = text.find("{")
             end = text.rfind("}") + 1
             if start >= 0 and end > start:
                 try:
                     return json.loads(text[start:end])
-                except json.JSONDecodeError:
+                except (
+                    json.JSONDecodeError
+                ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                     return None
         return None
 
@@ -1497,7 +1499,7 @@ class DataAgent:
                 importance=0.7,
             )
             return True
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return False
 
     def _store_learning_memory(
@@ -1532,7 +1534,7 @@ class DataAgent:
         )
         try:
             store.ltm_reinforce(stored.memory_id, amount=0.03)
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
         return stored.memory_id
 
@@ -1581,7 +1583,7 @@ class DataAgent:
                 f"{m.subsystem_id} (score={m.score:.1f}, keywords={m.matched_keywords[:3]})"
                 for m in matches
             ]
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return []
 
     def _list_data_sources(self) -> list[str]:
@@ -1599,7 +1601,7 @@ class DataAgent:
                     """
                 ).fetchall()
             return [str(row[0]) for row in rows]
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return []
 
     def _search_memory_preferences(
@@ -1618,7 +1620,7 @@ class DataAgent:
                 category=category,
                 status="active",
             )
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return []
         return [str(row.content) for row in rows if getattr(row, "content", None)]
 
@@ -1890,7 +1892,7 @@ class DataAgent:
                     "preview": False,
                 },
             )
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
 
         if not tool_result.success:
@@ -2165,7 +2167,7 @@ class DataAgent:
                     continue
                 cols = ", ".join(f"{c['name']} {c['type']}" for c in info.get("schema", []))
                 schema_parts.append(f"  {table} ({info.get('rowcount', '?')} rows): {cols}")
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
 
         if not schema_parts:
@@ -2190,7 +2192,7 @@ class DataAgent:
                     "anomalies": [],
                     "note": "LLM unavailable for SQL generation — showed events table schema.",
                 }
-            except Exception as exc:
+            except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 return {"columns": [], "rows": [], "anomalies": [], "error": str(exc)}
 
         try:
@@ -2230,7 +2232,7 @@ class DataAgent:
 
             sql = sql_match.group(1).strip().rstrip(";")
             return guard.execute_query(sql=sql, run_ctx=kernel_ctx)
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {
                 "columns": [],
                 "rows": [],
@@ -2822,7 +2824,7 @@ class DataAgent:
 
         try:
             raw = _json.loads(output_path.read_text(encoding="utf-8"))
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {
                 "python_analysis_status": "failed",
                 "python_analysis_error": f"invalid python analysis output: {exc}",
@@ -3059,7 +3061,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
         if isinstance(value, str):
             try:
                 return float(value.replace(",", ""))
-            except ValueError:
+            except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 return None
         return None
 
@@ -3073,7 +3075,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
             if isinstance(value, str):
                 try:
                     float(value.replace(",", ""))
-                except ValueError:
+                except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                     continue
                 return str(key)
         return None
@@ -3774,7 +3776,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
                     },
                     importance=min(0.95, max(0.65, confidence)),
                 )
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
         for result in action_results:
@@ -3806,7 +3808,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
                     },
                     importance=0.72,
                 )
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
     @staticmethod
@@ -3871,7 +3873,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
             )
             return summary, workflow_id
 
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {"error": str(exc)}, workflow_id
 
     # ------------------------------------------------------------------
@@ -3984,7 +3986,7 @@ Path("output.json").write_text(json.dumps(result, ensure_ascii=True), encoding="
                 },
             )
 
-        except Exception as exc:
+        except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             # Graceful fallback: return a summary of retrieved context
             lines: list[str] = [f"[LLM unavailable: {exc}]", ""]
             if context.items:

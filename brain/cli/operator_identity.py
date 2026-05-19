@@ -265,7 +265,7 @@ def _metadata(row: dict[str, Any]) -> dict[str, Any]:
     if isinstance(raw, str) and raw.strip():
         try:
             parsed = json.loads(raw)
-        except json.JSONDecodeError:
+        except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return {"_invalid_metadata_json": raw}
         return parsed if isinstance(parsed, dict) else {}
     return {}
@@ -286,7 +286,7 @@ def _normalize_row(row: dict[str, Any]) -> dict[str, Any]:
         if isinstance(raw, str) and raw.strip():
             try:
                 normalized[key.removesuffix("_json")] = json.loads(raw)
-            except json.JSONDecodeError:
+            except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 normalized[key.removesuffix("_json")] = raw
             normalized.pop(key, None)
     return normalized

@@ -289,7 +289,7 @@ def serialize_tool_call(row: dict[str, Any]) -> dict[str, Any]:
         if isinstance(payload.get(key), str):
             try:
                 payload[key] = json.loads(payload[key])
-            except json.JSONDecodeError:
+            except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
     return payload
 
@@ -648,7 +648,7 @@ def _coerce_number(value: Any) -> float | None:
     if isinstance(value, str) and value.strip():
         try:
             return float(value)
-        except ValueError:
+        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
     return None
 
@@ -1741,7 +1741,7 @@ def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
     try:
         from brain.antahkarana.builder import build_stack
         from brain.antahkarana.contracts import LayerID
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {"enabled": False, "layers": [], "current": {}, "trace": []}
 
     stack = build_stack(services.settings.paths.antahkarana_db_path)
@@ -1766,7 +1766,7 @@ def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
                 }
                 for goal in sankalpa.active_goals()[:6]
             ]
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             active_goals = []
 
     pending_actions: list[dict[str, Any]] = []
@@ -1786,7 +1786,7 @@ def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
                     }
                     for row in karma.get_pending_actions(limit=6)
                 ]
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pending_actions = []
         if hasattr(karma, "get_regrets"):
             try:
@@ -1799,7 +1799,7 @@ def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
                     }
                     for row in karma.get_regrets(limit=5)
                 ]
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 regrets = []
 
     identity: dict[str, Any] = {}
@@ -1824,7 +1824,7 @@ def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
     if dhyana is not None and hasattr(dhyana, "health"):
         try:
             focus_mode = dhyana.health()
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             focus_mode = {}
 
     atman = handlers.get(LayerID.ATMAN.value)
@@ -1832,7 +1832,7 @@ def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
     if atman is not None and hasattr(atman, "report"):
         try:
             reflection = atman.report().to_dict()
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             reflection = {}
 
     latest_events = services.event_log.list_events(limit=200)
@@ -1871,7 +1871,7 @@ def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
     if trace_id:
         try:
             trace_rows = stack.get_trace(trace_id)
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             trace_rows = []
 
     recent_by_layer: dict[str, list[dict[str, Any]]] = {}
@@ -2247,7 +2247,7 @@ def integration_due(record: Any) -> bool:
     config = getattr(record, "config", {}) or {}
     try:
         interval = int(config.get("interval_seconds", 300))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         interval = 300
     interval = max(1, interval)
     last_success = parse_iso_ts(getattr(record, "last_success_at", None))

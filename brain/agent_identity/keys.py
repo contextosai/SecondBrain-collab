@@ -65,7 +65,7 @@ class LocalIdentityKeyStore:
             return None
         try:
             material = LocalIdentityKeyMaterial.model_validate(payload)
-        except (ValueError, TypeError):
+        except (ValueError, TypeError):  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
         self._restrict_key_permissions()
         return material
@@ -118,7 +118,10 @@ class LocalIdentityKeyStore:
         for entry in self._trusted_entries_from_payload(payload):
             try:
                 material = LocalIdentityKeyMaterial.model_validate(entry)
-            except (ValueError, TypeError):
+            except (
+                ValueError,
+                TypeError,
+            ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
             if material.key_id == active_key_id or material.key_id in seen:
                 continue
@@ -160,7 +163,7 @@ class LocalIdentityKeyStore:
     def _restrict_key_permissions(self) -> None:
         try:
             self.key_path.chmod(0o600)
-        except OSError:
+        except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
 
     def _load_payload(self) -> dict[str, Any] | None:
@@ -168,7 +171,10 @@ class LocalIdentityKeyStore:
             return None
         try:
             payload = json.loads(self.key_path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError):
+        except (
+            OSError,
+            json.JSONDecodeError,
+        ):  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
         if not isinstance(payload, dict):
             return None

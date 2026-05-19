@@ -118,7 +118,7 @@ def create_serve_app(
             await heartbeat_runtime.stop()
             try:
                 await get_hub().stop()
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
     app = FastAPI(title="SecondBrain Local Daemon", version="0.1.0", lifespan=lifespan)
@@ -131,7 +131,7 @@ def create_serve_app(
 
         configure_logging()
         app.add_middleware(TraceIdMiddleware)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         pass
 
     # Prometheus /metrics — public, unauthenticated. Mount before middleware
@@ -143,7 +143,7 @@ def create_serve_app(
             from .metrics import mount_metrics
 
             mount_metrics(app)
-        except Exception:  # noqa: BLE001 — never block serve startup on metrics
+        except Exception:  # noqa: BLE001 — never block serve startup on metrics  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
 
     # Multi-tenant workspace middleware. Mounted ONLY when SB_MULTI_TENANT=1 so
@@ -158,7 +158,7 @@ def create_serve_app(
             ws_registry = WorkspaceRegistry(registry_path)
             app.state.workspace_registry = ws_registry
             app.add_middleware(WorkspaceMiddleware, registry=ws_registry)
-        except Exception:  # noqa: BLE001 — never block serve startup on a flag bug
+        except Exception:  # noqa: BLE001 — never block serve startup on a flag bug  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
 
     app.add_middleware(

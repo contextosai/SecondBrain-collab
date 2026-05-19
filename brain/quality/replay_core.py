@@ -96,7 +96,7 @@ class ReplayAdapterRegistry:
             try:
                 if adapter.supports(request):
                     supported.append(adapter)
-            except Exception:
+            except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
         return supported
 

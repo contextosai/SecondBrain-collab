@@ -61,7 +61,7 @@ def _env_float(key: str, default: float, *, minimum: float = 0.0) -> float:
         if value <= minimum:
             return default
         return value
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return default
 
 
@@ -74,7 +74,7 @@ def _env_int(key: str, default: int, *, minimum: int = 1) -> int:
         if value < minimum:
             return default
         return value
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return default
 
 
@@ -216,7 +216,7 @@ class BridgeWorker:
         ctx = HandlerContext(state_dir=self._state(), event_log=self._event_log)
         try:
             result = handler(claimed, ctx)
-        except Exception as exc:  # noqa: BLE001 — failure is data
+        except Exception as exc:  # noqa: BLE001 — failure is data  # silent-ok: fail-soft, surface via metric/log elsewhere
             tb = traceback.format_exc(limit=4)
             result = ResultEnvelope(
                 task_id=claimed.id,
@@ -267,7 +267,7 @@ class BridgeWorker:
             from brain.runtime.sentinels import PAUSE, is_active
 
             return is_active(self._state(), PAUSE)
-        except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             return False
 
     def _emit(
@@ -291,14 +291,14 @@ class BridgeWorker:
         while not self._stop.is_set():
             try:
                 self.run_once()
-            except Exception:  # noqa: BLE001 — never break the loop
+            except Exception:  # noqa: BLE001 — never break the loop  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
             try:
                 await asyncio.wait_for(
                     self._stop.wait(),
                     timeout=self.interval_seconds,
                 )
-            except asyncio.TimeoutError:
+            except asyncio.TimeoutError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
 
 

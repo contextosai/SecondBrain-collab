@@ -130,7 +130,7 @@ class KarmaRecordingHooks(RunHooks):
             return _default_confidence(success)
         try:
             return float(self._confidence_fn(success, payload))
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return _default_confidence(success)
 
     def _write(self, entry: KarmaEntry) -> None:

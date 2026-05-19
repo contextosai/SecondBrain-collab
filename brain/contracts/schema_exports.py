@@ -242,7 +242,9 @@ def diff_runtime_schemas(contract_dir: Path | None = None) -> list[str]:
             continue
         try:
             current = json.loads(path.read_text(encoding="utf-8"))
-        except json.JSONDecodeError as exc:
+        except (
+            json.JSONDecodeError
+        ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
             diffs.append(f"{filename}: invalid JSON ({exc})")
             continue
         if current != expected:

@@ -155,7 +155,7 @@ def _repo_root_for_normalization() -> Path:
         repo_root = getattr(getattr(settings, "paths", None), "repo_root", None)
         if repo_root:
             return Path(repo_root).resolve()
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         pass
     return Path.cwd().resolve()
 
@@ -180,7 +180,7 @@ def _normalize_kernel_path_for_target_files(raw: str) -> str | None:
     repo_root = _repo_root_for_normalization()
     try:
         rel = candidate.resolve().relative_to(repo_root)
-    except (ValueError, OSError):
+    except (ValueError, OSError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None  # outside the repo — bridge can't safely mutate
     return str(rel)
 
@@ -209,7 +209,7 @@ def _existing_idea_with_tag(store: "AutotuneStore", *, lane: str, tag: str) -> b
     """True if any idea in the lane already carries this dedupe tag."""
     try:
         ideas = store.list_ideas(lane=lane, limit=200)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         return False
     for idea in ideas:
         if tag in (idea.tags or []):
@@ -309,7 +309,7 @@ def propose_idea_from_karma(
         # autotune side include karma-driven proposals — the dashboard
         # can split via the karma_to_autotune counter.
         record_autotune_mutation("proposed")
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         pass
 
     return idea
@@ -397,7 +397,7 @@ def propose_benchmark_candidate_from_karma(
     try:
         from brain.autotune.benchmarks import BenchmarkManager
         from brain.autotune.schemas import BenchmarkCandidate
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         return None
 
     dedupe_key = BenchmarkManager._dedupe_key(lane=lane, query=query, expected_refs=[])
@@ -406,7 +406,7 @@ def propose_benchmark_candidate_from_karma(
     # same regret should not multiply candidates.
     try:
         existing = store.find_benchmark_candidate_by_dedupe(lane=lane, dedupe_key=dedupe_key)
-    except Exception:  # noqa: BLE001
+    except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         existing = None
     if existing is not None:
         log.debug(

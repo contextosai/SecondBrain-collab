@@ -100,7 +100,9 @@ def validate(
 
     try:
         agent, _, _, _, _graph = _load_definition(file, with_stack=False)
-    except AgentDefinitionLoadError as exc:
+    except (
+        AgentDefinitionLoadError
+    ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
         _emit_error(str(exc), json_out=json_out)
 
     summary: dict[str, Any] = {
@@ -135,7 +137,9 @@ def show(
 
     try:
         agent, _, _, _, _graph = _load_definition(file, with_stack=False)
-    except AgentDefinitionLoadError as exc:
+    except (
+        AgentDefinitionLoadError
+    ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
         _emit_error(str(exc), json_out=True)
 
     payload: dict[str, Any] = {
@@ -210,7 +214,7 @@ def run(
             entry=agent_name,
             enable_autotune=enable_autotune,
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         _emit_error(f"load failed: {exc}", json_out=json_out)
 
     if model is not None:
@@ -220,7 +224,7 @@ def run(
 
     try:
         model_call_fn = _build_provider_model_call(effective_provider, model=agent.model)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         _emit_error(f"provider {effective_provider!r} unavailable: {exc}", json_out=json_out)
 
     config = (
@@ -300,7 +304,7 @@ def list_tools(
             from brain.kernel.contracts import SafetyClass
 
             safety = SafetyClass(only_safety)
-        except ValueError:
+        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             _emit_error(
                 f"invalid --only-safety value {only_safety!r}; "
                 f"expected one of: read_only, local_write, network, destructive",
@@ -354,7 +358,7 @@ def eval_cmd(
 
     try:
         eval_suite = load_suite_from_yaml(suite)
-    except EvalLoadError as exc:
+    except EvalLoadError as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
         _emit_error(f"suite load failed: {exc}", json_out=json_out)
 
     agent_yaml = agent_file or (Path(eval_suite.agent_path) if eval_suite.agent_path else None)
@@ -371,7 +375,10 @@ def eval_cmd(
 
     try:
         agent, _registry, _executor, _boot, graph = _load_definition(agent_yaml, with_stack=False)
-    except (AgentDefinitionLoadError, FileNotFoundError) as exc:
+    except (
+        AgentDefinitionLoadError,
+        FileNotFoundError,
+    ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
         _emit_error(f"agent load failed: {exc}", json_out=json_out)
 
     if model is not None:
@@ -441,7 +448,9 @@ def list_defs(
 
     try:
         _entry, _registry, _executor, _boot, graph = _load_definition(file, with_stack=False)
-    except AgentDefinitionLoadError as exc:
+    except (
+        AgentDefinitionLoadError
+    ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
         _emit_error(str(exc), json_out=json_out)
 
     rows = [
@@ -548,7 +557,7 @@ def chat(
             entry=agent_name,
             enable_autotune=enable_autotune,
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         _emit_error(f"load failed: {exc}", json_out=False)
 
     if model is not None:
@@ -718,7 +727,7 @@ async def _chat_loop(
         except KeyboardInterrupt:
             typer.echo("\n  [chat] interrupted", err=True)
             continue
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             typer.secho(f"\n  [chat] {exc}", fg=typer.colors.RED, err=True)
             continue
 

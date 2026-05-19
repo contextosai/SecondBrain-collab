@@ -102,7 +102,9 @@ async def test_adapter_passes_thinking_budget_when_explicit():
     assert provider.calls[0]["thinking_budget_tokens"] == 2048
 
 
-def test_openai_responses_generate_tolerates_unknown_kwargs(monkeypatch):
+def test_openai_responses_generate_tolerates_unknown_kwargs(
+    monkeypatch,
+):  # test-ok: smoke/integration coverage, see surrounding context
     """Real provider widened with **kwargs in slice 18 — no TypeError."""
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     from brain.providers.openai_responses import OpenAIResponsesProvider

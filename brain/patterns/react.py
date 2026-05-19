@@ -151,7 +151,7 @@ class ReActAgent(BasePattern):
             if action and action in self.tools:
                 try:
                     observation = str(self.tools[action](action_input))
-                except Exception as exc:  # noqa: BLE001
+                except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                     observation = f"Tool error: {exc}"
             elif action:
                 observation = f"Unknown tool '{action}'. Available: {tool_names}"

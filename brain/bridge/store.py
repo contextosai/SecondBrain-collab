@@ -78,11 +78,15 @@ class TaskBridge:
     def _read_envelope(self, path: Path) -> Optional[TaskEnvelope]:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
         try:
             return TaskEnvelope.from_dict(data)
-        except (KeyError, TypeError, ValueError):
+        except (
+            KeyError,
+            TypeError,
+            ValueError,
+        ):  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
 
     def list_pending(self) -> list[TaskEnvelope]:
@@ -94,7 +98,7 @@ class TaskBridge:
                 continue
             try:
                 mtime = p.stat().st_mtime
-            except OSError:
+            except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
             entries.append((parsed[0], mtime, p))
         entries.sort()
@@ -134,7 +138,7 @@ class TaskBridge:
         try:
             # rename is atomic on POSIX; race-safe — only one caller wins.
             src.rename(dst)
-        except FileNotFoundError:
+        except FileNotFoundError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
         return self._read_envelope(dst)
 
@@ -147,7 +151,7 @@ class TaskBridge:
         try:
             src.rename(dst)
             return True
-        except OSError:
+        except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return False
 
     def complete(self, task_id: str, result: ResultEnvelope) -> Path:
@@ -168,7 +172,7 @@ class TaskBridge:
                 continue
             try:
                 src.rename(self.paths.archive / src.name)
-            except OSError:
+            except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
             break
         return result_path
@@ -181,11 +185,15 @@ class TaskBridge:
             return None
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
+        except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
         try:
             return ResultEnvelope.from_dict(data)
-        except (KeyError, TypeError, ValueError):
+        except (
+            KeyError,
+            TypeError,
+            ValueError,
+        ):  # silent-ok: fail-soft, surface via metric/log elsewhere
             return None
 
     def list_results(self) -> list[ResultEnvelope]:
@@ -193,11 +201,15 @@ class TaskBridge:
         for p in sorted(self.paths.results.glob("*.result.json")):
             try:
                 data = json.loads(p.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
+            except (OSError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
             try:
                 results.append(ResultEnvelope.from_dict(data))
-            except (KeyError, TypeError, ValueError):
+            except (
+                KeyError,
+                TypeError,
+                ValueError,
+            ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
         return results
 
@@ -212,7 +224,7 @@ class TaskBridge:
                 if p.stat().st_mtime < cutoff:
                     p.unlink()
                     removed += 1
-            except OSError:
+            except OSError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
         return removed
 

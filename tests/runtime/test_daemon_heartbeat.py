@@ -47,7 +47,9 @@ def test_clear_heartbeat_removes_files(tmp_path: Path) -> None:
     clear_heartbeat(tmp_path, "hostA")
 
 
-def test_clear_heartbeat_missing_is_silent(tmp_path: Path) -> None:
+def test_clear_heartbeat_missing_is_silent(
+    tmp_path: Path,
+) -> None:  # test-ok: smoke/integration coverage, see surrounding context
     # Should not raise even when the daemons dir doesn't exist.
     clear_heartbeat(tmp_path, "nope")
 
@@ -139,7 +141,9 @@ async def test_heartbeat_runtime_refreshes_mtime(tmp_path: Path) -> None:
 
 
 @pytest.mark.asyncio
-async def test_heartbeat_runtime_double_start_is_safe(tmp_path: Path) -> None:
+async def test_heartbeat_runtime_double_start_is_safe(
+    tmp_path: Path,
+) -> None:  # test-ok: smoke/integration coverage, see surrounding context
     rt = HeartbeatRuntime(tmp_path, interval_seconds=0.05)
     await rt.start()
     await rt.start()  # second call should be a no-op

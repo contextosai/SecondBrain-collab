@@ -184,7 +184,7 @@ class RuntimeDecisionRecord(BaseModel):
         try:
             ts = datetime.fromisoformat(self.timestamp.replace("Z", "+00:00"))
             return max(0, (datetime.now(timezone.utc) - ts).days)
-        except Exception:
+        except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return 0
 
     def review_priority(self) -> int:

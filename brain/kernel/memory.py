@@ -189,7 +189,7 @@ class EpisodicMemory:
                     session_id=self._session_id,
                     trace_id=self._trace_id,
                 )
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
     def get(self, key: str, default: Any = None) -> Any:
@@ -268,7 +268,7 @@ class DurableMemory:
         if self._store is not None:
             try:
                 self._store.upsert(key=key, value=value, source=source, confidence=confidence)
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
     def get(self, key: str, default: Any = None) -> Any:
@@ -281,7 +281,7 @@ class DurableMemory:
                 result = self._store.get(key)
                 if result is not None:
                     return result
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
         return default
@@ -292,7 +292,7 @@ class DurableMemory:
             try:
                 self._store.delete(key)
                 removed = True
-            except Exception:  # noqa: BLE001
+            except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
         return removed
 

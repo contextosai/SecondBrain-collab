@@ -60,7 +60,7 @@ def _env_float(key: str, default: float) -> float:
         if value <= 0:
             return default
         return value
-    except ValueError:
+    except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return default
 
 
@@ -201,7 +201,7 @@ class MaintenanceRuntime:
             from brain.runtime.sentinels import PAUSE, is_active
 
             report.paused = is_active(self._state(), PAUSE)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             report.errors["sentinels"] = str(exc)
 
     def _run_friction(self, report: MaintenanceTickReport) -> None:
@@ -212,7 +212,7 @@ class MaintenanceRuntime:
             report.findings_total = scan_report.count
             report.findings_high = scan_report.high_count
             report.findings_warning = scan_report.warning_count
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             report.errors["friction"] = str(exc)
 
     def _run_archive_purge(self, report: MaintenanceTickReport) -> None:
@@ -225,7 +225,7 @@ class MaintenanceRuntime:
             report.archive_purged = bridge.purge_archive(
                 older_than_seconds=self.archive_ttl_hours * 3600.0
             )
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             report.errors["bridge_purge"] = str(exc)
 
     def _run_daemon_audit(self, report: MaintenanceTickReport) -> None:
@@ -240,7 +240,7 @@ class MaintenanceRuntime:
                 stale_after_seconds=DEFAULT_STALE_AFTER_SECONDS,
             )
             report.stale_daemons = [d.host for d in daemons if not d.alive]
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             report.errors["daemon_audit"] = str(exc)
 
     # ── plumbing ─────────────────────────────────────────────────────
@@ -266,11 +266,11 @@ class MaintenanceRuntime:
         while not self._stop.is_set():
             try:
                 self.run_once()
-            except Exception:  # noqa: BLE001 — never crash the loop
+            except Exception:  # noqa: BLE001 — never crash the loop  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
             try:
                 await asyncio.wait_for(self._stop.wait(), timeout=self.interval_seconds)
-            except asyncio.TimeoutError:
+            except asyncio.TimeoutError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 continue
 
 

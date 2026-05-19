@@ -135,7 +135,7 @@ class KernelAgentEvaluator(BaseEvaluator):
                         )
                         if not result.ok:
                             error = result.error or "run produced no output"
-                    except Exception as exc:  # noqa: BLE001 — record as case failure
+                    except Exception as exc:  # noqa: BLE001 — record as case failure  # silent-ok: fail-soft, surface via metric/log elsewhere
                         error = f"runner raised: {exc}"
 
             latency_ms = round((time.perf_counter() - case_start) * 1000, 3)
@@ -257,7 +257,7 @@ class KernelAgentEvaluator(BaseEvaluator):
 
             fn = build_model_call_fn(provider, model=model, **kwargs)
             return fn, info
-        except Exception as exc:  # noqa: BLE001 — fall back, surface guard.
+        except Exception as exc:  # noqa: BLE001 — fall back, surface guard.  # silent-ok: fail-soft, surface via metric/log elsewhere
             info["unavailable"] = True
             info["error"] = str(exc)
             return None, info
@@ -332,7 +332,7 @@ class KernelAgentEvaluator(BaseEvaluator):
             agent = loader(target, strict=False)
             cache[key] = agent
             return agent
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
             errors[key] = str(exc)
             return None
 

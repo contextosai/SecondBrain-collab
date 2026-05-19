@@ -320,7 +320,7 @@ def _project_context_audit(
         return {"error": "project_id is required"}
     try:
         knowledge_source_limit = max(1, int(arguments.get("knowledge_source_limit", 12) or 12))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError):  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {"error": "knowledge_source_limit must be an integer"}
 
     from brain.projects.context_audit import audit_project_context
@@ -331,7 +331,7 @@ def _project_context_audit(
             project_id,
             knowledge_source_limit=knowledge_source_limit,
         )
-    except KeyError:
+    except KeyError:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {"error": f"Project not found: {project_id}"}
 
 
@@ -370,7 +370,10 @@ def _project_burndown(registry: "AgentToolRegistry", arguments: dict[str, Any]) 
                 dt = datetime.fromisoformat(str(completed_at).replace("Z", "+00:00").split("+")[0])
                 if dt >= cutoff:
                     recent_completions += 1
-            except (ValueError, TypeError):
+            except (
+                ValueError,
+                TypeError,
+            ):  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
 
     weeks = max(window_days / 7, 1)
@@ -420,7 +423,7 @@ def _project_risk_score(registry: "AgentToolRegistry", arguments: dict[str, Any]
                 factors["deadline"] = 10.0
             else:
                 factors["deadline"] = 2.0
-        except (ValueError, TypeError):
+        except (ValueError, TypeError):  # silent-ok: fail-soft, surface via metric/log elsewhere
             factors["deadline"] = 5.0
     else:
         factors["deadline"] = 5.0
@@ -454,7 +457,7 @@ def _project_risk_score(registry: "AgentToolRegistry", arguments: dict[str, Any]
                 factors["staleness"] = 8.0
             else:
                 factors["staleness"] = 2.0
-        except (ValueError, TypeError):
+        except (ValueError, TypeError):  # silent-ok: fail-soft, surface via metric/log elsewhere
             factors["staleness"] = 10.0
     else:
         factors["staleness"] = 10.0
@@ -534,7 +537,7 @@ def _project_dependencies(
                     (project_id, depends_on),
                 )
                 conn.commit()
-            except Exception as exc:
+            except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 return {"error": str(exc)}
             return {"added": True, "from": project_id, "to": depends_on}
 
@@ -684,7 +687,7 @@ def _project_summary_report(
         out = reports_dir / f"project_{name_slug}_{ts}.md"
         out.write_text(report_content, encoding="utf-8")
         return {"path": str(out), "report": report_content}
-    except Exception:
+    except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {"report": report_content, "note": "Could not save to vault"}
 
 

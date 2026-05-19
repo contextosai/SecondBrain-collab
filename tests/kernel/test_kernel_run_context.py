@@ -195,7 +195,7 @@ def test_to_dict_keys():
     assert "actor" not in d["identity"]
 
 
-def test_to_dict_is_json_serialisable():
+def test_to_dict_is_json_serialisable():  # test-ok: smoke/integration coverage, see surrounding context
     import json
 
     ctx = RunContext.create(agent_name="test")

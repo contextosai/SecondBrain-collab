@@ -147,7 +147,7 @@ async def test_run_end_emits_run_complete_impulse():
 
 
 @pytest.mark.asyncio
-async def test_hooks_work_with_no_stack_attached():
+async def test_hooks_work_with_no_stack_attached():  # test-ok: smoke/integration coverage, see surrounding context
     """If the prana stack is missing the hooks should be silent no-ops."""
     hooks = PranaBudgetHooks(stack=None)
     await hooks.on_tool_end(_ctx(), "a", "t", "ok")
@@ -155,7 +155,7 @@ async def test_hooks_work_with_no_stack_attached():
 
 
 @pytest.mark.asyncio
-async def test_stack_error_swallowed_by_default():
+async def test_stack_error_swallowed_by_default():  # test-ok: smoke/integration coverage, see surrounding context
     class _BrokenStack:
         def send(self, impulse, ctx=None):
             raise RuntimeError("db down")

@@ -189,7 +189,7 @@ class ActionGateway:
                     telemetry=self._telemetry(start, run_context),
                 )
                 status = "failed" if error_text else "completed"
-            except Exception as exc:
+            except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 payload = make_error_payload(
                     code=RuntimeErrorCode.TOOL_EXECUTION_FAILED,
                     message=str(exc),
@@ -367,7 +367,7 @@ class ActionGateway:
         try:
             permission_mode = parse_permission_mode(run_context.permission_mode)
             return canonical_approval_mode(approval_mode_for_permission(permission_mode))
-        except ValueError:
+        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             return ApprovalMode.LOCAL_WRITE
 
     @staticmethod
@@ -380,7 +380,7 @@ class ActionGateway:
         if raw_mode:
             try:
                 return canonical_approval_mode(raw_mode)
-            except ValueError:
+            except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 pass
         return ApprovalMode.READ_ONLY if is_read_only else ApprovalMode.LOCAL_WRITE
 

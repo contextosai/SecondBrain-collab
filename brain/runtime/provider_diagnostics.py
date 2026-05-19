@@ -344,7 +344,7 @@ def provider_routes_payload(
                 parsed = parsed.replace(tzinfo=timezone.utc)
             if parsed.astimezone(timezone.utc) < cutoff:
                 continue
-        except ValueError:
+        except ValueError:  # silent-ok: fail-soft, surface via metric/log elsewhere
             pass
         payload: dict[str, Any] = {}
         metadata: dict[str, Any] = {}
@@ -352,13 +352,13 @@ def provider_routes_payload(
             try:
                 loaded = json.loads(str(event.get("outputs_json") or "{}"))
                 payload = loaded if isinstance(loaded, dict) else {}
-            except json.JSONDecodeError:
+            except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 payload = {}
         if isinstance(event.get("metadata_json"), str):
             try:
                 loaded = json.loads(str(event.get("metadata_json") or "{}"))
                 metadata = loaded if isinstance(loaded, dict) else {}
-            except json.JSONDecodeError:
+            except json.JSONDecodeError:  # silent-ok: fail-soft, surface via metric/log elsewhere
                 metadata = {}
         raw_metrics = metadata.get("metrics") if isinstance(metadata, dict) else {}
         metrics = raw_metrics if isinstance(raw_metrics, dict) else {}
