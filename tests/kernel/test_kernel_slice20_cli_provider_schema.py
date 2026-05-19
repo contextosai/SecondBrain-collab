@@ -132,13 +132,22 @@ def test_run_no_enable_autotune_explicitly_keeps_bridge_off(tmp_path, monkeypatc
     assert captured.get("kw", {}).get("enable_karma_autotune_bridge") is False
 
 
-def test_run_help_advertises_no_enable_autotune():
-    """Round-5 P3: help surface advertises both --enable / --no-enable forms."""
+def test_run_help_advertises_no_enable_autotune(monkeypatch):
+    """Round-5 P3: help surface advertises both --enable / --no-enable forms.
+
+    Setting ``env={"COLUMNS": ...}`` on CliRunner.invoke is not enough on
+    every CI runner — Rich's terminal-size detection sometimes bypasses
+    ``shutil.get_terminal_size`` when stdout is a captured pipe. Patching
+    ``typer.rich_utils.MAX_WIDTH`` forces a known-wide rendering so the
+    panel never truncates ``--enable-autotune/--no-enable-autotune`` with
+    `…` or wraps the option name across lines. monkeypatch restores it.
+    """
+    import typer.rich_utils as _rich_utils
+
+    monkeypatch.setattr(_rich_utils, "MAX_WIDTH", 1000)
 
     cli = CliRunner()
-    # Force a wide terminal so Rich doesn't truncate the option names with `…`
-    # on CI runners that default to a narrower width.
-    result = cli.invoke(agent_app, ["run", "--help"], env={"COLUMNS": "200"})
+    result = cli.invoke(agent_app, ["run", "--help"], env={"COLUMNS": "1000"})
     assert result.exit_code == 0
     assert "--enable-autotune" in result.stdout
     assert "--no-enable-autotune" in result.stdout
@@ -209,13 +218,19 @@ async def test_unified_handoff_schema_consumable_by_every_provider():
     assert all(e["type"] == "function" and e["name"].startswith("transfer_to_") for e in schema)
 
 
-def test_chat_help_advertises_no_enable_autotune():
-    """``sb agent chat`` help surface advertises both --enable / --no-enable."""
+def test_chat_help_advertises_no_enable_autotune(monkeypatch):
+    """``sb agent chat`` help surface advertises both --enable / --no-enable.
+
+    See ``test_run_help_advertises_no_enable_autotune`` — same Rich
+    terminal-width workaround. Patching ``MAX_WIDTH`` is the most robust
+    cross-CI way to keep the option name unwrapped + un-truncated.
+    """
+    import typer.rich_utils as _rich_utils
+
+    monkeypatch.setattr(_rich_utils, "MAX_WIDTH", 1000)
 
     cli = CliRunner()
-    # Force a wide terminal so Rich doesn't truncate the option names with `…`
-    # on CI runners that default to a narrower width.
-    result = cli.invoke(agent_app, ["chat", "--help"], env={"COLUMNS": "200"})
+    result = cli.invoke(agent_app, ["chat", "--help"], env={"COLUMNS": "1000"})
     assert result.exit_code == 0
     assert "--enable-autotune" in result.stdout
     assert "--no-enable-autotune" in result.stdout

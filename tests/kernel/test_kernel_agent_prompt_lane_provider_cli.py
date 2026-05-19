@@ -139,33 +139,44 @@ def test_judge_passes_hermetic_run_without_provider_configured(monkeypatch):
         assert not any("provider_unavailable" in f for f in decision.guard_failures)
 
 
-def test_run_help_no_longer_says_lane_unwired():
+def test_run_help_no_longer_says_lane_unwired(monkeypatch):
     """Round-3 P3: the help text used to claim ``query``/``tool_call``
     won't enqueue ideas "until a kernel_agent_prompt lane is wired".
-    Now the lane is wired."""
+    Now the lane is wired.
+
+    Patches typer.rich_utils.MAX_WIDTH so Rich doesn't word-wrap long
+    tokens like ``kernel_agent_prompt`` across panel lines under narrow
+    CI terminal widths — see slice 20 provider schema tests for the
+    full context.
+    """
+    import typer.rich_utils as _rich_utils
     from typer.testing import CliRunner
 
     from brain.cli.agent_cmd import app as agent_app
 
+    monkeypatch.setattr(_rich_utils, "MAX_WIDTH", 1000)
     cli = CliRunner()
-    result = cli.invoke(agent_app, ["run", "--help"])
+    result = cli.invoke(agent_app, ["run", "--help"], env={"COLUMNS": "1000"})
     assert result.exit_code == 0
     assert "kernel_agent_prompt" in result.stdout
     assert "lane is wired" not in result.stdout
     assert "evaluator_config" in result.stdout
 
 
-def test_chat_help_describes_kernel_agent_prompt_lane():
+def test_chat_help_describes_kernel_agent_prompt_lane(monkeypatch):
     """Round-5 P3: ``sb agent chat`` help carried generic boilerplate
     while ``sb agent run`` already pointed at the new lane. Both
     surfaces must describe the lane + provider opt-in identically so
-    operators see consistent guidance whichever entry-point they use."""
+    operators see consistent guidance whichever entry-point they use.
+    """
+    import typer.rich_utils as _rich_utils
     from typer.testing import CliRunner
 
     from brain.cli.agent_cmd import app as agent_app
 
+    monkeypatch.setattr(_rich_utils, "MAX_WIDTH", 1000)
     cli = CliRunner()
-    result = cli.invoke(agent_app, ["chat", "--help"])
+    result = cli.invoke(agent_app, ["chat", "--help"], env={"COLUMNS": "1000"})
     assert result.exit_code == 0
     assert "kernel_agent_prompt" in result.stdout
     assert "evaluator_config" in result.stdout
