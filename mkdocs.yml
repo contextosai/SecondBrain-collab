@@ -171,6 +171,7 @@ nav:
           - Testing Guide: harness/testing.md
       - Antahkarana:
           - Overview: components/antahkarana/overview.md
+          - Stack: components/antahkarana/stack.md
           - API: components/antahkarana/api.md
       - Data Agent:
           - API: components/data-agent/api.md

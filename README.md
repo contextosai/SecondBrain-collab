@@ -196,7 +196,7 @@ flowchart TD
 
 ## What Makes It Different
 
-- Antahkarana cognitive stack: chat and agent flows can pass through structured attention, goals, identity, judgment, reflection, and functional-state monitoring before or around tool execution.
+- Antahkarana cognitive stack: chat and agent flows can pass through structured attention, goals, identity, judgment, reflection, and functional-state monitoring before or around tool execution. See the implementation-backed explainer at [docs/components/antahkarana/stack.md](docs/components/antahkarana/stack.md).
 - Promotion-aware knowledge flow: `sb capture`, `sb ingest`, and `sb ingest-pipeline` move material from raw capture to promoted knowledge to compiled runtime context.
 - Memory distillation: SecondBrain separates working memory, episodic event streams, and curated long-term memory. Sleep-time sessions can synthesize proposed durable memories into a review queue instead of writing them silently.
 - Governed execution: tool calls are classified by side effect level, mediated through policy and approval records, and persisted for later inspection.
@@ -367,6 +367,7 @@ Start here when you want the system model rather than one command:
 - [docs/architecture/runtime-overview.md](docs/architecture/runtime-overview.md) for request flow through the runtime
 - [docs/visual/secondbrain-architecture.md](docs/visual/secondbrain-architecture.md) for larger Mermaid diagrams
 - [docs/components/antahkarana/overview.md](docs/components/antahkarana/overview.md) for the cognitive loop
+- [docs/components/antahkarana/stack.md](docs/components/antahkarana/stack.md) for the full Antahkarana layer map, visuals, and implementation references
 - [docs/guides/ingest-and-context.md](docs/guides/ingest-and-context.md) for capture, promotion, and context compilation
 - [docs/guides/memory.md](docs/guides/memory.md) for working, episodic, durable, and review-backed memory
 - [docs/guides/quality-control-plane.md](docs/guides/quality-control-plane.md) for traces, evals, replay cases, gates, and autotune

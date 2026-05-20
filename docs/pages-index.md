@@ -2,7 +2,7 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-19T08:19:33.611527+00:00 from `docs` (106 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-20T03:44:45.752719+00:00 from `docs` (107 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 
@@ -23,6 +23,7 @@ Use this as a routing table — read the linked file directly when you need the 
 - [`components/a2a.md`](components/a2a.md) — **A2A** — SecondBrain’s `brain/a2a` package now treats the local queue as a delivery layer for A2A-shaped contracts rather than as a standalone bespo…
 - [`components/antahkarana/api.md`](components/antahkarana/api.md) — **Antahkarana API** — The Antahkarana package exposes the cognitive-loop primitives used by the CLI and chat runtime. Builder integrations should prefer the publ…
 - [`components/antahkarana/overview.md`](components/antahkarana/overview.md) — **Antahkarana** — Antahkarana is the cognitive loop that sits above the core runtime in SecondBrain.
+- [`components/antahkarana/stack.md`](components/antahkarana/stack.md) — **Antahkarana Stack** — Antahkarana is SecondBrain's cognitive layer above the execution substrate. It does not replace the kernel, providers, tools, memory store,…
 - [`components/data-agent/api.md`](components/data-agent/api.md) — **Data Agent API** — `DataAgent` is the advanced grounded answer surface for analytical and structured questions.
 - [`components/environments/overview.md`](components/environments/overview.md) — **Environments** — The environment subsystem is SecondBrain's local control plane for replayable agent-task episodes: reset a bounded state, apply structured…
 - [`components/kernel/overview.md`](components/kernel/overview.md) — **brain/kernel — SecondBrain Kernel Reference** — _Last updated: 2026-03-02 (as-built, corrected against source)_
