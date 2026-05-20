@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -13,6 +14,13 @@ from brain.kernel.anthropic_adapter import _handoff_tools_schema
 from brain.kernel.handoff import handoff
 from brain.kernel.run_context import RunContext
 from brain.kernel.runner import ModelReply
+
+# Strips ANSI CSI sequences (colors, styles). On CI runners where Rich detects
+# GITHUB_ACTIONS and force-enables terminal mode, the option name "--enable-autotune"
+# gets split by per-segment styling into "-" + "-enable" + "-autotune", each wrapped
+# in its own \x1b[...m...\x1b[0m. The literal substring then disappears from stdout
+# even though the help panel renders it correctly.
+_ANSI_CSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 
 def test_run_enable_autotune_flag_flows_to_bootstrap(tmp_path, monkeypatch):
@@ -135,12 +143,20 @@ def test_run_no_enable_autotune_explicitly_keeps_bridge_off(tmp_path, monkeypatc
 def test_run_help_advertises_no_enable_autotune(monkeypatch):
     """Round-5 P3: help surface advertises both --enable / --no-enable forms.
 
-    Setting ``env={"COLUMNS": ...}`` on CliRunner.invoke is not enough on
-    every CI runner — Rich's terminal-size detection sometimes bypasses
-    ``shutil.get_terminal_size`` when stdout is a captured pipe. Patching
-    ``typer.rich_utils.MAX_WIDTH`` forces a known-wide rendering so the
-    panel never truncates ``--enable-autotune/--no-enable-autotune`` with
-    `…` or wraps the option name across lines. monkeypatch restores it.
+    Two CI-side rendering hazards have bitten this test before, so we defend
+    against both:
+
+    1. Width: setting ``env={"COLUMNS": ...}`` on ``CliRunner.invoke`` is not
+       enough on every CI runner — Rich's terminal-size detection sometimes
+       bypasses ``shutil.get_terminal_size`` when stdout is a captured pipe.
+       Patching ``typer.rich_utils.MAX_WIDTH`` forces a known-wide rendering
+       so the panel never truncates the option with ``…`` or wraps it.
+    2. Styling: under ``GITHUB_ACTIONS`` Typer sets ``FORCE_TERMINAL=True``
+       and Rich applies per-segment ANSI styling, which splits
+       ``--enable-autotune`` into ``-`` + ``-enable`` + ``-autotune`` each
+       wrapped in its own escape sequence. We strip CSI codes before the
+       substring check so the assertion matches the rendered text, not the
+       styling boundaries.
     """
     import typer.rich_utils as _rich_utils
 
@@ -149,8 +165,9 @@ def test_run_help_advertises_no_enable_autotune(monkeypatch):
     cli = CliRunner()
     result = cli.invoke(agent_app, ["run", "--help"], env={"COLUMNS": "1000"})
     assert result.exit_code == 0
-    assert "--enable-autotune" in result.stdout
-    assert "--no-enable-autotune" in result.stdout
+    plain = _ANSI_CSI_RE.sub("", result.stdout)
+    assert "--enable-autotune" in plain
+    assert "--no-enable-autotune" in plain
 
 
 @pytest.mark.asyncio
@@ -222,8 +239,7 @@ def test_chat_help_advertises_no_enable_autotune(monkeypatch):
     """``sb agent chat`` help surface advertises both --enable / --no-enable.
 
     See ``test_run_help_advertises_no_enable_autotune`` — same Rich
-    terminal-width workaround. Patching ``MAX_WIDTH`` is the most robust
-    cross-CI way to keep the option name unwrapped + un-truncated.
+    width-and-styling workaround.
     """
     import typer.rich_utils as _rich_utils
 
@@ -232,5 +248,6 @@ def test_chat_help_advertises_no_enable_autotune(monkeypatch):
     cli = CliRunner()
     result = cli.invoke(agent_app, ["chat", "--help"], env={"COLUMNS": "1000"})
     assert result.exit_code == 0
-    assert "--enable-autotune" in result.stdout
-    assert "--no-enable-autotune" in result.stdout
+    plain = _ANSI_CSI_RE.sub("", result.stdout)
+    assert "--enable-autotune" in plain
+    assert "--no-enable-autotune" in plain
