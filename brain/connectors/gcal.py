@@ -77,11 +77,12 @@ class GCalConnector:
         )
 
     def _ensure_service(self) -> Any:
+        if self._service is not None:
+            return self._service
         if not _API_AVAILABLE:
             raise ImportError(_MISSING_SDK)
-        if self._service is None:
-            creds = ensure_credentials(self._credentials_path, self._token_path, self._scopes)
-            self._service = _build_service("calendar", "v3", credentials=creds)
+        creds = ensure_credentials(self._credentials_path, self._token_path, self._scopes)
+        self._service = _build_service("calendar", "v3", credentials=creds)
         return self._service
 
     def authenticate(self, no_browser: bool = False) -> None:
