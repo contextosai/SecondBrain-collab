@@ -38,7 +38,14 @@
       "Bash(.venv/bin/sb mcp servers)",
       "Bash(.venv/bin/sb kernel info)",
       "Bash(.venv/bin/sb kernel namespaces)",
-      "Bash(.venv/bin/sb kernel tools *)"
+      "Bash(.venv/bin/sb kernel tools *)",
+      "Bash(.venv/bin/sb codex check)",
+      "Bash(.venv/bin/sb codex review *)",
+      "Bash(.venv/bin/sb codex adversarial-review *)",
+      "Bash(.venv/bin/sb codex rescue *)",
+      "Bash(.venv/bin/sb codex bg *)",
+      "Bash(.venv/bin/sb codex status *)",
+      "Bash(.venv/bin/sb codex result *)"
     ],
     "deny": [
       "Bash(rm -rf /*)",

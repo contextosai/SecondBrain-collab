@@ -15270,10 +15270,223 @@
       ],
       "path_str": "sb codex",
       "subcommands": [
+        "adversarial-review",
+        "bg",
         "check",
+        "rescue",
+        "result",
         "review",
-        "run"
+        "run",
+        "status"
       ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "target",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Run an adversarial design review with Codex.\n\nCodex is instructed to look for hidden coupling, missing invariants,\nrace conditions, scalability bottlenecks, and trust-boundary holes.\n\n\b\nExamples:\n    sb codex adversarial-review brain/agent/agentic.py\n    sb codex adversarial-review \"our retry strategy\"",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--context",
+            "-c"
+          ],
+          "help": "Vault topic to inject as context",
+          "name": "context_topic",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--cwd"
+          ],
+          "help": "Working directory for the Codex session",
+          "name": "cwd",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--add-dir"
+          ],
+          "help": "Extra directories to expose to Codex (repeatable)",
+          "multiple": true,
+          "name": "add_dir",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--model",
+            "-m"
+          ],
+          "help": "",
+          "name": "model",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--no-context"
+          ],
+          "help": "Skip vault context injection",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "no_context",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 8,
+          "flags": [
+            "--top-k"
+          ],
+          "help": "",
+          "name": "top_k",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON result",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "codex",
+        "adversarial-review"
+      ],
+      "path_str": "sb codex adversarial-review",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "task",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Spawn a durable background Codex run and return its session id.\n\nEquivalent to ``sb codex run --detach`` but discoverable under the same\nprefix as ``status`` and ``result``.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--context",
+            "-c"
+          ],
+          "help": "",
+          "name": "context_topic",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "suggest",
+          "flags": [
+            "--approval-mode",
+            "-a"
+          ],
+          "help": "",
+          "name": "approval_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--model",
+            "-m"
+          ],
+          "help": "",
+          "name": "model",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--cwd"
+          ],
+          "help": "",
+          "name": "cwd",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": 8,
+          "flags": [
+            "--top-k"
+          ],
+          "help": "",
+          "name": "top_k",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--no-context"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "no_context",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--session-id"
+          ],
+          "help": "Pin a specific background session id",
+          "name": "session_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "codex",
+        "bg"
+      ],
+      "path_str": "sb codex bg",
+      "subcommands": []
     },
     {
       "arguments": [],
@@ -15288,6 +15501,172 @@
         "check"
       ],
       "path_str": "sb codex check",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "path",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Hand off a failing fix to Codex (default sandbox: workspace-write).\n\n\b\nExamples:\n    sb codex rescue brain/data_agent/__init__.py --bug \"intent classifier returns SQL for clearly SYNTHESIS questions\" --repro \"pytest tests/test_data_agent.py::test_intent_synthesis\"",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--bug",
+            "-b"
+          ],
+          "help": "Description of what is broken (be specific).",
+          "name": "bug",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--repro",
+            "-r"
+          ],
+          "help": "Optional reproduction command Codex should run first.",
+          "name": "repro",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "auto-edit",
+          "flags": [
+            "--approval-mode",
+            "-a"
+          ],
+          "help": "suggest | auto-edit | full-auto (default: auto-edit so Codex can write)",
+          "name": "approval_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--context",
+            "-c"
+          ],
+          "help": "Vault topic to inject",
+          "name": "context_topic",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--cwd"
+          ],
+          "help": "",
+          "name": "cwd",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--add-dir"
+          ],
+          "help": "",
+          "multiple": true,
+          "name": "add_dir",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--model",
+            "-m"
+          ],
+          "help": "",
+          "name": "model",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--no-context"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "no_context",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 8,
+          "flags": [
+            "--top-k"
+          ],
+          "help": "",
+          "name": "top_k",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "codex",
+        "rescue"
+      ],
+      "path_str": "sb codex rescue",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "session_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Print the final output for a completed background Codex session.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "codex",
+        "result"
+      ],
+      "path_str": "sb codex result",
       "subcommands": []
     },
     {
@@ -15530,6 +15909,51 @@
         "run"
       ],
       "path_str": "sb codex run",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "session_id",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "description": "List recent background Codex sessions, or show details for one.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": 20,
+          "flags": [
+            "--limit",
+            "-n"
+          ],
+          "help": "",
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "codex",
+        "status"
+      ],
+      "path_str": "sb codex status",
       "subcommands": []
     },
     {
@@ -57306,8 +57730,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1002,
+    "commands": 1007,
     "groups": 177,
-    "total": 1179
+    "total": 1184
   }
 }
