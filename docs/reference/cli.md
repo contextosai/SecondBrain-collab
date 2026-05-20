@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1176.
+Total commands documented: 1181.
 
 ## Command families
 
@@ -3254,9 +3254,79 @@ Build a WorkingSet from --path/--symbol flags and print its enriched view.
 
 Codex CLI bridge — run codex inline or as a durable background session.
 
+### `sb codex adversarial-review`
+
+Run an adversarial design review with Codex.
+
+**Arguments:**
+
+- `target` (required)
+
+**Flags:**
+
+- `--context, -c` — Vault topic to inject as context
+- `--cwd` — Working directory for the Codex session
+- `--add-dir` — Extra directories to expose to Codex (repeatable)
+- `--model, -m`
+- `--no-context` — Skip vault context injection
+- `--top-k`
+- `--json` — Emit JSON result
+
+### `sb codex bg`
+
+Spawn a durable background Codex run and return its session id.
+
+**Arguments:**
+
+- `task` (required)
+
+**Flags:**
+
+- `--context, -c`
+- `--approval-mode, -a`
+- `--model, -m`
+- `--cwd`
+- `--top-k`
+- `--no-context`
+- `--session-id` — Pin a specific background session id
+- `--json`
+
 ### `sb codex check`
 
 Check whether the `codex` binary is available and show its version.
+
+### `sb codex rescue`
+
+Hand off a failing fix to Codex (default sandbox: workspace-write).
+
+**Arguments:**
+
+- `path` (required)
+
+**Flags:**
+
+- `--bug, -b` — Description of what is broken (be specific).
+- `--repro, -r` — Optional reproduction command Codex should run first.
+- `--approval-mode, -a` — suggest | auto-edit | full-auto (default: auto-edit so Codex can write)
+- `--context, -c` — Vault topic to inject
+- `--cwd`
+- `--add-dir`
+- `--model, -m`
+- `--no-context`
+- `--top-k`
+- `--json`
+
+### `sb codex result`
+
+Print the final output for a completed background Codex session.
+
+**Arguments:**
+
+- `session_id` (required)
+
+**Flags:**
+
+- `--json`
 
 ### `sb codex review`
 
@@ -3297,6 +3367,19 @@ Run Codex CLI with SecondBrain vault context injected.
 - `--session, -s` — Durable bridge session name. Reuses the workdir and pins CODEX_HOME so files/skills persist across turns.
 - `--skills` — Comma-separated skill slugs to inject under .codex/skills/ for this run.
 - `--json` — Emit JSON result
+
+### `sb codex status`
+
+List recent background Codex sessions, or show details for one.
+
+**Arguments:**
+
+- `session_id`
+
+**Flags:**
+
+- `--limit, -n`
+- `--json`
 
 
 ## `sb commitments`
