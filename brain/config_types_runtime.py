@@ -546,6 +546,107 @@ class ConnectorTeamsSettings(BaseModel):
     enabled: bool = Field(default=False)
 
 
+class ConnectorMicrosoft365Settings(BaseModel):
+    """Microsoft 365 connector settings for Graph-backed personal work data."""
+
+    auth_provider: Literal["auto", "keychain", "azure_cli", "device_code"] = Field(
+        default="auto",
+        description=(
+            "How Microsoft 365 resolves Graph tokens: auto tries env/keychain, cached "
+            "device-code refresh, then Azure CLI."
+        ),
+    )
+    token_env: str = Field(
+        default="M365_GRAPH_TOKEN",
+        description="Environment variable or keychain name holding a Microsoft Graph access token.",
+    )
+    fallback_token_envs: list[str] = Field(
+        default_factory=lambda: ["TEAMS_GRAPH_TOKEN"],
+        description="Fallback token names to try when token_env is missing.",
+    )
+    base_url: str = Field(
+        default="https://graph.microsoft.com/v1.0",
+        description="Microsoft Graph API base URL.",
+    )
+    azure_cli_timeout_s: int = Field(
+        default=15,
+        ge=1,
+        le=120,
+        description="Timeout for Azure CLI token retrieval.",
+    )
+    oauth_client_id: str = Field(
+        default="",
+        description="Optional Microsoft Entra public-client application ID for device-code login.",
+    )
+    oauth_client_id_env: str = Field(
+        default="M365_GRAPH_CLIENT_ID",
+        description="Environment variable holding the Microsoft 365 device-code public client ID.",
+    )
+    oauth_tenant: str = Field(
+        default="organizations",
+        description="Microsoft identity tenant for device-code login.",
+    )
+    oauth_scopes: list[str] = Field(
+        default_factory=lambda: [
+            "User.Read",
+            "Mail.Read",
+            "Calendars.Read",
+            "Files.Read",
+            "Chat.Read",
+            "Chat.ReadBasic",
+            "Team.ReadBasic.All",
+            "ChannelMessage.Read.All",
+            "offline_access",
+            "openid",
+            "profile",
+        ],
+        description="Microsoft Graph delegated scopes requested by Microsoft 365 sync.",
+    )
+    default_sources: list[str] = Field(
+        default_factory=lambda: ["mail", "calendar", "files", "teams"],
+        description="Sources used by `sb connectors m365-sync` when --source is omitted.",
+    )
+    mail_folder_id: str = Field(default="inbox", description="Mail folder id to sync.")
+    mail_query: str = Field(default="", description="Optional Microsoft Graph mail search query.")
+    mail_limit: int = Field(default=25, ge=1, le=200)
+    calendar_days_back: int = Field(default=7, ge=0, le=365)
+    calendar_days_ahead: int = Field(default=30, ge=1, le=365)
+    calendar_limit: int = Field(default=50, ge=1, le=500)
+    drive_limit: int = Field(default=50, ge=1, le=500)
+    chats_limit: int = Field(default=10, ge=0, le=100)
+    chat_messages_per_chat: int = Field(default=10, ge=0, le=100)
+    team_channel_ids: list[str] = Field(
+        default_factory=list,
+        description="Optional Teams channel ids as TEAM_ID/CHANNEL_ID or TEAM_ID|CHANNEL_ID.",
+    )
+    channel_messages_per_channel: int = Field(default=20, ge=0, le=100)
+    download_files: bool = Field(
+        default=False,
+        description="Download supported OneDrive files in addition to metadata notes.",
+    )
+    download_extensions: list[str] = Field(
+        default_factory=lambda: [
+            ".md",
+            ".markdown",
+            ".txt",
+            ".html",
+            ".htm",
+            ".csv",
+            ".pdf",
+            ".docx",
+            ".doc",
+            ".pptx",
+            ".ppt",
+            ".xlsx",
+            ".xls",
+        ],
+        description="File extensions eligible for OneDrive downloads.",
+    )
+    max_file_bytes: int = Field(default=2_000_000, ge=1024, le=50_000_000)
+    output_dir: str = Field(default="02_sources/microsoft365")
+    enabled: bool = Field(default=False)
+
+
 class ConnectorSettings(BaseModel):
     """SaaS source connector settings."""
 
@@ -555,6 +656,9 @@ class ConnectorSettings(BaseModel):
     gcal: ConnectorGCalSettings = Field(default_factory=ConnectorGCalSettings)
     slack: ConnectorSlackSettings = Field(default_factory=ConnectorSlackSettings)
     teams: ConnectorTeamsSettings = Field(default_factory=ConnectorTeamsSettings)
+    microsoft365: ConnectorMicrosoft365Settings = Field(
+        default_factory=ConnectorMicrosoft365Settings
+    )
     linear: ConnectorLinearSettings = Field(default_factory=ConnectorLinearSettings)
     asana: ConnectorAsanaSettings = Field(default_factory=ConnectorAsanaSettings)
     discord: ConnectorDiscordSettings = Field(default_factory=ConnectorDiscordSettings)

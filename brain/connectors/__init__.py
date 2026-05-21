@@ -2,6 +2,7 @@
 
 from .base import Connector, ConnectorEvent
 from .file_connector import FileConnector
+from .microsoft365 import Microsoft365Connector, Microsoft365IngestItem
 from .state import ConnectorStateStore
 
 __all__ = [
@@ -9,4 +10,6 @@ __all__ = [
     "ConnectorEvent",
     "ConnectorStateStore",
     "FileConnector",
+    "Microsoft365Connector",
+    "Microsoft365IngestItem",
 ]

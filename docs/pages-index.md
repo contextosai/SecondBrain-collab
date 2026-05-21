@@ -2,7 +2,7 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-21T06:44:59.649222+00:00 from `docs` (107 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-21T15:38:35.537112+00:00 from `docs` (108 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 
@@ -90,6 +90,7 @@ Use this as a routing table — read the linked file directly when you need the 
 - [`how-to/ingest-and-index.md`](how-to/ingest-and-index.md) — **Ingest And Context** — This guide covers the current ingestion path, promoted knowledge flow, and context-compilation surfaces.
 - [`how-to/integrations/apple-m365.md`](how-to/integrations/apple-m365.md) — **Local Apple Data Plane for Microsoft 365 / Exchange** — This integration lets SecondBrain read Microsoft 365 / Exchange email and calendar data locally on macOS without using Microsoft Graph, Ent…
 - [`how-to/integrations/claude-code.md`](how-to/integrations/claude-code.md) — **Claude Code Integration** — This guide covers how SecondBrain integrates with Claude Code — turning your vault into a live context layer inside every coding session.
+- [`how-to/integrations/microsoft365.md`](how-to/integrations/microsoft365.md) — **Microsoft 365 Graph Sync** — SecondBrain can pull user-authorized Microsoft 365 content into the local vault through Microsoft Graph. This is the direct Graph path for…
 - [`how-to/integrations/music.md`](how-to/integrations/music.md) — **Local Music Integration** — SecondBrain includes a local-first music preference subsystem currently backing Spotify. It operates exclusively in the local runtime datab…
 - [`how-to/integrations/outlook.md`](how-to/integrations/outlook.md) — **Outlook Ingestion on macOS** — This guide shows how to pull selected Microsoft Outlook messages into SecondBrain on a local Mac.
 - [`how-to/integrations-overview.md`](how-to/integrations-overview.md) — **Optional Integrations Operator Guide** — SecondBrain can use Ollama, n8n, Dify, and plugin-backed connectors such as Microsoft Teams without giving up planning, memory, approvals,…

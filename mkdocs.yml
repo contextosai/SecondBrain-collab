@@ -97,6 +97,7 @@ nav:
       - Integrations:
           - Overview: how-to/integrations-overview.md
           - Claude Code: how-to/integrations/claude-code.md
+          - Microsoft 365 Graph: how-to/integrations/microsoft365.md
           - Apple / M365: how-to/integrations/apple-m365.md
           - Outlook for Mac: how-to/integrations/outlook.md
           - Music: how-to/integrations/music.md

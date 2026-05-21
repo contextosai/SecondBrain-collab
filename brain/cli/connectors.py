@@ -6,6 +6,7 @@ from typing import Optional
 import typer
 
 from brain.cli._factory import _ensure_initialized, console, get_event_log
+from brain.cli._factory import get_file_hash_store, get_vector_store
 from brain.ingest import ReplayService
 from brain.runtime.auth_http import AuthProfile, AuthProfileStore, http_request
 
@@ -17,8 +18,8 @@ def register(connectors_app: typer.Typer) -> None:
     ) -> None:
         """Health check for all configured connectors.
 
-        Reports availability for: Gmail, GCal, Slack, Teams, Discord, Linear,
-        Asana, Obsidian, GitHub, Notion.
+        Reports availability for: Gmail, GCal, Slack, Teams, Microsoft 365,
+        Discord, Linear, Asana, Obsidian, GitHub, Notion.
 
         Example::
 
@@ -70,6 +71,13 @@ def register(connectors_app: typer.Typer) -> None:
             from brain.connectors.teams import teams_status_snapshot
 
             snapshot = teams_status_snapshot(settings)
+            return bool(snapshot["ok"]), str(snapshot["detail"])
+
+        # Microsoft 365
+        def _microsoft365():
+            from brain.connectors.microsoft365 import microsoft365_status_snapshot
+
+            snapshot = microsoft365_status_snapshot(settings)
             return bool(snapshot["ok"]), str(snapshot["detail"])
 
         # Discord
@@ -143,6 +151,7 @@ def register(connectors_app: typer.Typer) -> None:
             ("gcal", _gcal),
             ("slack", _slack),
             ("teams", _teams),
+            ("microsoft365", _microsoft365),
             ("discord", _discord),
             ("linear", _linear),
             ("asana", _asana),
@@ -160,6 +169,188 @@ def register(connectors_app: typer.Typer) -> None:
         for r in results:
             icon = "[green]✓[/green]" if r["ok"] else "[red]✗[/red]"
             console.print(f"  {icon}  [bold]{r['name']:<12}[/bold] {r['detail']}")
+
+    @connectors_app.command("m365-device-login")
+    def connectors_m365_device_login(
+        client_id: str = typer.Option("", "--client-id", help="Microsoft Entra app client ID."),
+        tenant: str = typer.Option("", "--tenant", help="Tenant, domain, or organizations."),
+        scope: Optional[list[str]] = typer.Option(
+            None,
+            "--scope",
+            help="Graph delegated scope. Repeat or use config defaults.",
+        ),
+        token_env: str = typer.Option("", "--token-env", help="Keychain token name to store."),
+        json_out: bool = typer.Option(False, "--json"),
+    ) -> None:
+        """Sign in with Microsoft identity device-code flow for Microsoft 365 sync."""
+        import json as _json
+
+        from brain.connectors.teams_auth import (
+            poll_device_code_token,
+            request_device_code,
+            resolve_client_id,
+            store_token_response,
+        )
+
+        settings = _ensure_initialized()
+        m365_settings = settings.connectors.microsoft365
+        resolved_client_id = resolve_client_id(
+            client_id=client_id or m365_settings.oauth_client_id,
+            client_id_env=m365_settings.oauth_client_id_env,
+        )
+        if not resolved_client_id:
+            console.print(
+                "[red]Device login requires a Microsoft Entra public-client app ID.[/red]"
+            )
+            console.print(
+                f"[dim]Set {m365_settings.oauth_client_id_env} or pass --client-id.[/dim]"
+            )
+            raise typer.Exit(1)
+        resolved_tenant = tenant or m365_settings.oauth_tenant
+        resolved_scopes = scope or list(m365_settings.oauth_scopes)
+        device = request_device_code(
+            client_id=resolved_client_id,
+            tenant=resolved_tenant,
+            scopes=resolved_scopes,
+        )
+        parsed = _json_payload(device)
+        if not parsed.get("device_code"):
+            console.print(f"[red]{parsed or device.get('body') or device.get('error')}[/red]")
+            raise typer.Exit(1)
+        if not json_out:
+            console.print(parsed.get("message") or "")
+            console.print(f"[dim]Code expires in {parsed.get('expires_in', 900)} seconds.[/dim]")
+        token = poll_device_code_token(
+            client_id=resolved_client_id,
+            device_code=str(parsed["device_code"]),
+            tenant=resolved_tenant,
+            interval_s=int(parsed.get("interval") or 5),
+            expires_in_s=int(parsed.get("expires_in") or 900),
+        )
+        stored = store_token_response(token_env or m365_settings.token_env, token)
+        payload = {
+            **stored,
+            "tenant": resolved_tenant,
+            "scope_count": len(resolved_scopes),
+            "provider": "device_code",
+        }
+        if json_out:
+            typer.echo(_json.dumps(payload, indent=2, ensure_ascii=True))
+            return
+        console.print(f"[green]Stored[/green] Microsoft 365 Graph token in {payload['token_env']}.")
+
+    @connectors_app.command("m365-sync")
+    def connectors_m365_sync(
+        source: Optional[list[str]] = typer.Option(
+            None,
+            "--source",
+            "-s",
+            help="Source to sync: mail, calendar, files, teams. Repeat or comma-separate.",
+        ),
+        mail_query: Optional[str] = typer.Option(None, "--mail-query"),
+        mail_folder: Optional[str] = typer.Option(None, "--mail-folder"),
+        limit: Optional[int] = typer.Option(
+            None,
+            "--limit",
+            help="Primary per-source limit for mail, calendar, and files.",
+        ),
+        chats_limit: Optional[int] = typer.Option(None, "--chats-limit"),
+        chat_messages: Optional[int] = typer.Option(None, "--chat-messages"),
+        team_channel: Optional[list[str]] = typer.Option(
+            None,
+            "--team-channel",
+            help="Teams channel as TEAM_ID/CHANNEL_ID or TEAM_ID|CHANNEL_ID. Repeatable.",
+        ),
+        channel_messages: Optional[int] = typer.Option(None, "--channel-messages"),
+        days_back: Optional[int] = typer.Option(None, "--days-back"),
+        days_ahead: Optional[int] = typer.Option(None, "--days-ahead"),
+        download_files: Optional[bool] = typer.Option(
+            None,
+            "--download-files/--metadata-only",
+            help="Download supported OneDrive files instead of writing metadata notes only.",
+        ),
+        max_file_bytes: Optional[int] = typer.Option(None, "--max-file-bytes"),
+        max_pages: int = typer.Option(3, "--max-pages", min=1, max=25),
+        dry_run: bool = typer.Option(False, "--dry-run"),
+        write_vault: bool = typer.Option(True, "--write-vault/--no-write-vault"),
+        ingest: bool = typer.Option(False, "--ingest/--no-ingest"),
+        force: bool = typer.Option(False, "--force"),
+        json_out: bool = typer.Option(False, "--json"),
+    ) -> None:
+        """Sync Microsoft 365 mail, calendar, OneDrive files, and Teams into the vault."""
+        import json as _json
+
+        from brain.connectors.microsoft365 import Microsoft365Connector, write_items_to_vault
+
+        settings = _ensure_initialized()
+        m365 = settings.connectors.microsoft365
+        sources = _normalize_m365_sources(source, fallback=list(m365.default_sources))
+        connector = Microsoft365Connector.from_settings(m365)
+        result = connector.sync(
+            sources=tuple(sources),
+            mail_folder_id=mail_folder or m365.mail_folder_id,
+            mail_query=mail_query if mail_query is not None else m365.mail_query,
+            mail_limit=limit or m365.mail_limit,
+            calendar_days_back=days_back if days_back is not None else m365.calendar_days_back,
+            calendar_days_ahead=days_ahead if days_ahead is not None else m365.calendar_days_ahead,
+            calendar_limit=limit or m365.calendar_limit,
+            drive_limit=limit or m365.drive_limit,
+            chats_limit=chats_limit if chats_limit is not None else m365.chats_limit,
+            chat_messages_per_chat=(
+                chat_messages if chat_messages is not None else m365.chat_messages_per_chat
+            ),
+            team_channel_ids=tuple(team_channel or m365.team_channel_ids),
+            channel_messages_per_channel=(
+                channel_messages
+                if channel_messages is not None
+                else m365.channel_messages_per_channel
+            ),
+            download_files=(
+                bool(download_files) if download_files is not None else bool(m365.download_files)
+            ),
+            download_extensions=tuple(m365.download_extensions),
+            max_file_bytes=max_file_bytes or m365.max_file_bytes,
+            max_pages=max_pages,
+        )
+
+        paths: list[Path] = []
+        ingest_payload: dict | None = None
+        if not dry_run and write_vault and result.items:
+            paths = write_items_to_vault(
+                result.items,
+                settings.paths.vault,
+                output_dir=m365.output_dir,
+            )
+        if not dry_run and ingest and paths:
+            ingest_payload = _ingest_written_paths(paths, force=force)
+
+        payload = {
+            "synced": len(result.items),
+            "counts": result.counts,
+            "errors": result.errors,
+            "sources": sources,
+            "dry_run": dry_run,
+            "write_vault": write_vault,
+            "paths": [str(path) for path in paths],
+            "ingest": ingest_payload,
+        }
+        if json_out:
+            typer.echo(_json.dumps(payload, indent=2, ensure_ascii=True))
+            return
+        status = "dry-run found" if dry_run else "synced"
+        console.print(f"[green]Microsoft 365 {status} {len(result.items)} item(s).[/green]")
+        for source_name, count in result.counts.items():
+            console.print(f"  {source_name}: {count}")
+        for error in result.errors:
+            console.print(f"  [red]{error.get('source')}:[/red] {error.get('error')}")
+        for path in paths[:10]:
+            console.print(f"  [dim]{path}[/dim]")
+        if ingest_payload:
+            console.print(
+                "[green]Ingested[/green] "
+                f"{ingest_payload['indexed_count']} file(s), "
+                f"chunks={ingest_payload['total_chunks']}"
+            )
 
     @connectors_app.command("auth-list")
     def connectors_auth_list(json_out: bool = typer.Option(False, "--json")):
@@ -375,3 +566,72 @@ def _parse_kv_pairs(values: list[str]) -> dict[str, str]:
         key, value = item.split("=", 1)
         data[key.strip()] = value.strip()
     return data
+
+
+def _json_payload(payload: dict) -> dict:
+    parsed = payload.get("json")
+    if isinstance(parsed, dict):
+        return parsed
+    raw = str(payload.get("body") or "")
+    if not raw:
+        return {}
+    import json
+
+    try:
+        decoded = json.loads(raw)
+    except json.JSONDecodeError:
+        return {}
+    return decoded if isinstance(decoded, dict) else {}
+
+
+def _normalize_m365_sources(values: list[str] | None, *, fallback: list[str]) -> list[str]:
+    sources: list[str] = []
+    raw_values = values or fallback
+    for raw in raw_values:
+        for token in str(raw or "").replace(",", " ").split():
+            normalized = token.strip().casefold()
+            if normalized == "onedrive":
+                normalized = "files"
+            if normalized not in {"mail", "calendar", "files", "teams"}:
+                raise typer.BadParameter(
+                    "Microsoft 365 source must be one of: mail, calendar, files, teams"
+                )
+            if normalized not in sources:
+                sources.append(normalized)
+    return sources or ["mail", "calendar", "files", "teams"]
+
+
+def _ingest_written_paths(paths: list[Path], *, force: bool) -> dict:
+    from brain.ingest import IngestOptions, IngestService
+
+    settings = _ensure_initialized()
+    service = IngestService(get_vector_store(), get_file_hash_store(), get_event_log())
+    options = IngestOptions(
+        supported_extensions=tuple(settings.ingest.supported_extensions),
+        recursive=False,
+        skip_hidden=settings.ingest.skip_hidden,
+        incremental=settings.ingest.incremental,
+        force=force,
+        max_chunk_size=settings.chunking.max_chunk_size,
+        overlap=settings.chunking.overlap,
+        continue_on_error=True,
+    )
+    totals = {
+        "indexed_count": 0,
+        "skipped_count": 0,
+        "skipped_unchanged": 0,
+        "skipped_hidden": 0,
+        "error_count": 0,
+        "total_chunks": 0,
+    }
+    for path in paths:
+        if path.suffix.lower() not in {ext.lower() for ext in options.supported_extensions}:
+            continue
+        summary = service.ingest_path(path, options)
+        totals["indexed_count"] += summary.indexed_count
+        totals["skipped_count"] += summary.skipped_count
+        totals["skipped_unchanged"] += summary.skipped_unchanged
+        totals["skipped_hidden"] += summary.skipped_hidden
+        totals["error_count"] += summary.error_count
+        totals["total_chunks"] += summary.total_chunks
+    return totals

@@ -10,9 +10,9 @@ policy control.
 - Ollama is only a provider and embedding backend.
 - n8n is only a governed automation adapter.
 - Dify is only an optional specialized tool adapter.
-- Teams uses two existing integration surfaces: Microsoft Graph for background
-  reads/writes, and the gateway channel runtime for conversational inbound
-  turns.
+- Microsoft 365 uses Microsoft Graph for user-authorized Outlook mail,
+  calendar, OneDrive/SharePoint files, and Teams sync into the local vault.
+- Teams also uses the gateway channel runtime for conversational inbound turns.
 - All approvals, tracing, event logging, retrieval, memory, and decisions stay inside SecondBrain.
 
 ## What This Is Not
@@ -50,6 +50,17 @@ policy control.
 - `teams.bot.inbound` — gateway channel ingress for Bot Framework message activities.
 - `teams.bot.conversation_reference.store` — local storage for Bot Framework conversation references.
 
+### Microsoft 365 connector sync
+
+- `sb connectors m365-device-login` — cache a Microsoft Graph token for
+  Outlook, calendar, files, and Teams reads.
+- `sb connectors m365-sync --dry-run --json` — preview sync counts before
+  writing anything.
+- `sb connectors m365-sync --ingest` — write vault artifacts and feed them into
+  the normal ingest/index path.
+- `sb connectors m365-sync --source files --download-files --ingest` — also
+  store bounded local copies of supported OneDrive files.
+
 ## Environment Variables
 
 ```bash
@@ -82,6 +93,10 @@ SB_OLLAMA_HOST="http://localhost:11434"
 # Env fallback: TEAMS_GRAPH_TOKEN=your-microsoft-graph-access-token
 # Conversational ingress: configure channels.teams in ~/.secondbrain/gateway.yaml
 # Proactive gateway sends: TEAMS_BOT_APP_ID and TEAMS_BOT_APP_PASSWORD
+
+# Microsoft 365 Graph sync
+# M365_GRAPH_CLIENT_ID=your-public-client-app-id
+# M365_GRAPH_TOKEN=your-microsoft-graph-access-token
 ```
 
 `SB_OLLAMA_EMBED_MODEL` controls embedding backend selection:
@@ -188,6 +203,10 @@ sb teams create-planner-task <plan_id> <bucket_id> "Follow up" --dry-run --json
 sb teams update-planner-task <task_id> --title "Renamed" --dry-run --json
 sb teams update-planner-task-details <task_id> --description "Details" --checklist-item "Call Ada" --dry-run --json
 sb teams delete-planner-task <task_id> --dry-run --json
+sb connectors m365-device-login
+sb connectors m365-sync --dry-run --json
+sb connectors m365-sync --source mail --source calendar --ingest
+sb connectors m365-sync --source files --download-files --max-file-bytes 2000000 --ingest
 ```
 
 ## Troubleshooting
@@ -223,6 +242,13 @@ sb teams delete-planner-task <task_id> --dry-run --json
   Re-fetch the task with `sb teams planner-task <task_id> --json` and retry
   with the latest `@odata.etag`, or omit `--etag` so SecondBrain fetches before
   writing.
+- `sb connectors m365-sync` reports Graph 403:
+  The token is valid but lacks the delegated scope required for that source.
+  Re-run `sb connectors m365-device-login` with the needed scopes or ask the
+  tenant admin to grant consent.
+- OneDrive sync writes only metadata:
+  That is the default. Add `--download-files` to store bounded local copies of
+  supported file types.
 - Dify output shape is missing vendor fields:
   That is intentional; only normalized `DifyResult` fields leave the integration layer.
 

@@ -40,6 +40,18 @@ def _make_settings(tmp_path: Path, monkeypatch=None):
     settings.connectors.teams.azure_cli_timeout_s = 15
     settings.connectors.teams.enabled = False
 
+    # Microsoft 365
+    settings.connectors.microsoft365.auth_provider = "keychain"
+    settings.connectors.microsoft365.token_env = "M365_GRAPH_TOKEN"
+    settings.connectors.microsoft365.fallback_token_envs = []
+    settings.connectors.microsoft365.base_url = "https://graph.microsoft.com/v1.0"
+    settings.connectors.microsoft365.azure_cli_timeout_s = 15
+    settings.connectors.microsoft365.oauth_client_id = ""
+    settings.connectors.microsoft365.oauth_client_id_env = "M365_GRAPH_CLIENT_ID"
+    settings.connectors.microsoft365.oauth_tenant = "organizations"
+    settings.connectors.microsoft365.oauth_scopes = ["User.Read", "Mail.Read"]
+    settings.connectors.microsoft365.enabled = False
+
     # Discord
     settings.connectors.discord.webhook_env = "DISCORD_WEBHOOK_URL"
     settings.connectors.discord.bot_token_env = "DISCORD_BOT_TOKEN"
@@ -306,6 +318,7 @@ def test_status_returns_all_connectors(tmp_path):
         "gcal",
         "slack",
         "teams",
+        "microsoft365",
         "discord",
         "linear",
         "asana",

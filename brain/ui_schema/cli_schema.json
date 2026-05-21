@@ -16661,6 +16661,8 @@
         "auth-test",
         "export-events",
         "github-sync",
+        "m365-device-login",
+        "m365-sync",
         "notion-sync",
         "replay-events",
         "status"
@@ -16977,6 +16979,289 @@
     },
     {
       "arguments": [],
+      "description": "Sign in with Microsoft identity device-code flow for Microsoft 365 sync.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--client-id"
+          ],
+          "help": "Microsoft Entra app client ID.",
+          "name": "client_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--tenant"
+          ],
+          "help": "Tenant, domain, or organizations.",
+          "name": "tenant",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--scope"
+          ],
+          "help": "Graph delegated scope. Repeat or use config defaults.",
+          "multiple": true,
+          "name": "scope",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--token-env"
+          ],
+          "help": "Keychain token name to store.",
+          "name": "token_env",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "connectors",
+        "m365-device-login"
+      ],
+      "path_str": "sb connectors m365-device-login",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Sync Microsoft 365 mail, calendar, OneDrive files, and Teams into the vault.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--source",
+            "-s"
+          ],
+          "help": "Source to sync: mail, calendar, files, teams. Repeat or comma-separate.",
+          "multiple": true,
+          "name": "source",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--mail-query"
+          ],
+          "help": "",
+          "name": "mail_query",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--mail-folder"
+          ],
+          "help": "",
+          "name": "mail_folder",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Primary per-source limit for mail, calendar, and files.",
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--chats-limit"
+          ],
+          "help": "",
+          "name": "chats_limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--chat-messages"
+          ],
+          "help": "",
+          "name": "chat_messages",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--team-channel"
+          ],
+          "help": "Teams channel as TEAM_ID/CHANNEL_ID or TEAM_ID|CHANNEL_ID. Repeatable.",
+          "multiple": true,
+          "name": "team_channel",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--channel-messages"
+          ],
+          "help": "",
+          "name": "channel_messages",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--days-back"
+          ],
+          "help": "",
+          "name": "days_back",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--days-ahead"
+          ],
+          "help": "",
+          "name": "days_ahead",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--download-files",
+            "--metadata-only"
+          ],
+          "help": "Download supported OneDrive files instead of writing metadata notes only.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "download_files",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--max-file-bytes"
+          ],
+          "help": "",
+          "name": "max_file_bytes",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": 3,
+          "flags": [
+            "--max-pages"
+          ],
+          "help": "",
+          "name": "max_pages",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--dry-run"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "dry_run",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--write-vault",
+            "--no-write-vault"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "write_vault",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--ingest",
+            "--no-ingest"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "ingest",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--force"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "connectors",
+        "m365-sync"
+      ],
+      "path_str": "sb connectors m365-sync",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
       "description": "Sync Notion pages into the vault (incremental).",
       "effect": "side_effecting",
       "flags": [
@@ -17039,7 +17324,7 @@
     },
     {
       "arguments": [],
-      "description": "Health check for all configured connectors.\n\nReports availability for: Gmail, GCal, Slack, Teams, Discord, Linear,\nAsana, Obsidian, GitHub, Notion.\n\nExample::\n\n    sb connectors status\n    sb connectors status --json",
+      "description": "Health check for all configured connectors.\n\nReports availability for: Gmail, GCal, Slack, Teams, Microsoft 365,\nDiscord, Linear, Asana, Obsidian, GitHub, Notion.\n\nExample::\n\n    sb connectors status\n    sb connectors status --json",
       "effect": "read_only",
       "flags": [
         {
@@ -57730,8 +58015,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1007,
-    "groups": 177,
-    "total": 1184
+    "commands": 1020,
+    "groups": 179,
+    "total": 1199
   }
 }
