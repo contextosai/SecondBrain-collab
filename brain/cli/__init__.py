@@ -62,6 +62,7 @@ from brain.cli import approvals_cmd as _approvals_cmd
 from brain.cli import asana_cmd as _asana_cmd
 from brain.cli import ask as _ask
 from brain.cli import autodata_cmd as _autodata_cmd
+from brain.cli import session_log_cmd as _session_log_cmd
 from brain.cli import autogenesis_cmd as _autogenesis_cmd
 from brain.cli import automations as _automations
 from brain.cli import backup_cmd as _backup_cmd
@@ -603,6 +604,7 @@ _voice.register(app)
 _run_pattern.register(app)
 _meeting_cmd.register(app)
 _kernel_cmd.register(app)
+_session_log_cmd.register(app)
 _listen_cmd.register(app)
 _capture_cmd.register(app)
 _meet_cmd.register(app)

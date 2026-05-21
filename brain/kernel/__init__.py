@@ -270,7 +270,33 @@ from .run_error_handlers import (
     RunErrorHandlerResult,
     RunErrorHandlers,
 )
-from .session import InMemorySession, SQLiteSession, SessionBase, SessionProtocol
+from .session import (
+    InMemorySession,
+    SessionBase,
+    SessionForkError,
+    SessionProtocol,
+    SQLiteSession,
+)
+from .execution_log import (
+    ExecutionEvent,
+    ExecutionLog,
+    ExecutionLogError,
+    ExecutionState,
+    InFlightTracker,
+    InMemoryExecutionLog,
+    PendingExec,
+    SQLiteExecutionLog,
+    new_exec_id,
+)
+from .confirmation import (
+    confirmation_message,
+    decision_from,
+    has_confirmation_answer,
+    make_approval,
+    make_decline,
+    waits_for_confirmation,
+    waits_for_user,
+)
 from .strict_schema import StrictSchemaError, ensure_strict_json_schema, resolve_ref
 from .policies import (
     ChatMessage,
@@ -404,7 +430,26 @@ __all__ = [
     "InMemorySession",
     "SQLiteSession",
     "SessionBase",
+    "SessionForkError",
     "SessionProtocol",
+    # Execution log
+    "ExecutionEvent",
+    "ExecutionLog",
+    "ExecutionLogError",
+    "ExecutionState",
+    "InFlightTracker",
+    "InMemoryExecutionLog",
+    "PendingExec",
+    "SQLiteExecutionLog",
+    "new_exec_id",
+    # Confirmation helpers
+    "confirmation_message",
+    "decision_from",
+    "has_confirmation_answer",
+    "make_approval",
+    "make_decline",
+    "waits_for_confirmation",
+    "waits_for_user",
     # Run error handlers
     "ErrorKind",
     "RunErrorData",

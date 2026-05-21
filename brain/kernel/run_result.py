@@ -59,6 +59,10 @@ class RunResult:
     output_guardrail_results: list[OutputGuardrailRunResult] = field(default_factory=list)
     turn_count: int = 0
     error: str | None = None
+    # Set when the Runner is configured with an ExecutionLog. Lets the
+    # caller correlate this RunResult with rows in the execution log
+    # (e.g. for postmortems or to resume after a crash).
+    exec_id: str = ""
 
     @property
     def ok(self) -> bool:

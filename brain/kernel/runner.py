@@ -141,6 +141,28 @@ class RunnerConfig:
     approvals: ApprovalRegistry | None = None
     approval_timeout_s: float | None = None
     error_handlers: RunErrorHandlers = field(default_factory=RunErrorHandlers)
+    # Optional crash-resumable execution-lifecycle hookup. When
+    # ``execution_log`` is set, the Runner stamps a PENDING row at run
+    # start, a COMPLETED row on success, or a FAILED row carrying the
+    # error string on any failure path.
+    execution_log: Any = None
+    # Optional process-local single-writer guard. When set, the Runner
+    # rejects a concurrent run on the same ``exec_id`` instead of
+    # corrupting the lifecycle log.
+    in_flight_tracker: Any = None
+    # Stable id for this run's lifecycle entries. Generated if omitted.
+    # Surface this on RunResult so the caller can correlate.
+    exec_id: str | None = None
+    # ``session_id`` to record alongside lifecycle events when the
+    # caller wants to associate execs with a session. Falls back to
+    # ``ctx.session_id`` when ``ctx`` carries one.
+    session_id: str | None = None
+    # When this Runner.run is a *sub-execution* of an outer agent,
+    # set ``parent_exec_id`` to the outer ``exec_id``. The wrapper
+    # stamps the linkage on the child's PENDING row so the lifecycle
+    # log can render parent→child trees for postmortems. Only meaningful
+    # when ``execution_log`` is also set.
+    parent_exec_id: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -195,6 +217,114 @@ async def _finalize_failure(
         logging.getLogger(__name__).debug(
             "_finalize_failure: on_run_end raised (suppressed)", exc_info=True
         )
+
+
+async def _run_with_execution_logging(
+    *,
+    config: RunnerConfig,
+    ctx: RunContext,
+    agent_name: str,
+    prompt: str,
+    run_fn,
+) -> RunResult:
+    """Stamp execution-log lifecycle events around a Runner invocation.
+
+    No-op when ``config.execution_log`` is unset, so existing callers
+    that don't opt in see zero behaviour change. When opted in:
+
+    1. Mint or use the caller-supplied ``exec_id``.
+    2. Acquire the in-flight lock if one is attached; reject the run
+       (with ``ExecutionLogError``) when another writer already holds
+       the id — silently double-writing would corrupt the lifecycle.
+    3. Decide *fresh start vs resume*:
+
+       * No prior events for this ``exec_id`` → write PENDING with the
+         initial prompt as input.
+       * Prior ``state == PENDING`` → resume mode. Validate via
+         :meth:`ExecutionLog.resume_check` (which enforces the
+         agent-id lock) and skip the start() write — the existing
+         PENDING row stands as the canonical start.
+       * Prior terminal state (``COMPLETED`` / ``FAILED``) → reject.
+         Re-running a settled exec is the kind of footgun that would
+         silently corrupt history; callers wanting a retry should mint
+         a fresh ``exec_id``.
+
+    4. Run the agent. On any return path, write COMPLETED on success or
+       FAILED with the error string. Both are read from the returned
+       ``RunResult`` (its ``error`` field is the canonical signal that
+       the runner set on any failure path).
+    5. Release the in-flight lock.
+
+    The wrapper deliberately catches and re-raises unexpected
+    exceptions: if ``run_fn`` itself blows up (rather than returning a
+    RunResult with ``error`` set), we still mark the exec FAILED before
+    propagating.
+    """
+    exec_log = config.execution_log
+    if exec_log is None:
+        return await run_fn()
+
+    # Late-import the error type so the runner module doesn't have a
+    # hard import dependency on execution_log when callers don't use it.
+    from brain.kernel.execution_log import ExecutionLogError, ExecutionState, new_exec_id
+
+    caller_supplied_id = bool(config.exec_id)
+    exec_id = config.exec_id or new_exec_id()
+    session_id = config.session_id or getattr(ctx, "session_id", "") or ""
+
+    release_lock = None
+    if config.in_flight_tracker is not None:
+        held, release_lock = config.in_flight_tracker.acquire(exec_id)
+        if held:
+            raise ExecutionLogError(
+                f"exec_id {exec_id} is already in flight (rejecting concurrent writer)"
+            )
+
+    try:
+        # Resume detection: only meaningful when the caller pinned an
+        # exec_id. A freshly-minted id can't have prior events.
+        is_resume = False
+        if caller_supplied_id:
+            prior_state = await exec_log.latest_state(exec_id)
+            if prior_state == ExecutionState.COMPLETED:
+                raise ExecutionLogError(
+                    f"exec_id {exec_id} is already completed; mint a new id to retry"
+                )
+            if prior_state == ExecutionState.FAILED:
+                raise ExecutionLogError(
+                    f"exec_id {exec_id} terminated as FAILED; mint a new id to retry"
+                )
+            if prior_state == ExecutionState.PENDING:
+                # Validates agent_id match (raises if mismatched) and
+                # returns the canonical start metadata. We discard the
+                # return value here — the wrapper just needed the side
+                # effect of the check.
+                await exec_log.resume_check(exec_id, agent_name)
+                is_resume = True
+
+        if not is_resume:
+            await exec_log.start(
+                exec_id,
+                session_id,
+                agent_name,
+                inputs=[{"role": "user", "content": prompt}],
+                parent_exec_id=config.parent_exec_id or "",
+            )
+        try:
+            result = await run_fn()
+        except BaseException as exc:  # noqa: BLE001  # propagate after marking FAILED
+            await exec_log.fail(exec_id, f"{type(exc).__name__}: {exc}")
+            raise
+        # Mirror the exec_id back onto the result so callers can correlate.
+        result.exec_id = exec_id
+        if result.error:
+            await exec_log.fail(exec_id, result.error)
+        else:
+            await exec_log.complete(exec_id)
+        return result
+    finally:
+        if release_lock is not None:
+            release_lock()
 
 
 def _session_items_to_run_items(session_items: list[Any]) -> list[Any]:
@@ -263,16 +393,81 @@ class Runner:
         config: RunnerConfig | None = None,
     ) -> RunResult:
         """Drive *agent* to completion and return a :class:`RunResult`."""
-        return await _execute(
-            agent=agent,
+        cfg = config or RunnerConfig()
+        ctx_local = ctx or RunContext(agent_name=agent.name)
+        registry = dict(agent_registry or {})
+
+        async def _run() -> RunResult:
+            return await _execute(
+                agent=agent,
+                prompt=prompt,
+                model_call_fn=model_call_fn,
+                ctx=ctx_local,
+                session=session,
+                agent_registry=registry,
+                config=cfg,
+                streamed=None,
+            )
+
+        return await _run_with_execution_logging(
+            config=cfg,
+            ctx=ctx_local,
+            agent_name=agent.name,
             prompt=prompt,
-            model_call_fn=model_call_fn,
-            ctx=ctx or RunContext(agent_name=agent.name),
-            session=session,
-            agent_registry=dict(agent_registry or {}),
-            config=config or RunnerConfig(),
-            streamed=None,
+            run_fn=_run,
         )
+
+    @staticmethod
+    async def recover_pending(exec_id: str, exec_log) -> dict:
+        """Extract resume context from a PENDING start row.
+
+        Reads the canonical PENDING event for ``exec_id`` and returns a
+        dict carrying everything a caller needs to reconstruct the
+        original :meth:`Runner.run` invocation:
+
+        * ``agent_name`` — the agent that started the exec; pass this
+          back as the ``AgentDefinition.name`` (the caller looks up the
+          definition out-of-band, since the log doesn't carry it).
+        * ``prompt`` — the original user prompt extracted from the
+          PENDING row's ``inputs``. Falls back to "" if no user role
+          appears (unusual but possible if a caller side-loaded).
+        * ``session_id`` — the original session id, useful for re-
+          attaching the same session to the resumed run.
+
+        Raises :class:`ExecutionLogError` (re-exported from
+        :mod:`brain.kernel.execution_log`) when the exec doesn't exist
+        or has already terminated — same loud-failure stance as
+        :meth:`ExecutionLog.resume_check`.
+        """
+        from brain.kernel.execution_log import ExecutionLogError, ExecutionState
+
+        events = await exec_log.events(exec_id)
+        if not events:
+            raise ExecutionLogError(f"exec_id {exec_id} has no events")
+        # The canonical start row is the first PENDING event carrying
+        # an agent_id — lifecycle wrappers append later PENDING rows
+        # for ``record_outputs`` without re-stamping that metadata.
+        start = next(
+            (ev for ev in events if ev.state == ExecutionState.PENDING and ev.agent_id),
+            None,
+        )
+        if start is None:
+            raise ExecutionLogError(
+                f"exec_id {exec_id} has no PENDING start event with an agent_id"
+            )
+        latest = events[-1].state
+        if latest != ExecutionState.PENDING:
+            raise ExecutionLogError(f"exec_id {exec_id} is not resumable (state={latest})")
+        prompt = ""
+        for inp in start.inputs:
+            if inp.get("role") == "user":
+                prompt = str(inp.get("content", ""))
+                break
+        return {
+            "agent_name": start.agent_id,
+            "session_id": start.session_id,
+            "prompt": prompt,
+        }
 
     @staticmethod
     def run_streamed(
@@ -292,8 +487,8 @@ class Runner:
         registry = dict(agent_registry or {})
 
         async def _runner_task() -> None:
-            try:
-                result = await _execute(
+            async def _run() -> RunResult:
+                return await _execute(
                     agent=agent,
                     prompt=prompt,
                     model_call_fn=model_call_fn,
@@ -302,6 +497,15 @@ class Runner:
                     agent_registry=registry,
                     config=cfg,
                     streamed=streamed,
+                )
+
+            try:
+                result = await _run_with_execution_logging(
+                    config=cfg,
+                    ctx=ctx_local,
+                    agent_name=agent.name,
+                    prompt=prompt,
+                    run_fn=_run,
                 )
                 streamed.complete(result)
             except BaseException as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere

@@ -115,6 +115,7 @@
         "dev",
         "diff",
         "dify",
+        "digest",
         "discord",
         "docs",
         "doctor",
@@ -221,6 +222,7 @@
         "sentinel",
         "serve",
         "serve-token",
+        "session-log",
         "sessions",
         "simulate",
         "skills",
@@ -20075,6 +20077,79 @@
         "workflow"
       ],
       "path_str": "sb dify workflow",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Proactive briefings from the second brain.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "digest"
+      ],
+      "path_str": "sb digest",
+      "subcommands": [
+        "morning"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "Today's briefing: stale commitments, pending actions, capture pulse.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--vault",
+            "-v"
+          ],
+          "help": "Vault path (defaults to settings.paths.vault).",
+          "name": "vault_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": 14,
+          "flags": [
+            "--stale-days"
+          ],
+          "help": "Days before a commitment counts as stale.",
+          "name": "stale_days",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": 5,
+          "flags": [
+            "--top"
+          ],
+          "help": "Max stale commitments to surface.",
+          "name": "top",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": 7,
+          "flags": [
+            "--capture-window"
+          ],
+          "help": "Days of capture activity to summarise.",
+          "name": "capture_window",
+          "required": false,
+          "type": "integer"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "digest",
+        "morning"
+      ],
+      "path_str": "sb digest morning",
       "subcommands": []
     },
     {
@@ -45541,6 +45616,587 @@
     },
     {
       "arguments": [],
+      "description": "Durable session log \u2014 list/replay/fork items by seq.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "session-log"
+      ],
+      "path_str": "sb session-log",
+      "subcommands": [
+        "clear",
+        "exec-events",
+        "exec-status",
+        "exec-tree",
+        "executions",
+        "fork",
+        "items",
+        "pending-sessions",
+        "replay",
+        "resume-check",
+        "tail"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "session_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Delete all items for a session.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the session SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--yes",
+            "-y"
+          ],
+          "help": "Skip the confirmation prompt.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "yes",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "clear"
+      ],
+      "path_str": "sb session-log clear",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "exec_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Replay every event for one execution, in append order.\n\nUseful for postmortems: see the agent_id, every input it received,\nevery output it emitted, and the final state.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "exec-events"
+      ],
+      "path_str": "sb session-log exec-events",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "exec_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show the latest state for one execution.\n\nReturns an empty state ('') if the exec_id is unknown \u2014 handy for\nscripting (\"did we ever start this?\").",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "exec-status"
+      ],
+      "path_str": "sb session-log exec-status",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "exec_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Render the parent \u2192 child execution tree rooted at ``exec_id``.\n\nEach child exec is a separate :meth:`Runner.run` that named the\nparent in ``RunnerConfig.parent_exec_id``. Sub-runs spawned without\nsetting that field show up as their own roots, not as children of\nanything \u2014 the linkage is opt-in.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 16,
+          "flags": [
+            "--max-depth"
+          ],
+          "help": "Maximum tree depth to walk (defensive against malformed parent loops).",
+          "name": "max_depth",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "exec-tree"
+      ],
+      "path_str": "sb session-log exec-tree",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "session_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "List pending (and optionally completed/failed) executions for a session.\n\nUse this after a crash to find resumable execs:\n\n    sb session-log executions <session> --pending-only",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--pending-only"
+          ],
+          "help": "Only show executions still in PENDING state (i.e. resumable).",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "pending_only",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "executions"
+      ],
+      "path_str": "sb session-log executions",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "src",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "name": "dest",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Fork a session at the given checkpoint into a new session id.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": 0,
+          "flags": [
+            "--src-seq"
+          ],
+          "help": "Seq to fork at (inclusive). 0 means fork the whole history.",
+          "name": "src_seq",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the session SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "fork"
+      ],
+      "path_str": "sb session-log fork",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "session_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "List all items for a session in seq order.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the session SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON instead of human output.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "items"
+      ],
+      "path_str": "sb session-log items",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List sessions that have any PENDING execs.\n\nDaemon-startup pattern: scan once on boot, then drive recovery\nper session via ``sb session-log executions <id> --pending-only``\n+ ``sb session-log resume-check`` (or via the Python API).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--show-execs"
+          ],
+          "help": "Also list each pending exec_id under its session.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "show_execs",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "pending-sessions"
+      ],
+      "path_str": "sb session-log pending-sessions",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "session_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Replay items strictly after the given seq.\n\nErrors loudly if ``last_seq`` does not exist in the session \u2014 a\nsilent \"replay everything\" on a typo would lose data.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--last-seq"
+          ],
+          "help": "Last seq the client saw; the log replays items strictly after this seq.",
+          "name": "last_seq",
+          "required": true,
+          "type": "integer"
+        },
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the session SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "replay"
+      ],
+      "path_str": "sb session-log replay",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "exec_id",
+          "required": true,
+          "type": "text"
+        },
+        {
+          "name": "agent_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Check whether ``agent_id`` can legitimately resume ``exec_id``.\n\nErrors loudly if the exec is already terminal or if it was started\nby a different agent \u2014 silently swapping agents would corrupt the\ntranscript on resume.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "resume-check"
+      ],
+      "path_str": "sb session-log resume-check",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "session_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show the last item and whether the session is paused on a confirmation.\n\nUseful in scripts: the tail-based confirmation predicates\n(waits_for_confirmation, waits_for_user) are what an agent loop\nuses to decide whether to auto-advance.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": ".secondbrain/sessions.sqlite",
+          "flags": [
+            "--db"
+          ],
+          "help": "Path to the session SQLite file.",
+          "name": "db",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "session-log",
+        "tail"
+      ],
+      "path_str": "sb session-log tail",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
       "description": "Chat, durable background session, and recurring scout automation operations.",
       "effect": "read_only",
       "flags": [],
@@ -58015,8 +58671,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1020,
+    "commands": 1021,
     "groups": 179,
-    "total": 1199
+    "total": 1200
   }
 }
