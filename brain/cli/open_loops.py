@@ -16,7 +16,29 @@ from brain.cli._factory import (
     get_event_log,
 )
 from brain.config import get_settings
-from brain.open_loops import resolve_open_loops, scan_open_loops
+from brain.open_loops import _norm_key, resolve_open_loops, scan_open_loops
+
+# Marker prefixes attached by the meeting extractor — repeated and nested
+# variations of the same logical follow-up differ only by these. Strip them
+# before keying so dedup actually collapses near-duplicates.
+_PREFIX_STRIP_RE = re.compile(
+    r"^\s*(?:[-*]\s*)?(?:\[(?:Follow-?up|Risk|TODO|OPENLOOP|Decision|Action)\]\s*[-:]?\s*)+",
+    re.IGNORECASE,
+)
+
+
+def _loop_dedup_key(body: str) -> str:
+    s = body
+    # The meeting extractor produces variants like ``[Follow-up] - "[Follow-up] ...``
+    # where quotes and marker prefixes alternate. Strip both in a loop until
+    # the body stabilises so all variants collapse to the same key.
+    for _ in range(8):
+        new = s.strip().strip('"').strip("'").strip()
+        new = _PREFIX_STRIP_RE.sub("", new)
+        if new == s:
+            break
+        s = new
+    return _norm_key(s)[:80]
 
 
 @dataclass
@@ -130,15 +152,29 @@ def register(app: typer.Typer) -> None:
         else:
             console.print("[dim]No TODOs found[/dim]")
 
+        # Dedup the artifact-store rows: the store keeps near-duplicates of
+        # the same logical loop (with/without ``[Follow-up]`` prefix, quoted
+        # variants, list-bullet copies). Collapse them by normalized body.
+        deduped_structured = []
+        seen_bodies: set[str] = set()
+        for loop in structured_open_loops:
+            key = _loop_dedup_key(loop.body)
+            if not key:
+                continue
+            if key in seen_bodies:
+                continue
+            seen_bodies.add(key)
+            deduped_structured.append(loop)
+
         # Display Open Loops
-        if structured_open_loops or openloops:
+        if deduped_structured or openloops:
             console.print()
             table = Table(title="Open Loops (Waiting/Blocked)", show_lines=True)
             table.add_column("File", style="cyan", max_width=30)
             table.add_column("Line", justify="right", style="dim")
             table.add_column("Waiting For", style="yellow")
 
-            for loop in structured_open_loops[:20]:
+            for loop in deduped_structured[:20]:
                 evidence = ", ".join(loop.evidence_refs[:1]) or "artifact"
                 table.add_row(evidence, "-", loop.body[:80])
             for loop in openloops:

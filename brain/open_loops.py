@@ -18,10 +18,20 @@ import re
 import time
 from pathlib import Path
 
-_LEGACY_MARKER_RE = re.compile(r"(TODO|OPENLOOP):?\s*(.+)", re.IGNORECASE)
+# Anchor legacy markers to line-start (with optional list/comment prefix) and
+# require word boundaries on TODO/OPENLOOP so prose words like "leptodon" or
+# "openloopless" no longer match.
+_LEGACY_MARKER_RE = re.compile(
+    r"^\s*(?:[-*#]\s+)?(?P<kind>TODO|OPENLOOP)\b:?\s*(?P<body>.+)$",
+    re.IGNORECASE,
+)
 # GFM checkboxes: capture the inner state char + the body text.
 # Indentation is tolerated, list bullet may be ``-`` or ``*``.
 _GFM_TASK_RE = re.compile(r"^\s*[-*]\s\[(?P<state>[ /!])\]\s+(?P<body>.+)$")
+
+# Lines longer than this are almost always log dumps, encoded JSON blobs, or
+# PDF-extraction garbage rather than authored todos — drop them outright.
+_MAX_BODY_LEN = 280
 
 _KIND_BASE_SCORE: dict[str, int] = {
     "OPENLOOP": 55,
@@ -53,6 +63,7 @@ def _gfm_kind(state_char: str) -> str:
 def scan_open_loops(vault_path: Path, limit: int = 100) -> list[dict]:
     now = time.time()
     items: list[dict] = []
+    seen: set[tuple[str, str]] = set()  # (path, normalized text) dedup key
     for md_file in Path(vault_path).rglob("*.md"):
         try:
             rel = str(md_file.relative_to(vault_path))
@@ -62,15 +73,22 @@ def scan_open_loops(vault_path: Path, limit: int = 100) -> list[dict]:
                 mtime_days = 0
             for line_no, line in enumerate(md_file.read_text(encoding="utf-8").splitlines(), 1):
                 # Legacy SB markers take priority — they're explicit signals.
-                legacy = _LEGACY_MARKER_RE.search(line)
+                legacy = _LEGACY_MARKER_RE.match(line)
                 if legacy:
-                    kind = legacy.group(1).upper()
+                    kind = legacy.group("kind").upper()
+                    body = legacy.group("body").strip()
+                    if _is_garbage(body):
+                        continue
+                    norm = _norm_key(body)
+                    if (rel, norm) in seen:
+                        continue
+                    seen.add((rel, norm))
                     items.append(
                         {
                             "path": rel,
                             "line": line_no,
                             "kind": kind,
-                            "text": legacy.group(2).strip(),
+                            "text": body,
                             "mtime_days": mtime_days,
                             "priority_score": _priority_score(kind, mtime_days),
                         }
@@ -83,12 +101,19 @@ def scan_open_loops(vault_path: Path, limit: int = 100) -> list[dict]:
                 gfm = _GFM_TASK_RE.match(line)
                 if gfm:
                     kind = _gfm_kind(gfm.group("state"))
+                    body = gfm.group("body").strip()
+                    if _is_garbage(body):
+                        continue
+                    norm = _norm_key(body)
+                    if (rel, norm) in seen:
+                        continue
+                    seen.add((rel, norm))
                     items.append(
                         {
                             "path": rel,
                             "line": line_no,
                             "kind": kind,
-                            "text": gfm.group("body").strip(),
+                            "text": body,
                             "mtime_days": mtime_days,
                             "priority_score": _priority_score(kind, mtime_days),
                         }
@@ -98,6 +123,31 @@ def scan_open_loops(vault_path: Path, limit: int = 100) -> list[dict]:
         except Exception:
             continue
     return items
+
+
+def _norm_key(text: str) -> str:
+    """Whitespace/punctuation-collapsed lowercase key for dedup."""
+    return re.sub(r"\W+", " ", text.lower()).strip()
+
+
+def _is_garbage(body: str) -> bool:
+    """Reject bodies that obviously aren't authored todos.
+
+    Catches three things the real vault produces:
+      * Encoded JSON/log dumps that arrive on a single line and exceed the
+        max body length (PDF extraction frequently produces these).
+      * Lines starting with structural metadata markers — frontmatter keys,
+        bracketed citations like ``[[Page 1]]``, source URIs.
+      * Empty/whitespace-only bodies after stripping.
+    """
+    if not body or not body.strip():
+        return True
+    if len(body) > _MAX_BODY_LEN:
+        return True
+    head = body.lstrip()
+    if head.startswith(("[[", "http://", "https://", "file://")):
+        return True
+    return False
 
 
 def resolve_open_loops(

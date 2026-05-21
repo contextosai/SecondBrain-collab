@@ -132,6 +132,7 @@ from brain.cli import obsidian_cmd as _obsidian_cmd
 from brain.cli import ollama_cmd as _ollama_cmd
 from brain.cli import onboard as _onboard
 from brain.cli import ontology as _ontology
+from brain.cli import digest_cmd as _digest_cmd
 from brain.cli import open_loops as _open_loops
 from brain.cli import operator_identity as _operator_identity
 from brain.cli import ops_cmd as _ops_cmd
@@ -503,6 +504,7 @@ _reflect_cmd.register(app)
 _chat.register(app)
 _improve.register(app)
 _open_loops.register(app)
+_digest_cmd.register(app)
 _graph.register(graph_app)
 _decisions.register(decisions_app)
 _decision_records.register(decisions_app)
