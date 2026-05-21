@@ -7,8 +7,6 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-import pytest
-
 from brain.digest import (
     KarmaAction,
     StaleCommitment,
