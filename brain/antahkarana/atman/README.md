@@ -1,17 +1,25 @@
-# Atman
+# Witness/Sakshi
 
-Meta-cognitive witness and quality assessment for the stack.
+Witness-style audit and quality assessment for the stack.
+
+Compatibility note: the Python package, persisted layer id, and classes still
+use `atman` / `AtmanWitness`. Operator-facing surfaces should describe this as
+Witness/Sakshi audit reflection, not machine consciousness.
 
 ## What This Folder Owns
 
 - Observation of recent layer outputs.
 - Reflection-time reporting on uncertainty, coherence, and overall quality.
-- Higher-order witness signals such as `moksha_index` and `samadhi_achieved`.
+- Higher-order compatibility signals such as `moksha_index` and
+  `samadhi_achieved`, with operator-facing aliases `detachment_index` and
+  `clarity_threshold_reached`.
 
 ## Public API
 
 - `AtmanReport` in `witness.py`
-  - Fields: `uncertainty`, `coherence`, `quality`, `observation_count`, `samadhi_achieved`, `moksha_index`, `recommendations`.
+  - Fields: `uncertainty`, `coherence`, `quality`, `observation_count`,
+    `clarity_threshold_reached`, `detachment_index`, compatibility fields
+    `samadhi_achieved` and `moksha_index`, and `recommendations`.
   - Helper: `to_dict()`.
 - `AtmanWitness` in `witness.py`
   - `observe()` appends impressions to a rolling window.
@@ -25,8 +33,11 @@ Meta-cognitive witness and quality assessment for the stack.
   - `uncertainty` from average confidence
   - `coherence` from accepted outcomes
   - `quality` from coherence and uncertainty
-  - `moksha_index` from ego-attachment and karma-regret signals found in observed residue
-- When `moksha_index > 0.95`, the report marks `samadhi_achieved=True` and forces a perfect coherence/uncertainty outcome.
+  - `detachment_index` / `moksha_index` from identity-attachment and
+    karma-regret signals found in observed residue
+- When `detachment_index > 0.95`, the report marks
+  `clarity_threshold_reached=True` and forces a perfect coherence/uncertainty
+  outcome.
 
 ## Prompt Hooks
 

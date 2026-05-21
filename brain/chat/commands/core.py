@@ -334,7 +334,7 @@ class StatusCommand:
             f"[bold]Profile:[/bold] {state.agent_profile}\n"
             f"[bold]Chat mode:[/bold] {getattr(state, 'conversation_mode', 'ask')}\n"
             f"[bold]Web mode:[/bold] {state.web_mode}\n"
-            f"[bold]Antahkarana:[/bold] {'on' if state.antahkarana_enabled else 'off'}\n"
+            f"[bold]Antahkarana runtime:[/bold] {'on' if state.antahkarana_enabled else 'off'}\n"
             f"[bold]Permission mode:[/bold] {state.permission_mode.value}\n"
             f"[bold]Approval mode:[/bold] {approval_mode.value}\n"
             f"[bold]Think level:[/bold] {think_level}\n"
@@ -358,8 +358,8 @@ class StatusCommand:
                 pass
         if state.last_antahkarana:
             ctx.console.print(
-                f"[bold]Last cognitive trace:[/bold] {state.last_antahkarana.get('trace_id', '-')}\n"  # noqa: E501
-                f"[bold]Last cognitive confidence:[/bold] {state.last_antahkarana.get('confidence', 0.0):.2f}"  # noqa: E501
+                f"[bold]Last Antahkarana trace:[/bold] {state.last_antahkarana.get('trace_id', '-')}\n"  # noqa: E501
+                f"[bold]Last audit confidence:[/bold] {state.last_antahkarana.get('confidence', 0.0):.2f}"  # noqa: E501
             )
 
         # Show last-turn metrics from TurnResult observability fields
@@ -410,7 +410,7 @@ class AntahkaranaCommand:
             latest = state.last_antahkarana
             if action == "status":
                 ctx.console.print(
-                    f"[bold]Antahkarana:[/bold] {'on' if state.antahkarana_enabled else 'off'}"
+                    f"[bold]Antahkarana runtime:[/bold] {'on' if state.antahkarana_enabled else 'off'}"
                 )
                 if latest:
                     ctx.console.print(
@@ -420,10 +420,14 @@ class AntahkaranaCommand:
                         f"[bold]Next action:[/bold] {latest.get('best_next_action') or '-'}"
                     )
                 else:
-                    ctx.console.print("[dim]No antahkarana turn has run yet in this session.[/dim]")
+                    ctx.console.print(
+                        "[dim]No Antahkarana runtime turn has run yet in this session.[/dim]"
+                    )
                 return False
             if not latest:
-                ctx.console.print("[dim]No antahkarana trace yet. Ask a question first.[/dim]")
+                ctx.console.print(
+                    "[dim]No Antahkarana runtime trace yet. Ask a question first.[/dim]"
+                )
                 return False
             ctx.print_json(latest)
             return False

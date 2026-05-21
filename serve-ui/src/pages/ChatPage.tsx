@@ -2047,9 +2047,9 @@ export default function ChatPage() {
                   type="checkbox"
                   checked={controls.antahkarana_enabled}
                   onChange={e => setControls(c => ({ ...c, antahkarana_enabled: e.target.checked }))}
-                  title="Antahkarana"
+                  title="Antahkarana runtime responsibilities"
                 />
-                <span>antahkarana</span>
+                <span>runtime map</span>
               </label>
               <label className="ctrl-select" style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <input
@@ -2324,7 +2324,7 @@ export default function ChatPage() {
             {showInspectorSection("context") && (streamState.antahkarana || detailQ.data?.cognition) && (
               <div className="inspector-card">
                 <div className="inspector-card-header row-between">
-                  <span>Antahkarana</span>
+                  <span>Antahkarana Runtime</span>
                   <span className={`badge badge-${String(((streamState.antahkarana ?? detailQ.data?.cognition)?.guardrail_status as Record<string, unknown> | undefined)?.state ?? "clear") === "blocked" ? "error" : "ok"}`}>
                     {String(((streamState.antahkarana ?? detailQ.data?.cognition)?.guardrail_status as Record<string, unknown> | undefined)?.state ?? "clear") === "blocked" ? "blocked" : "clear"}
                   </span>
@@ -2339,7 +2339,7 @@ export default function ChatPage() {
 
             {showInspectorSection("context") && (streamState.antahkarana || detailQ.data?.cognition) && (
               <div className="inspector-card">
-                <div className="inspector-card-header">Guardrails and memory</div>
+                <div className="inspector-card-header">Guardrails and Runtime Memory</div>
                 <div className="inspector-card-body" style={{ padding: "10px 14px 14px" }}>
                   <div className="citations-list">
                     {asRecord((streamState.antahkarana ?? detailQ.data?.cognition)?.guardrail_status)?.state && (

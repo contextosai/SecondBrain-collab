@@ -6,7 +6,7 @@ with kernel_context (trace_id, run_id) for decision record lineage.
 Supports three execution modes:
 - run_query: fast single-intent answers
 - run_cognitive: multi-agent Think→Plan→Act→Reflect
-- run_antahkarana: full 12-layer Vedic cognitive architecture
+- run_antahkarana: Antahkarana runtime responsibility loop
 """
 
 from __future__ import annotations
@@ -153,14 +153,15 @@ class TravelAgent:
         provider_name: str | None = None,
         model: str | None = None,
     ) -> dict[str, Any]:
-        """Run travel query through all 12 Antahkarana cognitive layers.
+        """Run travel query through the Antahkarana runtime responsibility loop.
 
-        Flow:  Prana → Indriya → Dhyana → Manas → Ahamkara → Sankalpa
-               → Buddhi → Viveka → Travel Execution → Karma → Chitta → Atman
+        Flow:  Prana -> Indriya -> Dharana/Dhyana -> Manas ->
+               Ahamkara/Sankalpa -> Buddhi -> Viveka -> Travel Execution ->
+               Karma -> Chitta -> Witness/Sakshi
 
         This mode adds cognitive depth: salience scoring, identity-aware
-        reasoning, goal alignment, ethical gating, action-outcome learning,
-        memory consolidation, and meta-cognitive reflection.
+        reasoning, goal alignment, policy gating, action-outcome learning,
+        memory consolidation, and witness-style audit reflection.
         """
         ctx = RunContext.create(
             agent_name=AGENT_NAME,

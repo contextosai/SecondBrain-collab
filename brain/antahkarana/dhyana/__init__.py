@@ -1,4 +1,4 @@
-"""Dhyana layer — deep focus / flow-state management."""
+"""Dharana/Dhyana focus-control layer."""
 
 from brain.antahkarana.dhyana.session import DhyanaLayer, DhyanaSession
 

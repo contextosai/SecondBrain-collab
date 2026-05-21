@@ -732,7 +732,7 @@ describe("ChatPage", () => {
     expect((screen.getByTitle("Permission mode") as HTMLSelectElement).value).toBe("plan");
     expect((screen.getByTitle("Approval mode") as HTMLSelectElement).value).toBe("full");
     expect((screen.getByTitle("Top-k") as HTMLInputElement).value).toBe("12");
-    expect((screen.getByTitle("Antahkarana") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByTitle("Antahkarana runtime responsibilities") as HTMLInputElement).checked).toBe(false);
     expect((screen.getByTitle("Skills routing") as HTMLInputElement).checked).toBe(false);
     expect((screen.getByTitle("Skills debug") as HTMLInputElement).checked).toBe(true);
     expect((screen.getByTitle("Tool set: code") as HTMLInputElement).checked).toBe(true);
@@ -853,7 +853,7 @@ describe("ChatPage", () => {
       expect((screen.getByTitle("Project workspace") as HTMLSelectElement).options.length).toBe(2);
     });
     fireEvent.change(screen.getByTitle("Top-k"), { target: { value: "14" } });
-    await userEvent.click(screen.getByTitle("Antahkarana"));
+    await userEvent.click(screen.getByTitle("Antahkarana runtime responsibilities"));
     await userEvent.click(screen.getByTitle("Skills routing"));
     await userEvent.click(screen.getByTitle("Skills debug"));
     fireEvent.change(screen.getByTitle("Project workspace"), { target: { value: "proj_alpha" } });

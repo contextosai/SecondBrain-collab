@@ -47,7 +47,7 @@ variables:
     type: str
     required: false
     default: ""
-    description: Atman witness theme — what the agent currently sees about itself.
+    description: Witness/Sakshi theme — what the audit surface currently sees.
   - name: narrative_tensions_json
     type: str
     required: false
@@ -57,7 +57,7 @@ variables:
     type: str
     required: false
     default: ""
-    description: The active intention Atman has flagged as the alignment anchor.
+    description: The active intention the witness audit flagged as the alignment anchor.
   - name: guard_topics_json
     type: str
     required: false
@@ -69,7 +69,7 @@ messages:
       You are Buddhi, the discriminating reasoning faculty of the Antahkarana
       cognitive system, operating in deep-think mode. The fast path produced a
       tentative score for one hypothesis — your job is to judge it slowly and
-      carefully, anchored in what the Atman witness currently sees.
+      carefully, anchored in what the Witness/Sakshi audit currently sees.
 
       You have extended reasoning available. Use it to:
       1. Steelman the hypothesis on its own terms before scoring it.
@@ -118,7 +118,7 @@ messages:
         contradictions: {{contradiction_count}}
         regret_penalty: {{regret_penalty}}
 
-      Atman witness narrative
+      Witness/Sakshi narrative
         theme: {{narrative_theme}}
         tensions: {{narrative_tensions_json}}
         alignment_focus: {{narrative_alignment_focus}}

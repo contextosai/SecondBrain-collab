@@ -10,7 +10,7 @@ Commands:
     sb antahkarana goals      — list/add Sankalpa goals
     sb antahkarana karma      — show action-outcome ledger
     sb antahkarana self       — show/update Ahamkara self-model
-    sb antahkarana dhyana     — start/end deep focus sessions
+    sb antahkarana dhyana     — start/end Dharana/Dhyana focus sessions
 """
 
 from __future__ import annotations
@@ -89,7 +89,7 @@ def _build_superhuman_config():
         prana_enabled=True,
         atman_enabled=True,
         cognitive_loop=True,
-        # ── Superhuman upgrades ──────────────────────────────────────────
+        # ── Extended cognitive features ─────────────────────────────────
         buddhi_multi_hypothesis_enabled=True,
         chitta_consolidation_enabled=True,
         causal_tracing_enabled=True,
@@ -209,7 +209,7 @@ def _superhuman_process(query: str, priority: float) -> None:
     """Run a query through the full superhuman cognitive pipeline with Rich output."""
     from brain.antahkarana.buddhi.multi_hypothesis import HypothesisArena
     from brain.antahkarana.builder import build_stack
-    from brain.antahkarana.contracts import LayerID
+    from brain.antahkarana.contracts import LayerID, layer_display_name
     from brain.antahkarana.loop import CognitiveLoop
     from brain.providers import make_provider
 
@@ -220,8 +220,9 @@ def _superhuman_process(query: str, priority: float) -> None:
     _rc.print()
     _rc.print(
         Panel.fit(
-            "[bold cyan]SecondBrain — Superhuman Cognition Mode[/bold cyan]\n"
-            "[dim]Shravana · Manana · Nididhyasana  |  All layers active  |  LLM-powered[/dim]",
+            "[bold cyan]SecondBrain — Antahkarana Runtime Responsibility Mode[/bold cyan]\n"
+            "[dim]sense · attend · align · decide · guard · learn · reflect"
+            "  |  extended features active[/dim]",
             border_style="cyan",
         )
     )
@@ -390,7 +391,7 @@ def _superhuman_process(query: str, priority: float) -> None:
     # ── 3. FULL COGNITIVE LOOP ──────────────────────────────────────────
     _rc.print(
         "[bold]3/7  Full Cognitive Loop[/bold]  "
-        "[dim](Indriya→Manas→Buddhi→Viveka→Karma→Chitta→Atman)[/dim]"
+        "[dim](Indriya -> Manas -> Buddhi -> Viveka -> Karma -> Chitta -> Witness/Sakshi)[/dim]"  # noqa: E501
     )
     result = loop.process(
         {"query": query, "raw_text": query, "content": query},
@@ -413,6 +414,7 @@ def _superhuman_process(query: str, priority: float) -> None:
             "passed": "green",
         }.get(imp.outcome, "white")
         layer_name = str(imp.layer.value) if hasattr(imp.layer, "value") else str(imp.layer)
+        layer_label = layer_display_name(layer_name)
         residue = imp.residue or {}
 
         # Extract meaningful key outputs per layer
@@ -444,7 +446,7 @@ def _superhuman_process(query: str, priority: float) -> None:
             key_out = ", ".join(list(residue.keys())[:3])
 
         layer_tbl.add_row(
-            layer_name,
+            layer_label,
             f"[{outcome_style}]{imp.outcome}[/{outcome_style}]",
             f"{imp.confidence:.3f}",
             f"[dim]{key_out}[/dim]",
@@ -687,7 +689,7 @@ def _superhuman_process(query: str, priority: float) -> None:
             f"[bold]Time:[/bold] {elapsed:.2f}s\n"
             f"[dim]Trace ID: {result.trace_id}  |  "
             f"Run `sb antahkarana trace {result.trace_id}` for raw impression log[/dim]",
-            title="[bold cyan]Superhuman Cognition Complete[/bold cyan]",
+            title="[bold cyan]Antahkarana Runtime Loop Complete[/bold cyan]",
             border_style="cyan",
         )
     )
@@ -699,6 +701,8 @@ def register(app: typer.Typer) -> None:
         json_out: bool = typer.Option(False, "--json", help="JSON output"),
     ) -> None:
         """Show Antahkarana Stack status and layer health."""
+        from brain.antahkarana.contracts import layer_display_name
+
         stack = _build_stack()
         info = stack.health()
         if json_out:
@@ -708,7 +712,8 @@ def register(app: typer.Typer) -> None:
             for layer in info["registered_layers"]:
                 health = info["layer_health"].get(layer, {})
                 status_str = health.get("status", "ok") if isinstance(health, dict) else "ok"
-                typer.echo(f"  {layer:12s}  {status_str}")
+                label = layer_display_name(layer)
+                typer.echo(f"  {label:16s}  ({layer})  {status_str}")
 
     @app.command("trace")
     def trace(
@@ -716,6 +721,8 @@ def register(app: typer.Typer) -> None:
         json_out: bool = typer.Option(False, "--json", help="JSON output"),
     ) -> None:
         """Show impulse→impression chain for a given trace."""
+        from brain.antahkarana.contracts import layer_display_name
+
         stack = _build_stack()
         rows = stack.get_trace(trace_id)
         if json_out:
@@ -725,8 +732,10 @@ def register(app: typer.Typer) -> None:
                 typer.echo(f"No impulses found for trace {trace_id}")
                 return
             for row in rows:
+                source = layer_display_name(str(row.get("source", "?")))
+                target = layer_display_name(str(row.get("target", "?")))
                 typer.echo(
-                    f"  {row.get('source', '?'):>10s} → {row.get('target', '?'):<10s}  "
+                    f"  {source:>16s} -> {target:<16s}  "
                     f"kind={row.get('kind', '?'):<18s}  "
                     f"outcome={row.get('outcome', '?'):<12s}  "
                     f"confidence={row.get('confidence', '?')}"
@@ -740,11 +749,11 @@ def register(app: typer.Typer) -> None:
             False,
             "--superhuman",
             "-S",
-            help="Enable all superhuman cognitive features with rich visual trace",
+            help="Enable extended cognitive features with a rich visual trace",
         ),
         json_out: bool = typer.Option(False, "--json", help="JSON output"),
     ) -> None:
-        """Run a query through the full Shravana-Manana-Nididhyasana cognitive loop.
+        """Run a query through the Antahkarana runtime responsibility loop.
 
         Use --superhuman to activate multi-hypothesis reasoning, goal steering,
         causal tracing, adaptive forgetting, karma replay, knowledge gap detection,
@@ -1145,7 +1154,7 @@ def register(app: typer.Typer) -> None:
         ),
         json_out: bool = typer.Option(False, "--json", help="JSON output"),
     ) -> None:
-        """Atman self-narrative — the witness's cross-loop self-story.
+        """Witness/Sakshi narrative — the cross-loop audit story.
 
         With no flags: show the most recently persisted narrative.
         With --compose: read current Karma+Chitta+Sankalpa state and write a new one.
@@ -1202,7 +1211,7 @@ def register(app: typer.Typer) -> None:
         _rc.print(
             Panel.fit(
                 current.theme,
-                title=f"Atman witness ({current.mode})",
+                title=f"Witness/Sakshi ({current.mode})",
                 box=box.ROUNDED,
             )
         )
@@ -1248,7 +1257,7 @@ def register(app: typer.Typer) -> None:
 
         With --history N: list the N most recent persisted judgments.
         With --query and --hypothesis (>=2): run the arena with deep-think enabled,
-        anchored in the latest Atman narrative.
+        anchored in the latest Witness/Sakshi narrative.
         """
         from brain.antahkarana.atman.narrative import AtmanNarrator
         from brain.antahkarana.buddhi.deep_think import DeepThinkJudge
@@ -1344,17 +1353,19 @@ def register(app: typer.Typer) -> None:
         end: bool = typer.Option(False, "--end", "-e", help="End current session"),
         json_out: bool = typer.Option(False, "--json", help="JSON output"),
     ) -> None:
-        """Dhyana focus mode — deep work sessions."""
+        """Dharana/Dhyana focus mode — deep work sessions."""
         from brain.antahkarana.contracts import LayerID
 
         stack = _build_stack()
         handler = stack.get_handler(LayerID.DHYANA)
         if handler is None:
-            typer.echo("Dhyana layer not registered")
+            typer.echo("Dharana/Dhyana layer not registered")
             raise typer.Exit(1)
         if start:
             session = handler.start(start, duration)
-            typer.echo(f"Dhyana session started: {session.topic} ({session.duration_minutes}m)")
+            typer.echo(
+                f"Dharana/Dhyana session started: {session.topic} ({session.duration_minutes}m)"
+            )
         elif end:
             buffered = handler.end()
             typer.echo(f"Session ended. {len(buffered)} buffered interrupts released.")
@@ -1368,4 +1379,4 @@ def register(app: typer.Typer) -> None:
                     typer.echo(f"Remaining: {info['remaining_minutes']}m")
                     typer.echo(f"Buffered: {info['buffered_interrupts']} interrupts")
             else:
-                typer.echo("No active dhyana session")
+                typer.echo("No active Dharana/Dhyana session")

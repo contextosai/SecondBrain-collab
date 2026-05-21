@@ -1035,7 +1035,7 @@ Show full version lineage for a resource.
 
 ## `sb antahkarana`
 
-Antahkarana Stack — Vedic cognitive architecture status, layers, and cognitive loop.
+Antahkarana Stack — Vedic-inspired runtime responsibilities, layer status, and cognitive loop.
 
 ### `sb antahkarana chitta`
 
@@ -1073,7 +1073,7 @@ Buddhi deep-think — Opus-4.7 extended-thinking judgments.
 
 ### `sb antahkarana dhyana`
 
-Dhyana focus mode — deep work sessions.
+Dharana/Dhyana focus mode — deep work sessions.
 
 **Flags:**
 
@@ -1126,7 +1126,7 @@ Complete or dismiss a karma next-action, closing the loop.
 
 ### `sb antahkarana narrative`
 
-Atman self-narrative — the witness's cross-loop self-story.
+Witness/Sakshi narrative — the cross-loop audit story.
 
 **Flags:**
 
@@ -1137,7 +1137,7 @@ Atman self-narrative — the witness's cross-loop self-story.
 
 ### `sb antahkarana process`
 
-Run a query through the full Shravana-Manana-Nididhyasana cognitive loop.
+Run a query through the Antahkarana runtime responsibility loop.
 
 **Arguments:**
 
@@ -1146,7 +1146,7 @@ Run a query through the full Shravana-Manana-Nididhyasana cognitive loop.
 **Flags:**
 
 - `--priority, -p` — Priority 0-1
-- `--superhuman, -S` — Enable all superhuman cognitive features with rich visual trace
+- `--superhuman, -S` — Enable extended cognitive features with a rich visual trace
 - `--json` — JSON output
 
 ### `sb antahkarana salience`
@@ -11339,7 +11339,7 @@ Ground a location query against Google Maps via Gemini API.
 
 ### `sb travel meditate`
 
-Antahkarana-powered travel — all 12 cognitive layers + LLM enrichment.
+Antahkarana-powered travel — runtime responsibility loop + LLM enrichment.
 
 **Arguments:**
 

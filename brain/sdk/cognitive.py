@@ -53,6 +53,9 @@ class CognitiveHealth(BaseModel):
     enabled: bool
     registered_layers: list[str] = Field(default_factory=list)
     layer_health: dict[str, Any] = Field(default_factory=dict)
+    layer_display_names: dict[str, str] = Field(default_factory=dict)
+    layer_source_status: dict[str, str] = Field(default_factory=dict)
+    layer_runtime_responsibilities: dict[str, str] = Field(default_factory=dict)
     db_path: str | None = None
     error: str | None = None
 
@@ -75,6 +78,9 @@ class CognitiveLayerSummary(BaseModel):
     """Read-only summary for one Antahkarana layer."""
 
     layer_id: str
+    display_name: str = ""
+    source_status: str = ""
+    runtime_responsibility: str = ""
     registered: bool = False
     enabled: bool = False
     health: dict[str, Any] = Field(default_factory=dict)
@@ -84,6 +90,9 @@ class CognitiveLayerState(BaseModel):
     """Read-only state projection for one Antahkarana layer."""
 
     layer_id: str
+    display_name: str = ""
+    source_status: str = ""
+    runtime_responsibility: str = ""
     registered: bool = False
     enabled: bool = False
     health: dict[str, Any] = Field(default_factory=dict)
@@ -171,6 +180,9 @@ class CognitiveClient:
                 enabled=bool(raw.get("config_enabled", False)),
                 registered_layers=[str(item) for item in raw.get("registered_layers", [])],
                 layer_health=dict(raw.get("layer_health", {})),
+                layer_display_names=dict(raw.get("layer_display_names", {})),
+                layer_source_status=dict(raw.get("layer_source_status", {})),
+                layer_runtime_responsibilities=dict(raw.get("layer_runtime_responsibilities", {})),
                 db_path=str(self._resolved_db_path()),
             )
         except Exception as exc:  # noqa: BLE001

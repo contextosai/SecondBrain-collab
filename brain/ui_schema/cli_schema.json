@@ -3854,7 +3854,7 @@
     },
     {
       "arguments": [],
-      "description": "Antahkarana Stack \u2014 Vedic cognitive architecture status, layers, and cognitive loop.",
+      "description": "Antahkarana Stack \u2014 Vedic-inspired runtime responsibilities, layer status, and cognitive loop.",
       "effect": "read_only",
       "flags": [],
       "hidden": false,
@@ -3966,7 +3966,7 @@
     },
     {
       "arguments": [],
-      "description": "Buddhi deep-think \u2014 Opus-4.7 extended-thinking judgments.\n\nWith --history N: list the N most recent persisted judgments.\nWith --query and --hypothesis (>=2): run the arena with deep-think enabled,\nanchored in the latest Atman narrative.",
+      "description": "Buddhi deep-think \u2014 Opus-4.7 extended-thinking judgments.\n\nWith --history N: list the N most recent persisted judgments.\nWith --query and --hypothesis (>=2): run the arena with deep-think enabled,\nanchored in the latest Witness/Sakshi narrative.",
       "effect": "side_effecting",
       "flags": [
         {
@@ -4037,7 +4037,7 @@
     },
     {
       "arguments": [],
-      "description": "Dhyana focus mode \u2014 deep work sessions.",
+      "description": "Dharana/Dhyana focus mode \u2014 deep work sessions.",
       "effect": "side_effecting",
       "flags": [
         {
@@ -4291,7 +4291,7 @@
     },
     {
       "arguments": [],
-      "description": "Atman self-narrative \u2014 the witness's cross-loop self-story.\n\nWith no flags: show the most recently persisted narrative.\nWith --compose: read current Karma+Chitta+Sankalpa state and write a new one.\nWith --history N: list the last N narratives.",
+      "description": "Witness/Sakshi narrative \u2014 the cross-loop audit story.\n\nWith no flags: show the most recently persisted narrative.\nWith --compose: read current Karma+Chitta+Sankalpa state and write a new one.\nWith --history N: list the last N narratives.",
       "effect": "side_effecting",
       "flags": [
         {
@@ -4361,7 +4361,7 @@
           "type": "text"
         }
       ],
-      "description": "Run a query through the full Shravana-Manana-Nididhyasana cognitive loop.\n\nUse --superhuman to activate multi-hypothesis reasoning, goal steering,\ncausal tracing, adaptive forgetting, karma replay, knowledge gap detection,\nand domain capability tracking \u2014 all with a rich visual breakdown.",
+      "description": "Run a query through the Antahkarana runtime responsibility loop.\n\nUse --superhuman to activate multi-hypothesis reasoning, goal steering,\ncausal tracing, adaptive forgetting, karma replay, knowledge gap detection,\nand domain capability tracking \u2014 all with a rich visual breakdown.",
       "effect": "side_effecting",
       "flags": [
         {
@@ -4381,7 +4381,7 @@
             "--superhuman",
             "-S"
           ],
-          "help": "Enable all superhuman cognitive features with rich visual trace",
+          "help": "Enable extended cognitive features with a rich visual trace",
           "is_bool_flag": true,
           "is_flag": true,
           "name": "superhuman",
@@ -54119,7 +54119,7 @@
           "type": "text"
         }
       ],
-      "description": "Antahkarana-powered travel \u2014 all 12 cognitive layers + LLM enrichment.\n\nRuns your travel query through the full Vedic cognitive architecture:\nPrana \u2192 Indriya \u2192 Dhyana \u2192 Manas \u2192 Ahamkara \u2192 Sankalpa \u2192\nBuddhi \u2192 Viveka \u2192 Travel Execution \u2192 Karma \u2192 Chitta \u2192 Atman\n\nEach layer adds depth: attention scoring, identity awareness,\ngoal alignment, ethical gating, outcome learning, and meta-reflection.",
+      "description": "Antahkarana-powered travel \u2014 runtime responsibility loop + LLM enrichment.\n\nRuns your travel query through the Vedic-inspired engineering loop:\nPrana -> Indriya -> Dharana/Dhyana -> Manas -> Ahamkara/Sankalpa ->\nBuddhi -> Viveka -> Travel Execution -> Karma -> Chitta ->\nWitness/Sakshi.\n\nEach layer adds depth: attention scoring, identity awareness,\ngoal alignment, policy gating, outcome learning, and audit reflection.",
       "effect": "side_effecting",
       "flags": [
         {

@@ -309,7 +309,7 @@ class BuddhiEngine:
 
         When ``buddhi_deep_think_enabled`` is also on, the arena will fire
         Opus-4.7 extended-thinking judgments on the hardest cases, anchored
-        in the Atman ``narrative`` (theme, tensions, alignment_focus).
+        in the Witness/Sakshi narrative (theme, tensions, alignment_focus).
 
         Returns None when ``buddhi_multi_hypothesis_enabled`` is False or
         ``hypotheses`` is empty.

@@ -16,7 +16,7 @@ _COMMAND_META: dict[str, tuple[str, str, str]] = {
     "pack": ("Knowledge", "Show last context pack", ""),
     "antahkarana": (
         "Knowledge",
-        "Toggle/show Vedic cognitive pre-processing",
+        "Toggle/show Antahkarana runtime-responsibility pre-processing",
         "/antahkarana status",
     ),
     "sources": ("Knowledge", "List indexed sources", ""),

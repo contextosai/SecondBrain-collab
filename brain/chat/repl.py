@@ -781,7 +781,7 @@ class ChatRepl:
             f"Web: {state.web_mode}",
         ]
         if state.antahkarana_enabled:
-            header_parts.append("Antahkarana: on")
+            header_parts.append("Antahkarana runtime: on")
         if state.project_id:
             header_parts.append(f"Project: {state.project_id}")
         header_parts.append(f"Health: {self._health_monitor.status_label()}")

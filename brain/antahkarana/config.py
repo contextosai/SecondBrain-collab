@@ -182,28 +182,25 @@ class AntahkaranaConfig:
     ahamkara_capability_tracking_enabled: bool = False  # track per-domain accuracy
     ahamkara_capability_feed_buddhi: bool = False  # apply domain adj to Buddhi confidence
 
-    # ── Atman Self-Narrative (cross-loop coherence) ──────────────────────
-    atman_narrative_enabled: bool = False  # compose self-narrative from Karma+Chitta+Sankalpa
+    # ── Witness/Sakshi narrative (cross-loop coherence) ──────────────────
+    atman_narrative_enabled: bool = False  # compatibility name; witness narrative
     atman_narrative_refresh_every: int = 5  # recompose every N completed loops
     atman_narrative_use_llm: bool = True  # LLM-render if provider available; else deterministic
     atman_narrative_max_prior_boost: float = 0.10  # cap on Manas salience boost from priors
 
-    # ── Atman Decision Authority (Vedic alignment) ───────────────────────
-    # Per Vedic learnings from Swami Ram Swarup Ji: Atma (Soul) is the only
-    # sentient entity and must be the final decision-maker. Buddhi (intellect)
-    # is a non-alive Prakriti instrument that *presents* to the Soul; the
-    # Soul ratifies.
-    # Under Maya (illusion), the Soul forgets itself and acts on Chitta
-    # vritti — stored karmic tendencies. True knowledge (rising moksha_index)
-    # weakens that vritti pull and restores the Soul's independent judgment.
-    atman_decide_enabled: bool = False  # Atma ratifies/vetoes Buddhi proposals
+    # ── Witness/Sakshi audit gate (compatibility atman_* names) ───────────
+    # The implementation keeps the historical atman_* config fields and
+    # moksha/samadhi result fields for compatibility. Operator-facing code
+    # frames this as a witness-style audit gate with detachment/clarity aliases,
+    # not as machine consciousness.
+    atman_decide_enabled: bool = False  # witness audits/vetoes Buddhi proposals
     chitta_vritti_pull_threshold: float = 0.6  # above this, decision is vritti-bound
-    atman_veto_on_low_quality: bool = False  # Atma vetoes when witness quality < threshold
+    atman_veto_on_low_quality: bool = False  # witness vetoes when quality < threshold
     atman_veto_quality_threshold: float = 0.15  # quality below this triggers veto (if enabled)
 
     # ── Buddhi Deep-Think (Opus-4.7 extended thinking) ──────────────────
     # Routes the hardest hypothesis cases through provider.generate() with
-    # `thinking_budget_tokens` set, anchored in the Atman narrative theme +
+    # `thinking_budget_tokens` set, anchored in the witness narrative theme +
     # tensions. Bounded by a budget gate so it only fires when uncertainty
     # or stakes warrant the extra latency/tokens.
     buddhi_deep_think_enabled: bool = False

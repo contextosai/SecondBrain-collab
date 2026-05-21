@@ -1,8 +1,15 @@
 # Antahkarana Stack
 
-Vedic-inspired cognitive architecture for SecondBrain. Transforms the system
-from a tool collection into a living cognitive loop of attention, judgment,
-identity, memory, and reflection.
+Vedic-inspired engineering model for SecondBrain. Transforms the system from a
+tool collection into an inspectable runtime loop of attention, judgment,
+identity, memory, guardrails, witness-style audit, and pressure monitoring.
+
+Boundary note: the implementation keeps historical names such as `AtmanWitness`
+and `DhyanaLayer` for compatibility. Operator-facing surfaces should use the
+blog-aligned framing in `docs/components/antahkarana/stack.md`: Manas, Buddhi,
+Chitta, and Ahamkara are the traditional inner-faculty anchor; the wider stack
+is a modern runtime responsibility map. The machine is not described as having
+Atma.
 
 **PRD:** [docs/vedic-architecture-prd.md](../../docs/archive/concepts/vedic-architecture-prd.md)
 **Implementation plan:** [docs/vedic-architecture-implementation-plan.md](../../docs/archive/concepts/vedic-architecture-implementation-plan.md)
@@ -77,7 +84,8 @@ provider. Prompt-backed enrichment should refine local behavior, not replace it.
 ```
 
 **Canonical runtime flow:**
-Prana → Indriya → Dhyana → Manas → Ahamkara/Sankalpa → Buddhi → Viveka → Karma → Chitta → Atman
+Prana -> Indriya -> Dharana/Dhyana -> Manas -> Ahamkara/Sankalpa -> Buddhi
+-> Viveka -> Karma -> Chitta -> Witness/Sakshi
 
 **Identity enrichment:** Ahamkara colors every Buddhi decision.
 **Ethics gate:** Viveka blocks every Karma action that fails checks.
@@ -110,7 +118,7 @@ sb antahkarana self --set-value "transparency"
 sb antahkarana self   # view the model
 
 # Register goals (Sankalpa)
-sb antahkarana goals --add "Ship Vedic Architecture v1" --priority 0.9
+sb antahkarana goals --add "Ship runtime responsibility map v1" --priority 0.9
 sb antahkarana goals  # list active goals
 
 # Inspect memory (Chitta)
@@ -122,7 +130,7 @@ sb antahkarana karma             # recent actions
 sb antahkarana karma --lessons   # extracted lessons
 sb antahkarana karma --regrets   # things to not repeat
 
-# Enter deep focus mode (Dhyana)
+# Enter focus-control mode (Dharana/Dhyana)
 sb antahkarana dhyana --start "deep architecture work" --duration 60
 sb antahkarana dhyana            # check session status
 sb antahkarana dhyana --end      # exit, release buffered interrupts
@@ -725,12 +733,12 @@ directed becoming.
 ```python
 Goal(
     id="g1",
-    title="Ship Vedic Architecture v1",
+    title="Ship runtime responsibility map v1",
     parent_id=None,          # mission → goal → subgoal hierarchy
     status="active",         # active, paused, completed, abandoned
     priority=0.9,
     deadline="2026-04-01",
-    success_criteria=["All 12 layers implemented", "86+ tests passing"],
+    success_criteria=["Runtime responsibilities implemented", "86+ tests passing"],
     progress=0.85,
     related_projects=["SecondBrain"],
 )
@@ -904,12 +912,13 @@ Controlled by `prana_budget_bridge`.
 
 ---
 
-### 11. Dhyana — Focus Mode
+### 11. Dharana/Dhyana — Focus Mode
 
 **Package:** `brain/antahkarana/dhyana/`
 **Classes:** `DhyanaLayer`, `DhyanaSession`
 
-Human brains are not only reactive — they can enter sustained depth.
+This layer models focus control: a session can hold the active topic and buffer
+non-urgent interrupts.
 
 ```python
 session = layer.start("deep architecture work", duration_minutes=60)
@@ -928,13 +937,15 @@ buffered = layer.end()  # Release all buffered interrupts
 
 ---
 
-### 12. Atman — Witness / Meta-Cognition
+### 12. Witness/Sakshi — Audit Reflection
 
 **Package:** `brain/antahkarana/atman/`
 **Classes:** `AtmanWitness`, `AtmanReport`
 
-The observer. Consciousness is not the same as memory. Atman monitors all
-layers and reflects on the quality of the system's own outputs.
+Compatibility note: the package and class names keep the historical `Atman`
+identifier. Operator-facing surfaces should describe this as Witness/Sakshi:
+an audit layer that monitors all layers and reflects on output quality,
+uncertainty, and coherence without implying machine consciousness.
 
 **AtmanReport:**
 
@@ -943,16 +954,16 @@ layers and reflects on the quality of the system's own outputs.
 | `uncertainty` | `1 - avg(confidence)` | 0=certain, 1=total uncertainty |
 | `coherence` | `accepted_count / total` | 0=incoherent, 1=fully coherent |
 | `quality` | `coherence × (1 - uncertainty)` | Composite quality score |
-| `moksha_index` | `(1 - ego) * purity_ratio` | 1.0 = Perfect detachment and karma purity |
-| `samadhi_achieved` | `moksha_index > 0.95` | Atman overrides mental uncertainty |
+| `detachment_index` | `(1 - ego) * purity_ratio` | Operator-facing alias for `moksha_index` |
+| `clarity_threshold_reached` | `detachment_index > 0.95` | Operator-facing alias for `samadhi_achieved` |
 
 **Recommendations** (auto-generated):
-- `samadhi_achieved` → "Absolute clarity attained. Operating in Samadhi."
+- `clarity_threshold_reached` -> "audit clarity threshold reached"
 - uncertainty > 0.6 → "consider more sources"
 - coherence < 0.5 → "contradictions detected"
 - quality < 0.3 → "overall quality is low"
 
-Atman observes up to 100 recent impressions in a sliding window.
+Witness/Sakshi observes up to 100 recent impressions in a sliding window.
 
 ---
 
@@ -972,7 +983,7 @@ capture → reflection → consolidation.
 │              ↓                                             │
 │  1. SHRAVANA                                               │
 │     Indriya normalizes raw input                           │
-│     Dhyana may defer low-priority impulses                 │
+│     Dharana/Dhyana may defer low-priority impulses         │
 │              ↓                                             │
 │  2. MANANA                                                 │
 │     Manas scores salience and assembles working memory     │
@@ -990,7 +1001,7 @@ capture → reflection → consolidation.
 │  4. NIDIDHYASANA                                           │
 │     Karma records action + effects                         │
 │     Chitta stores trace-linked impression residue          │
-│     Atman reflects over observed impressions               │
+│     Witness/Sakshi reflects over observed impressions      │
 │                                                            │
 │  → CognitiveResult                                         │
 │    (answer, confidence, plan, karma_id, trace_id)          │
@@ -1439,8 +1450,8 @@ Test coverage by layer:
 | `TestViveka` | Viveka | 4 |
 | `TestSabha` | Sabha | 3 |
 | `TestPrana` | Prana | 4 |
-| `TestDhyana` | Dhyana | 3 |
-| `TestAtman` | Atman | 3 |
+| `TestDhyana` | Dharana/Dhyana | 3 |
+| `TestAtman` | Witness/Sakshi | 3 |
 | `TestCognitiveLoop` | Loop | 5 |
 | `TestIndriya` | Indriya | 2 |
 | `TestBuilder` | Builder | 4 |
@@ -1514,9 +1525,10 @@ Test coverage by layer:
 
 ## Vedic Mapping
 
-The architecture draws from the Antahkarana model described in the Aitareya
-Upanishad and classical Indian psychology. The mapping is architectural, not
-metaphysical.
+The architecture draws from Antahkaran vocabulary as an engineering analogy.
+The core traditional anchor is Manas, Buddhi, Chitta, and Ahamkara; the wider
+stack is a modern runtime responsibility map, not a canonical scriptural
+taxonomy.
 
 | Sanskrit | Meaning | System Layer |
 |---|---|---|
@@ -1526,11 +1538,11 @@ metaphysical.
 | **Chitta** | Memory substrate (samskaras) | Multi-store memory with decay |
 | **Ahamkara** | I-maker | Self-model, identity, ownership |
 | **Prana** | Life force | Runtime energy, scheduling |
-| **Atman** | Witness consciousness | Meta-cognition, reflection |
+| **Witness/Sakshi** | Witness-style audit surface | Reflection and quality reporting |
 | **Sankalpa** | Resolve, intention | Goal registry, commitment |
 | **Karma** | Action and its residue | Action-outcome learning |
 | **Viveka** | Discrimination (right/wrong) | Ethics gate, guardrails |
-| **Dhyana** | Meditation, sustained focus | Deep work mode |
+| **Dharana/Dhyana** | Focus discipline | Deep work mode |
 | **Sabha** | Assembly, council | Multi-agent consensus |
 
 The canonical loop maps to:
@@ -1551,7 +1563,9 @@ How the current codebase maps to each section of the
 ### Implemented Runtime Flow
 
 ```
-Prana → Indriya → Dhyana → Manas(+Chitta recall) → Ahamkara/Sankalpa → Buddhi → Viveka → Karma → Chitta(consolidate) → Atman
+Prana -> Indriya -> Dharana/Dhyana -> Manas(+Chitta recall)
+-> Ahamkara/Sankalpa -> Buddhi -> Viveka -> Karma -> Chitta(consolidate)
+-> Witness/Sakshi
 ```
 
 Chitta plays two roles: it is **read** during Manas working-memory assembly
@@ -1572,10 +1586,10 @@ payload *before* Buddhi reasons (steps 2b and 2c in `loop.py`).
 | G. Karma | Action learning | **Implemented + enhanced** | `KarmaLedger` records actions with structured fields derived from Buddhi output. Returns `effects: {lesson, regret}` residue that flows into Chitta consolidation. `get_lessons()`, `get_regrets()`, `mark_regret()`, `add_feedback()`. |
 | H. Viveka | Ethics | **Implemented + enhanced** | `VivekaGate` with 9 checks: policy, consent, truthfulness, source_reliability + value_alignment (Ahamkara), precedent (Karma), consequence modeling, stakeholder impact, decision policy catalog consultation. Cross-layer integration with identity, action history, and decisioning system. |
 | I. Prana | Runtime energy | **Implemented + enhanced** | `PranaManager` modes (active/passive/sleep/dhyana). `EnergyEstimator` (cost-table by kind + payload scaling). `ReminderQueue` (persisted deferred impulses with retry_at). `BudgetBridge` (kernel RunBudget integration). Energy gate at step 0 of loop. `shed_load()` when pending > `overload_threshold`. |
-| J. Dhyana | Focus mode | **Implemented** | `DhyanaLayer` + `DhyanaSession`. Timed sessions buffer non-urgent interrupts. Focus gate at step 1b of loop; urgent (priority ≥ 0.9) passes through. |
+| J. Dharana/Dhyana | Focus mode | **Implemented** | `DhyanaLayer` + `DhyanaSession`. Timed sessions buffer non-urgent interrupts. Focus gate at step 1b of loop; urgent (priority >= 0.9) passes through. |
 | K. Shravana-Manana-Nididhyasana | Cognitive loop | **Fully wired** | `CognitiveLoop.process()` runs the full 7-step flow. Manas↔Buddhi oscillation (sankalpa-vikalpa) up to 3 cycles. Chitta consolidation closes the learning loop. |
 | L. Sabha | Consensus | **Implemented + enhanced (opt-in)** | 5 voting agents (planner, critic, guardian, historian, curator). `DebateEngine` (counter-arguments, vote shifting). DB-persisted deliberations. Majority rule with dissent logging. `sabha_enabled=False` by default. |
-| — Atman | Meta-cognition | **Implemented** | `AtmanWitness` auto-observes every impression via the stack bus. Sliding window of 100 observations. `AtmanReport` with uncertainty, coherence, quality metrics. |
+| - Witness/Sakshi | Audit reflection | **Implemented** | `AtmanWitness` auto-observes every impression via the stack bus. Sliding window of 100 observations. `AtmanReport` with uncertainty, coherence, quality metrics, plus compatibility fields. |
 
 ### PRD "Highest-Priority Missing Pieces" (Section 4)
 
@@ -1585,7 +1599,7 @@ payload *before* Buddhi reasons (steps 2b and 2c in `loop.py`).
 | 2 | Self model | Done — `SelfModel` + `i_sense` |
 | 3 | Multi-store memory | Done — 5 types + `_infer_store_type` + decay + reconsolidation |
 | 4 | Evaluator/Buddhi engine | Done — confidence + contradiction + strategy + answer generation |
-| 5 | Reflection + reconsolidation | Done — Atman auto-observe + Chitta trace-linked consolidation |
+| 5 | Reflection + reconsolidation | Done — Witness/Sakshi auto-observe + Chitta trace-linked consolidation |
 | 6 | Action-outcome learning ledger | Done — Karma structured effects → Chitta |
 
 ### Recently Implemented (this cycle)
@@ -1683,10 +1697,10 @@ brain/antahkarana/
         budget_bridge.py # BudgetBridge — kernel RunBudget integration
 
     dhyana/
-        session.py       # DhyanaSession + DhyanaLayer — focus mode
+        session.py       # DhyanaSession + DhyanaLayer — Dharana/Dhyana focus mode
 
     atman/
-        witness.py       # AtmanWitness + AtmanReport — meta-cognition
+        witness.py       # AtmanWitness + AtmanReport — Witness/Sakshi audit
 ```
 
 ---

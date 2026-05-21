@@ -1,6 +1,6 @@
 """Runtime DecisionRecord Pydantic model.
 
-Fields are organized around the Vedic cognitive architecture:
+Fields are organized around the Antahkarana runtime responsibility model:
 
 * **Identity & Intent** (Ahamkara / Sankalpa) — *who* decided and *why*
 * **Reasoning Process** (Buddhi) — *how* the decision was reached

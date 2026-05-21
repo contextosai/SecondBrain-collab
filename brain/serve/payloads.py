@@ -296,23 +296,57 @@ def serialize_tool_call(row: dict[str, Any]) -> dict[str, Any]:
 
 LAYER_COPY: dict[str, dict[str, str]] = {
     "prana": {
-        "label": "Energy and cadence",
-        "influence": "Paces work, reminders, and runtime load.",
+        "label": "Budget + queue pressure",
+        "influence": "Tracks runtime budget, energy, queue pressure, and admission control.",
     },
-    "indriya": {"label": "Inputs", "influence": "Normalizes what enters the system."},
-    "dhyana": {"label": "Focus mode", "influence": "Buffers distractions during deep work."},
-    "manas": {"label": "Attention", "influence": "Chooses what matters right now."},
-    "ahamkara": {"label": "Self-model", "influence": "Colors decisions with identity and values."},
-    "sankalpa": {"label": "Goals", "influence": "Keeps work aligned with active goals."},
-    "buddhi": {"label": "Reasoning", "influence": "Chooses strategies and best next actions."},
-    "viveka": {"label": "Guardrails", "influence": "Checks consequences and risk before action."},
+    "indriya": {
+        "label": "Source intake + provenance",
+        "influence": "Normalizes source intake, perception, payloads, and input provenance.",
+    },
+    "dhyana": {
+        "label": "Focus + interrupt buffering",
+        "influence": "Controls focus, buffers interrupts, and maintains attention lock.",
+    },
+    "manas": {
+        "label": "Working memory + salience",
+        "influence": "Assembles working memory, salience, and active context.",
+    },
+    "ahamkara": {
+        "label": "Identity + role frame",
+        "influence": "Maintains runtime identity, role, ownership, and constraints.",
+    },
+    "sankalpa": {
+        "label": "Intent + alignment score",
+        "influence": "Tracks active intent, goal commitment, and alignment score.",
+    },
+    "buddhi": {
+        "label": "Judgment + strategy selection",
+        "influence": "Selects strategy, calibrates confidence, compares alternatives, and emits decision records.",
+    },
+    "viveka": {
+        "label": "Policy + evidence gate",
+        "influence": "Applies discernment, policy, risk checks, and evidence sufficiency.",
+    },
     "sabha": {
-        "label": "Internal deliberation",
-        "influence": "Aggregates consensus before committing.",
+        "label": "Multi-role deliberation",
+        "influence": "Runs multi-role deliberation before weak or risky action.",
     },
-    "karma": {"label": "Actions taken", "influence": "Tracks action history and follow-ups."},
-    "chitta": {"label": "Memory", "influence": "Stores durable signals and tension."},
-    "atman": {"label": "Reflection", "influence": "Assesses quality, coherence, and uncertainty."},
+    "karma": {
+        "label": "Action ledger + outcomes",
+        "influence": "Records action ledger, outcomes, regrets, and lessons.",
+    },
+    "chitta": {
+        "label": "Memory + consolidation",
+        "influence": "Consolidates memory, recalls impressions, and controls memory promotion.",
+    },
+    "atman": {
+        "label": "Witness/Sakshi audit",
+        "influence": "Emits witness-style audit reflection, uncertainty, coherence, and quality reports.",
+    },
+    "bhava_monitor": {
+        "label": "Pressure + recovery signals",
+        "influence": "Detects pressure, degraded reasoning conditions, and recovery needs.",
+    },
 }
 
 
@@ -1740,7 +1774,7 @@ def _intervention_items(services: ServeServices, *, limit: int = 5) -> list[dict
 def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
     try:
         from brain.antahkarana.builder import build_stack
-        from brain.antahkarana.contracts import LayerID
+        from brain.antahkarana.contracts import LayerID, layer_metadata
     except Exception:  # silent-ok: fail-soft, surface via metric/log elsewhere
         return {"enabled": False, "layers": [], "current": {}, "trace": []}
 
@@ -1882,6 +1916,7 @@ def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
         recent_by_layer.setdefault(layer, []).append(row)
 
     layers = []
+    layer_catalog: dict[str, dict[str, str]] = {}
     for layer_id in [
         "prana",
         "indriya",
@@ -1895,13 +1930,25 @@ def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
         "karma",
         "chitta",
         "atman",
+        "bhava_monitor",
     ]:
+        metadata = layer_metadata(layer_id)
+        copy = LAYER_COPY[layer_id]
+        catalog_entry = {
+            **metadata,
+            "label": copy["label"],
+            "influence": copy["influence"],
+        }
+        layer_catalog[layer_id] = catalog_entry
         layers.append(
             {
                 "id": layer_id,
-                "name": layer_id.capitalize(),
-                "label": LAYER_COPY[layer_id]["label"],
-                "influence": LAYER_COPY[layer_id]["influence"],
+                "name": metadata["display_name"],
+                "display_name": metadata["display_name"],
+                "source_status": metadata["source_status"],
+                "runtime_responsibility": metadata["runtime_responsibility"],
+                "label": copy["label"],
+                "influence": copy["influence"],
                 "health": layer_health.get(layer_id, {}),
                 "recent_events": recent_by_layer.get(layer_id, [])[:4],
             }
@@ -1918,6 +1965,7 @@ def cognition_summary_payload(services: ServeServices) -> dict[str, Any]:
         "focus_mode": focus_mode,
         "reflection": reflection,
         "layers": layers,
+        "layer_catalog": layer_catalog,
         "trace": trace_rows[:24],
     }
 

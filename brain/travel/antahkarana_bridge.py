@@ -1,14 +1,14 @@
-"""Antahkarana-powered travel bridge — all 12 cognitive layers for travel.
+"""Antahkarana-powered travel bridge — runtime responsibilities for travel.
 
-Wires the Antahkarana cognitive stack (Vedic cognitive architecture) into the
-travel agent, so every travel query flows through:
+Wires the Antahkarana Vedic-inspired engineering loop into the travel agent, so
+every travel query flows through:
 
-    Prana (energy gate) → Indriya (perceive) → Dhyana (focus gate)
-    → Manas (attend + score) → Ahamkara (identity) → Sankalpa (goals)
-    → Buddhi (reason + strategize) → Viveka (ethics gate)
-    → **Travel Execution** (flights/hotels/plans via existing assistant)
-    → Karma (record outcome) → Chitta (consolidate memory)
-    → Atman (meta-cognitive reflection)
+    Prana (energy gate) -> Indriya (perceive) -> Dharana/Dhyana (focus gate)
+    -> Manas (attend + score) -> Ahamkara (identity) -> Sankalpa (goals)
+    -> Buddhi (reason + strategize) -> Viveka (policy gate)
+    -> **Travel Execution** (flights/hotels/plans via existing assistant)
+    -> Karma (record outcome) -> Chitta (consolidate memory)
+    -> Witness/Sakshi (audit reflection)
 
 The bridge adds travel-domain context to each layer:
 - Manas salience weights tuned for travel relevance
@@ -240,7 +240,8 @@ class AntahkaranaTravelBridge:
         ctx = self._build_layer_context(provider_name=resolved_provider, model=resolved_model)
 
         # ── Phase 1: Cognitive pre-processing ─────────────────────────
-        # Prana → Indriya → Dhyana → Manas → Ahamkara → Sankalpa → Buddhi → Viveka
+        # Prana -> Indriya -> Dharana/Dhyana -> Manas -> Ahamkara ->
+        # Sankalpa -> Buddhi -> Viveka
         cognitive = self._cognitive_preprocess(payload, trace_id, ctx)
         result.impressions = [imp.to_dict() for imp in cognitive.impressions]
 
@@ -277,7 +278,7 @@ class AntahkaranaTravelBridge:
         result.summary = str(travel_answer.get("summary", ""))
         result.recommendations = list(travel_answer.get("recommendations", []))
 
-        # ── Phase 3: Post-processing (Karma → Chitta → Atman) ────────
+        # ── Phase 3: Post-processing (Karma -> Chitta -> Witness/Sakshi)
         self._cognitive_postprocess(
             trace_id=trace_id,
             payload=payload,
@@ -492,7 +493,7 @@ class AntahkaranaTravelBridge:
         result: AntahkaranaTravelResult,
         ctx: Any,
     ) -> None:
-        """Record outcome in Karma, consolidate in Chitta, reflect via Atman."""
+        """Record outcome in Karma, consolidate in Chitta, and audit-reflect."""
 
         # ── Karma: record the travel action outcome ───────────────────
         if LayerID.KARMA in self._stack.registered_layers:
@@ -545,7 +546,7 @@ class AntahkaranaTravelBridge:
                 )
                 result.impressions.append(pref_imp.to_dict())
 
-        # ── Atman: meta-cognitive reflection ──────────────────────────
+        # ── Witness/Sakshi: audit reflection ──────────────────────────
         if LayerID.ATMAN in self._stack.registered_layers:
             reflect_payload = {
                 "trace_id": trace_id,

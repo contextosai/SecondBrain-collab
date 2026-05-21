@@ -8,7 +8,11 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-from brain.antahkarana.contracts import LayerID
+from brain.antahkarana.contracts import (
+    LayerID,
+    layer_metadata,
+    normalize_layer_identifier,
+)
 from brain.antahkarana.db import ensure_schema, get_connection
 
 COGNITIVE_LAYER_ORDER = [
@@ -54,6 +58,7 @@ def layer_summaries(stack: Any) -> list[dict[str, Any]]:
     return [
         {
             "layer_id": layer_id,
+            **layer_metadata(layer_id),
             "registered": layer_id in registered,
             "enabled": _layer_enabled(stack, layer_id, layer_health.get(layer_id, {})),
             "health": _jsonable(layer_health.get(layer_id, {})),
@@ -89,6 +94,7 @@ def layer_state(stack: Any, layer_id: str, *, limit: int = 10) -> dict[str, Any]
 
     return {
         "layer_id": normalized,
+        **layer_metadata(normalized),
         "registered": registered,
         "enabled": _layer_enabled(stack, normalized, layer_health.get(normalized, {})),
         "health": _jsonable(layer_health.get(normalized, {})),
@@ -106,15 +112,11 @@ def layer_state(stack: Any, layer_id: str, *, limit: int = 10) -> dict[str, Any]
 def normalize_layer_id(layer_id: str) -> str:
     """Normalize user-facing layer identifiers."""
 
-    normalized = layer_id.strip().lower().replace("-", "_")
-    aliases = {
-        "functional_state": LayerID.BHAVA_MONITOR.value,
-        "bhava": LayerID.BHAVA_MONITOR.value,
-        "bhava-monitor": LayerID.BHAVA_MONITOR.value,
-    }
-    normalized = aliases.get(normalized, normalized)
+    normalized = normalize_layer_identifier(layer_id)
     if normalized not in COGNITIVE_LAYER_ORDER:
-        expected = ", ".join(COGNITIVE_LAYER_ORDER)
+        expected = ", ".join(
+            f"{item} ({layer_metadata(item)['display_name']})" for item in COGNITIVE_LAYER_ORDER
+        )
         raise ValueError(f"Unknown Antahkarana layer {layer_id!r}. Expected one of: {expected}")
     return normalized
 
@@ -362,7 +364,7 @@ def _chitta_stats(db_path: str) -> dict[str, Any]:
 
 
 def _recent_impulses(db_path: str, layer_id: str, *, limit: int) -> list[dict[str, Any]]:
-    return _json_rows(
+    rows = _json_rows(
         _table_rows(
             db_path,
             """
@@ -378,10 +380,14 @@ def _recent_impulses(db_path: str, layer_id: str, *, limit: int) -> list[dict[st
         ),
         {"payload_json": "payload"},
     )
+    for row in rows:
+        row["source_display_name"] = layer_metadata(str(row.get("source", "")))["display_name"]
+        row["target_display_name"] = layer_metadata(str(row.get("target", "")))["display_name"]
+    return rows
 
 
 def _recent_impressions(db_path: str, layer_id: str, *, limit: int) -> list[dict[str, Any]]:
-    return _json_rows(
+    rows = _json_rows(
         _table_rows(
             db_path,
             """
@@ -397,6 +403,9 @@ def _recent_impressions(db_path: str, layer_id: str, *, limit: int) -> list[dict
         ),
         {"residue_json": "residue"},
     )
+    for row in rows:
+        row["layer_display_name"] = layer_metadata(str(row.get("layer", "")))["display_name"]
+    return rows
 
 
 def _table_rows(

@@ -1,4 +1,9 @@
-"""DhyanaSession and DhyanaLayer — focus mode with interrupt buffering."""
+"""Dharana/Dhyana focus discipline with interrupt buffering.
+
+``DhyanaLayer`` remains the compatibility class name and ``LayerID.DHYANA``
+remains the persisted id. Operator-facing docs describe this responsibility as
+Dharana/Dhyana focus control.
+"""
 
 from __future__ import annotations
 
@@ -12,7 +17,7 @@ from brain.antahkarana.contracts import Impression, Impulse, LayerID
 
 @dataclass
 class DhyanaSession:
-    """A timed focus session that buffers non-urgent interrupts."""
+    """A timed focus-lock session that buffers non-urgent interrupts."""
 
     topic: str
     duration_minutes: int
@@ -49,7 +54,7 @@ class DhyanaSession:
 
 
 class DhyanaLayer:
-    """Focus-mode layer that buffers low-priority impulses during a session."""
+    """Dharana/Dhyana layer that buffers low-priority impulses during focus."""
 
     layer_id: LayerID = LayerID.DHYANA
 
@@ -77,7 +82,7 @@ class DhyanaLayer:
     # ------------------------------------------------------------------
 
     def handle(self, impulse: Impulse, ctx: Any = None) -> Impression:
-        """Process an impulse through the Dhyana focus gate."""
+        """Process an impulse through the Dharana/Dhyana focus gate."""
         # No active session — passthrough
         if self.session is None:
             return Impression(
@@ -121,7 +126,7 @@ class DhyanaLayer:
         )
 
     def health(self) -> dict[str, Any]:
-        """Return health/status information for the Dhyana layer."""
+        """Return health/status information for the Dharana/Dhyana layer."""
         return {
             "session_active": self.session is not None and self.session.active,
             "session": self.session.to_dict() if self.session else None,

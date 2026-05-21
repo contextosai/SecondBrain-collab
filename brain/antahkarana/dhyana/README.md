@@ -1,6 +1,10 @@
-# Dhyana
+# Dharana/Dhyana
 
 Timed focus mode with interrupt buffering.
+
+Compatibility note: the Python package, persisted layer id, command name, and
+classes still use `dhyana` / `DhyanaLayer`. Operator-facing surfaces should
+describe the responsibility as Dharana/Dhyana focus control.
 
 ## What This Folder Owns
 

@@ -72,7 +72,7 @@ async def test_hooks_emit_run_start_with_indriya_source():
 
 
 @pytest.mark.asyncio
-async def test_hooks_route_tool_calls_to_karma_atman():
+async def test_hooks_route_tool_calls_to_karma_witness():
     stack = _FakeStack()
     hooks = AntahkaranaHooks(stack)
     await hooks.on_tool_start(_ctx(), "a", "search", {"q": "x"})
@@ -81,6 +81,8 @@ async def test_hooks_route_tool_calls_to_karma_atman():
     ends = [i for i in stack.received if i.kind == "tool_end"]
     assert len(starts) == 1 and starts[0].source == LayerID.KARMA
     assert len(ends) == 1 and ends[0].source == LayerID.KARMA
+    assert starts[0].target == LayerID.ATMAN
+    assert starts[0].payload["runtime_route"]["target_display_name"] == "Witness/Sakshi"
 
 
 @pytest.mark.asyncio

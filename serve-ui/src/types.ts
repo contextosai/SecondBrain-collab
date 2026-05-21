@@ -1238,6 +1238,18 @@ export interface StreamEvent {
   label: string;
 }
 
+export interface CognitionLayer {
+  id: string;
+  name?: string;
+  display_name?: string;
+  label?: string;
+  influence?: string;
+  source_status?: string;
+  runtime_responsibility?: string;
+  health?: Record<string, unknown>;
+  recent_events?: Array<Record<string, unknown>>;
+}
+
 export interface CognitionSummary {
   enabled: boolean;
   registered_layers: string[];
@@ -1248,7 +1260,8 @@ export interface CognitionSummary {
   regrets: Array<Record<string, unknown>>;
   focus_mode: Record<string, unknown>;
   reflection: Record<string, unknown>;
-  layers: Array<Record<string, unknown>>;
+  layers: CognitionLayer[];
+  layer_catalog?: Record<string, CognitionLayer>;
   trace: Array<Record<string, unknown>>;
 }
 

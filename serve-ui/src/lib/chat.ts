@@ -123,6 +123,16 @@ export function createInitialStreamState(sessionId?: string | null): ChatStreamS
   };
 }
 
+function payloadRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function payloadText(value: unknown): string {
+  return String(value ?? "").trim();
+}
+
 function toolCallIdFromPayload(payload: Record<string, unknown>, fallbackName = "tool"): string {
   const direct = String(payload.tool_call_id ?? payload.id ?? "").trim();
   if (direct) return direct;
@@ -500,7 +510,16 @@ export function eventLabel(event: ChatStreamEnvelope): string | null {
       const chunks = (p.chunks as unknown[])?.length ?? p.chunk_count ?? p.top_k;
       return chunks != null ? `Retrieved ${chunks} context chunks` : "Retrieval complete";
     }
-    case "antahkarana": return p.blocked ? "Antahkarana blocked" : "Cognitive layer processed";
+    case "antahkarana": {
+      const summary = payloadRecord(p.cognition_summary);
+      const headline = payloadText(summary.headline);
+      if (p.blocked) {
+        return headline ? `Antahkarana guard blocked: ${headline}` : "Antahkarana guard blocked";
+      }
+      return headline
+        ? `Antahkarana runtime checked: ${headline}`
+        : "Antahkarana runtime responsibilities checked";
+    }
     case "approval_required": return `Approval required: ${String(p.tool_name ?? p.reason ?? "tool call")}`;
     case "approval_applied": return `Approval applied: ${String(p.tool_name ?? "request")}`;
     case "plan_artifact": return `Plan saved: ${String(p.plan_id ?? "latest")}`;

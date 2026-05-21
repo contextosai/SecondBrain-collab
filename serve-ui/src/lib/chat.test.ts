@@ -276,6 +276,17 @@ describe("chat stream reducer", () => {
     }
   });
 
+  it("labels antahkarana events as runtime responsibility checks", () => {
+    expect(eventLabel({
+      type: "antahkarana",
+      payload: { cognition_summary: { headline: "Draft next steps" } },
+    })).toBe("Antahkarana runtime checked: Draft next steps");
+    expect(eventLabel({
+      type: "antahkarana",
+      payload: { blocked: true, cognition_summary: { headline: "policy risk" } },
+    })).toBe("Antahkarana guard blocked: policy risk");
+  });
+
   it("tracks turn lifecycle events in the timeline", () => {
     let state = createInitialStreamState("sess_1");
     state = reduceStreamEvent(state, {

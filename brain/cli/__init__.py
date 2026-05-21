@@ -338,7 +338,10 @@ autotune_app = typer.Typer(
 providers_app = typer.Typer(help="LLM provider health and diagnostics.")
 bench_app = typer.Typer(help="Latency benchmarking for providers and retrieval.")
 antahkarana_app = typer.Typer(
-    help="Antahkarana Stack — Vedic cognitive architecture status, layers, and cognitive loop."
+    help=(
+        "Antahkarana Stack — Vedic-inspired runtime responsibilities, "
+        "layer status, and cognitive loop."
+    )
 )
 codebase_app = typer.Typer(
     help="Codebase sensor — index, search, and promote local source files into the brain."

@@ -1,4 +1,4 @@
-"""AtmanNarrator — cross-loop self-narrative.
+"""Witness/Sakshi narrator — cross-loop audit narrative.
 
 The witness reads recent Karma, Chitta and Sankalpa state and composes a
 coherent self-story that primes the next cognitive loop. Deterministic core
@@ -91,7 +91,7 @@ class SelfNarrative:
 
 
 class AtmanNarrator:
-    """Compose, persist, and recall the Atman self-narrative."""
+    """Compose, persist, and recall the Witness/Sakshi audit narrative."""
 
     def __init__(self, db_path: Path | str, config: AntahkaranaConfig) -> None:
         self._db_path = str(db_path)

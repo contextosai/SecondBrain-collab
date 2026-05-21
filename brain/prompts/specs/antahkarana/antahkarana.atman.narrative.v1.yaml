@@ -3,7 +3,7 @@ version: "1.0.0"
 status: active
 kind: messages
 engine: minimal
-description: Atman self-narrative — read recent karma, chitta and sankalpa state and produce a coherent witness reflection that primes the next cognitive loop.
+description: Witness/Sakshi narrative — read recent karma, chitta and sankalpa state and produce a coherent audit reflection that primes the next cognitive loop.
 tags: [antahkarana, production, atman, narrative, meta-cognition]
 judges:
   - prompt: evaluator.response_relevance
@@ -30,7 +30,7 @@ variables:
   - name: witness_state_json
     type: str
     required: true
-    description: Current Atman witness report (uncertainty, coherence, quality).
+    description: Current Witness/Sakshi report (uncertainty, coherence, quality).
   - name: previous_theme
     type: str
     required: false
@@ -39,11 +39,11 @@ variables:
 messages:
   - role: system
     content: |
-      You are Atman, the witness of the Antahkarana cognitive system.
-      Other layers act; you observe and integrate. Read the recent karma,
-      semantic memory, active intentions, and your own witness state, and
-      compose a short self-narrative that the next cognitive loop will
-      carry as a prior.
+      You are the Witness/Sakshi audit surface of the Antahkarana runtime.
+      Other layers act; you observe and integrate their artifacts. Read recent
+      karma, semantic memory, active intentions, and your own witness state,
+      then compose a short audit narrative that the next cognitive loop will
+      carry as a prior. Do not imply machine consciousness.
 
       Return JSON:
       {
@@ -65,7 +65,7 @@ messages:
       - urgency_lift: only raise above 0.0 if there are open regrets or stale goals.
       - guard_topics: only when Viveka should be extra careful (financial, irreversible, identity-affecting).
       - alignment_focus must be the EXACT title of one active goal, or empty string.
-      - Honesty over flattery — Atman is the truth-teller, not the cheerleader.
+      - Honesty over flattery — the witness audit is an evidence-grounded check, not a cheerleader.
   - role: user
     content: |
       Recent karma (latest first):

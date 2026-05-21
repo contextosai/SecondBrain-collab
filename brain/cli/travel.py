@@ -831,14 +831,15 @@ def register(app: typer.Typer) -> None:
         show_trace: bool = typer.Option(False, "--trace", help="Show full impression trace"),
         json_out: bool = typer.Option(False, "--json", help="Emit JSON output"),
     ) -> None:
-        """Antahkarana-powered travel — all 12 cognitive layers + LLM enrichment.
+        """Antahkarana-powered travel — runtime responsibility loop + LLM enrichment.
 
-        Runs your travel query through the full Vedic cognitive architecture:
-        Prana → Indriya → Dhyana → Manas → Ahamkara → Sankalpa →
-        Buddhi → Viveka → Travel Execution → Karma → Chitta → Atman
+        Runs your travel query through the Vedic-inspired engineering loop:
+        Prana -> Indriya -> Dharana/Dhyana -> Manas -> Ahamkara/Sankalpa ->
+        Buddhi -> Viveka -> Travel Execution -> Karma -> Chitta ->
+        Witness/Sakshi.
 
         Each layer adds depth: attention scoring, identity awareness,
-        goal alignment, ethical gating, outcome learning, and meta-reflection.
+        goal alignment, policy gating, outcome learning, and audit reflection.
         """
         from brain.cli._factory import _ensure_initialized, get_event_log
         from brain.travel.antahkarana_bridge import AntahkaranaTravelBridge
@@ -1094,7 +1095,7 @@ def register(app: typer.Typer) -> None:
                 )
             if result.atman_report:
                 quality = result.atman_report.get("quality", 0)
-                console.print(f"  [dim]Atman quality:[/dim] {quality:.2f}")
+                console.print(f"  [dim]Witness quality:[/dim] {quality:.2f}")
             console.print(f"  [dim]Total impressions:[/dim] {len(result.impressions)}")
 
         # Follow-up questions from travel answer

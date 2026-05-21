@@ -92,8 +92,8 @@ def test_chat_antahkarana_header_and_status_command_defaults_on(test_env):
     )
 
     assert result.exit_code == 0
-    assert "Antahkarana: on" in result.stdout
-    assert "No antahkarana turn has run yet in this session." in result.stdout
+    assert "Antahkarana runtime: on" in result.stdout
+    assert "No Antahkarana runtime turn has run yet in this session." in result.stdout
 
 
 def test_chat_can_disable_antahkarana_per_session(test_env):
@@ -104,4 +104,4 @@ def test_chat_can_disable_antahkarana_per_session(test_env):
     )
 
     assert result.exit_code == 0
-    assert "Antahkarana: off" in result.stdout
+    assert "Antahkarana runtime: off" in result.stdout

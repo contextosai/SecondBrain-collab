@@ -417,7 +417,7 @@ def _trace_id_from_ctx(ctx: Any) -> str:
 
 
 def _narrative_from_ctx(ctx: Any) -> dict[str, Any] | None:
-    """Pull a narrative envelope out of ctx if Atman wrote one in.
+    """Pull a narrative envelope out of ctx if the witness layer wrote one in.
 
     The cognitive loop injects ``self_narrative_priors`` (priors only) and
     ``self_narrative`` (full envelope) onto layer payloads. Either form is

@@ -91,16 +91,24 @@ def test_cognitive_client_runs_local_loop_and_returns_trace(tmp_path) -> None:
     assert all(isinstance(layer, CognitiveLayerSummary) for layer in layers)
     assert [layer.layer_id for layer in layers] == EXPECTED_COGNITIVE_LAYER_IDS
     assert not any(layer.registered for layer in layers)
+    by_id = {layer.layer_id: layer for layer in layers}
+    assert by_id["dhyana"].display_name == "Dharana/Dhyana"
+    assert by_id["dhyana"].source_status == "focus_discipline"
+    assert by_id["atman"].display_name == "Witness/Sakshi"
+    assert by_id["atman"].source_status == "witness_style_audit_surface"
 
     for layer_id in EXPECTED_COGNITIVE_LAYER_IDS:
         layer = client.layer_state(layer_id)
         assert isinstance(layer, CognitiveLayerState)
         assert layer.layer_id == layer_id
+        assert layer.display_name
         assert isinstance(layer.state, dict)
         assert isinstance(layer.recent_impulses, list)
         assert isinstance(layer.recent_impressions, list)
 
     assert client.layer_state("functional-state").layer_id == "bhava_monitor"
+    assert client.layer_state("dharana").layer_id == "dhyana"
+    assert client.layer_state("witness").layer_id == "atman"
     assert client.layer_state("chitta").state["stats"]["total_memories"] >= 0
 
     stack_state = client.stack_state(limit=3)

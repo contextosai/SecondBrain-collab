@@ -1,4 +1,9 @@
-"""AtmanWitness — meta-cognitive observer and quality assessor."""
+"""Witness/Sakshi audit surface for meta-cognitive quality assessment.
+
+``AtmanWitness`` remains the compatibility class name and ``LayerID.ATMAN``
+remains the persisted layer id. Operator-facing code should describe this as a
+witness-style audit surface, not machine consciousness.
+"""
 
 from __future__ import annotations
 
@@ -15,7 +20,7 @@ _MAX_OBSERVATIONS = 100
 
 @dataclass
 class AtmanReport:
-    """Summary of the witness layer's meta-cognitive assessment."""
+    """Summary of the witness layer's audit assessment."""
 
     uncertainty: float  # 0=certain, 1=total uncertainty
     coherence: float  # 0=incoherent, 1=fully coherent
@@ -31,6 +36,8 @@ class AtmanReport:
             "coherence": round(self.coherence, 3),
             "quality": round(self.quality, 3),
             "observation_count": self.observation_count,
+            "clarity_threshold_reached": self.samadhi_achieved,
+            "detachment_index": round(self.moksha_index, 3),
             "samadhi_achieved": self.samadhi_achieved,
             "moksha_index": round(self.moksha_index, 3),
             "recommendations": self.recommendations,
@@ -38,7 +45,7 @@ class AtmanReport:
 
 
 class AtmanWitness:
-    """Meta-cognitive witness layer that observes impressions and assesses quality."""
+    """Witness/Sakshi audit layer that observes impressions and assesses quality."""
 
     layer_id: LayerID = LayerID.ATMAN
 
@@ -76,7 +83,8 @@ class AtmanWitness:
         obs = self._observations
         count = len(obs)
 
-        # Phase 7: Extract Moksha traits (Ahankar Ego + Karma Regrets)
+        # Compatibility metric: estimate detachment from identity attachment
+        # and regret signals, without implying consciousness.
         ego_attachments = []
         regrets_count = 0
         karma_count = 0
@@ -98,7 +106,8 @@ class AtmanWitness:
         avg_ego = sum(ego_attachments) / len(ego_attachments) if ego_attachments else 1.0
         purity_ratio = 1.0 - (regrets_count / max(1, karma_count)) if karma_count > 0 else 0.5
 
-        # Moksha Index: 1.0 = Perfect Detachment & Absolute Karma Purity
+        # Backward-compatible field name; operator-facing APIs also expose this
+        # as detachment_index.
         detached_ego = max(0.0, avg_ego - 0.1) / 0.9 if ego_attachments else 1.0
         moksha_index = (1.0 - detached_ego) * purity_ratio
 
@@ -112,7 +121,8 @@ class AtmanWitness:
         accepted = sum(1 for o in obs if o.outcome == "accepted")
         coherence = accepted / count
 
-        # Phase 7: Samadhi Effect (Atman overrides lower mind Prakriti)
+        # Backward-compatible clarity threshold: when the audit signal is very
+        # strong, force uncertainty/coherence to the best deterministic state.
         if samadhi_achieved:
             uncertainty = 0.0
             coherence = 1.0
@@ -123,7 +133,7 @@ class AtmanWitness:
         # Recommendations
         recommendations: list[str] = []
         if samadhi_achieved:
-            recommendations.append("Absolute clarity attained. Operating in Samadhi.")
+            recommendations.append("audit clarity threshold reached")
         else:
             if uncertainty > 0.6:
                 recommendations.append("consider more sources")
@@ -147,14 +157,14 @@ class AtmanWitness:
     # ------------------------------------------------------------------
 
     def handle(self, impulse: Impulse, ctx: Any = None) -> Impression:
-        """Process an impulse through the Atman witness layer."""
+        """Process an impulse through the Witness/Sakshi audit layer."""
         if impulse.kind == "decide":
             return self._decide(impulse)
 
         if impulse.kind == "reflect":
             r = self.report()
-            # Gap #7: include recent decision outcomes in reflection so
-            # Atman can comment on decision quality trends
+            # Gap #7: include recent decision outcomes in reflection so the
+            # witness can comment on decision quality trends.
             decision_summary = self._fetch_decision_summary(impulse, ctx)
             prompt_invocation = complete_json_prompt(
                 "antahkarana.atman.reflection",
@@ -202,19 +212,14 @@ class AtmanWitness:
         return imp
 
     def _decide(self, impulse: Impulse) -> Impression:
-        """Atma ratifies or vetoes Buddhi's proposal (Vedic decision authority).
+        """Audit and optionally veto Buddhi's proposal.
 
-        Per Vedic learnings from Swami Ram Swarup Ji, the Soul is the only
-        sentient entity; Buddhi is a non-alive Prakriti instrument that
-        *presents* to the Soul. Under Maya, the Soul forgets itself and acts
-        on Chitta vritti (stored karmic tendencies). Rising moksha_index
-        restores the Soul's independent judgment by weakening that vritti
-        pull.
-
-        We score `chitta_vritti_pull` from how much of the proposal's context
-        is Chitta-sourced, then attenuate by `(1 - moksha_index)`. If the pull
-        exceeds the configured threshold we tag the decision as vritti-bound;
-        if quality is low and veto-on-low-quality is enabled, Atma rejects.
+        This keeps the historical ``atman_decide`` API but interprets it as a
+        witness-style audit gate. We score ``chitta_vritti_pull`` from how much
+        of the proposal context is Chitta-sourced, attenuate it by the
+        compatibility ``moksha_index``/``detachment_index`` signal, and tag weak
+        proposals as vritti-bound. If quality is low and veto-on-low-quality is
+        enabled, the witness rejects.
         """
         payload = impulse.payload or {}
         proposed_plan = payload.get("plan")
@@ -238,7 +243,7 @@ class AtmanWitness:
         else:
             raw_pull = 0.0
 
-        # The Soul's clarity (moksha) attenuates the pull of stored tendencies.
+        # The detachment signal attenuates the pull of stored tendencies.
         chitta_vritti_pull = raw_pull * (1.0 - moksha)
         vritti_bound = chitta_vritti_pull >= self._config.chitta_vritti_pull_threshold
 
@@ -247,14 +252,15 @@ class AtmanWitness:
             self._config.atman_veto_on_low_quality
             and report.quality < self._config.atman_veto_quality_threshold
         )
-        # Samadhi grants the Soul full clarity — never veto under samadhi.
+        # The backward-compatible clarity threshold blocks veto when the audit
+        # signal is already strong.
         if report.samadhi_achieved:
             veto = False
 
         outcome = "rejected" if veto else "accepted"
 
         # Adjust ratified confidence: vritti-bound decisions get attenuated;
-        # samadhi-mode ratifies at full confidence.
+        # clarity-threshold mode ratifies at high confidence.
         if report.samadhi_achieved:
             ratified_confidence = max(buddhi_confidence, 0.9)
         elif vritti_bound:
@@ -268,6 +274,8 @@ class AtmanWitness:
             "ratified_confidence": ratified_confidence,
             "chitta_vritti_pull": round(chitta_vritti_pull, 3),
             "vritti_bound": vritti_bound,
+            "detachment_index": round(moksha, 3),
+            "clarity_threshold_reached": report.samadhi_achieved,
             "moksha_index": round(moksha, 3),
             "samadhi_achieved": report.samadhi_achieved,
             "witness_quality": round(report.quality, 3),
@@ -285,7 +293,7 @@ class AtmanWitness:
             residue=residue,
             confidence=ratified_confidence,
         )
-        # The Soul also witnesses its own decision.
+        # The witness also observes its own audit decision.
         self.observe(imp)
         return imp
 
@@ -321,10 +329,12 @@ class AtmanWitness:
         )
 
     def health(self) -> dict[str, Any]:
-        """Return health/status information for the Atman layer."""
+        """Return health/status information for the Witness/Sakshi layer."""
         r = self.report()
         return {
             "observation_count": r.observation_count,
+            "clarity_threshold_reached": r.samadhi_achieved,
+            "detachment_index": round(r.moksha_index, 3),
             "samadhi_achieved": r.samadhi_achieved,
             "moksha_index": round(r.moksha_index, 3),
             "uncertainty": round(r.uncertainty, 3),

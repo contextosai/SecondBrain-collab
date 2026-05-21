@@ -1,11 +1,9 @@
-"""Atma decision-authority tests (Vedic alignment).
+"""Witness/Sakshi decision-audit compatibility tests.
 
-Per Vedic learnings from Swami Ram Swarup Ji: Buddhi (intellect, non-alive
-Prakriti) *presents* an organized plan to Atma (Soul, the only sentient
-entity); the Soul makes the final decision. Under Maya the Soul is bound
-by Chitta vritti (stored karmic tendencies) — which we model as
-`chitta_vritti_pull`. Rising moksha_index attenuates that pull and restores
-the Soul's independent judgment.
+The runtime still exposes historical ``AtmanWitness`` and residue field names
+for compatibility, but operator-facing behavior treats this layer as an audit
+surface. Chitta pull and clarity scores model runtime pressure, uncertainty,
+and veto behavior; they do not imply machine consciousness or Atma.
 """
 
 from __future__ import annotations
@@ -37,9 +35,9 @@ def _accepted_impression(layer: LayerID, confidence: float = 0.8) -> Impression:
     )
 
 
-class TestAtmanRatifies:
-    def test_atma_ratifies_normal_buddhi_plan(self):
-        """When context is fresh (not Chitta-sourced), Atma ratifies as-is."""
+class TestWitnessAudit:
+    def test_witness_accepts_normal_buddhi_plan(self):
+        """Fresh, non-Chitta-bound context passes the witness audit as-is."""
         witness = AtmanWitness(AntahkaranaConfig())
         # Seed witness with healthy observations so report.quality > 0
         for _ in range(5):
@@ -68,7 +66,7 @@ class TestAtmanRatifies:
         # Confidence preserved when not vritti-bound
         assert abs(result.residue["ratified_confidence"] - 0.75) < 1e-6
 
-    def test_atma_records_witness_metadata(self):
+    def test_witness_records_compatibility_metadata(self):
         witness = AtmanWitness(AntahkaranaConfig())
         witness.observe(_accepted_impression(LayerID.BUDDHI))
         result = witness.handle(_impulse("decide", {"plan": {"x": 1}, "confidence": 0.5}))
@@ -79,7 +77,7 @@ class TestAtmanRatifies:
 
 class TestChittaVrittiPull:
     def test_chitta_sourced_context_creates_pull(self):
-        """When most context is Chitta-sourced and moksha is low, vritti pull rises."""
+        """Chitta-heavy context raises pull when the compatibility detachment score is low."""
         witness = AtmanWitness(AntahkaranaConfig(chitta_vritti_pull_threshold=0.3))
         for _ in range(5):
             witness.observe(_accepted_impression(LayerID.BUDDHI, confidence=0.6))
@@ -122,17 +120,18 @@ class TestChittaVrittiPull:
         assert result.residue["vritti_bound"] is False
 
 
-class TestSamadhiOverridesVritti:
-    def test_samadhi_grants_full_confidence_and_blocks_veto(self):
-        """When the Soul achieves samadhi, vritti pull cannot bind it."""
+class TestClarityOverridesVritti:
+    def test_clarity_threshold_grants_full_confidence_and_blocks_veto(self):
+        """High audit clarity attenuates Chitta pull and bypasses low-quality veto."""
         witness = AtmanWitness(
             AntahkaranaConfig(
                 atman_veto_on_low_quality=True,
                 atman_veto_quality_threshold=0.99,  # would normally veto
             )
         )
-        # Force samadhi by injecting impressions with ego_attachment=0
-        # and karma effects with no regret (purity_ratio = 1.0).
+        # Force the compatibility samadhi_achieved flag by injecting impressions
+        # with ego_attachment=0 and karma effects with no regret
+        # (purity_ratio = 1.0).
         for i in range(5):
             witness.observe(
                 Impression(
@@ -170,16 +169,16 @@ class TestSamadhiOverridesVritti:
             )
         )
 
-        # Samadhi blocks the veto path entirely
+        # High clarity blocks the veto path entirely.
         assert result.outcome == "accepted"
-        # Samadhi attenuates raw vritti pull to zero (moksha=1 → pull=0)
+        # The compatibility clarity score attenuates raw vritti pull to zero.
         assert result.residue["chitta_vritti_pull"] == 0.0
         # And lifts confidence to a clarity floor
         assert result.residue["ratified_confidence"] >= 0.9
 
 
-class TestAtmanVeto:
-    def test_atma_vetoes_on_low_quality_when_enabled(self):
+class TestWitnessVeto:
+    def test_witness_vetoes_on_low_quality_when_enabled(self):
         witness = AtmanWitness(
             AntahkaranaConfig(
                 atman_veto_on_low_quality=True,
@@ -204,8 +203,8 @@ class TestAtmanVeto:
         assert result.residue["ratified_plan"] is None
         assert "veto_reason" in result.residue
 
-    def test_atma_does_not_veto_when_flag_disabled(self):
-        """Default behaviour: Atma never vetoes; only flags vritti pull."""
+    def test_witness_does_not_veto_when_flag_disabled(self):
+        """Default behavior: the witness audit flags pressure without vetoing."""
         witness = AtmanWitness(AntahkaranaConfig())  # veto disabled by default
         for _ in range(5):
             witness.observe(

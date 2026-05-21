@@ -1,15 +1,15 @@
-"""Bridge the kernel runtime into the Antahkarana cognitive stack.
+"""Bridge the kernel runtime into the Antahkarana runtime responsibility map.
 
 The kernel was built as a self-contained OS layer (slices 1-9). The
-Antahkarana stack is SecondBrain's existing 12-layer cognitive
-architecture (indriya / manas / buddhi / chitta / ahamkara / prana /
-atman / sankalpa / karma / viveka / dhyana / sabha / bhava_monitor).
-This module wires the two together so a kernel :class:`Runner` does
-not run *alongside* the stack but *through* it:
+Antahkarana stack is SecondBrain's Vedic-inspired engineering layer for
+runtime responsibilities (indriya / manas / buddhi / chitta / ahamkara /
+prana / atman-as-Witness-Sakshi / sankalpa / karma / viveka / dhyana /
+sabha / bhava_monitor). This module wires the two together so a kernel
+:class:`Runner` does not run *alongside* the stack but *through* it:
 
-* lifecycle events flow as :class:`Impulse`s into the stack so atman
-  (the witness layer) observes everything and karma (action+learning)
-  receives a trace of every tool call
+* lifecycle events flow as :class:`Impulse`s into the stack so the
+  Witness/Sakshi audit surface observes everything and karma
+  (action+learning) receives a trace of every tool call
 * input/output guardrails can be backed by viveka (ethics) so any
   rejection from viveka short-circuits the agent's reply
 * multi-agent handoffs can post a sabha (consensus) impulse before
@@ -50,6 +50,8 @@ from brain.antahkarana.contracts import (
     Impulse,
     LayerID,
     Vritti,
+    layer_display_name,
+    layer_runtime_responsibility,
 )
 from brain.kernel.guardrails import (
     GuardrailResult,
@@ -85,21 +87,22 @@ class AntahkaranaHooks(RunHooks):
     """:class:`RunHooks` subclass that emits :class:`Impulse`s into a stack.
 
     Every kernel lifecycle moment is published as an impulse so the
-    rest of the cognitive architecture can observe and react:
+    rest of the runtime responsibility map can observe and react:
 
     * ``on_run_start`` → ``Impulse(source=INDRIYA, target=MANAS, kind="run_start")``
     * ``on_agent_start`` → ``Impulse(source=AHAMKARA, target=MANAS, kind="agent_start")``
     * ``on_llm_start/end`` → ``Impulse(source=BUDDHI, target=ATMAN, kind="llm_call")``
+      where ``ATMAN`` is the compatibility id for Witness/Sakshi audit
     * ``on_tool_start/end`` → ``Impulse(source=KARMA, target=ATMAN, kind="tool_call")``
+      for action-ledger events observed by Witness/Sakshi
     * ``on_handoff`` → ``Impulse(source=SABHA, target=MANAS, kind="handoff")``
     * ``on_guardrail_tripped`` → ``Impulse(source=VIVEKA, target=ATMAN, kind="guardrail_trip")``
     * ``on_run_end`` → ``Impulse(source=ATMAN, target=CHITTA, kind="run_end")``
 
     Source/target assignments mirror the stack's natural flow: the
     layer most likely to *originate* a kind of signal is the source,
-    and the layer that should *witness* or *consume* it is the
-    target. Tests can pass a custom routing table via ``targets`` to
-    override.
+    and the layer that should audit, witness, or consume it is the target.
+    Tests can pass a custom routing table via ``targets`` to override.
 
     Impulses are emitted synchronously inside the async hook (the
     stack's ``send()`` is sync). Per-hook failures are logged but do
@@ -145,11 +148,21 @@ class AntahkaranaHooks(RunHooks):
         if route is None:
             return None
         source, target, vritti = route
+        route_payload = {
+            **payload,
+            "runtime_route": {
+                "source": source.value,
+                "source_display_name": layer_display_name(source),
+                "target": target.value,
+                "target_display_name": layer_display_name(target),
+                "target_runtime_responsibility": layer_runtime_responsibility(target),
+            },
+        }
         impulse = Impulse(
             source=source,
             target=target,
             kind=kind,
-            payload=payload,
+            payload=route_payload,
             trace_id=ctx.trace_id,
             vritti=vritti,
             guna=self.guna,

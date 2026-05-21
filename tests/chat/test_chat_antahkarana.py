@@ -78,6 +78,9 @@ def test_summarize_antahkarana_result_prefers_karma_next_actions() -> None:
     assert summary["cognition_summary"]["headline"] == "Draft the next three milestones"
     assert summary["focus_state"]["focus_content"] == "Roadmap planning"
     assert summary["memory_effects"]["karma_id"] == "karma-1"
+    assert summary["runtime_model"]["name"] == "Antahkarana runtime responsibility map"
+    assert summary["layer_catalog"]["atman"]["display_name"] == "Witness/Sakshi"
+    assert summary["layer_catalog"]["dhyana"]["display_name"] == "Dharana/Dhyana"
 
 
 def test_render_antahkarana_context_includes_next_actions() -> None:
@@ -95,7 +98,8 @@ def test_render_antahkarana_context_includes_next_actions() -> None:
     )
 
     assert "[Antahkarana]" in rendered
-    assert "You are the Antahkarana cognitive engine" in rendered
+    assert "Use this runtime-responsibility guidance" in rendered
+    assert "Vedic-inspired engineering runtime" in rendered
     assert "- decision: direct_answer" in rendered
     assert "- next_actions: Draft the next three milestones" in rendered
 

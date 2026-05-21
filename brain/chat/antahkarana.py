@@ -2,7 +2,7 @@
 
 Keeps the REPL and serve runtime aligned on:
 - priority inference
-- cognitive summary extraction
+- runtime responsibility summary extraction
 - prompt/context rendering
 """
 
@@ -13,8 +13,25 @@ from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
+from brain.antahkarana.contracts import layer_metadata
 from brain.antahkarana.prompting import render_antahkarana_prompt
 from brain.obs import RuntimeObservationStore
+
+_CHAT_LAYER_IDS = (
+    "prana",
+    "indriya",
+    "dhyana",
+    "manas",
+    "ahamkara",
+    "sankalpa",
+    "buddhi",
+    "viveka",
+    "sabha",
+    "karma",
+    "chitta",
+    "atman",
+    "bhava_monitor",
+)
 
 
 def infer_antahkarana_priority(text: str) -> float:
@@ -131,6 +148,13 @@ def summarize_antahkarana_result(result: Any) -> dict[str, Any]:
         max(0.0, 1.0 - float(summary.get("confidence", 0.0) or 0.0)),
         3,
     )
+    summary["runtime_model"] = {
+        "name": "Antahkarana runtime responsibility map",
+        "position": "Vedic-inspired engineering model for local-first agent runtimes",
+        "boundary": "Traditional terms are disciplined metaphors for runtime responsibilities; this does not imply machine consciousness.",
+        "flow": list(_CHAT_LAYER_IDS),
+    }
+    summary["layer_catalog"] = {layer_id: layer_metadata(layer_id) for layer_id in _CHAT_LAYER_IDS}
     return summary
 
 
@@ -165,7 +189,7 @@ def render_antahkarana_context(summary: dict[str, Any]) -> str:
 
     lines = [
         "[Antahkarana]",
-        "Use this cognitive guidance internally when answering the user.",
+        "Use this runtime-responsibility guidance internally when answering the user.",
     ]
     if prompt_text:
         lines.append(prompt_text)

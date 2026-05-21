@@ -411,7 +411,8 @@ def test_antahkarana_context_renders_cognitive_loop_prompt():
     )
 
     assert "[Antahkarana]" in rendered
-    assert "You are the Antahkarana cognitive engine" in rendered
+    assert "Use this runtime-responsibility guidance" in rendered
+    assert "Vedic-inspired engineering runtime" in rendered
     assert "- decision: direct_answer" in rendered
 
 

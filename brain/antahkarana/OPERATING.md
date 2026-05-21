@@ -1,16 +1,16 @@
 # Antahkarana Operating Guide
 
 This guide is the practical entrypoint for running, tuning, and debugging the
-Antahkarana cognitive stack. The long `README.md` remains the reference for the
-full architecture and layer catalogue.
+Antahkarana runtime responsibility stack. The long `README.md` remains the
+reference for compatibility identifiers and deeper package details.
 
 ## Runtime Shape
 
 The canonical full-loop path is:
 
 ```text
-Prana -> Indriya -> Dhyana -> Manas -> Ahamkara/Sankalpa
-      -> Buddhi -> Viveka -> Bhava Monitor -> Karma -> Chitta -> Atman
+Prana -> Indriya -> Dharana/Dhyana -> Manas -> Ahamkara/Sankalpa
+      -> Buddhi -> Viveka -> Bhava Monitor -> Karma -> Chitta -> Witness/Sakshi
 ```
 
 Every hop is represented by an `Impulse` and an `Impression`. The stack persists
@@ -118,7 +118,7 @@ Read the trace as a layer-by-layer answer to these questions:
 |---|---|
 | Prana | Was there enough runtime budget and energy to proceed? |
 | Indriya | Was the input normalized correctly? |
-| Dhyana | Was focus mode active or blocking interrupts? |
+| Dharana/Dhyana | Was focus mode active or blocking interrupts? |
 | Manas | Did the impulse cross the salience threshold? |
 | Ahamkara | Was identity context attached? |
 | Sankalpa | Did active goals steer attention? |
@@ -127,7 +127,7 @@ Read the trace as a layer-by-layer answer to these questions:
 | Bhava Monitor | Did functional-state policy allow action? |
 | Karma | Was the effect recorded with lessons or regret? |
 | Chitta | Was useful residue consolidated into memory? |
-| Atman | Did witness reflection flag uncertainty or drift? |
+| Witness/Sakshi | Did audit reflection flag uncertainty or drift? |
 
 Common failure patterns:
 
@@ -174,7 +174,7 @@ trajectory gaps, stalled Sankalpa goals, and low-scoring environment episodes in
 `work.db`. Environment episode targets are routed to existing autotune lanes such
 as `repl_prompt`; they do not mutate the environment subsystem directly.
 At the end of an improve cycle, the aggregate cycle outcome is written back
-through Karma, Chitta, and Atman. A promoted cycle that targeted
+through Karma, Chitta, and Witness/Sakshi. A promoted cycle that targeted
 `karma_regret` pressure also purifies the matching active Karma regrets, giving
 the next self-diagnosis pass an explicit closure signal. Repeated non-dry-run
 cycles that stall without promotion become `cycle_stall` targets, so the loop

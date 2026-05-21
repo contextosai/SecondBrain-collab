@@ -91,7 +91,8 @@ class AttentionRouter:
             score_details["goal_steering_boost"] = goal_boost
             score_details["final"] = salience
 
-        # Atman self-narrative — boost for impulses the witness flagged as relevant
+        # Witness/Sakshi narrative — boost for impulses the audit layer flagged
+        # as relevant.
         narrative_boost = self._narrative_boost(impulse)
         if narrative_boost > 0.0:
             salience = min(1.0, salience + narrative_boost)
@@ -385,7 +386,7 @@ class AttentionRouter:
         )
 
     def _narrative_boost(self, impulse: Any) -> float:
-        """Bounded salience boost from the current Atman self-narrative priors."""
+        """Bounded salience boost from current Witness/Sakshi narrative priors."""
         if not self._config.atman_narrative_enabled:
             return 0.0
         priors = impulse.payload.get("self_narrative_priors")

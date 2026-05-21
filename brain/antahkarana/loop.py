@@ -62,17 +62,18 @@ class CognitiveResult:
 
 
 class CognitiveLoop:
-    """The Shravana-Manana-Nididhyasana loop.
+    """The Antahkarana runtime responsibility loop.
 
     Orchestrates the canonical flow through the Antahkarana Stack:
-        Indriya → Manas → Buddhi → Atman(decide) → Viveka → Karma → Chitta → Atman(reflect)
+        Indriya -> Manas -> Buddhi -> Witness/Sakshi(decide)
+        -> Viveka -> Karma -> Chitta -> Witness/Sakshi(reflect)
     With Manas↔Buddhi oscillation for low-confidence situations.
 
-    The Atman(decide) step is gated by ``config.atman_decide_enabled``. When
-    enabled, Buddhi's plan is *presented* to the Soul (Atma) which ratifies
-    or vetoes per Vedic learnings from Swami Ram Swarup Ji — the Soul, not
-    the intellect, owns the final decision; Chitta vritti pull is attenuated
-    by moksha_index.
+    The historical ``atman_decide`` step is gated by
+    ``config.atman_decide_enabled``. When enabled, Buddhi's plan is reviewed by
+    the Witness/Sakshi audit layer. The code keeps compatibility field names
+    such as ``moksha_index`` while exposing operator-facing aliases such as
+    ``detachment_index`` and ``clarity_threshold_reached``.
     """
 
     def __init__(self, stack: AntahkaranaStack, config: AntahkaranaConfig | None = None):
@@ -97,7 +98,7 @@ class CognitiveLoop:
 
         ctx = self._enrich_ctx(ctx)
 
-        # ── Atman self-narrative — prime the loop with prior witness state ─
+        # ── Witness/Sakshi narrative — prime the loop with prior audit state ─
         self._inject_self_narrative(current_payload)
 
         prana_percentage = 1.0
@@ -256,13 +257,10 @@ class CognitiveLoop:
         # Propagate oscillation count so BhavaMonitor can read it
         current_payload["oscillation_count"] = oscillations
 
-        # ── 3a. ATMAN — Soul ratifies Buddhi's proposal ──────────────
-        # Per Vedic learnings from Swami Ram Swarup Ji: Buddhi (intellect,
-        # non-alive Prakriti) presents the organized plan to Atma (Soul, the
-        # only sentient entity); Atma makes the final decision. Under Maya,
-        # the Soul is pulled by Chitta vritti (stored karmic tendencies);
-        # rising moksha_index weakens that pull and restores independent
-        # judgment.
+        # ── 3a. WITNESS/SAKSHI — audit Buddhi's proposal ─────────────
+        # Compatibility note: this branch still uses LayerID.ATMAN and
+        # atman_* config names, but operator-facing semantics are a witness
+        # audit gate, not a claim about machine consciousness.
         if self.config.atman_decide_enabled and LayerID.ATMAN in self.stack.registered_layers:
             decide_payload = {
                 **current_payload,
@@ -282,7 +280,9 @@ class CognitiveLoop:
             result.impressions.append(decision)
             if decision.outcome == "rejected":
                 result.blocked = True
-                result.block_reason = str(decision.residue.get("veto_reason", "atman vetoed"))
+                result.block_reason = str(
+                    decision.residue.get("veto_reason", "witness audit vetoed")
+                )
                 return result
             if decision.residue:
                 # Surface ratified state to all downstream layers
@@ -299,6 +299,7 @@ class CognitiveLoop:
                 )
                 current_payload["vritti_bound"] = decision.residue.get("vritti_bound", False)
                 current_payload["atman_ratified"] = True
+                current_payload["witness_ratified"] = True
 
         # ── 3b. BHAVA MONITOR — functional state gate ────────────────
         if LayerID.BHAVA_MONITOR in self.stack.registered_layers:
@@ -393,7 +394,7 @@ class CognitiveLoop:
 
             self._bridge_chitta_to_memory_store()
 
-        # ── 7. ATMAN — Witness reflection ───────────────────────────
+        # ── 7. WITNESS/SAKSHI — audit reflection ─────────────────────
         if LayerID.ATMAN in self.stack.registered_layers:
             # Feed all impressions to the witness
             reflect_payload = {
@@ -412,7 +413,7 @@ class CognitiveLoop:
         # ── 8. Record calibration data point ────────────────────────
         self._record_calibration(result, trace_id)
 
-        # ── 9. Atman self-narrative refresh (every N completed loops) ──
+        # ── 9. Witness/Sakshi narrative refresh (every N completed loops) ─
         self._loop_count += 1
         self._maybe_refresh_narrative(trace_id=trace_id, ctx=ctx)
 
@@ -518,11 +519,11 @@ class CognitiveLoop:
             log.debug("Chitta→MemoryStore bridge failed", exc_info=True)
 
     # ------------------------------------------------------------------
-    # Atman self-narrative
+    # Witness/Sakshi narrative
     # ------------------------------------------------------------------
 
     def _get_narrator(self):
-        """Lazy-build the AtmanNarrator bound to this stack."""
+        """Lazy-build the compatibility AtmanNarrator bound to this stack."""
         if self._narrator is not None:
             return self._narrator
         try:

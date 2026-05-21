@@ -1,4 +1,4 @@
-"""Tests for the Atman self-narrative — cross-loop coherence layer."""
+"""Tests for the Witness/Sakshi narrative compatibility layer."""
 
 from __future__ import annotations
 

@@ -3,8 +3,9 @@
 The fast HypothesisArena scores N candidates in parallel using deterministic
 calibration + a brief LLM rationale. When the winner's confidence is shaky
 or the field is too tight to distinguish, this slow path re-judges the top
-hypotheses with `thinking_budget_tokens` enabled, anchored in the Atman
-witness narrative (theme + tensions + alignment_focus).
+hypotheses with `thinking_budget_tokens` enabled, anchored in the witness
+compatibility narrative, exposed to operators as Witness/Sakshi
+(theme + tensions + alignment_focus).
 
 Tradeoff: tokens + latency on the slow path. Bounded by:
 - Budget gate (only fires when arena is uncertain)

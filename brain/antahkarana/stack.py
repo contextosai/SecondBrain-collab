@@ -18,6 +18,10 @@ from brain.antahkarana.contracts import (
     Impulse,
     LayerHandler,
     LayerID,
+    layer_display_name,
+    layer_metadata,
+    layer_runtime_responsibility,
+    layer_source_status,
 )
 from brain.antahkarana.db import ensure_schema, get_connection
 
@@ -25,7 +29,7 @@ log = logging.getLogger(__name__)
 
 
 class AntahkaranaStack:
-    """Central coordination bus for the Antahkarana cognitive architecture."""
+    """Central coordination bus for the Antahkarana runtime responsibility map."""
 
     def __init__(
         self,
@@ -152,12 +156,24 @@ class AntahkaranaStack:
             "registered_layers": [lid.value for lid in self._handlers],
             "config_enabled": self.config.enabled,
             "layer_health": {},
+            "layer_display_names": {lid.value: layer_display_name(lid) for lid in self._handlers},
+            "layer_source_status": {lid.value: layer_source_status(lid) for lid in self._handlers},
+            "layer_runtime_responsibilities": {
+                lid.value: layer_runtime_responsibility(lid) for lid in self._handlers
+            },
         }
         for lid, handler in self._handlers.items():
             try:
-                info["layer_health"][lid.value] = handler.health()
+                raw_health = handler.health()
+                if isinstance(raw_health, dict):
+                    info["layer_health"][lid.value] = {
+                        **layer_metadata(lid),
+                        **raw_health,
+                    }
+                else:
+                    info["layer_health"][lid.value] = raw_health
             except Exception as exc:
-                info["layer_health"][lid.value] = {"error": str(exc)}
+                info["layer_health"][lid.value] = {**layer_metadata(lid), "error": str(exc)}
         return info
 
     # -- persistence ----------------------------------------------------------
@@ -225,6 +241,10 @@ class AntahkaranaStack:
                 item = dict(row)
                 item["payload"] = _json_dict(item.pop("payload_json", None))
                 item["residue"] = _json_dict(item.pop("residue_json", None))
+                item["source_display_name"] = layer_display_name(str(item.get("source", "")))
+                item["target_display_name"] = layer_display_name(str(item.get("target", "")))
+                if item.get("layer"):
+                    item["layer_display_name"] = layer_display_name(str(item["layer"]))
                 traces.append(item)
             return traces
 

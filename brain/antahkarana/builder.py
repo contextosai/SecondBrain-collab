@@ -1,4 +1,4 @@
-"""Antahkarana Stack builder — assembles the full cognitive architecture.
+"""Antahkarana Stack builder — assembles the runtime responsibility map.
 
 Usage:
     stack = build_stack(db_path)
@@ -177,13 +177,13 @@ def build_stack(
 
         stack.register(PranaManager(config, db_path=str(db_path)))
 
-    # ── Dhyana (focus mode) ─────────────────────────────────────
+    # ── Dharana/Dhyana (focus mode) ─────────────────────────────
     if config.dhyana_enabled:
         from brain.antahkarana.dhyana import DhyanaLayer
 
         stack.register(DhyanaLayer(config))
 
-    # ── Atman (witness/meta-cognition) ──────────────────────────
+    # ── Witness/Sakshi (compatibility Atman implementation) ─────
     if config.atman_enabled:
         from brain.antahkarana.atman import AtmanWitness
 

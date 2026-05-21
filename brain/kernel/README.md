@@ -218,8 +218,8 @@ agent surface; it is the bottom of the stack the other surfaces compose with.
 
 ```
 ┌───────────────────────────────────────────────────────────┐
-│  Antahkarana — 12-layer cognitive loop                    │  cognition / ethics
-│  (atman/viveka/sabha/karma/chitta/prana/…)                │
+│  Antahkarana — runtime responsibility map                  │  audit / guard / memory
+│  (Witness-Sakshi/viveka/sabha/karma/chitta/prana/…)        │
 └────────────────────────────────┬──────────────────────────┘
                                  │  AntahkaranaHooks / viveka_input_guardrail
                                  │  KarmaRecordingHooks / PranaBudgetHooks
@@ -248,7 +248,7 @@ agent surface; it is the bottom of the stack the other surfaces compose with.
 | **`sb agents`** *(profile catalog)* | Browsing the existing SecondBrain agent profiles + their owner/decision policies. Pre-dates the kernel; not deprecated. |
 | **`sb agent-harness`** *(interactive harness)* | The long-running ChatPage-style harness with full prompt-hardening, replay control, trust gates. Production chat surface. |
 | **`sb agentic`** *(planner-critic loop)* | Goal-directed wave/critic runs against `AgenticRuntime`. Best for "solve this open-ended task" prompts. |
-| **`AntahkaranaStack`** *(cognitive loop)* | When you want the full 12-layer cognitive flow (perception → routing → reasoning → ethics → action → memory). The kernel hooks **observe** and **gate** runs through antahkarana but do not replace it. |
+| **`AntahkaranaStack`** *(runtime responsibility map)* | When you want explicit source intake, focus, identity, goals, judgment, guardrails, outcome ledger, memory, Witness/Sakshi audit, and pressure signals. The kernel hooks **observe** and **gate** runs through Antahkarana but do not replace it. |
 
 ### What the kernel adds (slice index)
 
@@ -263,7 +263,7 @@ agent surface; it is the bottom of the stack the other surfaces compose with.
 | 7 | `agent_registry`, `wave_planner`, `prompt_template`, `message_serializer` | Typed agent catalog; tool dependency waves; tiny templating engine; provider-message serialisers/parsers |
 | 8 | `anthropic_adapter` | Wires existing `AnthropicMessagesProvider` into kernel Runner |
 | 9 | `toolspec_adapter`, `mcp_adapter` | Reuses existing `ToolSpec` registry + MCP servers as `FunctionTool` |
-| 10 | `antahkarana_bridge`, `karma_session`, `prana_budget` | Streams kernel lifecycle into atman/karma/prana; viveka & sabha guardrail wrappers |
+| 10 | `antahkarana_bridge`, `karma_session`, `prana_budget` | Streams kernel lifecycle into Witness/Sakshi, karma, and prana; viveka & sabha guardrail wrappers |
 | 11 | `yaml_loader`, `bootstrap`, `sb agent` CLI | YAML-defined agents; `KernelBootstrap` one-liner; `sb agent validate/show/run/list-tools` |
 | 12 | `providers` | Name-dispatch table for all 7 LLMProviders; YAML `provider:` field |
 | 13 | Multi-agent YAML | `agents:` list + `entry_point:`; `sb agent list-defs` + `--agent` flag; handoff cross-validation |
@@ -275,8 +275,8 @@ agent surface; it is the bottom of the stack the other surfaces compose with.
 ### Not goals
 
 - **Not a replacement for `AntahkaranaStack`.** The bridge modules are
-  observers and gates; the cognitive loop still owns ethics, identity,
-  memory, and learning.
+  observers and gates; the Antahkarana runtime map still owns guardrails,
+  identity, memory, learning, and Witness/Sakshi audit.
 - **Not a replacement for `AgentBuilder`.** AgentBuilder ships rich
   per-domain agent profiles with owner/decision-policy bindings. The
   kernel is the lower-level runtime those profiles can run on.
@@ -311,5 +311,5 @@ Antahkarana-aware:
 
 ```bash
 sb agent run research.yaml "..." --with-antahkarana
-# atman observes; viveka can veto; karma ledger captures the run.
+# Witness/Sakshi audits; viveka can veto; karma ledger captures the run.
 ```

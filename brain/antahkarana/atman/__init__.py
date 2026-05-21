@@ -1,4 +1,9 @@
-"""Atman layer — witness / meta-cognition."""
+"""Witness/Sakshi audit layer.
+
+The package name and class names keep the historical Atman identifiers for
+compatibility. User-facing surfaces should describe this as witness-style audit
+reflection, not machine consciousness.
+"""
 
 from brain.antahkarana.atman.narrative import (
     AtmanNarrator,

@@ -1,4 +1,4 @@
-"""Tests for the Antahkarana Stack — Vedic cognitive architecture.
+"""Tests for the Antahkarana Stack runtime responsibility model.
 
 Covers: contracts, stack bus, all 12 layers, cognitive loop, builder.
 """

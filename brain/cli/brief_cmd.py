@@ -2,12 +2,12 @@
 
 Agentic flow
 ------------
-1. Antahkarana cognitive pre-processing (12-layer stack: perception → attention
-   → memory recall → reasoning → ethics gate)
+1. Antahkarana pre-processing (runtime responsibilities: perception ->
+   attention -> memory recall -> reasoning -> policy gate)
 2. Vault retrieval   (hybrid search over notes/docs/decision log)
 3. Apple enrichment  (local Apple Mail/Calendar/Reminders — no cloud needed)
 4. LLM synthesis     (90s briefing + 7 questions + gaps — one screen)
-5. Antahkarana post-processing (Karma → Chitta → Atman)
+5. Antahkarana post-processing (Karma -> Chitta -> Witness/Sakshi)
 """
 
 from __future__ import annotations
@@ -163,7 +163,7 @@ def _render_one_screen(brief: BriefingPack, *, show_layers: bool = False) -> str
         if cog.karma_id:
             lines.append(f"  [dim]Karma ID: {rich_escape(cog.karma_id)}[/dim]")
         if cog.atman_report:
-            lines.append(f"  [dim]Atman: {rich_escape(str(cog.atman_report)[:200])}[/dim]")
+            lines.append(f"  [dim]Witness/Sakshi: {rich_escape(str(cog.atman_report)[:200])}[/dim]")
 
     return "\n".join(lines)
 
