@@ -61,11 +61,7 @@ class MorningDigest:
     days_since_last_meeting: int | None = None
 
     def is_empty(self) -> bool:
-        return (
-            not self.stale_commitments
-            and not self.karma_actions
-            and not self.capture_pulse
-        )
+        return not self.stale_commitments and not self.karma_actions and not self.capture_pulse
 
 
 def build_morning_digest(
@@ -174,9 +170,7 @@ def _adapt_karma_actions(actions: Sequence[dict]) -> list[KarmaAction]:
     ]
 
 
-def _capture_pulse(
-    vault_path: Path, *, now: float, window_days: int
-) -> list[CapturePulse]:
+def _capture_pulse(vault_path: Path, *, now: float, window_days: int) -> list[CapturePulse]:
     if not vault_path.exists():
         return []
     cutoff = now - window_days * 86400

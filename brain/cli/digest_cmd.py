@@ -89,9 +89,7 @@ def register(app: typer.Typer) -> None:
 
         if digest.capture_pulse:
             console.print()
-            table = Table(
-                title=f"Capture pulse (last {capture_window}d)", show_lines=False
-            )
+            table = Table(title=f"Capture pulse (last {capture_window}d)", show_lines=False)
             table.add_column("Folder", style="cyan")
             table.add_column("Notes", justify="right", style="white")
             for p in digest.capture_pulse[:10]:
@@ -99,5 +97,7 @@ def register(app: typer.Typer) -> None:
             console.print(table)
 
         if digest.is_empty():
-            console.print("[dim]Nothing to surface. Either you're on top of everything "
-                          "or nothing has been captured.[/dim]")
+            console.print(
+                "[dim]Nothing to surface. Either you're on top of everything "
+                "or nothing has been captured.[/dim]"
+            )

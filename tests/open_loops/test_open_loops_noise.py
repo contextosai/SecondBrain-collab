@@ -42,8 +42,7 @@ def test_oversize_line_is_dropped_as_garbage(tmp_path: Path):
     note = tmp_path / "log.md"
     long_body = "x" * 400
     note.write_text(
-        f"TODO: {long_body}\n"
-        "TODO: short real one\n",
+        f"TODO: {long_body}\nTODO: short real one\n",
         encoding="utf-8",
     )
     items = scan_open_loops(tmp_path)
@@ -54,8 +53,7 @@ def test_oversize_line_is_dropped_as_garbage(tmp_path: Path):
 def test_bracketed_page_citation_dropped_from_gfm(tmp_path: Path):
     note = tmp_path / "pdf.md"
     note.write_text(
-        "- [ ] [[Page 1]] extracted-citation garbage\n"
-        "- [ ] real authored task\n",
+        "- [ ] [[Page 1]] extracted-citation garbage\n- [ ] real authored task\n",
         encoding="utf-8",
     )
     items = scan_open_loops(tmp_path)

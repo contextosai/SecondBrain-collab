@@ -90,9 +90,7 @@ def test_top_n_caps_output(tmp_path: Path):
     meeting = tmp_path / "04_meetings" / "old.md"
     _touch_file(meeting, mtime=now - 30 * 86400)
 
-    loops = [
-        _FakeLoop(body=f"action {i}", evidence_refs=[str(meeting)]) for i in range(20)
-    ]
+    loops = [_FakeLoop(body=f"action {i}", evidence_refs=[str(meeting)]) for i in range(20)]
     digest = build_morning_digest(
         tmp_path,
         now=now,
