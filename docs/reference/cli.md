@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1181.
+Total commands documented: 1197.
 
 ## Command families
 
@@ -61,6 +61,7 @@ Total commands documented: 1181.
 - [`sb dev`](#sb-dev)
 - [`sb diff`](#sb-diff)
 - [`sb dify`](#sb-dify)
+- [`sb digest`](#sb-digest)
 - [`sb discord`](#sb-discord)
 - [`sb docs`](#sb-docs)
 - [`sb doctor`](#sb-doctor)
@@ -167,6 +168,7 @@ Total commands documented: 1181.
 - [`sb sentinel`](#sb-sentinel)
 - [`sb serve`](#sb-serve)
 - [`sb serve-token`](#sb-serve-token)
+- [`sb session-log`](#sb-session-log)
 - [`sb sessions`](#sb-sessions)
 - [`sb simulate`](#sb-simulate)
 - [`sb skills`](#sb-skills)
@@ -3626,6 +3628,43 @@ Sync GitHub issues/wiki into the vault (incremental).
 - `--write-vault, --no-write-vault`
 - `--what` — Comma-separated: issues,wiki,discussions
 
+### `sb connectors m365-device-login`
+
+Sign in with Microsoft identity device-code flow for Microsoft 365 sync.
+
+**Flags:**
+
+- `--client-id` — Microsoft Entra app client ID.
+- `--tenant` — Tenant, domain, or organizations.
+- `--scope` — Graph delegated scope. Repeat or use config defaults.
+- `--token-env` — Keychain token name to store.
+- `--json`
+
+### `sb connectors m365-sync`
+
+Sync Microsoft 365 mail, calendar, OneDrive files, and Teams into the vault.
+
+**Flags:**
+
+- `--source, -s` — Source to sync: mail, calendar, files, teams. Repeat or comma-separate.
+- `--mail-query`
+- `--mail-folder`
+- `--limit` — Primary per-source limit for mail, calendar, and files.
+- `--chats-limit`
+- `--chat-messages`
+- `--team-channel` — Teams channel as TEAM_ID/CHANNEL_ID or TEAM_ID|CHANNEL_ID. Repeatable.
+- `--channel-messages`
+- `--days-back`
+- `--days-ahead`
+- `--download-files, --metadata-only` — Download supported OneDrive files instead of writing metadata notes only.
+- `--max-file-bytes`
+- `--max-pages`
+- `--dry-run`
+- `--write-vault, --no-write-vault`
+- `--ingest, --no-ingest`
+- `--force`
+- `--json`
+
 ### `sb connectors notion-sync`
 
 Sync Notion pages into the vault (incremental).
@@ -4244,6 +4283,22 @@ Invoke a Dify workflow app through ToolExecutor and ToolPolicy.
 
 - `--input, -i` — JSON inputs
 - `--json` — Output JSON
+
+
+## `sb digest`
+
+Proactive briefings from the second brain.
+
+### `sb digest morning`
+
+Today's briefing: stale commitments, pending actions, capture pulse.
+
+**Flags:**
+
+- `--vault, -v` — Vault path (defaults to settings.paths.vault).
+- `--stale-days` — Days before a commitment counts as stale.
+- `--top` — Max stale commitments to surface.
+- `--capture-window` — Days of capture activity to summarise.
 
 
 ## `sb discord`
@@ -9465,6 +9520,158 @@ Inspect serve-token state without revealing the token.
 **Flags:**
 
 - `--json` — Emit JSON output.
+
+
+## `sb session-log`
+
+Durable session log — list/replay/fork items by seq.
+
+### `sb session-log clear`
+
+Delete all items for a session.
+
+**Arguments:**
+
+- `session_id` (required)
+
+**Flags:**
+
+- `--db` — Path to the session SQLite file.
+- `--yes, -y` — Skip the confirmation prompt.
+- `--json`
+
+### `sb session-log exec-events`
+
+Replay every event for one execution, in append order.
+
+**Arguments:**
+
+- `exec_id` (required)
+
+**Flags:**
+
+- `--db` — Path to the SQLite file.
+- `--json`
+
+### `sb session-log exec-status`
+
+Show the latest state for one execution.
+
+**Arguments:**
+
+- `exec_id` (required)
+
+**Flags:**
+
+- `--db` — Path to the SQLite file.
+- `--json`
+
+### `sb session-log exec-tree`
+
+Render the parent → child execution tree rooted at ``exec_id``.
+
+**Arguments:**
+
+- `exec_id` (required)
+
+**Flags:**
+
+- `--db` — Path to the SQLite file.
+- `--max-depth` — Maximum tree depth to walk (defensive against malformed parent loops).
+- `--json`
+
+### `sb session-log executions`
+
+List pending (and optionally completed/failed) executions for a session.
+
+**Arguments:**
+
+- `session_id` (required)
+
+**Flags:**
+
+- `--db` — Path to the SQLite file.
+- `--pending-only` — Only show executions still in PENDING state (i.e. resumable).
+- `--json`
+
+### `sb session-log fork`
+
+Fork a session at the given checkpoint into a new session id.
+
+**Arguments:**
+
+- `src` (required)
+- `dest` (required)
+
+**Flags:**
+
+- `--src-seq` — Seq to fork at (inclusive). 0 means fork the whole history.
+- `--db` — Path to the session SQLite file.
+- `--json`
+
+### `sb session-log items`
+
+List all items for a session in seq order.
+
+**Arguments:**
+
+- `session_id` (required)
+
+**Flags:**
+
+- `--db` — Path to the session SQLite file.
+- `--json` — Emit JSON instead of human output.
+
+### `sb session-log pending-sessions`
+
+List sessions that have any PENDING execs.
+
+**Flags:**
+
+- `--db` — Path to the SQLite file.
+- `--show-execs` — Also list each pending exec_id under its session.
+- `--json`
+
+### `sb session-log replay`
+
+Replay items strictly after the given seq.
+
+**Arguments:**
+
+- `session_id` (required)
+
+**Flags:**
+
+- `--last-seq` — Last seq the client saw; the log replays items strictly after this seq.
+- `--db` — Path to the session SQLite file.
+- `--json`
+
+### `sb session-log resume-check`
+
+Check whether ``agent_id`` can legitimately resume ``exec_id``.
+
+**Arguments:**
+
+- `exec_id` (required)
+- `agent_id` (required)
+
+**Flags:**
+
+- `--db` — Path to the SQLite file.
+- `--json`
+
+### `sb session-log tail`
+
+Show the last item and whether the session is paused on a confirmation.
+
+**Arguments:**
+
+- `session_id` (required)
+
+**Flags:**
+
+- `--db` — Path to the session SQLite file.
+- `--json`
 
 
 ## `sb sessions`
