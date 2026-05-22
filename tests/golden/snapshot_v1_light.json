@@ -10,7 +10,6 @@
     "context": {
       "facts": {},
       "open_loops": [
-        "s",
         "Add support for more file formats",
         "Waiting for feedback on the CLI interface design"
       ],
