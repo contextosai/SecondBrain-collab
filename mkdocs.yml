@@ -110,6 +110,7 @@ nav:
       - CLI: reference/cli.md
       - Skills: reference/skills.md
       - Providers: reference/providers.md
+      - Local Agent Stack: reference/local-agent-stack.md
       - Decision Namespaces: reference/decisions.md
       - Builder APIs: reference/builder-apis.md
       - SDK Stability: reference/sdk-stability.md

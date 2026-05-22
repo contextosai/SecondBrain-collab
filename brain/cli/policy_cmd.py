@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shlex
 from datetime import datetime, timezone
+from pathlib import Path
 from uuid import uuid4
 
 import typer
@@ -50,6 +51,20 @@ def _classify_tool(tool_name: str, args: dict[str, object]) -> tuple[str, list[s
     if any(token in text for token in ("write", "update", "create", "patch", "edit")):
         return "local_write", ["write-capable tool name or argument"]
     return "read_only", []
+
+
+def _coerce_backend(value: str):
+    normalized = value.strip().lower()
+    if normalized not in {"docker", "e2b", "local"}:
+        raise typer.BadParameter("--backend must be one of: docker, e2b, local")
+    return normalized
+
+
+def _coerce_network(value: str):
+    normalized = value.strip().lower()
+    if normalized not in {"none", "restricted", "on"}:
+        raise typer.BadParameter("--network must be one of: none, restricted, on")
+    return normalized
 
 
 def _persist_simulation(result: PolicySimulationResult) -> PolicySimulationResult:
@@ -164,4 +179,89 @@ def register(app: typer.Typer) -> None:
         for key in ("input_kind", "action_class", "approval_mode", "decision"):
             table.add_row(key, str(row.get(key) or ""))
         table.add_row("approval_required", str(result.approval_required).lower())
+        console.print(table)
+
+    @app.command("preflight")
+    def policy_preflight(
+        command: str = typer.Argument(..., help="Shell command to preflight"),
+        cwd: Path | None = typer.Option(
+            None,
+            "--cwd",
+            help="Working directory for command containment checks.",
+        ),
+        root: Path | None = typer.Option(
+            None,
+            "--root",
+            help="Allowed root. Defaults to shell_exec.cwd_root.",
+        ),
+        writable_root: list[Path] | None = typer.Option(
+            None,
+            "--writable-root",
+            help="Writable root allowed for write-like commands. Repeatable.",
+        ),
+        backend: str = typer.Option(
+            "",
+            "--backend",
+            help="Isolation backend for policy evaluation. Defaults to shell_exec.isolation_backend.",
+        ),
+        network: str = typer.Option(
+            "",
+            "--network",
+            help="Network mode for policy evaluation. Defaults to shell_exec.network_mode.",
+        ),
+        approved: bool = typer.Option(
+            False,
+            "--approved",
+            help="Simulate human approval for caution-level commands.",
+        ),
+        allow_unsafe_local: bool = typer.Option(
+            False,
+            "--allow-unsafe-local",
+            help="Allow write-like commands under local backend.",
+        ),
+        json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+    ) -> None:
+        """Run the execution-isolation preflight used by command runtimes."""
+        from brain.config import get_settings
+        from brain.sandbox.policy import ExecutionIsolationPolicy
+
+        settings = get_settings()
+        allowed_root = (root or settings.shell_exec.cwd_root).expanduser().resolve()
+        working_dir = cwd.expanduser().resolve() if cwd is not None else allowed_root
+        writable_roots = tuple(path.expanduser().resolve() for path in (writable_root or []))
+        policy = ExecutionIsolationPolicy(
+            backend=_coerce_backend(backend or settings.shell_exec.isolation_backend),
+            allowed_cwd=allowed_root,
+            writable_roots=writable_roots or (allowed_root,),
+            network_mode=_coerce_network(network or settings.shell_exec.network_mode),
+            allow_unsafe_local=allow_unsafe_local,
+            require_hard_sandbox_for_writes=True,
+            allowed_commands=tuple(settings.shell_exec.allowlist),
+            denied_commands=tuple(settings.shell_exec.denylist),
+            timeout_s=settings.shell_exec.timeout_s,
+            max_output_bytes=max(
+                settings.shell_exec.stdout_limit_bytes,
+                settings.shell_exec.stderr_limit_bytes,
+            ),
+        )
+        preflight = policy.command_preflight(command, cwd=working_dir, approved=approved)
+        payload = {"preflight": preflight.to_dict()}
+        if json_out:
+            typer.echo(json.dumps(payload, indent=2, ensure_ascii=True))
+            return
+
+        table = Table(title="Execution Preflight")
+        table.add_column("Field", style="cyan")
+        table.add_column("Value", style="white")
+        row = preflight.to_dict()
+        for key in (
+            "status",
+            "reason",
+            "backend",
+            "network_mode",
+            "cwd",
+            "risk_level",
+            "write_intent",
+        ):
+            table.add_row(key, str(row.get(key) or ""))
         console.print(table)

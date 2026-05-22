@@ -2,7 +2,7 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-21T15:38:35.537112+00:00 from `docs` (108 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-22T09:22:40.872695+00:00 from `docs` (109 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 
@@ -110,6 +110,7 @@ Use this as a routing table — read the linked file directly when you need the 
 - [`reference/builder-apis.md`](reference/builder-apis.md) — **Builder API Inventory** — This page records the supported builder-facing imports and commands for SecondBrain. Import from these package facades rather than from int…
 - [`reference/cli.md`](reference/cli.md) — **CLI Reference** — **Auto-generated from `brain/ui_schema/cli_schema.json` via `sb docs cli-reference --write`. Do not hand-edit.**
 - [`reference/decisions.md`](reference/decisions.md) — **Decision Namespaces** — **Auto-generated from `brain.decisions.namespace.DECISION_NAMESPACES` via `sb docs decisions --write`. Do not hand-edit.**
+- [`reference/local-agent-stack.md`](reference/local-agent-stack.md) — **Local Agent Stack** — SecondBrain can route private work to local model profiles and run generated code or shell commands under deterministic execution-isolation…
 - [`reference/memory-api.md`](reference/memory-api.md) — **SecondBrain Memory API v1** — > **AI you can audit. Memory that improves itself.** A memory + > grounded-retrieval API that other agents (Claude Code, Cursor, ChatGPT, >…
 - [`reference/patterns/async.md`](reference/patterns/async.md) — **Async Patterns** — All sync patterns have async equivalents that never block the event loop. The key concurrency primitive is **`run_concurrent()`** — runs N…
 - [`reference/patterns/compose.md`](reference/patterns/compose.md) — **Pattern Composition** — Two primitives for building multi-step agentic pipelines out of simpler patterns.

@@ -15,6 +15,7 @@ from brain.context_budget_hints import (
 from brain.runtime.model_diagnostics import (
     approval_ledger_payload,
     context_doctor_report,
+    local_agent_stack_payload,
     memory_review_summary_payload,
     provider_matrix_payload,
     provider_routes_payload,
@@ -144,6 +145,21 @@ def build_router(services: ServeServices, auth_token: str | None) -> APIRouter:
             services.observation_store,
             since_hours=max(0, min(24 * 30, int(since_hours))),
             limit=max(1, min(500, int(limit))),
+        )
+
+    @router.get("/diagnostics/local-agent-stack")
+    def diagnostics_local_agent_stack(
+        request: Request,
+        context: int = 0,
+        requires_tools: bool = False,
+        allow_cpu: bool = True,
+    ) -> dict[str, Any]:
+        require_auth(request, auth_token)
+        return local_agent_stack_payload(
+            services.settings,
+            min_context_tokens=max(0, min(1_000_000, int(context))),
+            requires_tools=bool(requires_tools),
+            allow_cpu=bool(allow_cpu),
         )
 
     @router.get("/diagnostics/approvals/ledger")

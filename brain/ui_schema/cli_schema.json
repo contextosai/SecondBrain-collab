@@ -38507,9 +38507,119 @@
       ],
       "path_str": "sb policy",
       "subcommands": [
+        "preflight",
         "preview",
         "simulate"
       ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "command",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Run the execution-isolation preflight used by command runtimes.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--cwd"
+          ],
+          "help": "Working directory for command containment checks.",
+          "name": "cwd",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--root"
+          ],
+          "help": "Allowed root. Defaults to shell_exec.cwd_root.",
+          "name": "root",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--writable-root"
+          ],
+          "help": "Writable root allowed for write-like commands. Repeatable.",
+          "multiple": true,
+          "name": "writable_root",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--backend"
+          ],
+          "help": "Isolation backend for policy evaluation. Defaults to shell_exec.isolation_backend.",
+          "name": "backend",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--network"
+          ],
+          "help": "Network mode for policy evaluation. Defaults to shell_exec.network_mode.",
+          "name": "network",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--approved"
+          ],
+          "help": "Simulate human approval for caution-level commands.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "approved",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--allow-unsafe-local"
+          ],
+          "help": "Allow write-like commands under local backend.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "allow_unsafe_local",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "policy",
+        "preflight"
+      ],
+      "path_str": "sb policy preflight",
+      "subcommands": []
     },
     {
       "arguments": [
@@ -40611,6 +40721,7 @@
       "path_str": "sb providers",
       "subcommands": [
         "health",
+        "local-profiles",
         "matrix",
         "routes"
       ]
@@ -40651,6 +40762,79 @@
         "health"
       ],
       "path_str": "sb providers health",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Rank local model profiles against detected hardware and task needs.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": 0,
+          "flags": [
+            "--context"
+          ],
+          "help": "Minimum context tokens required for the task.",
+          "name": "min_context_tokens",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--requires-tools"
+          ],
+          "help": "Require native tool/function calling support.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "requires_tools",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--allow-cpu",
+            "--no-cpu"
+          ],
+          "help": "Allow CPU fallback when no suitable accelerator memory is detected.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "allow_cpu",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--profile"
+          ],
+          "help": "Prefer a specific local model profile id when it is available.",
+          "name": "preferred_profile",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "providers",
+        "local-profiles"
+      ],
+      "path_str": "sb providers local-profiles",
       "subcommands": []
     },
     {
@@ -58671,8 +58855,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1021,
+    "commands": 1023,
     "groups": 179,
-    "total": 1200
+    "total": 1202
   }
 }

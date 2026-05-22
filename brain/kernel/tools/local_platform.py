@@ -30,6 +30,9 @@ from brain.graph import PeopleGraphService
 from brain.memory import MemoryRetriever, MemoryStore
 from brain.mutation_checkpoints import create_mutation_checkpoint
 from brain.query_runtime import execute_duckdb_query
+from brain.sandbox.models import SandboxResult
+from brain.sandbox.policy import shell_exec_policy_from_settings
+from brain.sandbox.router import SandboxUnavailableError, get_sandbox
 from brain.tasks import AgentTask, AgentTaskStore, TaskUpdate
 
 ConflictMode = Literal["fail", "append", "overwrite", "merge_simple"]
@@ -42,7 +45,6 @@ VaultWriteOperation = Literal[
 TaskStatus = Literal["open", "in_progress", "blocked", "done", "cancelled"]
 
 _SHELL_META_CHARS = ("|", "&&", "||", ";", ">", "<", "$(", "`")
-_NETWORK_EXECUTABLES = {"curl", "wget", "ssh", "scp", "nc", "ping"}
 _RRULE_KV_RE = re.compile(r"(?P<key>[A-Z]+)=(?P<value>[^;]+)")
 _SECTION_RE = re.compile(r"^(?P<hashes>#{1,6})\s+(?P<title>.+?)\s*$", re.MULTILINE)
 
@@ -73,6 +75,12 @@ def _parse_optional_iso(value: str | None) -> datetime | None:
     if not value:
         return None
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def _docker_network_mode(network_mode: str) -> str:
+    if network_mode == "on":
+        return "bridge"
+    return "none"
 
 
 def _slugify_heading(value: str) -> str:
@@ -266,6 +274,7 @@ class ShellExecRequest(BaseModel):
 class ShellExecResult(BaseModel):
     command: list[str]
     cwd: str
+    sandbox_backend: str = "local"
     exit_code: int | None = None
     stdout: str = ""
     stderr: str = ""
@@ -864,32 +873,89 @@ class LocalPlatformToolService:
         if not self.settings.shell_exec.enabled:
             raise ValueError("shell_exec is disabled by configuration")
         argv = self._resolve_shell_argv(request)
-        executable = Path(argv[0]).name
-        if executable in self.settings.shell_exec.denylist:
-            raise ValueError(f"Command is blocked by denylist: {executable}")
-        if (
-            self.settings.shell_exec.allowlist
-            and executable not in self.settings.shell_exec.allowlist
-        ):
-            raise ValueError(f"Command is not in allowlist: {executable}")
-        if request.no_network and executable in _NETWORK_EXECUTABLES:
-            raise ValueError(f"Command is blocked by no_network policy: {executable}")
-
         cwd_root = self.settings.shell_exec.cwd_root
         cwd = (
             _ensure_within_root(Path(request.cwd), cwd_root) if request.cwd else cwd_root.resolve()
         )
+        policy = shell_exec_policy_from_settings(
+            self.settings.shell_exec,
+            no_network=request.no_network,
+        )
+        preflight = policy.command_preflight(shlex.join(argv), cwd=cwd)
+        if not preflight.allowed:
+            raise ValueError(preflight.reason)
+
         timeout_s = request.timeout_s or self.settings.shell_exec.timeout_s
         if request.dry_run:
             return ShellExecResult(
                 command=argv,
                 cwd=str(cwd),
+                sandbox_backend=policy.backend,
                 duration_ms=0,
                 dry_run=True,
             )
 
         before = _snapshot_tree(cwd) if request.max_file_writes is not None else {}
         start = time.perf_counter()
+        result = self._run_shell_exec_command(
+            argv=argv,
+            cwd=cwd,
+            timeout_s=timeout_s,
+            backend=policy.backend,
+            network_mode=policy.network_mode,
+            start=start,
+        )
+        if request.max_file_writes is not None:
+            after = _snapshot_tree(cwd)
+            file_writes = sum(1 for path, state in after.items() if before.get(path) != state)
+            if file_writes > request.max_file_writes:
+                raise ValueError(
+                    f"Command exceeded max_file_writes policy: {file_writes} > {request.max_file_writes}"  # noqa: E501
+                )
+            result.file_writes = file_writes
+
+        self._log_mutation(
+            event_type="tools.shell_exec",
+            target=str(cwd),
+            inputs=request.model_dump(mode="json"),
+            outputs=result.model_dump(mode="json"),
+            status="completed" if (result.exit_code or 0) == 0 else "failed",
+        )
+        return result
+
+    def _run_shell_exec_command(
+        self,
+        *,
+        argv: list[str],
+        cwd: Path,
+        timeout_s: int,
+        backend: str,
+        network_mode: str,
+        start: float,
+    ) -> ShellExecResult:
+        if backend == "docker":
+            return self._run_shell_exec_docker(
+                argv=argv,
+                cwd=cwd,
+                timeout_s=timeout_s,
+                network_mode=network_mode,
+                start=start,
+            )
+        if backend == "e2b":
+            raise ValueError(
+                "shell_exec e2b isolation is not supported for arbitrary shell commands; "
+                "use docker isolation or explicit unsafe local execution"
+            )
+        return self._run_shell_exec_local(argv=argv, cwd=cwd, timeout_s=timeout_s, start=start)
+
+    def _run_shell_exec_local(
+        self,
+        *,
+        argv: list[str],
+        cwd: Path,
+        timeout_s: int,
+        start: float,
+    ) -> ShellExecResult:
         try:
             completed = subprocess.run(
                 argv,
@@ -906,54 +972,95 @@ class LocalPlatformToolService:
             stderr, stderr_truncated = _truncate_text(
                 completed.stderr, self.settings.shell_exec.stderr_limit_bytes
             )
-            duration_ms = int((time.perf_counter() - start) * 1000)
-            file_writes = None
-            if request.max_file_writes is not None:
-                after = _snapshot_tree(cwd)
-                file_writes = sum(1 for path, state in after.items() if before.get(path) != state)
-                if file_writes > request.max_file_writes:
-                    raise ValueError(
-                        f"Command exceeded max_file_writes policy: {file_writes} > {request.max_file_writes}"  # noqa: E501
-                    )
-            result = ShellExecResult(
+            return ShellExecResult(
                 command=argv,
                 cwd=str(cwd),
+                sandbox_backend="local",
                 exit_code=completed.returncode,
                 stdout=stdout,
                 stderr=stderr,
                 truncated=stdout_truncated or stderr_truncated,
-                duration_ms=duration_ms,
-                file_writes=file_writes,
+                duration_ms=int((time.perf_counter() - start) * 1000),
             )
         except (
             subprocess.TimeoutExpired
         ) as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
-            duration_ms = int((time.perf_counter() - start) * 1000)
             stdout, stdout_truncated = _truncate_text(
                 (exc.stdout or ""), self.settings.shell_exec.stdout_limit_bytes
             )
             stderr, stderr_truncated = _truncate_text(
                 (exc.stderr or "Command timed out"), self.settings.shell_exec.stderr_limit_bytes
             )
-            result = ShellExecResult(
+            return ShellExecResult(
                 command=argv,
                 cwd=str(cwd),
+                sandbox_backend="local",
                 exit_code=-1,
                 stdout=stdout,
                 stderr=stderr,
                 truncated=stdout_truncated or stderr_truncated,
-                duration_ms=duration_ms,
+                duration_ms=int((time.perf_counter() - start) * 1000),
                 blocked=True,
             )
 
-        self._log_mutation(
-            event_type="tools.shell_exec",
-            target=str(cwd),
-            inputs=request.model_dump(mode="json"),
-            outputs=result.model_dump(mode="json"),
-            status="completed" if (result.exit_code or 0) == 0 else "failed",
+    def _run_shell_exec_docker(
+        self,
+        *,
+        argv: list[str],
+        cwd: Path,
+        timeout_s: int,
+        network_mode: str,
+        start: float,
+    ) -> ShellExecResult:
+        try:
+            sandbox = get_sandbox(
+                "docker",
+                timeout=timeout_s,
+                mem_limit=self.settings.sandbox.mem_limit,
+                image=self.settings.sandbox.image,
+                fail_if_unavailable=True,
+            )
+        except SandboxUnavailableError as exc:
+            raise ValueError(str(exc)) from exc
+
+        run_script = getattr(sandbox, "run_script", None)
+        if run_script is None:
+            raise ValueError("Docker shell_exec isolation backend is unavailable")
+
+        result: SandboxResult = run_script(
+            command=argv,
+            working_dir=cwd,
+            network_mode=_docker_network_mode(network_mode),
         )
-        return result
+        return self._shell_exec_result_from_sandbox(argv=argv, cwd=cwd, result=result, start=start)
+
+    def _shell_exec_result_from_sandbox(
+        self,
+        *,
+        argv: list[str],
+        cwd: Path,
+        result: SandboxResult,
+        start: float,
+    ) -> ShellExecResult:
+        stdout, stdout_truncated = _truncate_text(
+            result.stdout,
+            self.settings.shell_exec.stdout_limit_bytes,
+        )
+        stderr, stderr_truncated = _truncate_text(
+            result.stderr,
+            self.settings.shell_exec.stderr_limit_bytes,
+        )
+        return ShellExecResult(
+            command=argv,
+            cwd=str(cwd),
+            sandbox_backend=result.backend,
+            exit_code=result.exit_code,
+            stdout=stdout,
+            stderr=stderr,
+            truncated=stdout_truncated or stderr_truncated,
+            duration_ms=int((time.perf_counter() - start) * 1000),
+            blocked=result.timed_out,
+        )
 
     def web_fetch(self, request: WebFetchRequest) -> WebFetchResult:
         if not self.settings.web_fetch.enabled:

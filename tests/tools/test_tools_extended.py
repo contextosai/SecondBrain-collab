@@ -22,6 +22,8 @@ from brain.cli import app
 from brain.config import get_settings
 from brain.mcp.models import AuthMeta, CanonicalCapability, CapabilityKind, CostMeta, SafetyMeta
 from brain.runtime.auth_http import AuthProfile, AuthProfileStore
+from brain.sandbox.models import SandboxResult
+from brain.sandbox.router import SandboxUnavailableError
 
 pytestmark = [pytest.mark.integration]
 
@@ -199,8 +201,10 @@ def test_openapi_invoke_get_is_not_write_gated(test_env, tmp_path):
     assert result["status_code"] == 200
 
 
-def test_sandbox_run_code_captures_artifact(test_env):
+def test_sandbox_run_code_captures_artifact(test_env, monkeypatch):
     _ = test_env
+    settings = get_settings()
+    monkeypatch.setattr(settings.sandbox, "backend", "local")
     registry = _make_registry(["sandbox"])
     result = registry.run(
         "sandbox_run_code",
@@ -214,6 +218,65 @@ def test_sandbox_run_code_captures_artifact(test_env):
     assert result["returncode"] == 0
     assert "done" in result["stdout"]
     assert any(path.endswith("artifact.txt") for path in result["artifacts"])
+    assert result["sandbox_backend"] == "local"
+
+
+def test_sandbox_run_code_uses_configured_docker_backend(test_env, monkeypatch):
+    _ = test_env
+    settings = get_settings()
+    monkeypatch.setattr(settings.sandbox, "backend", "docker")
+    monkeypatch.setattr(settings.sandbox, "fail_if_unavailable", True)
+
+    class FakeDockerSandbox:
+        def run_script(self, *, command, working_dir):  # noqa: ANN001
+            assert command == ["python", "main.py"]
+            (working_dir / "artifact.txt").write_text("ok", encoding="utf-8")
+            return SandboxResult(stdout="done\n", stderr="", exit_code=0, backend="docker")
+
+    monkeypatch.setattr("brain.agent.toolsets.sandbox.DockerSandbox", FakeDockerSandbox)
+    monkeypatch.setattr(
+        "brain.agent.toolsets.sandbox.get_sandbox",
+        lambda *args, **kwargs: FakeDockerSandbox(),
+    )
+
+    registry = _make_registry(["sandbox"])
+    result = registry.run(
+        "sandbox_run_code",
+        {
+            "language": "python",
+            "code": "print('done')",
+            "artifact_paths": ["artifact.txt"],
+        },
+        confirm_write=True,
+    )
+
+    assert result["returncode"] == 0
+    assert result["sandbox_backend"] == "docker"
+    assert any(path.endswith("artifact.txt") for path in result["artifacts"])
+
+
+def test_sandbox_run_code_fails_closed_when_hard_sandbox_unavailable(test_env, monkeypatch):
+    _ = test_env
+    settings = get_settings()
+    monkeypatch.setattr(settings.sandbox, "backend", "docker")
+    monkeypatch.setattr(settings.sandbox, "fail_if_unavailable", True)
+
+    def fail_get_sandbox(*args, **kwargs):  # noqa: ANN001
+        raise SandboxUnavailableError("Docker backend requested but Docker daemon is not reachable")
+
+    monkeypatch.setattr("brain.agent.toolsets.sandbox.get_sandbox", fail_get_sandbox)
+
+    registry = _make_registry(["sandbox"])
+    result = registry.run(
+        "sandbox_run_code",
+        {"language": "python", "code": "print('should not run')"},
+        confirm_write=True,
+    )
+
+    assert result["returncode"] == -1
+    assert result["denied"] is True
+    assert result["sandbox_backend"] == "docker"
+    assert "not reachable" in result["stderr"]
 
 
 def test_connector_tool_calls_profiled_http(test_env):

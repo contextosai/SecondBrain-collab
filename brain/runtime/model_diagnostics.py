@@ -10,6 +10,7 @@ from brain.runtime.context_diagnostics import (
     context_doctor_report,
     context_provenance_records,
 )
+from brain.runtime.local_agent_diagnostics import local_agent_stack_payload
 from brain.runtime.memory_diagnostics import (
     enrich_memory_review_payload,
     memory_review_summary_payload,
@@ -36,6 +37,7 @@ __all__ = [
     "context_doctor_report",
     "context_provenance_records",
     "enrich_memory_review_payload",
+    "local_agent_stack_payload",
     "memory_review_summary_payload",
     "normalize_runtime_events",
     "persist_policy_simulation",

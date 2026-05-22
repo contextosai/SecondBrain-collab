@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import shutil
+from pathlib import Path
 
 from brain.sandbox.models import SandboxResult
 
@@ -51,9 +53,39 @@ class DockerSandbox:
 
     def run(self, code: str, stdin: str | None = None) -> SandboxResult:
         """Execute *code* in a fresh container and return the result."""
+        return self._run_container(["python", "-c", code], stdin=stdin)
+
+    def run_script(
+        self,
+        *,
+        command: list[str],
+        working_dir: Path,
+        stdin: str | None = None,
+        network_mode: str = "none",
+    ) -> SandboxResult:
+        """Execute a script from *working_dir* mounted at ``/workspace``."""
+        return self._run_container(
+            command,
+            stdin=stdin,
+            volumes={str(working_dir): {"bind": "/workspace", "mode": "rw"}},
+            working_dir="/workspace",
+            user=_host_user(),
+            network_mode=network_mode,
+        )
+
+    def _run_container(
+        self,
+        command: list[str],
+        *,
+        stdin: str | None = None,
+        volumes: dict[str, dict[str, str]] | None = None,
+        working_dir: str | None = None,
+        user: str = "65534:65534",
+        network_mode: str = "none",
+    ) -> SandboxResult:
+        """Execute *command* in a fresh container and return the result."""
         client = self._ensure_client()
 
-        command = ["python", "-c", code]
         timed_out = False
 
         container = None
@@ -64,9 +96,15 @@ class DockerSandbox:
                 stdin_open=bool(stdin),
                 detach=True,
                 mem_limit=self.mem_limit,
-                network_mode="none",
+                network_mode=network_mode,
                 read_only=True,
-                tmpfs={"/tmp": "size=64m"},
+                tmpfs={"/tmp": "rw,noexec,nosuid,size=64m,mode=1777"},
+                cap_drop=["ALL"],
+                security_opt=["no-new-privileges:true"],
+                pids_limit=128,
+                user=user,
+                volumes=volumes,
+                working_dir=working_dir,
             )
             try:
                 result = container.wait(timeout=self.timeout)
@@ -106,3 +144,9 @@ class DockerSandbox:
                     container.remove(force=True)
                 except Exception:
                     logger.warning("Failed to remove Docker container; it may need manual cleanup")
+
+
+def _host_user() -> str:
+    if hasattr(os, "getuid") and hasattr(os, "getgid"):
+        return f"{os.getuid()}:{os.getgid()}"
+    return "65534:65534"

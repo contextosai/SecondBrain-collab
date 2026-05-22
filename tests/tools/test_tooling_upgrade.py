@@ -53,6 +53,7 @@ from brain.memory import (
 )
 from brain.policies import PermissionMode
 from brain.runtime.tool_contract_baselines import ToolContractBaselineStore, ToolContractSnapshot
+from brain.sandbox.models import SandboxResult
 from brain.state import EventLog, run_migrations
 from brain.tasks import AgentTaskStore
 
@@ -943,6 +944,99 @@ def test_shell_exec_respects_policy_and_timeout(test_env, tmp_path):
         )
     )
     assert timed.exit_code == -1
+
+
+def test_shell_exec_fails_closed_for_write_like_local_command(test_env, tmp_path):
+    service = _service(test_env)
+    service.settings.shell_exec.enabled = True
+    service.settings.shell_exec.allowlist = ["touch"]
+    service.settings.shell_exec.denylist = []
+    service.settings.shell_exec.cwd_root = tmp_path
+    service.settings.shell_exec.isolation_backend = "local"
+    service.settings.shell_exec.require_hard_sandbox_for_writes = True
+    service.settings.shell_exec.allow_unsafe_local = False
+
+    try:
+        service.shell_exec(ShellExecRequest(argv=["touch", "output.txt"], cwd=str(tmp_path)))
+    except ValueError as exc:
+        assert "requires docker or e2b isolation" in str(exc)
+    else:
+        raise AssertionError("Write-like local shell_exec command should fail closed")
+
+    service.settings.shell_exec.allow_unsafe_local = True
+    result = service.shell_exec(ShellExecRequest(argv=["touch", "output.txt"], cwd=str(tmp_path)))
+    assert result.exit_code == 0
+    assert (tmp_path / "output.txt").exists()
+
+
+def test_shell_exec_runs_write_like_command_in_docker_backend(
+    test_env,
+    tmp_path,
+    monkeypatch,
+):
+    service = _service(test_env)
+    service.settings.shell_exec.enabled = True
+    service.settings.shell_exec.allowlist = ["touch"]
+    service.settings.shell_exec.denylist = []
+    service.settings.shell_exec.cwd_root = tmp_path
+    service.settings.shell_exec.writable_roots = [tmp_path]
+    service.settings.shell_exec.isolation_backend = "docker"
+    service.settings.shell_exec.network_mode = "none"
+
+    calls: dict[str, object] = {}
+
+    class _FakeDockerSandbox:
+        def run_script(
+            self,
+            *,
+            command: list[str],
+            working_dir: Path,
+            stdin: str | None = None,
+            network_mode: str = "none",
+        ) -> SandboxResult:
+            _ = stdin
+            calls["command"] = command
+            calls["working_dir"] = working_dir
+            calls["network_mode"] = network_mode
+            (working_dir / "output.txt").write_text("", encoding="utf-8")
+            return SandboxResult(stdout="created\n", stderr="", exit_code=0, backend="docker")
+
+    monkeypatch.setattr(
+        "brain.kernel.tools.local_platform.get_sandbox",
+        lambda *args, **kwargs: _FakeDockerSandbox(),
+    )
+
+    result = service.shell_exec(
+        ShellExecRequest(
+            argv=["touch", "output.txt"],
+            cwd=str(tmp_path),
+            max_file_writes=2,
+        )
+    )
+
+    assert result.exit_code == 0
+    assert result.sandbox_backend == "docker"
+    assert result.file_writes == 1
+    assert result.stdout == "created\n"
+    assert calls == {
+        "command": ["touch", "output.txt"],
+        "working_dir": tmp_path.resolve(),
+        "network_mode": "none",
+    }
+    assert (tmp_path / "output.txt").exists()
+
+
+def test_shell_exec_rejects_e2b_backend_for_arbitrary_shell_commands(test_env, tmp_path):
+    service = _service(test_env)
+    service.settings.shell_exec.enabled = True
+    service.settings.shell_exec.allowlist = ["touch"]
+    service.settings.shell_exec.denylist = []
+    service.settings.shell_exec.cwd_root = tmp_path
+    service.settings.shell_exec.writable_roots = [tmp_path]
+    service.settings.shell_exec.isolation_backend = "e2b"
+
+    with pytest.raises(ValueError, match="e2b isolation is not supported"):
+        service.shell_exec(ShellExecRequest(argv=["touch", "output.txt"], cwd=str(tmp_path)))
 
 
 def test_web_fetch_extracts_readable_html_and_caches(test_env, tmp_path):

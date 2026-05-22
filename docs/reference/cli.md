@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1197.
+Total commands documented: 1199.
 
 ## Command families
 
@@ -8019,6 +8019,25 @@ Validate built-in plugin manifests for duplicate ids and unsafe metadata drift.
 
 Policy simulation, task-graph policy preview, and governance diagnostics.
 
+### `sb policy preflight`
+
+Run the execution-isolation preflight used by command runtimes.
+
+**Arguments:**
+
+- `command` (required)
+
+**Flags:**
+
+- `--cwd` — Working directory for command containment checks.
+- `--root` — Allowed root. Defaults to shell_exec.cwd_root.
+- `--writable-root` — Writable root allowed for write-like commands. Repeatable.
+- `--backend` — Isolation backend for policy evaluation. Defaults to shell_exec.isolation_backend.
+- `--network` — Network mode for policy evaluation. Defaults to shell_exec.network_mode.
+- `--approved` — Simulate human approval for caution-level commands.
+- `--allow-unsafe-local` — Allow write-like commands under local backend.
+- `--json` — Output JSON
+
 ### `sb policy preview`
 
 Preview task-graph policy bundles (`sb policy <task_graph_id>` also works).
@@ -8523,6 +8542,18 @@ Show provider health stats: call counts, errors, and latency.
 **Flags:**
 
 - `--since` — Look back N hours
+- `--json` — Output JSON
+
+### `sb providers local-profiles`
+
+Rank local model profiles against detected hardware and task needs.
+
+**Flags:**
+
+- `--context` — Minimum context tokens required for the task.
+- `--requires-tools` — Require native tool/function calling support.
+- `--allow-cpu, --no-cpu` — Allow CPU fallback when no suitable accelerator memory is detected.
+- `--profile` — Prefer a specific local model profile id when it is available.
 - `--json` — Output JSON
 
 ### `sb providers matrix`

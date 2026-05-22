@@ -340,6 +340,10 @@ class SandboxSettings(BaseModel):
     timeout_s: int = Field(default=30, ge=1, le=300)
     mem_limit: str = Field(default="256m", description="Docker memory limit")
     image: str = Field(default="python:3.12-slim", description="Docker image for sandbox")
+    fail_if_unavailable: bool = Field(
+        default=True,
+        description="Fail closed instead of falling back to unsafe local execution.",
+    )
 
 
 class ConnectorNotionSettings(BaseModel):
@@ -669,6 +673,22 @@ class ShellExecSettings(BaseModel):
     """Governed local shell execution policy."""
 
     enabled: bool = Field(default=False)
+    isolation_backend: Literal["docker", "e2b", "local"] = Field(
+        default="local",
+        description="Isolation backend used for shell_exec preflight decisions.",
+    )
+    network_mode: Literal["none", "restricted", "on"] = Field(
+        default="on",
+        description="Network isolation mode used for shell_exec preflight decisions.",
+    )
+    require_hard_sandbox_for_writes: bool = Field(
+        default=True,
+        description="Require docker/e2b isolation for write-like shell_exec commands.",
+    )
+    allow_unsafe_local: bool = Field(
+        default=False,
+        description="Allow write-like shell_exec commands to run on the local host executor.",
+    )
     allowlist: list[str] = Field(
         default_factory=lambda: ["git", "ls", "pytest", "python", "python3", "ruff"],
         description="Allowed executable names for shell_exec.",
@@ -691,6 +711,10 @@ class ShellExecSettings(BaseModel):
     )
     timeout_s: int = Field(default=30, ge=1, le=600)
     cwd_root: Path = Field(default_factory=_get_repo_root)
+    writable_roots: list[Path] = Field(
+        default_factory=list,
+        description="Optional roots where write-like shell_exec commands may operate.",
+    )
     stdout_limit_bytes: int = Field(default=20000, ge=512, le=200000)
     stderr_limit_bytes: int = Field(default=20000, ge=512, le=200000)
 
@@ -762,6 +786,10 @@ class ModelRoutingSettings(BaseModel):
     prefer_fast_for_latency_sensitive: bool = Field(default=True)
     prefer_deep_when_tools_required: bool = Field(default=True)
     default_reasoning_depth: Literal["low", "medium", "high"] = Field(default="medium")
+    preferred_local_profile: str | None = Field(
+        default=None,
+        description="Preferred hardware-aware local model profile id when available.",
+    )
 
 
 class ChatSettings(BaseModel):
@@ -894,6 +922,28 @@ class CodifiedContextSettings(BaseModel):
     )
 
 
+class LocalModelProfileSettings(BaseModel):
+    """User-configurable hardware-aware local model profile."""
+
+    profile_id: str = Field(description="Stable profile id, e.g. ollama-qwen3.5-9b-q4")
+    provider: str = Field(description="Provider name, e.g. ollama, huggingface, local")
+    model: str = Field(description="Provider model id or tag")
+    backend: str = Field(default="", description="Runtime backend label; defaults to provider")
+    locality: Literal["local", "remote"] = Field(default="local")
+    parameter_count_b: float | None = Field(default=None, ge=0)
+    quantization: str = Field(default="unknown")
+    weight_format: str = Field(default="unknown")
+    context_tokens: int = Field(default=4096, ge=1)
+    context_policy: Literal["fixed", "ollama-vram"] = Field(default="fixed")
+    min_ram_gib: float | None = Field(default=None, ge=0)
+    recommended_ram_gib: float | None = Field(default=None, ge=0)
+    min_vram_gib: float | None = Field(default=None, ge=0)
+    recommended_vram_gib: float | None = Field(default=None, ge=0)
+    supports_native_tool_calling: bool = Field(default=False)
+    supports_streaming: bool = Field(default=True)
+    notes: list[str] = Field(default_factory=list)
+
+
 class ModelSettings(BaseModel):
     """Model alias configuration."""
 
@@ -931,6 +981,10 @@ class ModelSettings(BaseModel):
             "qwen3.5:9b": 32_000,
         },
         description="Known model context window sizes in tokens",
+    )
+    local_profiles: list[LocalModelProfileSettings] = Field(
+        default_factory=list,
+        description="Additional or overriding hardware-aware local model profiles.",
     )
 
 

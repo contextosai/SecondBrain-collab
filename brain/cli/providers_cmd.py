@@ -41,6 +41,12 @@ def _percentile(values: list[int | float], ratio: float) -> int | None:
     return int(ordered[idx])
 
 
+def _format_gib(value: int | None) -> str:
+    if value is None:
+        return "unknown"
+    return f"{value / (1024**3):.1f} GiB"
+
+
 def register(app: typer.Typer) -> None:
     """Register provider health commands."""
 
@@ -208,3 +214,91 @@ def register(app: typer.Typer) -> None:
                     f"({failure.get('provider', 'unknown')}) "
                     f"{failure.get('description', '')}"
                 )
+
+    @app.command("local-profiles")
+    def providers_local_profiles(
+        min_context_tokens: int = typer.Option(
+            0,
+            "--context",
+            min=0,
+            help="Minimum context tokens required for the task.",
+        ),
+        requires_tools: bool = typer.Option(
+            False,
+            "--requires-tools",
+            help="Require native tool/function calling support.",
+        ),
+        allow_cpu: bool = typer.Option(
+            True,
+            "--allow-cpu/--no-cpu",
+            help="Allow CPU fallback when no suitable accelerator memory is detected.",
+        ),
+        preferred_profile: str = typer.Option(
+            "",
+            "--profile",
+            help="Prefer a specific local model profile id when it is available.",
+        ),
+        json_out: bool = typer.Option(False, "--json", help="Output JSON"),
+    ) -> None:
+        """Rank local model profiles against detected hardware and task needs."""
+        from brain.providers.model_profiles import ModelProfileRequirement, rank_model_profiles
+        from brain.runtime.hardware import detect_hardware_snapshot
+
+        hardware = detect_hardware_snapshot()
+        requirement = ModelProfileRequirement(
+            min_context_tokens=min_context_tokens,
+            requires_tools=requires_tools,
+            allow_cpu=allow_cpu,
+            preferred_profile_id=preferred_profile or None,
+        )
+        decisions = rank_model_profiles(hardware=hardware, requirement=requirement)
+        payload = {
+            "hardware": hardware.to_dict(),
+            "requirement": {
+                "require_local": requirement.require_local,
+                "min_context_tokens": requirement.min_context_tokens,
+                "requires_tools": requirement.requires_tools,
+                "prefer_native_tool_calling": requirement.prefer_native_tool_calling,
+                "allow_cpu": requirement.allow_cpu,
+                "preferred_profile_id": requirement.preferred_profile_id,
+            },
+            "profiles": [decision.to_dict() for decision in decisions],
+        }
+        if json_out:
+            console.print_json(json.dumps(payload))
+            return
+
+        console.print(
+            "[bold]Hardware:[/bold] "
+            f"{hardware.system}/{hardware.machine}, "
+            f"RAM={_format_gib(hardware.total_ram_bytes)}, "
+            f"effective VRAM={_format_gib(hardware.effective_vram_bytes())}"
+        )
+        table = Table(title="Local Model Profiles")
+        table.add_column("Profile", style="cyan")
+        table.add_column("Provider / Model", style="white")
+        table.add_column("Quant", style="magenta")
+        table.add_column("Context", justify="right")
+        table.add_column("Status", style="green")
+        table.add_column("Score", justify="right")
+        table.add_column("Reason", style="dim")
+        for decision in decisions:
+            profile = decision.profile
+            status = {
+                "fit": "[green]fit[/green]",
+                "degraded": "[yellow]degraded[/yellow]",
+                "unavailable": "[red]unavailable[/red]",
+            }[decision.status]
+            reason = decision.reasons[0] if decision.reasons else ""
+            if decision.warnings:
+                reason = f"{reason}; {decision.warnings[0]}" if reason else decision.warnings[0]
+            table.add_row(
+                profile.profile_id,
+                f"{profile.provider} / {profile.model}",
+                f"{profile.weight_format}:{profile.quantization}",
+                str(decision.effective_context_tokens),
+                status,
+                str(decision.score),
+                reason,
+            )
+        console.print(table)

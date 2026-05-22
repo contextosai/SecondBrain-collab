@@ -5,10 +5,14 @@ from __future__ import annotations
 import hashlib
 import sys
 import uuid
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from brain.runtime.contracts import ArtifactRef
+from brain.sandbox.docker_sandbox import DockerSandbox
+from brain.sandbox.models import SandboxResult
+from brain.sandbox.router import LocalSandbox, SandboxUnavailableError, get_sandbox
 from brain.workflows.executor import SandboxedExecutor
 
 if TYPE_CHECKING:
@@ -20,6 +24,12 @@ _LANGUAGE_SUFFIX = {
     "bash": ".sh",
     "javascript": ".js",
 }
+
+
+@dataclass(frozen=True)
+class _CommandSpec:
+    local: str
+    isolated: list[str]
 
 
 def register_sandbox_tools(registry: "AgentToolRegistry") -> None:
@@ -61,20 +71,18 @@ def _sandbox_run_code(registry: "AgentToolRegistry", arguments: dict[str, Any]) 
     script_path = run_dir / f"main{_LANGUAGE_SUFFIX[language]}"
     script_path.write_text(code, encoding="utf-8")
 
-    if language == "python":
-        command = f"{sys.executable} {script_path.name}"
-    elif language == "bash":
-        command = f"/bin/bash {script_path.name}"
-    else:
-        command = f"node {script_path.name}"
-
-    executor = SandboxedExecutor(
-        allowed_cwd=run_dir, timeout_s=int(arguments.get("timeout_s") or 60)
+    timeout_s = int(arguments.get("timeout_s") or registry.settings.sandbox.timeout_s)
+    result = _execute_sandboxed_code(
+        registry=registry,
+        language=language,
+        code=code,
+        run_dir=run_dir,
+        script_path=script_path,
+        timeout_s=timeout_s,
     )
-    result = executor.execute(command, cwd=run_dir)
 
-    artifacts = [str(script_path)]
     raw_artifacts = arguments.get("artifact_paths") or []
+    artifacts = [str(script_path)]
     if isinstance(raw_artifacts, list):
         for item in raw_artifacts:
             candidate = (run_dir / str(item)).resolve()
@@ -87,15 +95,87 @@ def _sandbox_run_code(registry: "AgentToolRegistry", arguments: dict[str, Any]) 
 
     return {
         "run_id": run_id,
-        "returncode": result.returncode,
+        "returncode": result.exit_code,
         "stdout": result.stdout,
         "stderr": result.stderr,
         "timed_out": result.timed_out,
-        "denied": result.denied,
+        "denied": result.exit_code == -1 and bool(result.stderr),
+        "sandbox_backend": result.backend,
         "artifacts": sorted(set(artifacts)),
         "artifact_refs": [_artifact_ref(Path(item)) for item in sorted(set(artifacts))],
         "cwd": str(run_dir),
     }
+
+
+def _execute_sandboxed_code(
+    *,
+    registry: "AgentToolRegistry",
+    language: str,
+    code: str,
+    run_dir: Path,
+    script_path: Path,
+    timeout_s: int,
+) -> SandboxResult:
+    sandbox_settings = registry.settings.sandbox
+    backend = str(getattr(sandbox_settings, "backend", "docker"))
+    command = _command_for_language(language, script_path.name)
+
+    if backend == "local":
+        return _run_local(command.local, run_dir=run_dir, timeout_s=timeout_s)
+
+    try:
+        sandbox = get_sandbox(
+            backend,  # type: ignore[arg-type]
+            timeout=timeout_s,
+            mem_limit=str(getattr(sandbox_settings, "mem_limit", "256m")),
+            image=str(getattr(sandbox_settings, "image", "python:3.12-slim")),
+            fail_if_unavailable=bool(getattr(sandbox_settings, "fail_if_unavailable", True)),
+        )
+    except SandboxUnavailableError as exc:
+        return SandboxResult(stdout="", stderr=str(exc), exit_code=-1, backend=backend)
+
+    if isinstance(sandbox, DockerSandbox):
+        return sandbox.run_script(command=command.isolated, working_dir=run_dir)
+    if isinstance(sandbox, LocalSandbox):
+        return _run_local(command.local, run_dir=run_dir, timeout_s=timeout_s)
+
+    if language != "python":
+        return SandboxResult(
+            stdout="",
+            stderr=f"{backend} sandbox only supports Python code through this tool",
+            exit_code=-1,
+            backend=backend,
+        )
+    return sandbox.run(code)
+
+
+def _command_for_language(language: str, script_name: str) -> _CommandSpec:
+    if language == "python":
+        return _CommandSpec(
+            local=f"{sys.executable} {script_name}",
+            isolated=["python", script_name],
+        )
+    if language == "bash":
+        return _CommandSpec(
+            local=f"/bin/bash {script_name}",
+            isolated=["/bin/bash", script_name],
+        )
+    return _CommandSpec(
+        local=f"node {script_name}",
+        isolated=["node", script_name],
+    )
+
+
+def _run_local(command: str, *, run_dir: Path, timeout_s: int) -> SandboxResult:
+    executor = SandboxedExecutor(allowed_cwd=run_dir, timeout_s=timeout_s)
+    result = executor.execute(command, cwd=run_dir)
+    return SandboxResult(
+        stdout=result.stdout,
+        stderr=result.stderr,
+        exit_code=result.returncode,
+        timed_out=result.timed_out,
+        backend="local",
+    )
 
 
 def _artifact_ref(path: Path) -> dict[str, Any]:

@@ -1963,6 +1963,59 @@ def test_serve_provider_diagnostics_matrix_reuses_rich_capabilities(test_env) ->
     assert isinstance(openai["setup_requirements"], dict)
 
 
+def test_serve_local_agent_stack_diagnostics_requires_auth_and_reports_posture(
+    test_env,
+    monkeypatch,
+) -> None:
+    from brain.providers.model_profiles import gib
+    from brain.runtime.hardware import AcceleratorSnapshot, HardwareSnapshot
+
+    hardware = HardwareSnapshot(
+        system="Linux",
+        machine="x86_64",
+        cpu_count=16,
+        total_ram_bytes=gib(32),
+        accelerators=(
+            AcceleratorSnapshot(
+                kind="cuda",
+                name="RTX Test",
+                memory_bytes=gib(16),
+                source="test",
+            ),
+        ),
+        source=("test",),
+    )
+    monkeypatch.setattr(
+        "brain.runtime.local_agent_diagnostics.detect_hardware_snapshot",
+        lambda: hardware,
+    )
+    app = create_serve_app(auth_token="test-token", enforce_approvals=True)
+    app.state.settings.shell_exec.enabled = True
+    app.state.settings.shell_exec.isolation_backend = "docker"
+    app.state.settings.shell_exec.network_mode = "none"
+    app.state.settings.shell_exec.allowlist = ["python3"]
+    app.state.settings.shell_exec.denylist = []
+    app.state.settings.shell_exec.writable_roots = [app.state.settings.shell_exec.cwd_root]
+    app.state.settings.model_routing.preferred_local_profile = "ollama-llama3.1-8b-q4"
+    client = TestClient(app)
+
+    unauthorized = client.get("/diagnostics/local-agent-stack")
+    assert unauthorized.status_code == 401
+
+    response = client.get(
+        "/diagnostics/local-agent-stack",
+        headers=_auth_headers(),
+        params={"context": 4096, "requires_tools": True},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["score"] >= 90
+    assert payload["hardware"]["effective_vram_bytes"] == gib(16)
+    assert payload["model_profiles"]["best"]["profile"]["profile_id"] == "ollama-llama3.1-8b-q4"
+    assert payload["execution_isolation"]["shell_exec"]["backend"] == "docker"
+    assert payload["execution_isolation"]["preflight_samples"]["write_like"]["status"] == "allowed"
+
+
 def test_home_summary_fallback_skips_regret_correctives(test_env) -> None:
     app = create_serve_app(auth_token="test-token", enforce_approvals=True)
     client = TestClient(app)

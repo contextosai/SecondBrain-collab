@@ -20,6 +20,12 @@ from brain.config import get_settings
 
 from . import LocalEchoProvider, make_provider_chain
 from .base import LLMProvider
+from .model_profiles import (
+    ModelProfileDecision,
+    ModelProfileRequirement,
+    best_local_model_profile,
+    rank_model_profiles,
+)
 from .provider_registry import provider_names, self_model_provider_names
 
 logger = logging.getLogger(__name__)
@@ -149,6 +155,91 @@ class ModelRouter:
             tier.value,
         )
         return self.route(tier)
+
+    def local_profile_decisions(
+        self,
+        *,
+        estimated_context_tokens: int = 0,
+        requires_tools: bool = False,
+        allow_cpu: bool = True,
+    ) -> list[ModelProfileDecision]:
+        """Return hardware-aware local model decisions without changing routing."""
+
+        settings = get_settings()
+        requirement = ModelProfileRequirement(
+            require_local=True,
+            min_context_tokens=estimated_context_tokens,
+            requires_tools=requires_tools,
+            allow_cpu=allow_cpu,
+            preferred_profile_id=settings.model_routing.preferred_local_profile,
+        )
+        return rank_model_profiles(requirement=requirement)
+
+    def best_local_profile(
+        self,
+        *,
+        estimated_context_tokens: int = 0,
+        requires_tools: bool = False,
+        allow_cpu: bool = True,
+    ) -> ModelProfileDecision | None:
+        """Return the highest-scoring local model profile for this host."""
+
+        settings = get_settings()
+        requirement = ModelProfileRequirement(
+            require_local=True,
+            min_context_tokens=estimated_context_tokens,
+            requires_tools=requires_tools,
+            allow_cpu=allow_cpu,
+            preferred_profile_id=settings.model_routing.preferred_local_profile,
+        )
+        return best_local_model_profile(requirement=requirement)
+
+    def for_private_task(
+        self,
+        *,
+        task_type: str = "general",
+        estimated_context_tokens: int = 0,
+        requires_tools: bool = False,
+        reasoning_depth: str | None = None,
+        latency_sensitive: bool = False,
+        allow_cpu: bool = True,
+        allow_cloud_fallback: bool = False,
+    ) -> LLMProvider:
+        """Route privacy-sensitive work to a hardware-fit local profile first."""
+
+        decision = self.best_local_profile(
+            estimated_context_tokens=estimated_context_tokens,
+            requires_tools=requires_tools,
+            allow_cpu=allow_cpu,
+        )
+        if decision is not None and decision.profile.provider != "local":
+            try:
+                logger.info(
+                    "ModelRouter: private task route profile=%s status=%s score=%s",
+                    decision.profile.profile_id,
+                    decision.status,
+                    decision.score,
+                )
+                return make_provider_chain(
+                    [decision.profile.provider],
+                    model=decision.profile.model,
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "ModelRouter: failed to build local profile provider %s (%s)",
+                    decision.profile.profile_id,
+                    exc,
+                )
+
+        if allow_cloud_fallback:
+            return self.for_task(
+                task_type=task_type,
+                estimated_context_tokens=estimated_context_tokens,
+                requires_tools=requires_tools,
+                reasoning_depth=reasoning_depth,
+                latency_sensitive=latency_sensitive,
+            )
+        return LocalEchoProvider()
 
     def route(self, tier: ModelTier) -> LLMProvider:
         if tier == ModelTier.FALLBACK:
