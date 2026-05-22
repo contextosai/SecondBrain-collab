@@ -984,6 +984,91 @@ class TestBoundedToolExecutor:
         assert isinstance(result, ToolArtifactReference)
         assert result.artifact_id.startswith("art_")
 
+    def test_large_apple_day_summary_stays_inline_for_model(self, tmp_path):
+        from brain.agent.artifact_store import ArtifactStore
+        from brain.agent.tool_outcomes import ToolExecutionResult
+
+        artifact_store = ArtifactStore(base_dir=tmp_path / "arts")
+
+        tools = MagicMock()
+        tools.permission_mode = MagicMock(value="normal")
+        big_events = [
+            {
+                "event_id": f"evt_{i}",
+                "stable_ref": f"cal/evt_{i}",
+                "title": f"Planning review {i}",
+                "start_at": "2026-05-22T09:00:00+05:30",
+                "end_at": "2026-05-22T09:30:00+05:30",
+                "notes": "agenda " * 1000,
+                "attendees": [
+                    {
+                        "person": {
+                            "display_name": f"Person {j}",
+                            "email": f"person{j}@example.com",
+                        },
+                        "status": "accepted",
+                    }
+                    for j in range(20)
+                ],
+                "all_day": False,
+                "source_mode": "native",
+            }
+            for i in range(80)
+        ]
+        unread = [
+            {
+                "message_id": f"msg_{i}",
+                "stable_ref": f"mail/msg_{i}",
+                "subject": f"Prep {i}",
+                "sender": {"email": "pm@example.com"},
+                "received_at": "2026-05-22T08:00:00+05:30",
+                "unread": True,
+                "body_text": "details " * 2000,
+                "source_mode": "native",
+            }
+            for i in range(40)
+        ]
+        tool_result = MagicMock()
+        tool_result.status = "ok"
+        tool_result.error = None
+        tool_result.artifacts = []
+        tool_result.citations = []
+        tool_result.risk_tags = []
+        tool_result.telemetry = {}
+        tool_result.to_legacy_dict = MagicMock(
+            return_value={
+                "provider": "native",
+                "window_start": "2026-05-22T00:00:00+05:30",
+                "window_end": "2026-05-23T00:00:00+05:30",
+                "summary": "80 actionable event(s) in the next day.",
+                "events": big_events,
+                "actionable_events": big_events,
+                "low_salience_events": [],
+                "low_salience_reasons": {},
+                "unread_messages": unread,
+            }
+        )
+        tools.run_with_context = MagicMock(return_value=tool_result)
+
+        exe = self._make_executor(tools_registry=tools, artifact_store=artifact_store)
+        state = self._make_state()
+        budget = self._make_budget(timeout_s=60)
+
+        result = exe.execute(
+            self._make_call("apple_day_summary"),
+            state,
+            web_mode="on",
+            budget=budget,
+            tool_timeout_cap_s=10,
+        )
+
+        assert isinstance(result, ToolExecutionResult)
+        assert result.output["_model_payload"] == "compacted"
+        assert result.output["summary"] == "80 actionable event(s) in the next day."
+        assert result.output["actionable_events"][0]["title"] == "Planning review 0"
+        assert "body_text" not in result.output["unread_messages"][0]
+        assert artifact_store.stats()["artifact_count"] == 0
+
 
 # ---------------------------------------------------------------------------
 # ReflectionEngine

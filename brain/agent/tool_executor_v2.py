@@ -33,6 +33,7 @@ import time
 from typing import Any
 
 from brain.agent.artifact_store import ArtifactStore
+from brain.agent.tool_payloads import model_facing_tool_output
 from brain.agent.tool_outcomes import (
     ToolArtifactReference,
     ToolDenied,
@@ -323,12 +324,16 @@ class BoundedToolExecutor:
             self._middleware.after_tool_call(middleware_context, outcome)
             return outcome
 
+        # Keep live personal-system results answerable in the next model call without
+        # making the model chase opaque artifact ids through retrieval tools.
+        model_result = model_facing_tool_output(call.name, result)
+
         # Check oversized output
-        serialized = _serialize_output(result)
+        serialized = _serialize_output(model_result)
         if len(serialized) > _MAX_INLINE_CHARS and state.is_accepting_writes():
             ref = self._artifact_store.store(
                 state.session_id,
-                serialized,
+                _serialize_output(result),
                 tool_name=call.name,
             )
             outcome = ToolArtifactReference(
@@ -344,7 +349,7 @@ class BoundedToolExecutor:
         outcome = ToolExecutionResult(
             call_id=call.id,
             tool_name=call.name,
-            output=result,
+            output=model_result,
             elapsed_ms=elapsed_ms,
         )
         self._middleware.after_tool_call(middleware_context, outcome)
