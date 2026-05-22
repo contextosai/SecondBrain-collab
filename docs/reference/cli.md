@@ -788,7 +788,7 @@ Run the full Planner → Executor → Critic loop for GOAL.
 
 - `--dry-run` — Print plan without executing tools
 - `--json` — Output JSON
-- `--provider` — Force a specific LLM backend: anthropic, azure, bedrock, cerebras, cohere, fireworks, gemini, groq, hf, huggingface, local, mistral, nebius, ollama, openai, openrouter, parasail, perplexity, replicate, sgl, vertex, vllm, xai
+- `--provider` — Force a specific LLM backend: anthropic, azure, bedrock, cerebras, cohere, fireworks, gemini, groq, hf, huggingface, local, mistral, nebius, ollama, openai, openrouter, parasail, perplexity, qwen, replicate, sgl, vertex, vllm, xai
 - `--max-iterations` — Override plan's max iterations (1-10)
 - `--thinking-budget` — Token budget for extended thinking (0=off)
 - `--critic-tier` — Critique model tier: fast (haiku) or deep (sonnet)

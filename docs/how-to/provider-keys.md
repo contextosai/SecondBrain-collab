@@ -19,6 +19,7 @@ scripts/sb-secrets set GOOGLE_API_KEY "..."
 scripts/sb-secrets set GROQ_API_KEY "..."
 scripts/sb-secrets set OPENROUTER_API_KEY "..."
 scripts/sb-secrets set MISTRAL_API_KEY "..."
+scripts/sb-secrets set DASHSCOPE_API_KEY "..."
 
 # Optional default model overrides
 scripts/sb-secrets set SB_OPENAI_MODEL "gpt-5.5"
@@ -27,6 +28,7 @@ scripts/sb-secrets set SB_GEMINI_MODEL "gemini-3.1-pro-preview"
 scripts/sb-secrets set SB_GROQ_MODEL "openai/gpt-oss-120b"
 scripts/sb-secrets set SB_OPENROUTER_MODEL "openai/gpt-5.5"
 scripts/sb-secrets set SB_MISTRAL_MODEL "mistral-medium-3-5"
+scripts/sb-secrets set SB_QWEN_MODEL "qwen3-coder-plus"
 
 # Optional OpenAI endpoint selection
 scripts/sb-secrets set SB_OPENAI_API_REGION "us"
@@ -60,6 +62,7 @@ If you are onboarding a new local setup, `sb onboard` is the best first command.
 | Groq | `GROQ_API_KEY` |
 | OpenRouter | `OPENROUTER_API_KEY` |
 | Mistral | `MISTRAL_API_KEY` |
+| Qwen | `DASHSCOPE_API_KEY`, optional `SB_QWEN_MODEL`, `SB_QWEN_API_BASE` |
 | xAI | `XAI_API_KEY` |
 | Cerebras | `CEREBRAS_API_KEY` |
 | Fireworks | `FIREWORKS_API_KEY` |
@@ -84,9 +87,14 @@ Built-in defaults are intentionally high-capability for `sb chat`: OpenAI
 `gpt-5.5`, Anthropic `claude-opus-4-7`, Gemini
 `gemini-3.1-pro-preview`, Groq `openai/gpt-oss-120b`, xAI `grok-4.3`,
 Cohere `command-a-03-2025`, Mistral `mistral-medium-3-5`, OpenRouter
-`openai/gpt-5.5`, and the OSS-compatible hosted providers default to
-`gpt-oss-120b` variants where supported. Override these if your account,
+`openai/gpt-5.5`, Qwen `qwen3-coder-plus`, and the OSS-compatible hosted
+providers default to `gpt-oss-120b` variants where supported. Override these if your account,
 deployment, or budget requires a different model.
+
+Qwen Cloud uses the OpenAI-compatible DashScope endpoint. SecondBrain defaults
+`SB_QWEN_API_BASE` to `https://dashscope-intl.aliyuncs.com/compatible-mode` and
+appends `/v1` when calling chat completions or model discovery. You can also set
+`SB_QWEN_API_BASE` to the official full base URL ending in `/v1`.
 
 OpenAI endpoint selection:
 

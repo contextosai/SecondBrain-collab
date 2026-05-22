@@ -296,6 +296,10 @@ _DEFAULT_MODEL_ALIASES: dict[str, str] = {
     "default": "claude-opus-4-7",
     "fast": "claude-haiku-4-5-20251001",
     "powerful": "claude-opus-4-7",
+    "qwen-coder": "qwen3-coder-plus",
+    "qwen-coder-latest": "qwen3-coder-plus",
+    "qwen3-coder": "qwen3-coder-plus",
+    "qwen-coder-next": "qwen3-coder-next",
     "embed": "BAAI/bge-small-en-v1.5",
     "embed-mini": "all-MiniLM-L6-v2",
 }

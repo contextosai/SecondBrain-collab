@@ -68,6 +68,7 @@ def test_default_synthesis_provider_available_requires_env_backed_provider(monke
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
 
     assert default_synthesis_provider_available(settings) is False
 
@@ -106,6 +107,20 @@ def test_synthesis_provider_requirement_status_and_hint(monkeypatch) -> None:
     ready, detail = synthesis_provider_requirement_status("gemini")
     assert ready is True
     assert detail == "gemini via GOOGLE_API_KEY"
+
+
+def test_synthesis_provider_requirement_status_accepts_qwen(monkeypatch) -> None:
+    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
+
+    ready, detail = synthesis_provider_requirement_status("qwen")
+    assert ready is False
+    assert detail == "qwen selected but DASHSCOPE_API_KEY is not set"
+    assert synthesis_provider_setup_hint("qwen") == "scripts/sb-secrets set DASHSCOPE_API_KEY ..."
+
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    ready, detail = synthesis_provider_requirement_status("qwen")
+    assert ready is True
+    assert detail == "qwen via DASHSCOPE_API_KEY"
 
 
 def test_context_index_layers_returns_sorted_counts(tmp_path) -> None:

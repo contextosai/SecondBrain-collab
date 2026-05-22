@@ -26,6 +26,7 @@ def test_onboard_guided_setup_creates_config_and_summary(monkeypatch, temp_dir):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("DASHSCOPE_API_KEY", raising=False)
     monkeypatch.setattr(
         "brain.cli.onboard.run_context_index",
         lambda json_out=False: {"status": "ok", "count": 7, "layers": {"USAGE": 2}},
@@ -153,6 +154,40 @@ def test_onboard_json_uses_shared_provider_not_ready_status(test_env, monkeypatc
     assert payload["provider"]["selected"] == "openai"
     assert payload["provider"]["status"] == "not_ready"
     assert payload["provider"]["detail"] == "openai selected but OPENAI_API_KEY is not set"
+
+
+def test_onboard_accepts_qwen_provider(test_env, monkeypatch):
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "test-key")
+    monkeypatch.setattr(
+        "brain.cli.onboard._run_onboard_knowledge_build",
+        lambda vault_path: {"status": "ok", "files": 0, "chunks": 0, "routing": {}},
+    )
+    reset_settings()
+    try:
+        result = runner.invoke(
+            app,
+            [
+                "onboard",
+                "--yes",
+                "--provider",
+                "qwen",
+                "--skip-knowledge",
+                "--skip-index",
+                "--json",
+            ],
+        )
+    finally:
+        reset_settings()
+
+    assert result.exit_code == 0
+    payload = json.loads(result.stdout)
+    assert payload["provider"]["selected"] == "qwen"
+    assert payload["provider"]["status"] == "configured"
+    assert payload["provider"]["detail"] == "qwen via DASHSCOPE_API_KEY"
+
+    config_path = test_env["temp_dir"] / "test_config.yaml"
+    config_data = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+    assert config_data["resilience"]["providers"] == ["qwen"]
 
 
 def test_onboard_preserves_existing_managed_config_without_force(test_env, monkeypatch):

@@ -35,6 +35,7 @@ KNOWN_PROVIDER_KEYS: list[str] = [
     "HF_TOKEN",
     "GROQ_API_KEY",
     "MISTRAL_API_KEY",
+    "DASHSCOPE_API_KEY",
     "COHERE_API_KEY",
     "TEAMS_GRAPH_TOKEN",
 ]

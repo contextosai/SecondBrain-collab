@@ -13,6 +13,7 @@ _PROVIDER_ENV: dict[str, str | None] = {
     "anthropic": "ANTHROPIC_API_KEY",
     "openai": "OPENAI_API_KEY",
     "gemini": "GOOGLE_API_KEY",
+    "qwen": "DASHSCOPE_API_KEY",
     "huggingface": "HF_TOKEN",
     "hf": "HF_TOKEN",
     "ollama": None,

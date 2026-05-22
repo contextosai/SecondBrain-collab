@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from brain.boot.env_guard import EnvGuardResult, EnvVarCheck, check_required_env
@@ -71,6 +72,17 @@ def test_check_required_env_detects_placeholder_your_key():
             result = check_required_env()
     placeholders = [c for c in result.checks if c.placeholder]
     assert any(c.name == "ANTHROPIC_API_KEY" for c in placeholders)
+
+
+def test_check_required_env_checks_qwen_provider_key():
+    """check_required_env() maps qwen to DASHSCOPE_API_KEY."""
+    settings = SimpleNamespace(resilience=SimpleNamespace(providers=["qwen"]))
+    with patch.dict(os.environ, {}, clear=True):
+        result = check_required_env(settings=settings)
+
+    missing = [c for c in result.missing if c.provider == "qwen"]
+    assert len(missing) == 1
+    assert missing[0].name == "DASHSCOPE_API_KEY"
 
 
 def test_env_guard_result_missing_property():

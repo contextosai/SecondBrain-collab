@@ -123,6 +123,11 @@ def test_resolve_model_case_insensitive():
     assert resolve_model("SONNET") == resolve_model("sonnet")
 
 
+def test_resolve_model_qwen_coder_alias():
+    """resolve_model('qwen-coder') resolves to the current Qwen Coder default."""
+    assert resolve_model("qwen-coder") == "qwen3-coder-plus"
+
+
 def test_all_aliases_resolve_to_strings():
     """Every entry in MODEL_ALIASES resolves to a string."""
     for alias, canonical in MODEL_ALIASES.items():

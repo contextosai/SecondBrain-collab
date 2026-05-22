@@ -17,6 +17,7 @@ DEFAULT_NEBIUS_MODEL = "openai/gpt-oss-120b"
 DEFAULT_OPENROUTER_MODEL = "openai/gpt-5.5"
 DEFAULT_PARASAIL_MODEL = "parasail-deepseek-r1"
 DEFAULT_PERPLEXITY_MODEL = "sonar-pro"
+DEFAULT_QWEN_MODEL = "qwen3-coder-plus"
 DEFAULT_REPLICATE_MODEL = "openai/gpt-oss-120b"
 DEFAULT_VERTEX_MODEL = "gemini-3.1-pro-preview"
 DEFAULT_XAI_MODEL = "grok-4.3"
@@ -214,6 +215,17 @@ _PROVIDER_SPECS: dict[str, ProviderSpec] = {
         api_base_env="SB_PERPLEXITY_API_BASE",
         default_api_base="https://api.perplexity.ai",
         supports_model_discovery=False,
+        self_model_provider=True,
+    ),
+    "qwen": ProviderSpec(
+        name="qwen",
+        family="openai_compatible",
+        api_key_env="DASHSCOPE_API_KEY",
+        model_env="SB_QWEN_MODEL",
+        default_model=DEFAULT_QWEN_MODEL,
+        api_base_env="SB_QWEN_API_BASE",
+        default_api_base="https://dashscope-intl.aliyuncs.com/compatible-mode",
+        supports_model_discovery=True,
         self_model_provider=True,
     ),
     "replicate": ProviderSpec(

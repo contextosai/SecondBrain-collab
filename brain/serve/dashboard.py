@@ -131,6 +131,7 @@ def _provider_rows(settings: Any) -> str:
             "openai": bool(__import__("os").environ.get("OPENAI_API_KEY")),
             "anthropic": bool(__import__("os").environ.get("ANTHROPIC_API_KEY")),
             "gemini": bool(__import__("os").environ.get("GOOGLE_API_KEY")),
+            "qwen": bool(__import__("os").environ.get("DASHSCOPE_API_KEY")),
             "ollama": True,  # local, always potentially available
             "local": True,
         }

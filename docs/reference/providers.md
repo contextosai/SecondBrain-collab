@@ -26,6 +26,7 @@ Each provider here is a registered backend the runtime can route to. See [How-to
 | `openrouter` | `openai_compatible` | `openai/gpt-5.5` | `OPENROUTER_API_KEY` | `SB_OPENROUTER_MODEL` | yes | yes |
 | `parasail` | `openai_compatible` | `parasail-deepseek-r1` | `PARASAIL_API_KEY` | `SB_PARASAIL_MODEL` | yes | yes |
 | `perplexity` | `openai_compatible` | `sonar-pro` | `PERPLEXITY_API_KEY` | `SB_PERPLEXITY_MODEL` | no | yes |
+| `qwen` | `openai_compatible` | `qwen3-coder-plus` | `DASHSCOPE_API_KEY` | `SB_QWEN_MODEL` | yes | yes |
 | `replicate` | `replicate` | `openai/gpt-oss-120b` | `REPLICATE_API_TOKEN` | `SB_REPLICATE_MODEL` | no | yes |
 | `sgl` | `openai_compatible` | — | `SGL_API_KEY` *(optional)* | `SB_SGL_MODEL` | yes | yes |
 | `vertex` | `vertex_openai` | `gemini-3.1-pro-preview` | — | `SB_VERTEX_MODEL` | no | yes |

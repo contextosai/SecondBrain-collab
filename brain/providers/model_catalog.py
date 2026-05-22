@@ -14,6 +14,7 @@ from .provider_registry import (
     DEFAULT_ANTHROPIC_MODEL,
     DEFAULT_GEMINI_MODEL,
     DEFAULT_OPENAI_MODEL,
+    DEFAULT_QWEN_MODEL,
     DEFAULT_XAI_MODEL,
     ProviderSpec,
     get_provider_spec,
@@ -53,6 +54,12 @@ MODEL_ALIASES: dict[str, str] = {
     "gemini-pro": DEFAULT_GEMINI_MODEL,
     # xAI
     "grok": DEFAULT_XAI_MODEL,
+    # Qwen Coder
+    "qwen-coder": DEFAULT_QWEN_MODEL,
+    "qwen-coder-latest": DEFAULT_QWEN_MODEL,
+    "qwen3-coder": DEFAULT_QWEN_MODEL,
+    "qwen3-coder-plus": DEFAULT_QWEN_MODEL,
+    "qwen-coder-next": "qwen3-coder-next",
     # Local
     "local": "local-echo",
 }
@@ -350,6 +357,14 @@ def _extract_model_ids(payload: dict[str, Any]) -> list[str]:
     return _sort_unique(model_ids)
 
 
+def _join_openai_compatible_v1_url(api_base: str, path: str) -> str:
+    base = api_base.rstrip("/")
+    suffix = path.lstrip("/")
+    if base.endswith("/v1"):
+        return f"{base}/{suffix}"
+    return f"{base}/v1/{suffix}"
+
+
 def list_openai_compatible_models(
     provider: str,
     spec: ProviderSpec,
@@ -381,7 +396,7 @@ def list_openai_compatible_models(
             error=f"{spec.api_key_env} is not set",
         )
 
-    url = f"{api_base.rstrip('/')}/v1/models"
+    url = _join_openai_compatible_v1_url(api_base, "models")
     headers: dict[str, str] = {}
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"

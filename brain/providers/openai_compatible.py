@@ -22,6 +22,14 @@ from .provider_registry import ProviderSpec
 _VERTEX_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 
 
+def _join_v1_url(api_base: str, path: str) -> str:
+    base = api_base.rstrip("/")
+    suffix = path.lstrip("/")
+    if base.endswith("/v1"):
+        return f"{base}/{suffix}"
+    return f"{base}/v1/{suffix}"
+
+
 def _json_loads(raw: str) -> dict[str, Any]:
     try:
         value = json.loads(raw)
@@ -131,7 +139,7 @@ class OpenAICompatibleProvider(LLMProvider):
         return headers
 
     def _request_url(self) -> str:
-        return f"{self.api_base}/v1/chat/completions"
+        return _join_v1_url(self.api_base, "chat/completions")
 
     def _request(
         self,

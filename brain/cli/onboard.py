@@ -563,7 +563,7 @@ def register(app: typer.Typer) -> None:
         provider: str | None = typer.Option(
             None,
             "--provider",
-            help="Preferred provider: openai, anthropic, or gemini.",
+            help="Preferred provider: openai, anthropic, gemini, or qwen.",
         ),
         approval_mode: str | None = typer.Option(
             None,
@@ -603,7 +603,8 @@ def register(app: typer.Typer) -> None:
         if provider is not None:
             normalized_provider = provider.strip().lower()
             if normalized_provider not in selectable_synthesis_provider_names():
-                raise typer.BadParameter("provider must be one of: openai, anthropic, gemini")
+                allowed = ", ".join(selectable_synthesis_provider_names())
+                raise typer.BadParameter(f"provider must be one of: {allowed}")
             provider = normalized_provider
         if approval_mode is not None:
             try:

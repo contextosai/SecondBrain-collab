@@ -35,6 +35,7 @@ def test_provider_registry_defaults_to_current_high_capability_models():
         "openrouter": "openai/gpt-5.5",
         "parasail": "parasail-deepseek-r1",
         "perplexity": "sonar-pro",
+        "qwen": "qwen3-coder-plus",
         "replicate": "openai/gpt-oss-120b",
         "vertex": "gemini-3.1-pro-preview",
         "xai": "grok-4.3",
@@ -53,6 +54,7 @@ def test_provider_diagnostics_report_current_default_context_limits(monkeypatch)
         "SB_GEMINI_MODEL",
         "SB_GROQ_MODEL",
         "SB_PERPLEXITY_MODEL",
+        "SB_QWEN_MODEL",
         "SB_VERTEX_MODEL",
     ):
         monkeypatch.delenv(env_name, raising=False)
@@ -63,6 +65,7 @@ def test_provider_diagnostics_report_current_default_context_limits(monkeypatch)
         "gemini": ("gemini-3.1-pro-preview", 1_048_576),
         "groq": ("openai/gpt-oss-120b", 131_072),
         "perplexity": ("sonar-pro", 200_000),
+        "qwen": ("qwen3-coder-plus", 1_000_000),
         "vertex": ("gemini-3.1-pro-preview", 1_048_576),
     }
 
@@ -251,6 +254,74 @@ def test_list_provider_models_supports_openrouter(monkeypatch):
 
     assert catalog.error is None
     assert catalog.models == ["anthropic/claude-3.7-sonnet", "openai/gpt-4o-mini"]
+
+
+def test_make_provider_supports_qwen_coder_backend(monkeypatch):
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "dashscope-test")
+
+    def _fake_urlopen(req, timeout=0):  # noqa: ANN001
+        _ = timeout
+        assert req.full_url == (
+            "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
+        )
+        payload = {
+            "choices": [{"message": {"content": "Qwen Coder okay."}}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        }
+        return _FakeHTTPResponse(payload)
+
+    monkeypatch.setattr("brain.providers.openai_compatible.urllib.request.urlopen", _fake_urlopen)
+
+    provider = make_provider("qwen", None)
+    result = provider.generate(messages=[{"role": "user", "content": "ping"}], tools=[])
+
+    assert result.text == "Qwen Coder okay."
+    assert result.input_tokens == 10
+    assert result.output_tokens == 5
+
+
+def test_qwen_accepts_official_openai_compatible_v1_base(monkeypatch):
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "dashscope-test")
+    monkeypatch.setenv("SB_QWEN_API_BASE", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
+
+    def _fake_urlopen(req, timeout=0):  # noqa: ANN001
+        _ = timeout
+        assert req.full_url == (
+            "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions"
+        )
+        return _FakeHTTPResponse({"choices": [{"message": {"content": "Qwen base okay."}}]})
+
+    monkeypatch.setattr("brain.providers.openai_compatible.urllib.request.urlopen", _fake_urlopen)
+
+    provider = make_provider("qwen", "qwen-coder")
+    result = provider.generate(messages=[{"role": "user", "content": "ping"}], tools=[])
+
+    assert result.text == "Qwen base okay."
+
+
+def test_list_provider_models_supports_qwen(monkeypatch):
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "dashscope-test")
+    monkeypatch.setenv("SB_QWEN_API_BASE", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1")
+
+    def _fake_urlopen(req, timeout=0):  # noqa: ANN001
+        _ = timeout
+        assert req.full_url == "https://dashscope-intl.aliyuncs.com/compatible-mode/v1/models"
+        return _FakeHTTPResponse(
+            {
+                "data": [
+                    {"id": "qwen3-coder-plus"},
+                    {"id": "qwen3-coder-next"},
+                    {"id": "qwen-omni-turbo"},
+                ]
+            }
+        )
+
+    monkeypatch.setattr("brain.providers.model_catalog.urllib.request.urlopen", _fake_urlopen)
+
+    catalog = list_provider_models("qwen")
+
+    assert catalog.error is None
+    assert catalog.models == ["qwen-omni-turbo", "qwen3-coder-next", "qwen3-coder-plus"]
 
 
 def test_list_provider_models_falls_back_to_env_for_perplexity(monkeypatch):

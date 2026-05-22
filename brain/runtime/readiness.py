@@ -20,6 +20,7 @@ _PROVIDER_KEYS = (
     ("OPENAI_API_KEY", "openai"),
     ("ANTHROPIC_API_KEY", "anthropic"),
     ("GOOGLE_API_KEY", "gemini"),
+    ("DASHSCOPE_API_KEY", "qwen"),
 )
 
 

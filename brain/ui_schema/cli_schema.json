@@ -2767,7 +2767,7 @@
           "flags": [
             "--provider"
           ],
-          "help": "Force a specific LLM backend: anthropic, azure, bedrock, cerebras, cohere, fireworks, gemini, groq, hf, huggingface, local, mistral, nebius, ollama, openai, openrouter, parasail, perplexity, replicate, sgl, vertex, vllm, xai",
+          "help": "Force a specific LLM backend: anthropic, azure, bedrock, cerebras, cohere, fireworks, gemini, groq, hf, huggingface, local, mistral, nebius, ollama, openai, openrouter, parasail, perplexity, qwen, replicate, sgl, vertex, vllm, xai",
           "name": "provider",
           "required": false,
           "type": "text"
@@ -37349,7 +37349,7 @@
           "flags": [
             "--provider"
           ],
-          "help": "Preferred provider: openai, anthropic, or gemini.",
+          "help": "Preferred provider: openai, anthropic, gemini, or qwen.",
           "name": "provider",
           "required": false,
           "type": "text"

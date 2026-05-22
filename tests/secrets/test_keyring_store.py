@@ -260,6 +260,7 @@ class TestKnownProviderKeys:
         assert "ANTHROPIC_API_KEY" in KNOWN_PROVIDER_KEYS
         assert "OPENAI_API_KEY" in KNOWN_PROVIDER_KEYS
         assert "GEMINI_API_KEY" in KNOWN_PROVIDER_KEYS
+        assert "DASHSCOPE_API_KEY" in KNOWN_PROVIDER_KEYS
         assert "TEAMS_GRAPH_TOKEN" in KNOWN_PROVIDER_KEYS
 
     def test_no_duplicates(self):

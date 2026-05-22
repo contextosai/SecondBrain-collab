@@ -220,6 +220,10 @@ def _limits_for_model(spec: ProviderSpec, model: str | None) -> dict[str, Any]:
         return {"input_tokens": 1000000}
     if "sonar-pro" in model_id:
         return {"input_tokens": 200000}
+    if "qwen3-coder-plus" in model_id or "qwen3-coder-flash" in model_id:
+        return {"input_tokens": 1000000, "output_tokens": 65536}
+    if "qwen3-coder" in model_id:
+        return {"input_tokens": 262144, "output_tokens": 65536}
     if "gemini-flash-latest" in model_id:
         return {"input_tokens": 1048576, "output_tokens": 65536}
     if "gemini-3.1" in model_id:
