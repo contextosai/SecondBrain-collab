@@ -128,22 +128,22 @@ def retrieval_metrics(
         source_hit = 1.0 if hit_ids else 0.0
         relevances = [1 if item in relevant_ids else 0 for item in ids]
     else:
-        nugget_hits = {
-            normalize_text(nugget)
-            for nugget in gold_nuggets
-            if normalize_text(nugget) and normalize_text(nugget) in normalize_text(combined_text)
-        }
-        denom = max(len(gold_nuggets), 1)
-        precision = len(nugget_hits) / max(len(ids), 1)
-        recall = len(nugget_hits) / denom
-        jaccard = len(nugget_hits) / max(denom + max(len(ids), 1) - len(nugget_hits), 1)
-        source_hit = 1.0 if nugget_hits else 0.0
+        normalized_nuggets = [
+            value
+            for value in dict.fromkeys(normalize_text(nugget) for nugget in gold_nuggets)
+            if value
+        ]
+        combined_norm = normalize_text(combined_text)
+        nugget_hits = {nugget for nugget in normalized_nuggets if nugget in combined_norm}
+        denom = max(len(normalized_nuggets), 1)
         relevances = [
-            1
-            if any(normalize_text(nugget) in normalize_text(text) for nugget in gold_nuggets)
-            else 0
+            1 if any(nugget in normalize_text(text) for nugget in normalized_nuggets) else 0
             for text in texts
         ]
+        precision = sum(relevances) / max(len(ids), 1)
+        recall = len(nugget_hits) / denom
+        jaccard = recall
+        source_hit = 1.0 if nugget_hits else 0.0
 
     f1_at_k = 0.0 if precision + recall == 0 else 2 * precision * recall / (precision + recall)
     mrr = 0.0

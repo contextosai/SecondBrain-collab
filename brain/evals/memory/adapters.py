@@ -101,10 +101,51 @@ class GenericJsonMemoryAdapter(MemoryDatasetAdapter):
         question = _first_str(row, "question", "query", "prompt", "input")
         expected = _first_answer(row)
         ability = _ability(row)
-        metadata = {k: v for k, v in row.items() if k not in {"messages", "turns", "dialogue"}}
+        metadata = {
+            k: v
+            for k, v in row.items()
+            if k
+            not in {
+                "answer",
+                "answers",
+                "article",
+                "context",
+                "contexts",
+                "conversation",
+                "dialogue",
+                "document",
+                "documents",
+                "expected_answer",
+                "expected_answers",
+                "gold_answer",
+                "ground_truth",
+                "history",
+                "messages",
+                "paragraph",
+                "passage",
+                "passages",
+                "question",
+                "reference",
+                "target",
+                "turns",
+            }
+        }
         nested_metadata = metadata.pop("metadata", None)
         if isinstance(nested_metadata, dict):
             metadata.update({str(k): v for k, v in nested_metadata.items()})
+        gold_support_ids = _str_list(
+            row,
+            "gold_support_ids",
+            "support_ids",
+            "source_ids",
+            "source_refs",
+            "source_references",
+            "gold_source_refs",
+            "source_ref_ids",
+            "evidence_ids",
+            "relevant_chunk_ids",
+            "conversation_ids",
+        ) or _support_ids_from_row(row, turns)
         return MemoryBenchmarkCase(
             case_id=_first_str(row, "case_id", "caseId", "question_id", "questionId", "id")
             or f"{self.suite}_{index}",
@@ -116,19 +157,7 @@ class GenericJsonMemoryAdapter(MemoryDatasetAdapter):
             ability_type=ability,
             task_type=_task_type(row, ability),
             conversation_turns=turns,
-            gold_support_ids=_str_list(
-                row,
-                "gold_support_ids",
-                "support_ids",
-                "source_ids",
-                "source_refs",
-                "source_references",
-                "gold_source_refs",
-                "source_ref_ids",
-                "evidence_ids",
-                "relevant_chunk_ids",
-                "conversation_ids",
-            ),
+            gold_support_ids=gold_support_ids,
             gold_nuggets=_gold_nuggets(row),
             metadata=metadata,
         )
@@ -141,9 +170,13 @@ class SyntheticDatasetAdapter(GenericJsonMemoryAdapter):
 def _read_payloads(path: Path) -> list[Any]:
     if path.is_dir():
         payloads: list[Any] = []
-        for child in sorted([*path.glob("*.json"), *path.glob("*.jsonl")]):
+        for child in sorted([*path.glob("*.json"), *path.glob("*.jsonl"), *path.glob("*.parquet")]):
             payloads.extend(_read_payloads(child))
         return payloads
+    if path.suffix.lower() == ".parquet":
+        import pyarrow.parquet as pq
+
+        return pq.read_table(path).to_pylist()
     text = path.read_text(encoding="utf-8")
     if path.suffix.lower() == ".jsonl":
         return [json.loads(line) for line in text.splitlines() if line.strip()]
@@ -164,37 +197,98 @@ def _conversation_index(payload: dict[str, Any]) -> dict[str, list[MemoryConvers
 
 
 def _turns_from_obj(obj: dict[str, Any]) -> list[MemoryConversationTurn]:
-    raw = (
-        obj.get("turns")
-        or obj.get("messages")
-        or obj.get("dialogue")
-        or obj.get("conversation")
-        or obj.get("history")
-        or []
+    raw = _first_present(
+        obj,
+        "turns",
+        "messages",
+        "dialogue",
+        "conversation",
+        "history",
+        "context",
+        "contexts",
+        "passage",
+        "passages",
+        "document",
+        "documents",
+        "article",
+        "paragraph",
     )
+    if raw is None:
+        return []
+    return _turns_from_raw(raw, obj)
+
+
+def _turns_from_raw(raw: Any, obj: dict[str, Any]) -> list[MemoryConversationTurn]:
+    base_id = _first_str(obj, "turn_id", "id", "question_id", "case_id") or "context"
+    default_role = _first_str(obj, "role", "speaker", "author") or "context"
     if isinstance(raw, str):
+        content = raw.strip()
+        if not content:
+            return []
         return [
             MemoryConversationTurn(
-                turn_id=_first_str(obj, "turn_id", "id") or "history_0",
-                role="conversation",
-                content=raw,
+                turn_id=f"{base_id}_context_0",
+                role=default_role,
+                content=content,
             )
         ]
     if isinstance(raw, dict):
-        raw = raw.get("turns") or raw.get("messages") or list(raw.values())
+        hotpot_turns = _hotpot_context_turns(raw, base_id=base_id)
+        if hotpot_turns:
+            return hotpot_turns
+        content = _first_str(raw, "content", "text", "message", "utterance", "value")
+        if content:
+            return [
+                MemoryConversationTurn(
+                    turn_id=_first_str(raw, "turn_id", "id", "message_id")
+                    or f"{base_id}_context_0",
+                    role=_first_str(raw, "role", "speaker", "author") or default_role,
+                    content=content,
+                    session_id=_first_str(raw, "session_id", "sessionId") or "",
+                    ts=_first_str(raw, "ts", "timestamp", "created_at") or None,
+                    metadata={
+                        k: v
+                        for k, v in raw.items()
+                        if k not in {"content", "text", "message", "utterance", "value"}
+                    },
+                )
+            ]
+        nested = _first_present(raw, "turns", "messages", "dialogue", "history")
+        if nested is not None:
+            return _turns_from_raw(nested, obj)
+        raw = list(raw.values())
     if not isinstance(raw, list):
         return []
     turns: list[MemoryConversationTurn] = []
     for index, item in enumerate(raw):
         if isinstance(item, str):
-            turns.append(
-                MemoryConversationTurn(turn_id=f"turn_{index}", role="conversation", content=item)
-            )
+            content = item.strip()
+            if content:
+                turns.append(
+                    MemoryConversationTurn(
+                        turn_id=f"{base_id}_context_{index}",
+                        role=default_role,
+                        content=content,
+                    )
+                )
+            continue
+        if isinstance(item, list | tuple):
+            content = _context_sequence_text(item)
+            if content:
+                turns.append(
+                    MemoryConversationTurn(
+                        turn_id=f"{base_id}_context_{index}",
+                        role=default_role,
+                        content=content,
+                    )
+                )
             continue
         if not isinstance(item, dict):
             continue
         content = _first_str(item, "content", "text", "message", "utterance", "value")
         if not content:
+            nested_turns = _turns_from_raw(item, {**obj, "id": f"{base_id}_context_{index}"})
+            turns.extend(nested_turns)
             continue
         turn_id = _first_str(item, "turn_id", "id", "message_id") or f"turn_{index}"
         turns.append(
@@ -208,6 +302,91 @@ def _turns_from_obj(obj: dict[str, Any]) -> list[MemoryConversationTurn]:
             )
         )
     return turns
+
+
+def _first_present(row: dict[str, Any], *keys: str) -> Any:
+    for key in keys:
+        if key not in row:
+            continue
+        value = row.get(key)
+        if value in (None, "", [], {}):
+            continue
+        return value
+    return None
+
+
+def _hotpot_context_turns(raw: dict[str, Any], *, base_id: str) -> list[MemoryConversationTurn]:
+    titles = raw.get("title")
+    sentences = raw.get("sentences")
+    if not isinstance(titles, list) or not isinstance(sentences, list):
+        return []
+    turns: list[MemoryConversationTurn] = []
+    for index, title in enumerate(titles):
+        sentence_rows = sentences[index] if index < len(sentences) else []
+        body = _context_sequence_text(sentence_rows)
+        heading = str(title or "").strip()
+        content = f"{heading}: {body}".strip(": ").strip() if heading else body
+        if not content:
+            continue
+        turns.append(
+            MemoryConversationTurn(
+                turn_id=f"{base_id}_context_{index}",
+                role="context",
+                content=content,
+                metadata={"title": heading} if heading else {},
+            )
+        )
+    return turns
+
+
+def _support_ids_from_row(row: dict[str, Any], turns: list[MemoryConversationTurn]) -> list[str]:
+    supporting_facts = row.get("supporting_facts") or row.get("supportingFacts")
+    if supporting_facts is None:
+        return []
+    titles: list[str] = []
+    if isinstance(supporting_facts, dict):
+        titles.extend(_str_list(supporting_facts, "title", "titles"))
+    elif isinstance(supporting_facts, list):
+        for item in supporting_facts:
+            if isinstance(item, dict):
+                title = _first_str(item, "title", "document_title", "doc_title")
+                if title:
+                    titles.append(title)
+            elif isinstance(item, list | tuple) and item:
+                title = str(item[0]).strip()
+                if title:
+                    titles.append(title)
+    if not titles:
+        return []
+    by_title = {
+        str(turn.metadata.get("title") or "").strip(): turn.turn_id
+        for turn in turns
+        if str(turn.metadata.get("title") or "").strip()
+    }
+    return [
+        turn_id
+        for turn_id in dict.fromkeys(by_title.get(title.strip()) for title in titles)
+        if turn_id
+    ]
+
+
+def _context_sequence_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, dict):
+        hotpot = _hotpot_context_turns(value, base_id="nested")
+        if hotpot:
+            return "\n".join(turn.content for turn in hotpot)
+        content = _first_str(value, "content", "text", "message", "utterance", "value")
+        return content.strip()
+    if not isinstance(value, list | tuple):
+        return ""
+    if len(value) == 2 and isinstance(value[0], str):
+        title = value[0].strip()
+        body = _context_sequence_text(value[1])
+        return f"{title}: {body}".strip(": ").strip() if title else body
+    parts = [_context_sequence_text(item) for item in value]
+    return " ".join(part for part in parts if part).strip()
 
 
 def _first_str(row: dict[str, Any], *keys: str) -> str:
@@ -237,13 +416,40 @@ def _first_answer(row: dict[str, Any]) -> list[str]:
         value = row.get(key)
         if value is None:
             continue
-        if isinstance(value, list):
-            values.extend(str(item) for item in value if item is not None)
-        else:
-            values.append(str(value))
+        values.extend(_answer_values(value))
         if values:
             break
     return [value.strip() for value in values if value.strip()]
+
+
+def _answer_values(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, dict):
+        values: list[str] = []
+        for key in (
+            "text",
+            "texts",
+            "answer",
+            "answers",
+            "value",
+            "aliases",
+            "normalized_aliases",
+            "human_answers",
+        ):
+            if key in value:
+                values.extend(_answer_values(value.get(key)))
+        return values
+    if isinstance(value, list | tuple | set):
+        values = []
+        for item in value:
+            values.extend(_answer_values(item))
+        return values
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, int | float | bool):
+        return [str(value)]
+    return []
 
 
 def _ability(row: dict[str, Any]) -> str:

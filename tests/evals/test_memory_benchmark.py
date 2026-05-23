@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -49,6 +50,19 @@ def test_memory_metric_formulas() -> None:
     assert metrics["recall_at_k"] == 0.5
     assert metrics["f1_at_k"] == 0.5
     assert metrics["retrieval_jaccard"] == pytest.approx(1 / 3)
+
+    alias_metrics = retrieval_metrics(
+        retrieved_ids=["ctx"],
+        retrieved_texts=["The game was played at Levi's Stadium in Santa Clara."],
+        gold_support_ids=[],
+        gold_nuggets=["Levi's Stadium", "Santa Clara"],
+        cutoff=1,
+    )
+
+    assert alias_metrics["precision_at_k"] == 1.0
+    assert alias_metrics["recall_at_k"] == 1.0
+    assert alias_metrics["f1_at_k"] == 1.0
+    assert alias_metrics["retrieval_jaccard"] == 1.0
 
 
 def test_synthetic_generator_is_deterministic(tmp_path) -> None:
@@ -257,6 +271,67 @@ def test_public_adapters_load_official_dataset_shapes(tmp_path) -> None:
     assert beam_case.gold_nuggets == ["Use markdown"]
 
 
+def test_generic_adapter_loads_huggingface_parquet_qa_shapes(tmp_path) -> None:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    squad = tmp_path / "squad.parquet"
+    pq.write_table(
+        pa.Table.from_pylist(
+            [
+                {
+                    "id": "sq1",
+                    "title": "Super Bowl 50",
+                    "context": "The AFC champion Denver Broncos defeated the Carolina Panthers.",
+                    "question": "Which NFL team represented the AFC at Super Bowl 50?",
+                    "answers": {"text": ["Denver Broncos"], "answer_start": [17]},
+                }
+            ]
+        ),
+        squad,
+    )
+
+    squad_case = load_cases("synthetic", squad)[0]
+    assert squad_case.case_id == "sq1"
+    assert squad_case.expected_answer == "Denver Broncos"
+    assert squad_case.conversation_turns[0].content.startswith("The AFC champion")
+
+    hotpot = tmp_path / "hotpot.parquet"
+    pq.write_table(
+        pa.Table.from_pylist(
+            [
+                {
+                    "id": "hp1",
+                    "question": "Were Scott Derrickson and Ed Wood of the same nationality?",
+                    "answer": "yes",
+                    "type": "comparison",
+                    "supporting_facts": {
+                        "title": ["Scott Derrickson", "Ed Wood"],
+                        "sent_id": [0, 0],
+                    },
+                    "context": {
+                        "title": ["Scott Derrickson", "Ed Wood"],
+                        "sentences": [
+                            ["Scott Derrickson is an American director."],
+                            ["Edward Davis Wood Jr. was an American filmmaker."],
+                        ],
+                    },
+                }
+            ]
+        ),
+        hotpot,
+    )
+
+    hotpot_case = load_cases("synthetic", hotpot)[0]
+    assert hotpot_case.expected_answer == "yes"
+    assert hotpot_case.ability_type == "comparison"
+    assert [turn.metadata["title"] for turn in hotpot_case.conversation_turns] == [
+        "Scott Derrickson",
+        "Ed Wood",
+    ]
+    assert hotpot_case.gold_support_ids == ["hp1_context_0", "hp1_context_1"]
+
+
 def test_beam_adapter_loads_official_chat_tree(tmp_path) -> None:
     conversation = tmp_path / "beam" / "100K" / "1"
     probes = conversation / "probing_questions"
@@ -427,3 +502,80 @@ def test_memory_benchmark_answerer_matches_normalized_context() -> None:
     runner = MemoryBenchmarkRunner(cases=[case])
 
     assert runner._answer(case, case.history_text()) == "7 May 2023"
+
+
+def test_memory_benchmark_provider_answer_prompt_guides_temporal_reasoning() -> None:
+    provider = _CaptureProvider("Final answer: Samsung Galaxy S22")
+    case = MemoryBenchmarkCase(
+        case_id="device_order",
+        question="Which device did I get first, the Samsung Galaxy S22 or the Dell XPS 13?",
+        expected_answer="hidden expected answer",
+        ability_type="temporal_reasoning",
+        conversation_turns=[],
+    )
+    context = (
+        "user [time: 2023/03/15]: I pre-ordered the Dell XPS 13 on January 28th, "
+        "and it arrived on February 25th.\n"
+        "user [time: 2023/03/15]: I got a new Samsung Galaxy S22 on February 20th."
+    )
+    runner = MemoryBenchmarkRunner(
+        cases=[case],
+        judge_policy="provider",
+        answer_provider=provider,
+    )
+
+    assert runner._answer(case, context) == "Samsung Galaxy S22"
+
+    prompt = provider.messages[0][0]["content"]
+    assert "expected answer is intentionally not provided" in prompt
+    assert "resolve relative dates" in prompt
+    assert "prefer actual event dates" in prompt
+    assert "For yes/no comparison questions" in prompt
+    assert "preserve qualifiers such as seated" in prompt
+    assert "Return only the final answer" in prompt
+    assert "hidden expected answer" not in prompt
+
+
+def test_memory_benchmark_provider_judge_prefers_explicit_fail_label() -> None:
+    provider = _CaptureProvider("FAIL: the answer does not pass because it chose the wrong event.")
+    case = MemoryBenchmarkCase(
+        case_id="judge_case",
+        question="Which happened first?",
+        expected_answer="the stand mixer malfunction",
+        conversation_turns=[],
+    )
+    runner = MemoryBenchmarkRunner(
+        cases=[case],
+        judge_policy="provider",
+        judge_provider=provider,
+    )
+
+    assert runner._judge(case, "the coffee maker purchase", "memory context") == 0.0
+
+
+def test_memory_benchmark_provider_judge_cannot_pass_wrong_number() -> None:
+    provider = _CaptureProvider("PASS: the answer is grounded in the context.")
+    case = MemoryBenchmarkCase(
+        case_id="numeric_case",
+        question="How many people can the arena seat?",
+        expected_answer="3,677 seated",
+        conversation_turns=[],
+    )
+    runner = MemoryBenchmarkRunner(
+        cases=[case],
+        judge_policy="provider",
+        judge_provider=provider,
+    )
+
+    assert runner._judge(case, "4,000", "capacity is 4,000 capacity (3,677 seated)") == 0.0
+
+
+class _CaptureProvider:
+    def __init__(self, text: str) -> None:
+        self.text = text
+        self.messages: list[list[dict[str, str]]] = []
+
+    def generate(self, *, messages: list[dict[str, str]], tools: list[object]) -> SimpleNamespace:
+        _ = tools
+        self.messages.append(messages)
+        return SimpleNamespace(text=self.text)

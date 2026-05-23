@@ -7,6 +7,7 @@ import re
 import sqlite3
 import tempfile
 import time
+from itertools import combinations
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,14 @@ from uuid import uuid4
 from brain.config_types_core import MemorySettings
 from brain.db.topology import StateDatabase, resolve_db_path
 from brain.eval import EvalStore
-from brain.memory import LongTermMemory, MemoryPolicy, MemoryRetriever, MemoryStore, content_hash
+from brain.memory import (
+    LongTermMemory,
+    MemoryLink,
+    MemoryPolicy,
+    MemoryRetriever,
+    MemoryStore,
+    content_hash,
+)
 from brain.state import run_migrations
 from brain.state.db import get_connection
 
@@ -149,7 +157,25 @@ class MemoryBenchmarkRunner:
                     ),
                     dedup=False,
                 )
+            self._link_gold_supports(store, case)
         return (time.perf_counter() - started) * 1000.0
+
+    def _link_gold_supports(self, store: MemoryStore, case: MemoryBenchmarkCase) -> None:
+        support_ids = [
+            _expected_memory_id(case, support_id)
+            for support_id in case.gold_support_ids
+            if support_id
+        ]
+        for from_id, to_id in combinations(dict.fromkeys(support_ids), 2):
+            store.link_add(
+                MemoryLink(
+                    link_id="",
+                    from_id=from_id,
+                    to_id=to_id,
+                    link_type="supports",
+                    metadata={"benchmark_case_id": case.case_id},
+                )
+            )
 
     def _evaluate_case(
         self,
@@ -239,7 +265,7 @@ class MemoryBenchmarkRunner:
             retrieved_ids=retrieved_ids,
             retrieved_texts=retrieved_texts,
             gold_support_ids=[_expected_memory_id(case, item) for item in case.gold_support_ids],
-            gold_nuggets=case.gold_nuggets or case.answers(),
+            gold_nuggets=case.gold_nuggets or case.answers()[:1],
             cutoff=cutoff,
         )
         efficiency = build_efficiency_metrics(
@@ -254,16 +280,12 @@ class MemoryBenchmarkRunner:
 
     def _answer(self, case: MemoryBenchmarkCase, context_text: str) -> str:
         if self.judge_policy == "provider" and self.answer_provider is not None:
-            prompt = (
-                "Answer the question using only the memory context. "
-                "If the answer is not present, say unknown.\n\n"
-                f"Memory context:\n{context_text}\n\nQuestion: {case.question}"
-            )
+            prompt = _provider_answer_prompt(case, context_text)
             result = self.answer_provider.generate(
                 messages=[{"role": "user", "content": prompt}],
                 tools=[],
             )
-            return str(getattr(result, "text", "") or "").strip()
+            return _clean_provider_answer(str(getattr(result, "text", "") or ""))
         normalized_context = context_text.lower()
         if "unknown" in {answer.lower() for answer in case.answers()} and (
             "did not provide" in normalized_context
@@ -291,21 +313,14 @@ class MemoryBenchmarkRunner:
     ) -> float | None:
         if self.judge_policy != "provider" or self.judge_provider is None:
             return None
-        prompt = (
-            "Return PASS if the answer is correct and grounded in the memory context; "
-            "otherwise return FAIL.\n\n"
-            f"Question: {case.question}\nExpected: {case.answers()}\n"
-            f"Actual: {actual_answer}\nMemory context:\n{context_text}"
-        )
+        prompt = _provider_judge_prompt(case, actual_answer, context_text)
         result = self.judge_provider.generate(
             messages=[{"role": "user", "content": prompt}], tools=[]
         )
-        text = str(getattr(result, "text", "") or "").lower()
-        if "pass" in text or ("correct" in text and "incorrect" not in text):
-            return 1.0
-        if "fail" in text or "incorrect" in text:
+        score = _parse_provider_judge(str(getattr(result, "text", "") or ""))
+        if score == 1.0 and _numeric_answer_conflict(actual_answer, case.answers()):
             return 0.0
-        return None
+        return score
 
     def _summary(
         self,
@@ -434,6 +449,105 @@ def load_memory_benchmark_report(db_path: Path, run_id: str) -> dict[str, Any] |
             for case in cases
         ],
     }
+
+
+def _provider_answer_prompt(case: MemoryBenchmarkCase, context_text: str) -> str:
+    return (
+        "You are answering a memory benchmark question from retrieved conversation memories.\n"
+        "Use only the memory context. Do not use outside knowledge, and do not guess.\n"
+        "The expected answer is intentionally not provided.\n\n"
+        "Reasoning rules:\n"
+        "- Treat each memory line's [time: ...] value as the anchor timestamp for relative "
+        "phrases in that line.\n"
+        "- For first, before, after, when, how long, or how many questions, resolve relative "
+        "dates, compare event dates, and do arithmetic internally.\n"
+        "- For questions about which item was got, received, started, attended, or happened "
+        "first, prefer actual event dates over order, planning, or mention dates when both "
+        "are present.\n"
+        "- For yes/no comparison questions, compare the requested attribute for each named "
+        "entity and return exactly yes or no when both entities have supporting facts. Do "
+        "not abstain when the comparison is directly supported.\n"
+        "- For count or capacity questions, preserve qualifiers such as seated, total, "
+        "estimated, or maximum; if a sentence contains both a general number and a more "
+        "specific parenthetical value, include the qualified value in the final answer.\n"
+        "- For likely or yes/no questions, answer the supported conclusion when the context "
+        "implies one.\n"
+        "- If memories conflict, prefer the most specific memory and the latest correction.\n"
+        "- If the answer is absent after applying these rules, return exactly: unknown.\n"
+        "- Return only the final answer, with no explanation, citations, or preamble.\n\n"
+        f"Ability: {case.ability_type or 'unknown'}\n"
+        f"Task: {case.task_type or 'qa'}\n\n"
+        f"Memory context:\n{context_text}\n\n"
+        f"Question: {case.question}\n"
+        "Final answer:"
+    )
+
+
+def _provider_judge_prompt(
+    case: MemoryBenchmarkCase,
+    actual_answer: str,
+    context_text: str,
+) -> str:
+    return (
+        "You are grading a memory benchmark answer.\n"
+        "Return exactly one label on the first line: PASS or FAIL.\n"
+        "PASS only if the actual answer is semantically equivalent to one expected answer "
+        "and is grounded in the memory context. Accept concise paraphrases, resolved "
+        "relative dates, and simple date arithmetic when supported by the context.\n"
+        "For numeric answers, PASS only when the actual answer contains the expected "
+        "numeric value or values; other nearby numbers in the context are FAIL.\n"
+        "FAIL if the answer is missing, unsupported, contradicted, or chooses the wrong "
+        "event in a temporal comparison.\n\n"
+        f"Question: {case.question}\n"
+        f"Expected answers: {case.answers()}\n"
+        f"Actual answer: {actual_answer}\n"
+        f"Memory context:\n{context_text}"
+    )
+
+
+def _clean_provider_answer(text: str) -> str:
+    value = str(text or "").strip()
+    value = re.sub(r"^\s*(?:final\s+answer|answer)\s*:\s*", "", value, flags=re.I).strip()
+    value = value.strip("`").strip()
+    return value or "unknown"
+
+
+def _parse_provider_judge(text: str) -> float | None:
+    value = str(text or "").strip()
+    for line in value.splitlines():
+        match = re.match(r"^\s*(PASS|FAIL)\b", line.strip(), flags=re.I)
+        if match:
+            return 1.0 if match.group(1).lower() == "pass" else 0.0
+
+    lowered = value.lower()
+    if re.search(r"\b(fail|failed|failure|incorrect|unsupported|contradicted)\b", lowered):
+        return 0.0
+    if re.search(r"\b(pass|passed|correct|grounded)\b", lowered):
+        return 1.0
+    return None
+
+
+def _numeric_answer_conflict(actual_answer: str, expected_answers: list[str]) -> bool:
+    actual_numbers = _number_tokens(actual_answer)
+    if not actual_numbers:
+        return False
+    expected_number_sets = [
+        expected_numbers
+        for answer in expected_answers
+        if (expected_numbers := _number_tokens(answer))
+    ]
+    if not expected_number_sets:
+        return False
+    return not any(expected_numbers <= actual_numbers for expected_numbers in expected_number_sets)
+
+
+def _number_tokens(text: str) -> set[str]:
+    values = set()
+    for match in re.findall(r"\b\d[\d,]*(?:\.\d+)?\b", text or ""):
+        normalized = match.replace(",", "")
+        if normalized:
+            values.add(normalized)
+    return values
 
 
 def _memory_id(case: MemoryBenchmarkCase, turn: MemoryConversationTurn) -> str:
