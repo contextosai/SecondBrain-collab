@@ -79,6 +79,7 @@ from brain.cli import chat as _chat
 from brain.cli import code as _code
 from brain.cli import codebase_cmd as _codebase_cmd
 from brain.cli import commitments as _commitments
+from brain.cli import company_brain as _company_brain
 from brain.cli import concierge_cmd as _concierge_cmd
 from brain.cli import config_cmd as _config_cmd
 from brain.cli import connectors as _connectors
@@ -271,6 +272,9 @@ skills_app = typer.Typer(help="Local skill-pack discovery operations.")
 docs_app = typer.Typer(help="Auto-generated reference docs for CLI, providers, and decisions.")
 plugins_app = typer.Typer(help="Plugin manifest and capability operations.")
 capabilities_app = typer.Typer(help="Unified capability bundles and inventory.")
+company_brain_app = typer.Typer(
+    help="Company Brain - compile operating knowledge into executable agent skill drafts."
+)
 sessions_app = typer.Typer(
     help="Chat, durable background session, and recurring scout automation operations."
 )
@@ -391,6 +395,7 @@ app.add_typer(skills_app, name="skills")
 app.add_typer(docs_app, name="docs")
 app.add_typer(plugins_app, name="plugins")
 app.add_typer(capabilities_app, name="capabilities")
+app.add_typer(company_brain_app, name="company-brain")
 app.add_typer(sessions_app, name="sessions")
 app.add_typer(context_app, name="context")
 app.add_typer(knowledge_app, name="knowledge")
@@ -483,6 +488,7 @@ _skills.register(skills_app)
 _docs_cmd.register(docs_app)
 _plugins.register(plugins_app)
 _capabilities.register(capabilities_app)
+_company_brain.register(company_brain_app)
 _sessions.register(sessions_app)
 _context.register(context_app)
 _knowledge.register(knowledge_app)

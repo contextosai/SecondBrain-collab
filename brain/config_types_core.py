@@ -75,6 +75,10 @@ class PathSettings(BaseModel):
         return self.state_dir / "codebase.db"
 
     @property
+    def company_brain_db_path(self) -> Path:
+        return self.state_dir / "company_brain.db"
+
+    @property
     def chroma_dir(self) -> Path:
         return self.state_dir / "chroma"
 

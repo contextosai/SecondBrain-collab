@@ -28,8 +28,242 @@ def register(brain_app: typer.Typer) -> None:
 
     research_queue_app = typer.Typer(help="Autonomous research queue operations.")
     chief_app = typer.Typer(help="Proactive chief-of-staff operations.")
+    reorganize_app = typer.Typer(
+        help="Non-destructive LTM rebuild proposals (see docs/how-to/auto-dreaming.md)."
+    )
     brain_app.add_typer(research_queue_app, name="research-queue")
     brain_app.add_typer(chief_app, name="chief")
+    brain_app.add_typer(reorganize_app, name="reorganize")
+
+    @reorganize_app.callback(invoke_without_command=True)
+    def reorganize_root(
+        ctx: typer.Context,
+        lookback_days: int = typer.Option(
+            0,
+            "--lookback-days",
+            help="Recorded on the proposal for audit; reorganizer scans active LTMs irrespective.",
+        ),
+        instructions: str = typer.Option(
+            "",
+            "--instructions",
+            help="Free-text steering recorded on the proposal (mirrors Anthropic Dreams' field).",
+        ),
+        dry_run: bool = typer.Option(
+            False,
+            "--dry-run",
+            help="Preview the proposal without saving it.",
+        ),
+        threshold: float = typer.Option(
+            0.92,
+            "--threshold",
+            min=0.5,
+            max=1.0,
+            help="Cosine similarity threshold for merge candidates (default 0.92).",
+        ),
+        json_out: bool = typer.Option(False, "--json", help="Emit JSON output"),
+    ) -> None:
+        """Generate a new reorganization proposal (default subcommand)."""
+        if ctx.invoked_subcommand is not None:
+            return
+
+        from brain.cli._factory import get_reorganizer
+
+        reorganizer = get_reorganizer()
+        if reorganizer is None:
+            typer.echo("Memory or intelligence subsystem is disabled.", err=True)
+            raise typer.Exit(1)
+        reorganizer.dedup_threshold = float(threshold)
+
+        try:
+            proposal = reorganizer.propose(
+                instructions=instructions or None,
+                lookback_days=lookback_days,
+                dry_run=dry_run,
+            )
+        except Exception as exc:
+            logger.exception("Reorganize propose failed")
+            typer.echo(f"Reorganize failed: {exc}", err=True)
+            raise typer.Exit(1)
+
+        if json_out or ctx.obj.get("json_mode"):
+            _json_output(proposal.to_dict())
+            return
+
+        console = Console()
+        prefix = "[dry-run] " if dry_run else ""
+        console.print(f"\n{prefix}Reorganize proposal ({proposal.method})")
+        if not dry_run:
+            console.print(f"  ID:        {proposal.proposal_id}")
+        console.print(f"  Lookback:  {proposal.lookback_days} days")
+        if proposal.instructions:
+            console.print(f"  Steering:  {proposal.instructions}")
+        console.print(f"  Mutations: {proposal.mutation_count}")
+        reason = str((proposal.diagnostics or {}).get("reason") or "").strip()
+        if reason:
+            console.print(f"  Note:      {reason}")
+
+        if proposal.mutations:
+            table = Table(title="Proposed Mutations")
+            table.add_column("Kind", style="cyan")
+            table.add_column("Sources", justify="right")
+            table.add_column("Reason", style="dim")
+            for mut in proposal.mutations[:20]:
+                table.add_row(
+                    mut.kind,
+                    str(len(mut.source_memory_ids)),
+                    (mut.reason or "")[:60],
+                )
+            console.print(table)
+
+        if not dry_run and proposal.mutation_count:
+            console.print(f"\nReview: [bold]sb brain reorganize show {proposal.proposal_id}[/bold]")
+            console.print(f"Apply:  [bold]sb brain reorganize accept {proposal.proposal_id}[/bold]")
+
+    @reorganize_app.command("list")
+    def reorganize_list_command(
+        ctx: typer.Context,
+        status: str | None = typer.Option(
+            None, "--status", help="Filter: pending|accepted|rejected"
+        ),
+        limit: int = typer.Option(20, "--limit", help="Max proposals"),
+        json_out: bool = typer.Option(False, "--json", help="Emit JSON output"),
+    ) -> None:
+        """List reorganization proposals."""
+        from brain.cli._factory import get_reorganize_store
+
+        store = get_reorganize_store()
+        if store is None:
+            typer.echo("Memory or intelligence subsystem is disabled.", err=True)
+            raise typer.Exit(1)
+        rows = store.list(status=status, limit=limit)
+
+        if json_out or ctx.obj.get("json_mode"):
+            _json_output([r.to_dict() for r in rows])
+            return
+
+        console = Console()
+        if not rows:
+            console.print("No reorganization proposals.")
+            return
+        table = Table(title="Reorganize Proposals")
+        table.add_column("ID", style="cyan")
+        table.add_column("Status")
+        table.add_column("Mutations", justify="right")
+        table.add_column("Created")
+        for row in rows:
+            table.add_row(
+                row.proposal_id,
+                row.status,
+                str(row.mutation_count),
+                row.created_at or "",
+            )
+        console.print(table)
+
+    @reorganize_app.command("show")
+    def reorganize_show_command(
+        ctx: typer.Context,
+        proposal_id: str = typer.Argument(..., help="Proposal id (e.g. reorg_...)"),
+        json_out: bool = typer.Option(False, "--json", help="Emit JSON output"),
+    ) -> None:
+        """Show a proposal with its full mutation list."""
+        from brain.cli._factory import get_reorganize_store
+
+        store = get_reorganize_store()
+        if store is None:
+            typer.echo("Memory or intelligence subsystem is disabled.", err=True)
+            raise typer.Exit(1)
+        proposal = store.get(proposal_id)
+        if proposal is None:
+            typer.echo(f"Proposal not found: {proposal_id}", err=True)
+            raise typer.Exit(1)
+        if json_out or ctx.obj.get("json_mode"):
+            _json_output(proposal.to_dict())
+            return
+        console = Console()
+        console.print(f"\nProposal {proposal.proposal_id} ({proposal.status})")
+        console.print(f"  Method:    {proposal.method}")
+        console.print(f"  Created:   {proposal.created_at}")
+        if proposal.applied_at:
+            console.print(f"  Applied:   {proposal.applied_at}")
+        if proposal.rejection_reason:
+            console.print(f"  Rejected:  {proposal.rejection_reason}")
+        if proposal.instructions:
+            console.print(f"  Steering:  {proposal.instructions}")
+        if not proposal.mutations:
+            console.print("  (no mutations)")
+            return
+        for idx, mut in enumerate(proposal.mutations, start=1):
+            console.print(f"\n  [{idx}] {mut.kind}  ({mut.mutation_id})")
+            console.print(f"      Sources: {', '.join(mut.source_memory_ids)}")
+            if mut.new_category:
+                console.print(f"      Category: {mut.new_category}")
+            if mut.reason:
+                console.print(f"      Reason: {mut.reason}")
+            if mut.new_content:
+                preview = mut.new_content.replace("\n", " ")[:140]
+                console.print(f"      Content: {preview}")
+
+    @reorganize_app.command("accept")
+    def reorganize_accept_command(
+        ctx: typer.Context,
+        proposal_id: str = typer.Argument(..., help="Proposal id to apply"),
+        json_out: bool = typer.Option(False, "--json", help="Emit JSON output"),
+    ) -> None:
+        """Apply a pending proposal's mutations atomically."""
+        from brain.cli._factory import get_reorganizer
+
+        reorganizer = get_reorganizer()
+        if reorganizer is None:
+            typer.echo("Memory or intelligence subsystem is disabled.", err=True)
+            raise typer.Exit(1)
+        try:
+            result = reorganizer.apply(proposal_id)
+        except ValueError as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(1)
+        except Exception as exc:
+            logger.exception("Reorganize accept failed")
+            typer.echo(f"Reorganize accept failed: {exc}", err=True)
+            raise typer.Exit(1)
+        if json_out or ctx.obj.get("json_mode"):
+            _json_output(result.to_dict())
+            return
+        console = Console()
+        console.print(f"\nAccepted proposal {proposal_id}")
+        console.print(f"  Applied:  {result.applied}")
+        console.print(f"  Skipped:  {result.skipped}")
+        console.print(f"  Failed:   {result.failed}")
+        if result.failed or result.skipped:
+            for outcome in result.outcomes:
+                if outcome.status != "applied":
+                    detail = outcome.error or outcome.skip_reason
+                    console.print(
+                        f"  - {outcome.mutation_id} {outcome.kind} {outcome.status}: {detail}"
+                    )
+
+    @reorganize_app.command("reject")
+    def reorganize_reject_command(
+        ctx: typer.Context,
+        proposal_id: str = typer.Argument(..., help="Proposal id to reject"),
+        reason: str = typer.Option("", "--reason", help="Optional rejection reason"),
+        json_out: bool = typer.Option(False, "--json", help="Emit JSON output"),
+    ) -> None:
+        """Mark a pending proposal as rejected."""
+        from brain.cli._factory import get_reorganize_store
+
+        store = get_reorganize_store()
+        if store is None:
+            typer.echo("Memory or intelligence subsystem is disabled.", err=True)
+            raise typer.Exit(1)
+        try:
+            updated = store.mark_rejected(proposal_id, reason)
+        except ValueError as exc:
+            typer.echo(str(exc), err=True)
+            raise typer.Exit(1)
+        if json_out or ctx.obj.get("json_mode"):
+            _json_output(updated.to_dict())
+            return
+        Console().print(f"Rejected {updated.proposal_id}.")
 
     @research_queue_app.command("list")
     def research_queue_list_command(
@@ -182,6 +416,11 @@ def register(brain_app: typer.Typer) -> None:
             0, "--lookback-days", help="How many days to scan (0 = use config default)"
         ),
         dry_run: bool = typer.Option(False, "--dry-run", help="Preview without persisting"),
+        instructions: str = typer.Option(
+            "",
+            "--instructions",
+            help='Free-text steering for the cycle (e.g. "focus on coding-style preferences; ignore one-off debugging notes")',
+        ),
         json_out: bool = typer.Option(False, "--json", help="Emit JSON output"),
     ) -> None:
         """Run a dream cycle to discover cross-session insights."""
@@ -197,7 +436,11 @@ def register(brain_app: typer.Typer) -> None:
             lookback_days = _get_settings().intelligence.lookback_days
 
         try:
-            report = dreamer.dream(lookback_days=lookback_days, dry_run=dry_run)
+            report = dreamer.dream(
+                lookback_days=lookback_days,
+                dry_run=dry_run,
+                instructions=instructions or None,
+            )
         except Exception as exc:
             logger.exception("Dream cycle failed")
             typer.echo(f"Dream cycle failed: {exc}", err=True)
@@ -211,6 +454,8 @@ def register(brain_app: typer.Typer) -> None:
         prefix = "[dry-run] " if dry_run else ""
         console.print(f"\n{prefix}Dream cycle complete ({report.method})")
         console.print(f"  Lookback:  {report.lookback_days} days")
+        if report.instructions:
+            console.print(f"  Steering:  {report.instructions}")
         console.print(f"  Proposed:  {len(report.proposed)}")
         console.print(f"  Created:   {len(report.created_ids)}")
         console.print(f"  Dedup:     {report.dedup_hits}")

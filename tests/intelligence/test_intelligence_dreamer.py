@@ -506,3 +506,119 @@ def test_dream_diagnostics_for_insufficient_cross_session_data(test_env):
     assert report.proposed == []
     reason = str(report.diagnostics.get("reason") or "").lower()
     assert "insufficient cross-session data" in reason
+
+
+# ---------------------------------------------------------------------------
+# Instructions parameter (mirrors Anthropic Dreams API)
+# ---------------------------------------------------------------------------
+
+
+def test_dream_instructions_recorded_on_heuristic_report(test_env):
+    """Heuristic path captures the instructions string on the report."""
+    _ = test_env
+    store, _insight_store, dreamer = _build_components()
+    _seed_episodes(store, count=5, entity="latency")
+
+    steering = "Focus on coding-style preferences; ignore one-off debugging notes."
+    report = dreamer.dream(lookback_days=30, dry_run=True, instructions=steering)
+    assert report.instructions == steering
+    # And it round-trips through to_dict() so JSON consumers see it too.
+    assert report.to_dict()["instructions"] == steering
+
+
+def test_dream_instructions_default_empty_string(test_env):
+    """Without an instructions arg, the report carries an empty string (not None)."""
+    _ = test_env
+    store, _insight_store, dreamer = _build_components()
+    _seed_episodes(store, count=3, entity="cache")
+
+    report = dreamer.dream(lookback_days=30, dry_run=True)
+    assert report.instructions == ""
+
+
+def test_dream_instructions_truncated_at_4096_chars(test_env):
+    """Oversized instructions are truncated to mirror Anthropic's 4096 cap."""
+    _ = test_env
+    store, _insight_store, dreamer = _build_components()
+    _seed_episodes(store, count=3, entity="storage")
+
+    long_steering = "x" * 5000
+    report = dreamer.dream(lookback_days=30, dry_run=True, instructions=long_steering)
+    assert len(report.instructions) == 4096
+
+
+def test_dream_instructions_normalized_strips_whitespace(test_env):
+    """Surrounding whitespace is stripped so the string fits cleanly into the prompt."""
+    _ = test_env
+    store, _insight_store, dreamer = _build_components()
+    _seed_episodes(store, count=3, entity="tracing")
+
+    report = dreamer.dream(
+        lookback_days=30, dry_run=True, instructions="  prefer architecture themes  \n"
+    )
+    assert report.instructions == "prefer architecture themes"
+
+
+def test_dream_instructions_threaded_into_llm_prompt(test_env):
+    """LLM path folds instructions into the rendered prompt text."""
+    _ = test_env
+    store, insight_store, _ = _build_components()
+    _seed_episodes(store, count=3, entity="payments")
+
+    captured: dict[str, str] = {}
+
+    @dataclass
+    class MockResult:
+        text: str = "[]"
+        tool_calls: list[Any] = field(default_factory=list)
+        input_tokens: int = 0
+        output_tokens: int = 0
+
+    class CapturingProvider:
+        name = "capturing"
+
+        def generate(self, messages, tools, tool_choice="auto"):
+            for msg in messages:
+                content = msg.get("content") if isinstance(msg, dict) else None
+                if isinstance(content, str):
+                    captured.setdefault("text", "")
+                    captured["text"] += content
+            return MockResult(text="[]")
+
+    dreamer = Dreamer(
+        memory_store=store,
+        insight_store=insight_store,
+        llm_provider=CapturingProvider(),
+    )
+    steering = "PROMPT_MARKER_XYZ_focus_on_payments"
+    report = dreamer.dream(lookback_days=30, dry_run=True, instructions=steering)
+    assert report.method == "llm"
+    assert report.instructions == steering
+    assert "text" in captured
+    assert steering in captured["text"]
+
+
+def test_dream_instructions_logged_to_event_log(test_env):
+    """The event log captures `instructions` so audit trails stay intact."""
+    _ = test_env
+    settings = get_settings()
+    run_migrations(settings.paths.db_path)
+    event_log = EventLog(settings.paths.db_path)
+    store = MemoryStore(settings.paths.db_path, event_log=event_log)
+    insight_store = InsightStore(settings.paths.db_path, event_log=event_log)
+    dreamer = Dreamer(
+        memory_store=store,
+        insight_store=insight_store,
+        event_log=event_log,
+    )
+    _seed_episodes(store, count=5, entity="indexing")
+
+    steering = "AUDIT_MARKER_QQQ"
+    dreamer.dream(lookback_days=30, dry_run=False, instructions=steering)
+    rows = event_log.list_events(event_type="dream_cycle", limit=5)
+    assert rows
+    import json as _json
+
+    latest = rows[0]
+    inputs = _json.loads(latest.get("inputs_json") or "{}")
+    assert inputs.get("instructions") == steering

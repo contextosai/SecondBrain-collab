@@ -101,6 +101,7 @@
         "codebase",
         "codex",
         "commitments",
+        "company-brain",
         "concierge",
         "config",
         "connectors",
@@ -10904,6 +10905,7 @@
         "evolve",
         "feedback",
         "insights",
+        "reorganize",
         "research-queue"
       ]
     },
@@ -11051,6 +11053,16 @@
           "name": "dry_run",
           "required": false,
           "type": "boolean"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--instructions"
+          ],
+          "help": "Free-text steering for the cycle (e.g. \"focus on coding-style preferences; ignore one-off debugging notes\")",
+          "name": "instructions",
+          "required": false,
+          "type": "text"
         },
         {
           "default": false,
@@ -11240,6 +11252,245 @@
         "insights"
       ],
       "path_str": "sb brain insights",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Non-destructive LTM rebuild proposals (see docs/how-to/auto-dreaming.md).",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": 0,
+          "flags": [
+            "--lookback-days"
+          ],
+          "help": "Recorded on the proposal for audit; reorganizer scans active LTMs irrespective.",
+          "name": "lookback_days",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": "",
+          "flags": [
+            "--instructions"
+          ],
+          "help": "Free-text steering recorded on the proposal (mirrors Anthropic Dreams' field).",
+          "name": "instructions",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--dry-run"
+          ],
+          "help": "Preview the proposal without saving it.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "dry_run",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 0.92,
+          "flags": [
+            "--threshold"
+          ],
+          "help": "Cosine similarity threshold for merge candidates (default 0.92).",
+          "name": "threshold",
+          "required": false,
+          "type": "float range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON output",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "brain",
+        "reorganize"
+      ],
+      "path_str": "sb brain reorganize",
+      "subcommands": [
+        "accept",
+        "list",
+        "reject",
+        "show"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "proposal_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Apply a pending proposal's mutations atomically.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON output",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "brain",
+        "reorganize",
+        "accept"
+      ],
+      "path_str": "sb brain reorganize accept",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List reorganization proposals.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--status"
+          ],
+          "help": "Filter: pending|accepted|rejected",
+          "name": "status",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 20,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Max proposals",
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON output",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "brain",
+        "reorganize",
+        "list"
+      ],
+      "path_str": "sb brain reorganize list",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "proposal_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Mark a pending proposal as rejected.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--reason"
+          ],
+          "help": "Optional rejection reason",
+          "name": "reason",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON output",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "brain",
+        "reorganize",
+        "reject"
+      ],
+      "path_str": "sb brain reorganize reject",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "proposal_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show a proposal with its full mutation list.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON output",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "brain",
+        "reorganize",
+        "show"
+      ],
+      "path_str": "sb brain reorganize show",
       "subcommands": []
     },
     {
@@ -16278,6 +16529,1427 @@
         "update"
       ],
       "path_str": "sb commitments update",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Company Brain - compile operating knowledge into executable agent skill drafts.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "company-brain"
+      ],
+      "path_str": "sb company-brain",
+      "subcommands": [
+        "baselines",
+        "compile",
+        "context",
+        "db",
+        "diff",
+        "query",
+        "search",
+        "skills",
+        "skills-write",
+        "snapshot"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "List named Company Brain baselines stored under the local state directory.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "baselines"
+      ],
+      "path_str": "sb company-brain baselines",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "target",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "description": "Compile company operating knowledge into cited agent skill drafts.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--company"
+          ],
+          "help": "Company/workspace name for the compiled report.",
+          "name": "company",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "*.md",
+          "flags": [
+            "--glob"
+          ],
+          "help": "Markdown glob for directory inputs.",
+          "name": "glob",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--recursive",
+            "--flat"
+          ],
+          "help": "Recurse through directory inputs.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "recursive",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--max-files"
+          ],
+          "help": "Maximum Markdown files to inspect.",
+          "name": "max_files",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--max-entries"
+          ],
+          "help": "Maximum operating-map entries to emit.",
+          "name": "max_entries",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "choices": [
+            "summary",
+            "json",
+            "markdown",
+            "capability-bundle"
+          ],
+          "default": "summary",
+          "flags": [
+            "--format"
+          ],
+          "help": "Output format.",
+          "name": "output_format",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Shortcut for --format json.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--out"
+          ],
+          "help": "Write output to this file.",
+          "name": "out",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "compile"
+      ],
+      "path_str": "sb company-brain compile",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "task",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Build a compact agent context pack from the standalone Company Brain DB.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--role"
+          ],
+          "help": "Role requesting context, such as engineer, founder, support, or sales.",
+          "name": "role",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--workspace-id"
+          ],
+          "help": "Restrict context to one Company Brain workspace.",
+          "name": "workspace_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--kind"
+          ],
+          "help": "Restrict context to one atom kind such as process, policy, decision, or open_loop.",
+          "name": "kind",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 8,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Maximum context items.",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": 2000,
+          "flags": [
+            "--token-budget"
+          ],
+          "help": "Approximate token budget for the context pack.",
+          "name": "token_budget",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--markdown"
+          ],
+          "help": "Output Markdown.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "markdown",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "context"
+      ],
+      "path_str": "sb company-brain context",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Standalone Company Brain datastore operations.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "company-brain",
+        "db"
+      ],
+      "path_str": "sb company-brain db",
+      "subcommands": [
+        "context",
+        "ingest-local",
+        "init",
+        "search",
+        "status",
+        "store"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "task",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Compile a task-scoped context pack from the standalone Company Brain DB.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--workspace-id"
+          ],
+          "help": "Restrict context to one Company Brain workspace.",
+          "name": "workspace_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--kind"
+          ],
+          "help": "Restrict context to one atom kind such as process, policy, decision, or open_loop.",
+          "name": "kind",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 8,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Maximum hits to compile.",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": 2000,
+          "flags": [
+            "--token-budget"
+          ],
+          "help": "Approximate token budget for the context pack.",
+          "name": "token_budget",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "choices": [
+            "summary",
+            "json",
+            "markdown"
+          ],
+          "default": "summary",
+          "flags": [
+            "--format"
+          ],
+          "help": "Output format.",
+          "name": "output_format",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Shortcut for --format json.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "db",
+        "context"
+      ],
+      "path_str": "sb company-brain db context",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "target",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "description": "Compile local Markdown and store objects in the standalone Company Brain DB.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--company"
+          ],
+          "help": "Company/workspace name for stored objects.",
+          "name": "company",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": "*.md",
+          "flags": [
+            "--glob"
+          ],
+          "help": "Markdown glob for directory inputs.",
+          "name": "glob",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--recursive",
+            "--flat"
+          ],
+          "help": "Recurse through directory inputs.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "recursive",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--max-files"
+          ],
+          "help": "Maximum Markdown files to inspect.",
+          "name": "max_files",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--max-entries"
+          ],
+          "help": "Maximum operating-map entries to store.",
+          "name": "max_entries",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "db",
+        "ingest-local"
+      ],
+      "path_str": "sb company-brain db ingest-local",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Initialize the standalone Company Brain datastore.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "db",
+        "init"
+      ],
+      "path_str": "sb company-brain db init",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "query",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Search stored Company Brain atoms without touching shared state DBs.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--workspace-id"
+          ],
+          "help": "Restrict search to one Company Brain workspace.",
+          "name": "workspace_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--kind"
+          ],
+          "help": "Restrict search to one atom kind such as process, policy, decision, or open_loop.",
+          "name": "kind",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 10,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Maximum hits.",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--markdown"
+          ],
+          "help": "Output Markdown.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "markdown",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "db",
+        "search"
+      ],
+      "path_str": "sb company-brain db search",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Show standalone Company Brain datastore status.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "db",
+        "status"
+      ],
+      "path_str": "sb company-brain db status",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "target",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "description": "Compile local Markdown and store objects in the standalone Company Brain DB.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--company"
+          ],
+          "help": "Company/workspace name for stored objects.",
+          "name": "company",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": "*.md",
+          "flags": [
+            "--glob"
+          ],
+          "help": "Markdown glob for directory inputs.",
+          "name": "glob",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--recursive",
+            "--flat"
+          ],
+          "help": "Recurse through directory inputs.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "recursive",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--max-files"
+          ],
+          "help": "Maximum Markdown files to inspect.",
+          "name": "max_files",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--max-entries"
+          ],
+          "help": "Maximum operating-map entries to store.",
+          "name": "max_entries",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "db",
+        "store"
+      ],
+      "path_str": "sb company-brain db store",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "baseline",
+          "required": true,
+          "type": "path"
+        },
+        {
+          "name": "target",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "description": "Diff a saved Company Brain report against current Markdown sources.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--company"
+          ],
+          "help": "Company/workspace name for the current report.",
+          "name": "company",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "*.md",
+          "flags": [
+            "--glob"
+          ],
+          "help": "Markdown glob for directory inputs.",
+          "name": "glob",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--recursive",
+            "--flat"
+          ],
+          "help": "Recurse through directory inputs.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "recursive",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--max-files"
+          ],
+          "help": "Maximum Markdown files to inspect.",
+          "name": "max_files",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--max-entries"
+          ],
+          "help": "Maximum operating-map entries to emit.",
+          "name": "max_entries",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "choices": [
+            "summary",
+            "json",
+            "markdown"
+          ],
+          "default": "summary",
+          "flags": [
+            "--format"
+          ],
+          "help": "Output format.",
+          "name": "output_format",
+          "required": false,
+          "type": "choice"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Shortcut for --format json.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--out"
+          ],
+          "help": "Write output to this file.",
+          "name": "out",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--fail-on-drift",
+            "--no-fail-on-drift"
+          ],
+          "help": "Exit non-zero when semantic Company Brain drift is detected.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "fail_on_drift",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "diff"
+      ],
+      "path_str": "sb company-brain diff",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "query",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Answer from stored Company Brain evidence without model calls.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--workspace-id"
+          ],
+          "help": "Restrict query to one Company Brain workspace.",
+          "name": "workspace_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--kind"
+          ],
+          "help": "Restrict query to one atom kind such as process, policy, decision, or open_loop.",
+          "name": "kind",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 5,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Maximum evidence hits.",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "query"
+      ],
+      "path_str": "sb company-brain query",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "query",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Search evidence-backed Company Brain atoms from the standalone DB.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--workspace-id"
+          ],
+          "help": "Restrict search to one Company Brain workspace.",
+          "name": "workspace_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--kind"
+          ],
+          "help": "Restrict search to one atom kind such as process, policy, decision, or open_loop.",
+          "name": "kind",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 10,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Maximum hits.",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "search"
+      ],
+      "path_str": "sb company-brain search",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Stored Company Brain procedure skill operations.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "company-brain",
+        "skills"
+      ],
+      "path_str": "sb company-brain skills",
+      "subcommands": [
+        "get",
+        "list",
+        "run"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "skill_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Fetch one procedure skill from the standalone Company Brain DB.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--markdown"
+          ],
+          "help": "Output Markdown.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "markdown",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "skills",
+        "get"
+      ],
+      "path_str": "sb company-brain skills get",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List procedure skills stored in the standalone Company Brain DB.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--workspace-id"
+          ],
+          "help": "Restrict skills to one Company Brain workspace.",
+          "name": "workspace_id",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 50,
+          "flags": [
+            "--limit"
+          ],
+          "help": "Maximum skills.",
+          "name": "limit",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "skills",
+        "list"
+      ],
+      "path_str": "sb company-brain skills list",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "skill_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Dry-run one stored procedure skill and persist its trace.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--db-path",
+            "--db"
+          ],
+          "help": "Standalone Company Brain DB path. Defaults under the state dir.",
+          "name": "db_path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--inputs-json"
+          ],
+          "help": "JSON object of dry-run inputs to attach to the trace.",
+          "name": "inputs_json",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "skills",
+        "run"
+      ],
+      "path_str": "sb company-brain skills run",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "target",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "description": "Write compiled Company Brain skill drafts as SKILL.md folders.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "skills/company-brain",
+          "flags": [
+            "--out"
+          ],
+          "help": "Directory where generated SKILL.md folders should be written.",
+          "name": "output_dir",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--company"
+          ],
+          "help": "Company/workspace name for the compiled skills.",
+          "name": "company",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "*.md",
+          "flags": [
+            "--glob"
+          ],
+          "help": "Markdown glob for directory inputs.",
+          "name": "glob",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--recursive",
+            "--flat"
+          ],
+          "help": "Recurse through directory inputs.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "recursive",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--force"
+          ],
+          "help": "Overwrite existing generated SKILL.md files.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "force",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "skills-write"
+      ],
+      "path_str": "sb company-brain skills-write",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "target",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "description": "Persist the current Company Brain compile as a named local baseline.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "active",
+          "flags": [
+            "--name"
+          ],
+          "help": "Named baseline to write under the local state directory.",
+          "name": "name",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--company"
+          ],
+          "help": "Company/workspace name for the baseline.",
+          "name": "company",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "*.md",
+          "flags": [
+            "--glob"
+          ],
+          "help": "Markdown glob for directory inputs.",
+          "name": "glob",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--recursive",
+            "--flat"
+          ],
+          "help": "Recurse through directory inputs.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "recursive",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--max-files"
+          ],
+          "help": "Maximum Markdown files to inspect.",
+          "name": "max_files",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": 200,
+          "flags": [
+            "--max-entries"
+          ],
+          "help": "Maximum operating-map entries to emit.",
+          "name": "max_entries",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "company-brain",
+        "snapshot"
+      ],
+      "path_str": "sb company-brain snapshot",
       "subcommands": []
     },
     {
@@ -58855,8 +60527,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1023,
-    "groups": 179,
-    "total": 1202
+    "commands": 1044,
+    "groups": 183,
+    "total": 1227
   }
 }

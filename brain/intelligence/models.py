@@ -82,6 +82,7 @@ class DreamReport:
     promoted_to_ltm: int = 0
     method: str = "heuristic"
     diagnostics: dict[str, Any] = field(default_factory=dict)
+    instructions: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -93,6 +94,7 @@ class DreamReport:
             "promoted_to_ltm": self.promoted_to_ltm,
             "method": self.method,
             "diagnostics": dict(self.diagnostics),
+            "instructions": self.instructions,
         }
 
 
@@ -109,4 +111,160 @@ class StrategyAdjustment:
             "rule": self.rule,
             "scope": self.scope,
             "confidence": self.confidence,
+        }
+
+
+# ---------------------------------------------------------------------------
+# Memory reorganization (non-destructive LTM rebuild).
+# Mirrors Anthropic Dreams' rebuild semantic: a proposal describes a set of
+# mutations against the live LTM (merge similar entries, supersede stale
+# ones, deprecate redundant ones). Mutations only apply when the user
+# explicitly accepts the proposal.
+# ---------------------------------------------------------------------------
+
+
+# Allowed mutation kinds. Centralised so the store, CLI, and tests share one
+# source of truth.
+MUTATION_KIND_MERGE = "merge"
+MUTATION_KIND_SUPERSEDE = "supersede"
+MUTATION_KIND_DEPRECATE = "deprecate"
+MUTATION_KINDS = (MUTATION_KIND_MERGE, MUTATION_KIND_SUPERSEDE, MUTATION_KIND_DEPRECATE)
+
+
+@dataclass(frozen=True)
+class MutationProposal:
+    """One atomic proposed change against the live LTM.
+
+    ``kind`` decides which fields are meaningful:
+
+    - ``merge``     — ``source_memory_ids`` (>=2) are collapsed into a new
+                      LTM whose content is ``new_content`` and whose
+                      category falls back to the most common source
+                      category if not set explicitly. Originals are
+                      deprecated and linked via ``merged_into``.
+    - ``supersede`` — the single ``source_memory_ids[0]`` is replaced by
+                      ``new_content`` via ``MemoryStore.ltm_supersede``.
+    - ``deprecate`` — the single ``source_memory_ids[0]`` is marked
+                      deprecated with ``reason``.
+    """
+
+    mutation_id: str
+    kind: str
+    source_memory_ids: list[str] = field(default_factory=list)
+    new_content: str = ""
+    new_category: str | None = None
+    reason: str = ""
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "mutation_id": self.mutation_id,
+            "kind": self.kind,
+            "source_memory_ids": list(self.source_memory_ids),
+            "new_content": self.new_content,
+            "new_category": self.new_category,
+            "reason": self.reason,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> "MutationProposal":
+        return cls(
+            mutation_id=str(payload.get("mutation_id", "")),
+            kind=str(payload.get("kind", "")),
+            source_memory_ids=[str(v) for v in payload.get("source_memory_ids") or []],
+            new_content=str(payload.get("new_content", "") or ""),
+            new_category=(
+                str(payload["new_category"]) if payload.get("new_category") is not None else None
+            ),
+            reason=str(payload.get("reason", "") or ""),
+            metadata=dict(payload.get("metadata") or {}),
+        )
+
+
+@dataclass(frozen=True)
+class ReorganizeProposal:
+    """A reviewable rebuild of the LTM.
+
+    Status transitions are linear: pending → accepted | rejected. Once a
+    proposal leaves ``pending`` it cannot be re-applied; generate a fresh
+    proposal instead.
+    """
+
+    proposal_id: str
+    status: str = "pending"
+    method: str = "heuristic"
+    instructions: str = ""
+    lookback_days: int = 0
+    mutations: list[MutationProposal] = field(default_factory=list)
+    diagnostics: dict[str, Any] = field(default_factory=dict)
+    apply_result: dict[str, Any] | None = None
+    rejection_reason: str = ""
+    created_at: str | None = None
+    updated_at: str | None = None
+    applied_at: str | None = None
+
+    @property
+    def mutation_count(self) -> int:
+        return len(self.mutations)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "proposal_id": self.proposal_id,
+            "status": self.status,
+            "method": self.method,
+            "instructions": self.instructions,
+            "lookback_days": self.lookback_days,
+            "mutations": [m.to_dict() for m in self.mutations],
+            "mutation_count": self.mutation_count,
+            "diagnostics": dict(self.diagnostics),
+            "apply_result": (dict(self.apply_result) if self.apply_result is not None else None),
+            "rejection_reason": self.rejection_reason,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+            "applied_at": self.applied_at,
+        }
+
+
+@dataclass(frozen=True)
+class MutationOutcome:
+    """One mutation's result after `MemoryReorganizer.apply()`."""
+
+    mutation_id: str
+    kind: str
+    status: str  # applied|skipped|failed
+    created_memory_id: str | None = None
+    affected_memory_ids: list[str] = field(default_factory=list)
+    error: str = ""
+    skip_reason: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "mutation_id": self.mutation_id,
+            "kind": self.kind,
+            "status": self.status,
+            "created_memory_id": self.created_memory_id,
+            "affected_memory_ids": list(self.affected_memory_ids),
+            "error": self.error,
+            "skip_reason": self.skip_reason,
+        }
+
+
+@dataclass(frozen=True)
+class ApplyResult:
+    """Aggregate result returned by `MemoryReorganizer.apply()`."""
+
+    proposal_id: str
+    applied: int = 0
+    skipped: int = 0
+    failed: int = 0
+    outcomes: list[MutationOutcome] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "proposal_id": self.proposal_id,
+            "applied": self.applied,
+            "skipped": self.skipped,
+            "failed": self.failed,
+            "outcomes": [o.to_dict() for o in self.outcomes],
         }

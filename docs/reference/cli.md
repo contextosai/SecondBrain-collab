@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1199.
+Total commands documented: 1224.
 
 ## Command families
 
@@ -47,6 +47,7 @@ Total commands documented: 1199.
 - [`sb codebase`](#sb-codebase)
 - [`sb codex`](#sb-codex)
 - [`sb commitments`](#sb-commitments)
+- [`sb company-brain`](#sb-company-brain)
 - [`sb concierge`](#sb-concierge)
 - [`sb config`](#sb-config)
 - [`sb connectors`](#sb-connectors)
@@ -2510,6 +2511,7 @@ Run a dream cycle to discover cross-session insights.
 
 - `--lookback-days` — How many days to scan (0 = use config default)
 - `--dry-run` — Preview without persisting
+- `--instructions` — Free-text steering for the cycle (e.g. "focus on coding-style preferences; ignore one-off debugging notes")
 - `--json` — Emit JSON output
 
 ### `sb brain evolve`
@@ -2546,6 +2548,65 @@ List discovered insights.
 - `--type` — Filter by type (theme|pattern|gap|connection)
 - `--query` — Search insight text/title relevance
 - `--limit` — Max results
+- `--json` — Emit JSON output
+
+### `sb brain reorganize`
+
+Non-destructive LTM rebuild proposals (see docs/how-to/auto-dreaming.md).
+
+**Flags:**
+
+- `--lookback-days` — Recorded on the proposal for audit; reorganizer scans active LTMs irrespective.
+- `--instructions` — Free-text steering recorded on the proposal (mirrors Anthropic Dreams' field).
+- `--dry-run` — Preview the proposal without saving it.
+- `--threshold` — Cosine similarity threshold for merge candidates (default 0.92).
+- `--json` — Emit JSON output
+
+### `sb brain reorganize accept`
+
+Apply a pending proposal's mutations atomically.
+
+**Arguments:**
+
+- `proposal_id` (required)
+
+**Flags:**
+
+- `--json` — Emit JSON output
+
+### `sb brain reorganize list`
+
+List reorganization proposals.
+
+**Flags:**
+
+- `--status` — Filter: pending|accepted|rejected
+- `--limit` — Max proposals
+- `--json` — Emit JSON output
+
+### `sb brain reorganize reject`
+
+Mark a pending proposal as rejected.
+
+**Arguments:**
+
+- `proposal_id` (required)
+
+**Flags:**
+
+- `--reason` — Optional rejection reason
+- `--json` — Emit JSON output
+
+### `sb brain reorganize show`
+
+Show a proposal with its full mutation list.
+
+**Arguments:**
+
+- `proposal_id` (required)
+
+**Flags:**
+
 - `--json` — Emit JSON output
 
 ### `sb brain research-queue`
@@ -3464,6 +3525,281 @@ Update commitment status.
 **Flags:**
 
 - `--status` — New status: open|in_progress|done|dropped
+
+
+## `sb company-brain`
+
+Company Brain - compile operating knowledge into executable agent skill drafts.
+
+### `sb company-brain baselines`
+
+List named Company Brain baselines stored under the local state directory.
+
+**Flags:**
+
+- `--json` — Output JSON.
+
+### `sb company-brain compile`
+
+Compile company operating knowledge into cited agent skill drafts.
+
+**Arguments:**
+
+- `target`
+
+**Flags:**
+
+- `--company` — Company/workspace name for the compiled report.
+- `--glob` — Markdown glob for directory inputs.
+- `--recursive, --flat` — Recurse through directory inputs.
+- `--max-files` — Maximum Markdown files to inspect.
+- `--max-entries` — Maximum operating-map entries to emit.
+- `--format` — Output format.
+- `--json` — Shortcut for --format json.
+- `--out` — Write output to this file.
+
+### `sb company-brain context`
+
+Build a compact agent context pack from the standalone Company Brain DB.
+
+**Arguments:**
+
+- `task` (required)
+
+**Flags:**
+
+- `--role` — Role requesting context, such as engineer, founder, support, or sales.
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--workspace-id` — Restrict context to one Company Brain workspace.
+- `--kind` — Restrict context to one atom kind such as process, policy, decision, or open_loop.
+- `--limit` — Maximum context items.
+- `--token-budget` — Approximate token budget for the context pack.
+- `--json` — Output JSON.
+- `--markdown` — Output Markdown.
+
+### `sb company-brain db`
+
+Standalone Company Brain datastore operations.
+
+### `sb company-brain db context`
+
+Compile a task-scoped context pack from the standalone Company Brain DB.
+
+**Arguments:**
+
+- `task` (required)
+
+**Flags:**
+
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--workspace-id` — Restrict context to one Company Brain workspace.
+- `--kind` — Restrict context to one atom kind such as process, policy, decision, or open_loop.
+- `--limit` — Maximum hits to compile.
+- `--token-budget` — Approximate token budget for the context pack.
+- `--format` — Output format.
+- `--json` — Shortcut for --format json.
+
+### `sb company-brain db ingest-local`
+
+Compile local Markdown and store objects in the standalone Company Brain DB.
+
+**Arguments:**
+
+- `target`
+
+**Flags:**
+
+- `--company` — Company/workspace name for stored objects.
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--glob` — Markdown glob for directory inputs.
+- `--recursive, --flat` — Recurse through directory inputs.
+- `--max-files` — Maximum Markdown files to inspect.
+- `--max-entries` — Maximum operating-map entries to store.
+- `--json` — Output JSON.
+
+### `sb company-brain db init`
+
+Initialize the standalone Company Brain datastore.
+
+**Flags:**
+
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--json` — Output JSON.
+
+### `sb company-brain db search`
+
+Search stored Company Brain atoms without touching shared state DBs.
+
+**Arguments:**
+
+- `query` (required)
+
+**Flags:**
+
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--workspace-id` — Restrict search to one Company Brain workspace.
+- `--kind` — Restrict search to one atom kind such as process, policy, decision, or open_loop.
+- `--limit` — Maximum hits.
+- `--json` — Output JSON.
+- `--markdown` — Output Markdown.
+
+### `sb company-brain db status`
+
+Show standalone Company Brain datastore status.
+
+**Flags:**
+
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--json` — Output JSON.
+
+### `sb company-brain db store`
+
+Compile local Markdown and store objects in the standalone Company Brain DB.
+
+**Arguments:**
+
+- `target`
+
+**Flags:**
+
+- `--company` — Company/workspace name for stored objects.
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--glob` — Markdown glob for directory inputs.
+- `--recursive, --flat` — Recurse through directory inputs.
+- `--max-files` — Maximum Markdown files to inspect.
+- `--max-entries` — Maximum operating-map entries to store.
+- `--json` — Output JSON.
+
+### `sb company-brain diff`
+
+Diff a saved Company Brain report against current Markdown sources.
+
+**Arguments:**
+
+- `baseline` (required)
+- `target`
+
+**Flags:**
+
+- `--company` — Company/workspace name for the current report.
+- `--glob` — Markdown glob for directory inputs.
+- `--recursive, --flat` — Recurse through directory inputs.
+- `--max-files` — Maximum Markdown files to inspect.
+- `--max-entries` — Maximum operating-map entries to emit.
+- `--format` — Output format.
+- `--json` — Shortcut for --format json.
+- `--out` — Write output to this file.
+- `--fail-on-drift, --no-fail-on-drift` — Exit non-zero when semantic Company Brain drift is detected.
+
+### `sb company-brain query`
+
+Answer from stored Company Brain evidence without model calls.
+
+**Arguments:**
+
+- `query` (required)
+
+**Flags:**
+
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--workspace-id` — Restrict query to one Company Brain workspace.
+- `--kind` — Restrict query to one atom kind such as process, policy, decision, or open_loop.
+- `--limit` — Maximum evidence hits.
+- `--json` — Output JSON.
+
+### `sb company-brain search`
+
+Search evidence-backed Company Brain atoms from the standalone DB.
+
+**Arguments:**
+
+- `query` (required)
+
+**Flags:**
+
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--workspace-id` — Restrict search to one Company Brain workspace.
+- `--kind` — Restrict search to one atom kind such as process, policy, decision, or open_loop.
+- `--limit` — Maximum hits.
+- `--json` — Output JSON.
+
+### `sb company-brain skills`
+
+Stored Company Brain procedure skill operations.
+
+### `sb company-brain skills get`
+
+Fetch one procedure skill from the standalone Company Brain DB.
+
+**Arguments:**
+
+- `skill_id` (required)
+
+**Flags:**
+
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--json` — Output JSON.
+- `--markdown` — Output Markdown.
+
+### `sb company-brain skills list`
+
+List procedure skills stored in the standalone Company Brain DB.
+
+**Flags:**
+
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--workspace-id` — Restrict skills to one Company Brain workspace.
+- `--limit` — Maximum skills.
+- `--json` — Output JSON.
+
+### `sb company-brain skills run`
+
+Dry-run one stored procedure skill and persist its trace.
+
+**Arguments:**
+
+- `skill_id` (required)
+
+**Flags:**
+
+- `--db-path, --db` — Standalone Company Brain DB path. Defaults under the state dir.
+- `--inputs-json` — JSON object of dry-run inputs to attach to the trace.
+- `--json` — Output JSON.
+
+### `sb company-brain skills-write`
+
+Write compiled Company Brain skill drafts as SKILL.md folders.
+
+**Arguments:**
+
+- `target`
+
+**Flags:**
+
+- `--out` — Directory where generated SKILL.md folders should be written.
+- `--company` — Company/workspace name for the compiled skills.
+- `--glob` — Markdown glob for directory inputs.
+- `--recursive, --flat` — Recurse through directory inputs.
+- `--force` — Overwrite existing generated SKILL.md files.
+- `--json` — Output JSON.
+
+### `sb company-brain snapshot`
+
+Persist the current Company Brain compile as a named local baseline.
+
+**Arguments:**
+
+- `target`
+
+**Flags:**
+
+- `--name` — Named baseline to write under the local state directory.
+- `--company` — Company/workspace name for the baseline.
+- `--glob` — Markdown glob for directory inputs.
+- `--recursive, --flat` — Recurse through directory inputs.
+- `--max-files` — Maximum Markdown files to inspect.
+- `--max-entries` — Maximum operating-map entries to emit.
+- `--json` — Output JSON.
 
 
 ## `sb concierge`

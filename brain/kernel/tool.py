@@ -45,6 +45,7 @@ from typing import Any, overload
 from brain.kernel.function_schema import FuncSchema, function_schema
 from brain.kernel.guardrails import ToolGuardrailAction
 from brain.kernel.run_context import RunContext
+from brain.kernel.tool_args import coerce_tool_args
 
 __all__ = [
     "FunctionTool",
@@ -138,6 +139,10 @@ class FunctionTool:
         from the function itself surface as :class:`ToolExecutionError`.
         """
         args_dict = dict(arguments or {})
+        # Best-effort coercion of LLM-emitted scalar strings into the
+        # declared schema types ("42" → 42, "true" → True, etc.). Safe to
+        # run unconditionally — already-correct values pass through.
+        args_dict = coerce_tool_args(args_dict, self.schema.params_json_schema)
         try:
             validated = self.schema.params_pydantic_model.model_validate(args_dict)
         except Exception as exc:

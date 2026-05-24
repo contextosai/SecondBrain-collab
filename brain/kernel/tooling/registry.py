@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
+import time
 from typing import Any, Callable
 
 from brain.kernel.contracts import SafetyClass, ToolArgSchema, ToolSpec
@@ -16,6 +18,13 @@ logger = logging.getLogger(__name__)
 
 # Type alias for availability check functions
 CheckFn = Callable[[], bool]
+
+# Cache window for is_available() probes. Many tool callers (schema
+# memoization, adapters, UI surfaces) call is_available repeatedly in
+# tight loops; re-running env / network / daemon checks each time is
+# wasteful. 30s mirrors the cadence at which infra changes (a service
+# starting / an env var being set) typically settle.
+DEFAULT_AVAILABILITY_TTL_S = 30.0
 
 
 class ToolRegistry:
@@ -28,11 +37,24 @@ class ToolRegistry:
     runtime (e.g. "is the API key set?", "is the database reachable?").
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, availability_ttl_s: float = DEFAULT_AVAILABILITY_TTL_S) -> None:
         self._specs: dict[str, ToolSpec] = {}
         self._callables: dict[str, Callable[..., Any]] = {}
         self._check_fns: dict[str, CheckFn] = {}
         self._registered_contract_fingerprints: dict[str, str] = {}
+        # Availability cache: tool_id -> (available, expires_at_monotonic, env_fingerprint).
+        # env_fingerprint is the values of the auto-detected requires_env at the
+        # time the result was cached. When the env changes the entry expires
+        # immediately, so callers that toggle env vars see fresh results without
+        # having to invalidate manually.
+        self._availability_cache: dict[str, tuple[bool, float, tuple[str | None, ...]]] = {}
+        self._env_vars_for_tool: dict[str, tuple[str, ...]] = {}
+        self._availability_ttl_s = max(0.0, float(availability_ttl_s))
+        self._availability_lock = threading.Lock()
+        # Generation counter — bumped on every register/unregister. Downstream
+        # caches (tool-schema memoizers, adapter wrappers) include this in
+        # their cache keys so add/remove invalidates them automatically.
+        self._generation = 0
 
     # -----------------------------------------------------------------------
     # Registration
@@ -63,11 +85,18 @@ class ToolRegistry:
         # Auto-generate check_fn from requires_env if none provided
         if check_fn is not None:
             self._check_fns[spec.tool_id] = check_fn
+            self._env_vars_for_tool.pop(spec.tool_id, None)
         elif spec.requires_env:
-            env_vars = list(spec.requires_env)
+            env_vars = tuple(spec.requires_env)
             self._check_fns[spec.tool_id] = lambda _vars=env_vars: all(
                 os.environ.get(v) for v in _vars
             )
+            self._env_vars_for_tool[spec.tool_id] = env_vars
+        else:
+            self._env_vars_for_tool.pop(spec.tool_id, None)
+
+        self._invalidate_availability(spec.tool_id)
+        self._generation += 1
 
         logger.debug(
             "ToolRegistry: registered %s (safety=%s, check=%s)",
@@ -105,14 +134,39 @@ class ToolRegistry:
         self._callables.pop(tool_id, None)
         self._check_fns.pop(tool_id, None)
         self._registered_contract_fingerprints.pop(tool_id, None)
+        self._env_vars_for_tool.pop(tool_id, None)
+        self._invalidate_availability(tool_id)
+        if removed:
+            self._generation += 1
         return removed
+
+    # -----------------------------------------------------------------------
+    # Generation / cache key
+    # -----------------------------------------------------------------------
+
+    @property
+    def generation(self) -> int:
+        """Monotonically increasing counter bumped on register/unregister.
+
+        Downstream caches that depend on the set of registered tools (e.g.
+        memoized schema lists, adapter wrappers) should include this value
+        in their cache keys so a register/unregister invalidates them.
+        """
+
+        return self._generation
 
     # -----------------------------------------------------------------------
     # Availability
     # -----------------------------------------------------------------------
 
-    def is_available(self, tool_id: str) -> bool:
+    def is_available(self, tool_id: str, *, use_cache: bool = True) -> bool:
         """Return True if the tool is registered and its check_fn passes.
+
+        Results are cached for ``availability_ttl_s`` (default 30s) so
+        repeated probes across schema-building, adapter wrapping, and UI
+        rendering don't re-run env / network / daemon checks every time.
+        Pass ``use_cache=False`` to force a fresh probe (still updates
+        the cache).
 
         Tools without a check_fn are always considered available.
         """
@@ -121,11 +175,60 @@ class ToolRegistry:
         check = self._check_fns.get(tool_id)
         if check is None:
             return True
+
+        env_fp = self._env_fingerprint(tool_id)
+
+        if use_cache and self._availability_ttl_s > 0:
+            with self._availability_lock:
+                entry = self._availability_cache.get(tool_id)
+                if entry is not None and entry[1] > time.monotonic() and entry[2] == env_fp:
+                    return entry[0]
+
         try:
-            return check()
+            result = bool(check())
         except Exception:  # noqa: BLE001
             logger.debug("ToolRegistry: check_fn for %s raised — treating as unavailable", tool_id)
-            return False
+            result = False
+
+        if self._availability_ttl_s > 0:
+            with self._availability_lock:
+                self._availability_cache[tool_id] = (
+                    result,
+                    time.monotonic() + self._availability_ttl_s,
+                    env_fp,
+                )
+        return result
+
+    def _env_fingerprint(self, tool_id: str) -> tuple[str | None, ...]:
+        env_vars = self._env_vars_for_tool.get(tool_id)
+        if not env_vars:
+            return ()
+        return tuple(os.environ.get(v) for v in env_vars)
+
+    def invalidate_availability_cache(self, tool_id: str | None = None) -> None:
+        """Drop cached availability for *tool_id* (or all tools when None)."""
+
+        with self._availability_lock:
+            if tool_id is None:
+                self._availability_cache.clear()
+            else:
+                self._availability_cache.pop(tool_id, None)
+
+    def availability_snapshot(self) -> tuple[int, frozenset[str]]:
+        """Return a hashable snapshot of currently-available tools.
+
+        The first element is the registry's :attr:`generation` and the
+        second is a ``frozenset`` of tool ids that pass their check_fn
+        right now. Suitable for use as a cache key by downstream
+        memoization (e.g. ``@functools.lru_cache``-style schema lists).
+        """
+
+        available = frozenset(tid for tid in self._specs if self.is_available(tid, use_cache=True))
+        return self._generation, available
+
+    def _invalidate_availability(self, tool_id: str) -> None:
+        with self._availability_lock:
+            self._availability_cache.pop(tool_id, None)
 
     # -----------------------------------------------------------------------
     # Lookup

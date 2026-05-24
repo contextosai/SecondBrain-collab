@@ -96,6 +96,7 @@ MEMORY_TABLES = [
     "institutional_memory_records",
     "long_term_memories",
     "memory_links",
+    "memory_reorg_proposals",
     "memory_review_queue",
     "research_queue",
     "source_evidence_units",

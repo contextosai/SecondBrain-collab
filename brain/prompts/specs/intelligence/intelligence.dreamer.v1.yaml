@@ -1,5 +1,5 @@
 id: intelligence.dreamer
-version: "1.0.0"
+version: "1.1.0"
 status: active
 kind: text
 engine: minimal
@@ -19,11 +19,16 @@ variables:
   - name: session_summaries
     type: str
     required: true
+  - name: instructions_block
+    type: str
+    required: false
+    default: ""
+    description: Optional free-text steering for the dream cycle (e.g. "Focus on coding-style preferences; ignore one-off debugging notes"). Rendered above the inputs when provided.
 text: |
   You are analyzing session summaries to discover cross-session insights.
   For each insight, return a JSON array of objects with keys:
   title, content, insight_type (theme|pattern|gap|connection), importance (0.0-1.0), entities (list of strings).
-
+  {{instructions_block}}
   Global Memory Context:
   {{ltm_context}}
 

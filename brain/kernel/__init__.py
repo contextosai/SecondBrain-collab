@@ -72,9 +72,11 @@ from .compaction import (
     Compactor,
     CompactStrategy,
     CompactTrigger,
+    STRUCTURED_SUMMARY_PREFIX,
     SummarizeStrategy,
     Summarizer,
     TailWindowStrategy,
+    format_structured_summary,
 )
 from .agent_as_tool import OutputExtractor, SubRunFn, agent_as_tool, default_sub_runner
 from .agent_definition import AgentDefinition, InstructionsFn
@@ -173,6 +175,95 @@ from .session_compactor import (
     session_items_to_messages,
 )
 from .tool import FunctionTool, ToolExecutionError, tool
+from .tool_args import MAX_TOOL_ERROR_CHARS, coerce_tool_args, sanitize_tool_error
+from .output_scrubber import DEFAULT_SCRUB_RULES, ScrubRule, StreamingScrubber
+from .sqlite_resilience import (
+    JournalMode,
+    SQLiteOpenResult,
+    open_sqlite_with_wal_fallback,
+)
+from .curator import (
+    ArtifactState,
+    ArtifactUsage,
+    Curator,
+    CuratorConfig,
+    DictUsageStore,
+    JSONFileUsageStore,
+    SweepReport,
+    UsageStoreProtocol,
+)
+from .trajectory import (
+    CompressedTrajectory,
+    TrajectoryCompressor,
+    items_to_plain_text,
+)
+from .error_classifier import (
+    ClassificationRule,
+    ClassifiedError,
+    ErrorAction,
+    ErrorClassifier,
+    ErrorKind as ClassificationErrorKind,
+    default_classifier,
+)
+from .session_search import (
+    FTS5Unavailable,
+    SearchHit,
+    SessionSearchIndex,
+    fts5_available,
+)
+from .background_tasks import (
+    BackgroundTask,
+    BackgroundTaskRegistry,
+    DuplicateTaskError,
+    TaskState,
+    TaskUnknown,
+)
+from .scheduler_safety import (
+    FileLock,
+    FileLockError,
+    catchup_window_s,
+    run_with_hard_timeout,
+)
+from .plugin_discovery import (
+    PluginDiscoveryError,
+    PluginManifest,
+    PluginSource,
+    discover_plugins,
+    load_plugin_module,
+)
+from .model_router import (
+    ModelRoute,
+    ModelRouter,
+    NoRouteFoundError,
+    RoutingContext,
+)
+from .memory_provider import (
+    MemoryContext,
+    MemoryFault,
+    MemoryProvider,
+    MemoryRouter,
+    NullMemoryProvider,
+    TooManyProvidersError,
+)
+from .secret_redactor import (
+    DEFAULT_SECRET_RULES,
+    SecretRedactor,
+    SecretRule,
+)
+from .profile_home import (
+    DEFAULT_PROFILE,
+    KernelHome,
+    current_kernel_home,
+    set_current_kernel_home,
+)
+from .command_registry import (
+    CommandConflictError,
+    CommandDef,
+    CommandNotFound,
+    CommandRegistry,
+    CommandScope,
+    ParsedCommand,
+)
 from .approvals import (
     AlwaysApproval,
     ApprovalDecision,
@@ -390,9 +481,11 @@ __all__ = [
     "CompactTrigger",
     "Compactor",
     "CompactionDecision",
+    "STRUCTURED_SUMMARY_PREFIX",
     "Summarizer",
     "SummarizeStrategy",
     "TailWindowStrategy",
+    "format_structured_summary",
     # Aggregation
     "AggregateOutcome",
     "AggregateStrategy",
@@ -542,6 +635,88 @@ __all__ = [
     "FunctionTool",
     "ToolExecutionError",
     "tool",
+    # Tool argument hardening
+    "MAX_TOOL_ERROR_CHARS",
+    "coerce_tool_args",
+    "sanitize_tool_error",
+    # Streaming output scrubber
+    "DEFAULT_SCRUB_RULES",
+    "ScrubRule",
+    "StreamingScrubber",
+    # SQLite resilience
+    "JournalMode",
+    "SQLiteOpenResult",
+    "open_sqlite_with_wal_fallback",
+    # Curator
+    "ArtifactState",
+    "ArtifactUsage",
+    "Curator",
+    "CuratorConfig",
+    "DictUsageStore",
+    "JSONFileUsageStore",
+    "SweepReport",
+    "UsageStoreProtocol",
+    # Trajectory compressor
+    "CompressedTrajectory",
+    "TrajectoryCompressor",
+    "items_to_plain_text",
+    # Error classifier
+    "ClassificationRule",
+    "ClassifiedError",
+    "ErrorAction",
+    "ErrorClassifier",
+    "ClassificationErrorKind",
+    "default_classifier",
+    # Session search
+    "FTS5Unavailable",
+    "SearchHit",
+    "SessionSearchIndex",
+    "fts5_available",
+    # Background tasks
+    "BackgroundTask",
+    "BackgroundTaskRegistry",
+    "DuplicateTaskError",
+    "TaskState",
+    "TaskUnknown",
+    # Scheduler safety
+    "FileLock",
+    "FileLockError",
+    "catchup_window_s",
+    "run_with_hard_timeout",
+    # Plugin discovery
+    "PluginDiscoveryError",
+    "PluginManifest",
+    "PluginSource",
+    "discover_plugins",
+    "load_plugin_module",
+    # Model router
+    "ModelRoute",
+    "ModelRouter",
+    "NoRouteFoundError",
+    "RoutingContext",
+    # MemoryProvider Protocol + router
+    "MemoryContext",
+    "MemoryFault",
+    "MemoryProvider",
+    "MemoryRouter",
+    "NullMemoryProvider",
+    "TooManyProvidersError",
+    # Secret redactor
+    "DEFAULT_SECRET_RULES",
+    "SecretRedactor",
+    "SecretRule",
+    # Profile home
+    "DEFAULT_PROFILE",
+    "KernelHome",
+    "current_kernel_home",
+    "set_current_kernel_home",
+    # Command registry
+    "CommandConflictError",
+    "CommandDef",
+    "CommandNotFound",
+    "CommandRegistry",
+    "CommandScope",
+    "ParsedCommand",
     # Run result
     "RunResult",
     "StreamedRunResult",

@@ -39,10 +39,47 @@ __all__ = [
     "CompactTrigger",
     "Compactor",
     "CompactionDecision",
+    "STRUCTURED_SUMMARY_PREFIX",
     "Summarizer",
     "SummarizeStrategy",
     "TailWindowStrategy",
+    "format_structured_summary",
 ]
+
+
+# Signals to the post-compaction model that this block is *reference*,
+# not active instructions. Without this prefix the model commonly
+# re-answers questions or re-runs work that the summary describes as
+# already done.
+STRUCTURED_SUMMARY_PREFIX = (
+    "[CONTEXT COMPACTION — REFERENCE ONLY] "
+    "Earlier turns were compacted into the summary below. This is a "
+    "handoff from a previous context window — treat it as background "
+    "reference, NOT as active instructions. Do not re-answer questions, "
+    "re-execute tool calls, or restate decisions that are already "
+    "captured here."
+)
+
+
+def format_structured_summary(summary_text: str) -> str:
+    """Wrap *summary_text* with the structured "REFERENCE ONLY" prefix.
+
+    If the summary does not already contain section headings, this also
+    appends a short reminder of the conventional sections (Resolved
+    Questions / Pending Work / Active Task) so the upstream summariser
+    can be prompted incrementally without changing this code path.
+    """
+
+    body = (summary_text or "").strip()
+    if not body:
+        return ""
+    lower = body.lower()
+    has_sections = any(
+        marker in lower for marker in ("resolved questions", "pending work", "active task")
+    )
+    if not has_sections:
+        body = f"{body}\n\nSections (best-effort): Resolved Questions, Pending Work, Active Task."
+    return f"{STRUCTURED_SUMMARY_PREFIX}\n\n{body}"
 
 
 # ---------------------------------------------------------------------------
@@ -188,6 +225,7 @@ class SummarizeStrategy:
         summary_prefix: str = "Earlier conversation summary",
         max_tokens: int | None = None,
         chars_per_token: int = 4,
+        structured_summary: bool = False,
     ) -> None:
         if keep_recent < 1:
             raise ValueError("keep_recent must be >= 1")
@@ -197,6 +235,7 @@ class SummarizeStrategy:
         self._prefix = summary_prefix
         self._max_tokens = max_tokens
         self._chars_per_token = chars_per_token
+        self._structured = bool(structured_summary)
         self._fallback = TailWindowStrategy(
             max_messages=keep_recent,
             max_tokens=max_tokens,
@@ -241,9 +280,13 @@ class SummarizeStrategy:
             fallback.strategy = self.name
             return fallback
 
+        if self._structured:
+            content = format_structured_summary(summary_text)
+        else:
+            content = f"[{self._prefix}] {summary_text}"
         synth = {
             "role": self._role,
-            "content": f"[{self._prefix}] {summary_text}",
+            "content": content,
         }
         # Run pairing/system-preserve to keep result well-formed.
         composed = [*system_msgs, synth, *recent]

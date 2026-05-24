@@ -27,6 +27,20 @@ _GAP_SIGNAL_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+# Mirrors Anthropic's Dreams API: instructions are free-text steering capped
+# at 4096 chars. Longer payloads are truncated rather than rejected so the
+# call still succeeds — useful when a hook env var was set sloppily.
+_INSTRUCTIONS_MAX_CHARS = 4096
+
+
+def _normalize_instructions(instructions: str | None) -> str:
+    if not instructions:
+        return ""
+    cleaned = str(instructions).strip()
+    if not cleaned:
+        return ""
+    return cleaned[:_INSTRUCTIONS_MAX_CHARS]
+
 
 def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -88,13 +102,31 @@ class Dreamer:
         *,
         lookback_days: int = 30,
         dry_run: bool = False,
+        instructions: str | None = None,
     ) -> DreamReport:
-        """Run a dream cycle to discover cross-session insights."""
+        """Run a dream cycle to discover cross-session insights.
+
+        ``instructions`` mirrors Anthropic's Dreams API: free-text steering
+        ("Focus on coding-style preferences; ignore one-off debugging
+        notes"). The LLM path folds it into the synthesis prompt; the
+        heuristic path records it on the report and event log so
+        downstream tooling can audit what was requested even when no
+        provider is available.
+        """
+        normalized = _normalize_instructions(instructions)
         # Pre-cache existing insight embeddings for O(n) dedup instead of O(n²).
         self._refresh_dedup_cache()
         if self.llm_provider is not None:
-            return self._dream_with_llm(lookback_days=lookback_days, dry_run=dry_run)
-        return self._dream_heuristic(lookback_days=lookback_days, dry_run=dry_run)
+            return self._dream_with_llm(
+                lookback_days=lookback_days,
+                dry_run=dry_run,
+                instructions=normalized,
+            )
+        return self._dream_heuristic(
+            lookback_days=lookback_days,
+            dry_run=dry_run,
+            instructions=normalized,
+        )
 
     def _refresh_dedup_cache(self) -> None:
         """Fetch all active insights and cache their embeddings."""
@@ -111,6 +143,7 @@ class Dreamer:
         *,
         lookback_days: int = 30,
         dry_run: bool = False,
+        instructions: str = "",
     ) -> DreamReport:
         since = (
             datetime.now(timezone.utc) - timedelta(days=max(1, int(lookback_days)))
@@ -334,6 +367,7 @@ class Dreamer:
                 candidates_count=len(candidates),
                 lookback_days=lookback_days,
             ),
+            instructions=instructions,
         )
 
         self._log_dream_event(report, method="heuristic")
@@ -348,6 +382,7 @@ class Dreamer:
         *,
         lookback_days: int = 30,
         dry_run: bool = False,
+        instructions: str = "",
     ) -> DreamReport:
         since = (
             datetime.now(timezone.utc) - timedelta(days=max(1, int(lookback_days)))
@@ -376,10 +411,12 @@ class Dreamer:
                     "summaries_scanned": 0,
                     "reason": "No episode summaries available in lookback window for LLM synthesis.",  # noqa: E501
                 },
+                instructions=instructions,
             )
 
         ltm_context_text = "\n".join(ltm_context)
         summaries_text = "\n".join(summaries[:50])
+        instructions_block = f"\nAdditional steering: {instructions}\n" if instructions else ""
 
         try:
             import json
@@ -391,6 +428,7 @@ class Dreamer:
                 variables={
                     "ltm_context": ltm_context_text,
                     "session_summaries": summaries_text,
+                    "instructions_block": instructions_block,
                 },
                 tools=[],
                 request_text="Synthesize cross-session insights.",
@@ -498,6 +536,7 @@ class Dreamer:
                 if candidates
                 else "LLM synthesis produced no valid insight candidates.",
             },
+            instructions=instructions,
         )
 
         self._log_dream_event(report, method="llm")
@@ -519,6 +558,7 @@ class Dreamer:
                 "lookback_days": report.lookback_days,
                 "dry_run": report.dry_run,
                 "method": method,
+                "instructions": report.instructions,
             },
             outputs={
                 "proposed_count": len(report.proposed),

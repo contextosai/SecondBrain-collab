@@ -17,6 +17,8 @@ your indexes, your decisions, your traces.
 | --- | --- |
 | **Try it** in 5 minutes, no provider keys | [Tutorials → Quickstart](tutorials/quickstart.md) |
 | **Use it** with your own vault | [How-to → Ingest and index](how-to/ingest-and-index.md) → [Chat](how-to/chat.md) |
+| **Compile company know-how** into agent skills | [How-to → Company Brain](how-to/company-brain.md) |
+| **Audit Company Brain readiness** | [Reference → Company Brain Readiness Checklist](company-brain-readiness-checklist.md) |
 | **Build with it** — extend the runtime | [Reference → Builder APIs](reference/builder-apis.md) · [Patterns](reference/patterns/index.md) · [Builders → Add a tool](builders/add-a-tool.md) · [Agent runtime toolsets](harness/toolsets.md) |
 | **Operate local agents** — model fit and isolation | [Reference → Local Agent Stack](reference/local-agent-stack.md) |
 | **Improve it** with replayable evidence | [User Guides → Improvement Loop](user-guides/improvement-loop/overview.md) |

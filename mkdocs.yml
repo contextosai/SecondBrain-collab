@@ -84,8 +84,10 @@ nav:
   - How-to:
       - Ingest and Index: how-to/ingest-and-index.md
       - Chat: how-to/chat.md
+      - Company Brain: how-to/company-brain.md
       - Grounded Answer: how-to/grounded-answer.md
       - Memory: how-to/memory.md
+      - Auto-Dreaming: how-to/auto-dreaming.md
       - Workflows: how-to/workflows.md
       - Workforces: how-to/workforces.md
       - Automations and Routines: how-to/automations.md
@@ -108,6 +110,7 @@ nav:
           - Memory Layer Integrations: how-to/user-guides/memory-layer-integrations.md
   - Reference:
       - CLI: reference/cli.md
+      - Company Brain Readiness: company-brain-readiness-checklist.md
       - Skills: reference/skills.md
       - Providers: reference/providers.md
       - Local Agent Stack: reference/local-agent-stack.md

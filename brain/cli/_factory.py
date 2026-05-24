@@ -36,7 +36,9 @@ from brain.intelligence import (
     FeedbackStore,
     IgnoranceDetector,
     InsightStore,
+    MemoryReorganizer,
     MetaCognition,
+    ReorganizeProposalStore,
     ResearchQueueStore,
 )
 from brain.mcp import MCPService, build_mcp_host
@@ -257,6 +259,27 @@ def get_dreamer() -> Dreamer | None:
         event_log=get_event_log(),
         dedup_threshold=settings.intelligence.dedup_threshold,
         auto_promote_threshold=settings.intelligence.auto_promote_threshold,
+    )
+
+
+def get_reorganize_store() -> ReorganizeProposalStore | None:
+    settings = _ensure_initialized()
+    if not settings.memory.enabled or not settings.intelligence.enabled:
+        return None
+    return ReorganizeProposalStore(settings.paths.db_path, event_log=get_event_log())
+
+
+def get_reorganizer() -> MemoryReorganizer | None:
+    store = get_memory_store()
+    if store is None:
+        return None
+    proposal_store = get_reorganize_store()
+    if proposal_store is None:
+        return None
+    return MemoryReorganizer(
+        memory_store=store,
+        proposal_store=proposal_store,
+        event_log=get_event_log(),
     )
 
 
