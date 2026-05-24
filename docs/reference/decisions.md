@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs decisions --write` (or `make docs-reference`).
 
-SecondBrain records typed decisions against a canonical key registry. Keys are dot-separated (`a.b.c`) and grouped by domain. Currently 64 keys across 7 namespaces.
+SecondBrain records typed decisions against a canonical key registry. Keys are dot-separated (`a.b.c`) and grouped by domain. Currently 76 keys across 8 namespaces.
 
 Adding a new key requires updating `brain/decisions/namespace.py::DECISION_NAMESPACES` and regenerating this page (`make docs-reference`).
 
@@ -17,6 +17,23 @@ Adding a new key requires updating `brain/decisions/namespace.py::DECISION_NAMES
 - `antahkarana.karma.outcome`
 - `antahkarana.loop.completion`
 - `antahkarana.viveka.gate`
+
+## `company`
+
+12 keys.
+
+- `company.context.compilation`
+- `company.context.injection`
+- `company.knowledge.promotion`
+- `company.knowledge.supersession`
+- `company.retrieval.policy`
+- `company.sensitivity.gate`
+- `company.skill.approval`
+- `company.skill.execution`
+- `company.source.authority`
+- `company.source.ingest`
+- `company.workspace.create`
+- `company.workspace.scope`
 
 ## `kernel`
 
