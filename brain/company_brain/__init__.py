@@ -1,5 +1,27 @@
-"""Company Brain compiler primitives."""
+"""Company Brain — workspace-scoped substrate on top of SecondBrain.
 
+This package owns:
+
+* deterministic compile output (:mod:`.compiler` + :mod:`.models`),
+* per-workspace storage layout (:mod:`.workspace`),
+* policy primitives (:mod:`.policies`),
+* the substrate adapter (:mod:`.adapters`),
+* the compile→substrate mirror (:mod:`.compile_bridge`),
+* baseline file storage (:mod:`.store`),
+* MCP tool registration (:mod:`.mcp_tools`).
+
+Storage itself is provided by the shared SecondBrain primitives
+(``brain.memory.store.MemoryStore`` + ``brain.decisions.catalog.DecisionCatalog``),
+rooted at a workspace-scoped directory under
+``<state_dir>/company_brain/<workspace_id>/``.
+"""
+
+from .adapters import (
+    CompanyBrainAdapter,
+    IngestResult,
+    SearchHit,
+)
+from .compile_bridge import MirrorResult, mirror_report_to_workspace
 from .compiler import (
     build_company_brain_capability_bundle,
     compile_company_brain,
@@ -9,103 +31,82 @@ from .compiler import (
     render_company_brain_skill_files,
     write_company_brain_skill_files,
 )
-from .datastore import (
-    COMPANY_BRAIN_DATASTORE_FILENAME,
-    COMPANY_BRAIN_DATASTORE_SCHEMA_VERSION,
-    CompanyBrainDataStore,
-    company_brain_datastore_path,
-    default_company_brain_db_path,
-)
 from .models import (
     CompanyBrainBaselineInfo,
-    CompanyBrainDataStoreStatus,
     CompanyBrainDiffChange,
     CompanyBrainDiffReport,
     CompanyBrainDiffSummary,
     CompanyBrainEntry,
-    CompanyBrainEvidenceReceipt,
-    CompanyBrainEvidenceReview,
-    CompanyBrainKnowledgeAtom,
-    CompanyBrainProcedureSkill,
-    CompanyBrainProcedureSkillRun,
-    CompanyBrainProcedureSkillRunStep,
-    CompanyBrainRun,
     CompanyBrainReport,
-    CompanyBrainSearchHit,
-    CompanyBrainSearchResult,
     CompanyBrainSkillDraft,
     CompanyBrainSkillFile,
     CompanyBrainSkillWriteResult,
     CompanyBrainSummary,
-    CompanyBrainSourceDocument,
-    CompanyBrainWorkspace,
-    CompanyEvidenceReceipt,
-    CompanyKnowledgeAtom,
-    CompanySourceDocument,
-    CompanyWorkspace,
 )
-from .query import (
-    build_company_brain_context_pack,
-    render_company_brain_context_markdown,
-    render_company_brain_search_markdown,
-    search_company_brain,
+from .policies import (
+    SensitivityAssessment,
+    SensitivityLevel,
+    SourceAuthority,
+    authority_for,
+    authority_weight,
+    classify_sensitivity,
 )
-from .review import review_company_brain_hits
-from .skill_runner import dry_run_company_brain_skill
 from .store import (
     company_brain_baseline_dir,
     list_company_brain_baselines,
     load_company_brain_baseline,
     save_company_brain_baseline,
 )
+from .workspace import (
+    CompanyBrainWorkspaceConfig,
+    CompanyBrainWorkspaceRegistry,
+    ensure_workspace_storage,
+    workspace_knowledge_db,
+    workspace_memory_db,
+    workspace_metadata,
+    workspace_storage_dir,
+    workspace_vector_root,
+)
 
 __all__ = [
-    "COMPANY_BRAIN_DATASTORE_FILENAME",
-    "COMPANY_BRAIN_DATASTORE_SCHEMA_VERSION",
+    "CompanyBrainAdapter",
     "CompanyBrainBaselineInfo",
-    "CompanyBrainDataStore",
-    "CompanyBrainDataStoreStatus",
     "CompanyBrainDiffChange",
     "CompanyBrainDiffReport",
     "CompanyBrainDiffSummary",
     "CompanyBrainEntry",
-    "CompanyBrainEvidenceReceipt",
-    "CompanyBrainEvidenceReview",
-    "CompanyBrainKnowledgeAtom",
-    "CompanyBrainProcedureSkill",
-    "CompanyBrainProcedureSkillRun",
-    "CompanyBrainProcedureSkillRunStep",
-    "CompanyBrainRun",
     "CompanyBrainReport",
-    "CompanyBrainSearchHit",
-    "CompanyBrainSearchResult",
     "CompanyBrainSkillDraft",
     "CompanyBrainSkillFile",
     "CompanyBrainSkillWriteResult",
     "CompanyBrainSummary",
-    "CompanyBrainSourceDocument",
-    "CompanyBrainWorkspace",
-    "CompanyEvidenceReceipt",
-    "CompanyKnowledgeAtom",
-    "CompanySourceDocument",
-    "CompanyWorkspace",
-    "build_company_brain_context_pack",
+    "CompanyBrainWorkspaceConfig",
+    "CompanyBrainWorkspaceRegistry",
+    "IngestResult",
+    "MirrorResult",
+    "SearchHit",
+    "SensitivityAssessment",
+    "SensitivityLevel",
+    "SourceAuthority",
+    "authority_for",
+    "authority_weight",
     "build_company_brain_capability_bundle",
+    "classify_sensitivity",
     "compile_company_brain",
     "company_brain_baseline_dir",
-    "company_brain_datastore_path",
-    "default_company_brain_db_path",
     "diff_company_brain_reports",
-    "dry_run_company_brain_skill",
+    "ensure_workspace_storage",
     "list_company_brain_baselines",
     "load_company_brain_baseline",
-    "render_company_brain_context_markdown",
+    "mirror_report_to_workspace",
     "render_company_brain_diff_markdown",
     "render_company_brain_markdown",
-    "render_company_brain_search_markdown",
     "render_company_brain_skill_files",
-    "review_company_brain_hits",
     "save_company_brain_baseline",
-    "search_company_brain",
+    "workspace_knowledge_db",
+    "workspace_memory_db",
+    "workspace_metadata",
+    "workspace_storage_dir",
+    "workspace_vector_root",
     "write_company_brain_skill_files",
 ]

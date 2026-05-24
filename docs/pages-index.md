@@ -2,7 +2,7 @@
 
 _Auto-generated; do not hand-edit. Regenerate with `sb codebase docs-index --write`._
 
-_Generated 2026-05-24T03:59:23.659685+00:00 from `docs` (112 markdown files indexed; excluded subdirs: archive)._
+_Generated 2026-05-24T07:35:19.261261+00:00 from `docs` (113 markdown files indexed; excluded subdirs: archive)._
 
 Use this as a routing table — read the linked file directly when you need the detail. Don't try to hold every doc in working memory.
 
@@ -11,6 +11,7 @@ Use this as a routing table — read the linked file directly when you need the 
 - [`agent_identity_checklist.md`](agent_identity_checklist.md) — **Agent Identity Design Checklist** — > Use this checklist when designing, reviewing, or extending any code that > creates, accepts, or acts on an agent identity in SecondBrain…
 - [`agent_identity_design.md`](agent_identity_design.md) — **Agent Identity in SecondBrain — Design** — > **Status:** implementation in progress, 2026-05-17. Companion to > [`agent_identity_checklist.md`](./agent_identity_checklist.md). This d…
 - [`company-brain-readiness-checklist.md`](company-brain-readiness-checklist.md) — **Company Brain Readiness Checklist** — YC's Company Brain framing is specific: it is not just company-wide search or a chatbot over documents. A real Company Brain should pull fr…
+- [`company_brain.md`](company_brain.md) — **Company Brain** — Company Brain is a *workspace-scoped layer* on top of the SecondBrain substrate, not a parallel runtime. Each workspace owns a dedicated SQ…
 - [`index.md`](index.md) — **SecondBrain** — A local-first runtime for grounded retrieval, durable memory, governed tool execution, and agent workflows. Everything runs on your machine…
 
 ## `builders/`

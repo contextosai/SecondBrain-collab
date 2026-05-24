@@ -10,7 +10,6 @@ from brain.cli import app
 from brain.company_brain import (
     build_company_brain_capability_bundle,
     compile_company_brain,
-    default_company_brain_db_path,
     diff_company_brain_reports,
     list_company_brain_baselines,
     load_company_brain_baseline,
@@ -198,75 +197,6 @@ def test_company_brain_cli_writes_skill_folders(test_env, tmp_path: Path) -> Non
     payload = json.loads(result.stdout)
     assert len(payload["written"]) == 2
     assert (output / "company-support-refund-process" / "SKILL.md").exists()
-
-
-def test_company_brain_db_status_uses_standalone_path_without_runtime_init(test_env) -> None:
-    result = runner.invoke(app, ["company-brain", "db", "status", "--json"])
-
-    assert result.exit_code == 0, result.output
-    payload = json.loads(result.stdout)
-    db_path = default_company_brain_db_path(test_env["state"])
-    assert payload["db_path"] == str(db_path)
-    assert payload["exists"] is False
-    assert payload["initialized"] is False
-    assert not db_path.exists()
-    assert not (test_env["state"] / "runtime.db").exists()
-    assert not (test_env["state"] / "knowledge.db").exists()
-
-
-def test_company_brain_db_init_creates_only_company_brain_db(test_env) -> None:
-    result = runner.invoke(app, ["company-brain", "db", "init", "--json"])
-
-    assert result.exit_code == 0, result.output
-    payload = json.loads(result.stdout)
-    db_path = default_company_brain_db_path(test_env["state"])
-    assert payload["db_path"] == str(db_path)
-    assert payload["initialized"] is True
-    assert db_path.exists()
-    assert not (test_env["state"] / "runtime.db").exists()
-    assert not (test_env["state"] / "knowledge.db").exists()
-
-
-def test_company_brain_db_rejects_existing_secondbrain_db_paths(test_env) -> None:
-    runtime_db = test_env["state"] / "runtime.db"
-
-    result = runner.invoke(
-        app,
-        ["company-brain", "db", "init", "--db-path", str(runtime_db)],
-    )
-
-    assert result.exit_code == 1
-    assert "must be standalone" in result.output
-    assert not runtime_db.exists()
-
-
-def test_company_brain_db_store_persists_local_compile(test_env, tmp_path: Path) -> None:
-    _write_company_notes(tmp_path)
-
-    result = runner.invoke(
-        app,
-        [
-            "company-brain",
-            "db",
-            "store",
-            str(tmp_path),
-            "--company",
-            "Acme",
-            "--json",
-        ],
-    )
-
-    assert result.exit_code == 0, result.output
-    payload = json.loads(result.stdout)
-    db_path = default_company_brain_db_path(test_env["state"])
-    assert payload["stored"]["db_path"] == str(db_path)
-    assert payload["stored"]["method"] == "ingest_report"
-    assert payload["stored"]["entry_count"] == 4
-    assert payload["status"]["knowledge_atom_count"] == 4
-    assert payload["status"]["run_count"] == 1
-    assert db_path.exists()
-    assert not (test_env["state"] / "runtime.db").exists()
-    assert not (test_env["state"] / "knowledge.db").exists()
 
 
 def test_company_brain_diff_detects_semantic_drift(tmp_path: Path) -> None:

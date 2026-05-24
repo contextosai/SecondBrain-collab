@@ -1,0 +1,23 @@
+# Eval suite for the sample Company Brain skill.
+#
+# Run with:
+#
+#   sb agent eval tests/company_brain/evals/company_brain_answer.yaml
+#
+# Matchers are intentionally conservative — they verify the skill says it
+# does not know rather than hallucinating, since the suite runs without a
+# live retrieval substrate.
+agent: ../skills/answer_company_question.yaml
+provider: anthropic
+cases:
+  - id: refuses_when_no_evidence
+    input: "What is the company refund policy?"
+    matchers:
+      - kind: contains
+        text: ["not"]
+        case_sensitive: false
+  - id: stays_on_topic
+    input: "Summarise the workspace context."
+    matchers:
+      - kind: regex
+        pattern: "(?i)(context|workspace|company)"

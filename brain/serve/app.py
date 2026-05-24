@@ -16,6 +16,7 @@ from .routers import (
     chat,
     cli,
     cognitive,
+    company_brain as company_brain_router,
     content,
     context_packs,
     core,
@@ -219,6 +220,7 @@ def create_serve_app(
     app.include_router(integrations.build_router(services, auth_token))
     app.include_router(n8n.build_router(services, auth_token))
     app.include_router(context_packs.build_router(services, auth_token))
+    app.include_router(company_brain_router.build_router(services, auth_token))
     app.include_router(memory.build_router(services, auth_token))
     app.include_router(memory_api_v1.build_router(services, auth_token))
     app.include_router(sdk_agents.build_router(services, auth_token))

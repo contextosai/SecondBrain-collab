@@ -89,6 +89,20 @@ DECISION_NAMESPACES: dict[str, list[str]] = {
         "antahkarana.karma.outcome",
         "antahkarana.loop.completion",
     ],
+    "company": [
+        "company.source.ingest",
+        "company.source.authority",
+        "company.workspace.create",
+        "company.workspace.scope",
+        "company.knowledge.promotion",
+        "company.knowledge.supersession",
+        "company.skill.execution",
+        "company.skill.approval",
+        "company.context.compilation",
+        "company.context.injection",
+        "company.retrieval.policy",
+        "company.sensitivity.gate",
+    ],
 }
 
 _KEY_PATTERN = re.compile(r"^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){1,}$")

@@ -1,0 +1,24 @@
+# Sample Company Brain skill packaged as a kernel AgentDefinition.
+#
+# This is the format Company Brain skills should use going forward — the
+# kernel runner picks up tools, guardrails, retry, and approvals for free.
+# Drop new skills in this directory, then run:
+#
+#   sb company-brain skills validate <path>.yaml
+#
+# to confirm the YAML loads cleanly.
+
+name: company-brain-answer
+instructions: |
+  You answer questions about the user's company knowledge base. Quote evidence
+  from the provided context whenever possible. If you do not have enough
+  context, say so explicitly rather than guessing.
+provider: anthropic
+model_settings:
+  temperature: 0.0
+  max_tokens: 256
+tools: []
+handoffs: []
+metadata:
+  workspace_id: demo
+  authored_for: company_brain
