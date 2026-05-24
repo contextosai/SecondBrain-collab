@@ -409,12 +409,50 @@ class TestMcpToolRegistrar:
         registry = _FakeToolRegistry()
         register_company_brain_tools(registry)
         tool_ids = {tool_id for tool_id, _fn in registry.calls}
-        expected = {
-            "company_brain.list-workspaces",
+        canonical = {
+            "company_brain.list_workspaces",
             "company_brain.search",
+            "company_brain.answer",
             "company_brain.ingest",
+            "company_brain.context_pack",
+            "company_brain.get_skill",
+            "company_brain.run_skill",
+            "company_brain.validate_skill",
+            "company_brain.record_decision",
+            "company_brain.record_feedback",
+            "company_brain.find_open_loops",
+            "company_brain.resolve_entity",
+            "company_brain.audit_trace",
+            "company_brain.list_decisions",
+        }
+        assert canonical.issubset(tool_ids)
+        # Legacy kebab aliases must still be present for back-compat.
+        legacy = {
+            "company_brain.list-workspaces",
             "company_brain.context-pack",
             "company_brain.record-decision",
             "company_brain.list-decisions",
         }
-        assert expected.issubset(tool_ids)
+        assert legacy.issubset(tool_ids)
+
+    def test_user_requested_canonical_ids_all_present(self):
+        """Sanity-check: every id in the user-facing API surface registers."""
+        from brain.company_brain.mcp_tools import register_company_brain_tools
+
+        registry = _FakeToolRegistry()
+        register_company_brain_tools(registry)
+        tool_ids = {tool_id for tool_id, _fn in registry.calls}
+        for canonical_id in [
+            "company_brain.search",
+            "company_brain.answer",
+            "company_brain.context_pack",
+            "company_brain.get_skill",
+            "company_brain.run_skill",
+            "company_brain.validate_skill",
+            "company_brain.record_decision",
+            "company_brain.record_feedback",
+            "company_brain.find_open_loops",
+            "company_brain.resolve_entity",
+            "company_brain.audit_trace",
+        ]:
+            assert canonical_id in tool_ids, f"missing tool id: {canonical_id}"

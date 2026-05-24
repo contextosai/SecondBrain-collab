@@ -18,6 +18,8 @@ rooted at a workspace-scoped directory under
 
 from .adapters import (
     CompanyBrainAdapter,
+    EntityMatch,
+    GroundedAnswer,
     IngestResult,
     SearchHit,
 )
@@ -82,6 +84,8 @@ __all__ = [
     "CompanyBrainSummary",
     "CompanyBrainWorkspaceConfig",
     "CompanyBrainWorkspaceRegistry",
+    "EntityMatch",
+    "GroundedAnswer",
     "IngestResult",
     "MirrorResult",
     "SearchHit",

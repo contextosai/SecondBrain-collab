@@ -730,6 +730,229 @@ def secondbrain_autodata_propose_validate(
         return f"[secondbrain_autodata_propose_validate error] {exc}"
 
 
+# ── Company Brain ───────────────────────────────────────────────────────────
+
+
+def _cb_format(title: str, payload: dict) -> str:
+    """Standard markdown+JSON envelope for Company Brain tool responses."""
+    body = json.dumps(payload, indent=2, default=str)
+    if len(body) > 12000:
+        body = body[:12000] + "\n... (truncated)"
+    return "\n".join([title, "", "```json", body, "```"])
+
+
+@mcp.tool()
+def company_brain_search(
+    workspace_id: str,
+    query: str,
+    top_k: int = 12,
+    min_authority: int | None = None,
+) -> str:
+    """Workspace-scoped hybrid search over Company Brain memories."""
+    from brain.company_brain.mcp_tools import company_brain_search as _impl
+
+    payload = _impl(workspace_id, query, top_k=top_k, min_authority=min_authority)
+    return _cb_format(f"## Company Brain search\n`{workspace_id}` — {query!r}", payload)
+
+
+@mcp.tool()
+def company_brain_answer(
+    workspace_id: str,
+    intent: str,
+    mode: str = "grounded",
+    top_k: int = 5,
+    max_steps: int = 6,
+) -> str:
+    """Answer a workspace question with grounded reasoning (default) or fast lookup."""
+    from brain.company_brain.mcp_tools import company_brain_answer as _impl
+
+    payload = _impl(workspace_id, intent, mode=mode, top_k=top_k, max_steps=max_steps)
+    headline = payload.get("answer", "(no answer)")
+    return _cb_format(
+        f"## Company Brain answer\n`{workspace_id}` ({mode}) — {intent!r}\n\n{headline}",
+        payload,
+    )
+
+
+@mcp.tool()
+def company_brain_context_pack(
+    workspace_id: str,
+    intent: str,
+    top_k: int = 12,
+) -> str:
+    """Build a workspace-scoped ContextPackV2."""
+    from brain.company_brain.mcp_tools import company_brain_context_pack as _impl
+
+    payload = _impl(workspace_id, intent, top_k=top_k)
+    return _cb_format(f"## Company Brain context pack\n`{workspace_id}` — {intent!r}", payload)
+
+
+@mcp.tool()
+def company_brain_get_skill(
+    workspace_id: str,
+    skill_id: str,
+    rebuild: bool = False,
+) -> str:
+    """Return a compiled SKILL.md / agent.yaml for the workspace."""
+    from brain.company_brain.mcp_tools import company_brain_get_skill as _impl
+
+    payload = _impl(workspace_id, skill_id, rebuild=rebuild)
+    return _cb_format(f"## Company Brain skill\n`{workspace_id}` — {skill_id}", payload)
+
+
+@mcp.tool()
+def company_brain_run_skill(
+    workspace_id: str,
+    prompt: str,
+    skill_id: str | None = None,
+    agent_yaml_path: str | None = None,
+    provider: str | None = None,
+    model: str | None = None,
+    max_turns: int | None = None,
+    session_id: str | None = None,
+) -> str:
+    """Execute a workspace skill via the kernel Runner."""
+    from brain.company_brain.mcp_tools import company_brain_run_skill as _impl
+
+    payload = _impl(
+        workspace_id,
+        prompt,
+        skill_id=skill_id,
+        agent_yaml_path=agent_yaml_path,
+        provider=provider,
+        model=model,
+        max_turns=max_turns,
+        session_id=session_id,
+    )
+    label = skill_id or agent_yaml_path or "(unspecified)"
+    return _cb_format(f"## Company Brain run skill\n`{workspace_id}` — {label}", payload)
+
+
+@mcp.tool()
+def company_brain_validate_skill(
+    workspace_id: str,
+    skill_id_or_path: str,
+) -> str:
+    """Validate a workspace skill YAML via the kernel agent loader."""
+    from brain.company_brain.mcp_tools import company_brain_validate_skill as _impl
+
+    payload = _impl(workspace_id, skill_id_or_path)
+    status = "ok" if payload.get("ok") else "errors"
+    return _cb_format(
+        f"## Company Brain validate skill ({status})\n`{workspace_id}` — {skill_id_or_path}",
+        payload,
+    )
+
+
+@mcp.tool()
+def company_brain_record_decision(
+    workspace_id: str,
+    decision_key: str,
+    title: str,
+    rationale: str | None = None,
+    alternatives: list[str] | None = None,
+    impacted_entities: list[str] | None = None,
+) -> str:
+    """Record a decision under the canonical company.* namespace."""
+    from brain.company_brain.mcp_tools import company_brain_record_decision as _impl
+
+    payload = _impl(
+        workspace_id,
+        decision_key,
+        title,
+        rationale=rationale,
+        alternatives=alternatives,
+        impacted_entities=impacted_entities,
+    )
+    return _cb_format(f"## Company Brain decision recorded\n`{decision_key}` — {title}", payload)
+
+
+@mcp.tool()
+def company_brain_record_feedback(
+    workspace_id: str,
+    feedback_type: str,
+    context_summary: str,
+    correction: str,
+    session_id: str | None = None,
+    turn_id: str | None = None,
+    original_response: str = "",
+) -> str:
+    """Persist a correction/rating/tip against the workspace."""
+    from brain.company_brain.mcp_tools import company_brain_record_feedback as _impl
+
+    payload = _impl(
+        workspace_id,
+        feedback_type,
+        context_summary,
+        correction,
+        session_id=session_id,
+        turn_id=turn_id,
+        original_response=original_response,
+    )
+    return _cb_format(
+        f"## Company Brain feedback ({feedback_type})\n`{workspace_id}`",
+        payload,
+    )
+
+
+@mcp.tool()
+def company_brain_find_open_loops(
+    workspace_id: str,
+    limit: int = 50,
+    include_memories: bool = True,
+) -> str:
+    """List TODO/OPENLOOP/GFM tasks in the workspace + open_loop memories."""
+    from brain.company_brain.mcp_tools import company_brain_find_open_loops as _impl
+
+    payload = _impl(workspace_id, limit=limit, include_memories=include_memories)
+    count = payload.get("count", 0)
+    return _cb_format(
+        f"## Company Brain open loops ({count})\n`{workspace_id}`",
+        payload,
+    )
+
+
+@mcp.tool()
+def company_brain_resolve_entity(
+    workspace_id: str,
+    query: str,
+    kind: str | None = None,
+    limit: int = 5,
+) -> str:
+    """Resolve a name or semantic_id to entity candidates."""
+    from brain.company_brain.mcp_tools import company_brain_resolve_entity as _impl
+
+    payload = _impl(workspace_id, query, kind=kind, limit=limit)
+    matches = payload.get("matches", [])
+    return _cb_format(
+        f"## Company Brain entity matches ({len(matches)})\n`{workspace_id}` — {query!r}",
+        payload,
+    )
+
+
+@mcp.tool()
+def company_brain_audit_trace(
+    workspace_id: str,
+    limit: int = 50,
+    event_type: str | None = None,
+    include_tool_calls: bool = False,
+) -> str:
+    """Return recent Company Brain events for the workspace."""
+    from brain.company_brain.mcp_tools import company_brain_audit_trace as _impl
+
+    payload = _impl(
+        workspace_id,
+        limit=limit,
+        event_type=event_type,
+        include_tool_calls=include_tool_calls,
+    )
+    events = payload.get("events", [])
+    return _cb_format(
+        f"## Company Brain audit trace ({len(events)} events)\n`{workspace_id}`",
+        payload,
+    )
+
+
 # ── entrypoint ───────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
