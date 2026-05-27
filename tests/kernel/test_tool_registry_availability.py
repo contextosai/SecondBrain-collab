@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 from brain.kernel.contracts import SafetyClass, ToolSpec
 from brain.kernel.tooling.registry import ToolRegistry
 

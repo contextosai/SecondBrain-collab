@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 from brain.kernel.output_scrubber import ScrubRule, StreamingScrubber
 
 

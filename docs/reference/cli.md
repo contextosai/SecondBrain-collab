@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1222.
+Total commands documented: 1229.
 
 ## Command families
 
@@ -10346,9 +10346,44 @@ Import a skill folder or zip archive into the skill root.
 - `--path` — Target skill root directory (default: ./skills)
 - `--json` — Output JSON
 
+### `sb skills apply-edits`
+
+Apply bounded SkillOpt-style edits to a skill.
+
+**Arguments:**
+
+- `skill_name` (required)
+
+**Flags:**
+
+- `--edits` — JSON or YAML file containing SkillOpt-style edits
+- `--path` — Skill root directory (repeatable)
+- `--edit-budget` — Maximum number of edits to apply
+- `--candidate-output` — Write candidate SKILL.md content to this file
+- `--write, --dry-run` — Write the candidate back to SKILL.md. Defaults to dry-run.
+- `--json` — Output JSON
+
+### `sb skills build-candidate`
+
+Materialize a candidate SKILL.md from a bounded edit proposal.
+
+**Arguments:**
+
+- `skill_name` (required)
+
+**Flags:**
+
+- `--edits` — JSON or YAML SkillOpt-style edit proposal
+- `--path` — Skill root directory (repeatable)
+- `--run-state` — Update an optimizer run directory or run.json file with this candidate
+- `--candidate-output` — Candidate SKILL.md path to write. Defaults to run candidates directory.
+- `--apply-report-output` — Optional JSON apply report path. Defaults next to the candidate.
+- `--edit-budget` — Maximum number of edits to apply
+- `--json` — Output JSON
+
 ### `sb skills create`
 
-Scaffold a new skill folder with SKILL.md template.
+Scaffold a new optimizer-ready skill folder.
 
 **Arguments:**
 
@@ -10358,6 +10393,21 @@ Scaffold a new skill folder with SKILL.md template.
 
 - `--path` — Target skill root directory (default: ./skills)
 - `--description, -d` — Skill description
+- `--trigger` — Concrete activation phrase (repeatable)
+- `--negative-trigger` — Phrase that should not activate this skill (repeatable)
+- `--instruction` — Workflow instruction to include in SKILL.md (repeatable)
+- `--example` — Example request or behavior to include in SKILL.md (repeatable)
+- `--success-criterion` — Observable success criterion for this skill (repeatable)
+- `--failure-mode` — Known failure mode or boundary condition (repeatable)
+- `--validation-command` — Validation command for this skill (repeatable)
+- `--allowed-tool` — Tool or tool namespace this skill may use (repeatable)
+- `--required-tool` — Tool or tool namespace required for this skill (repeatable)
+- `--trust-level` — Skill trust level: local, reviewed, trusted, experimental, or deprecated
+- `--safety-class` — Skill safety class: read_only, standard, write, network, privileged, or destructive
+- `--eval-cases, --no-eval-cases` — Create references/eval_cases.yaml with train/selection/test cases
+- `--slow-update, --no-slow-update` — Include optimizer protected slow-update guidance markers
+- `--creation-brief, --no-creation-brief` — Create references/creation_brief.yaml with builder intent and capability contract
+- `--json` — Output JSON
 
 ### `sb skills docs-write`
 
@@ -10368,6 +10418,29 @@ Generate docs/reference/skills.md from SKILL.md frontmatter.
 - `--path` — Skill root directory (repeatable). Defaults to configured skill roots
 - `--output` — Markdown file to write
 - `--include-codex-home, --no-include-codex-home` — Also scan $CODEX_HOME/skills if configured
+- `--json` — Output JSON
+
+### `sb skills gate-candidate`
+
+Gate a candidate skill by strict held-out score improvement.
+
+**Arguments:**
+
+- `skill_name` (required)
+
+**Flags:**
+
+- `--baseline-score` — Held-out selection score for the current baseline skill
+- `--candidate-score` — Held-out selection score for the candidate skill
+- `--path` — Skill root directory (repeatable)
+- `--candidate` — Optional candidate SKILL.md path for provenance
+- `--edit-report` — Optional apply-edits report to attach to rejection buffer
+- `--rejected-buffer` — Write rejected-edit buffer entry here when the gate rejects
+- `--antahkarana-db` — Record the gate outcome into an Antahkarana SQLite database
+- `--run-state` — Update an optimizer run directory or run.json file with this gate
+- `--output` — Optional JSON or YAML gate result file to write
+- `--min-delta` — Minimum positive improvement required above baseline
+- `--fail-on-reject, --no-fail-on-reject` — Exit non-zero when the candidate is rejected
 - `--json` — Output JSON
 
 ### `sb skills install`
@@ -10401,6 +10474,50 @@ Discover local skill packs from skill roots.
 - `--include-codex-home, --no-include-codex-home` — Also scan $CODEX_HOME/skills if set
 - `--json` — Output JSON
 
+### `sb skills optimize-plan`
+
+Draft a validation-gated skill optimization plan.
+
+**Arguments:**
+
+- `skill_name` (required)
+
+**Flags:**
+
+- `--path` — Skill root directory (repeatable)
+- `--objective` — Optimization objective for this skill
+- `--evidence` — Scored rollout, replay, or benchmark evidence file (repeatable)
+- `--output` — Optional JSON or YAML plan file to write
+- `--json` — Output JSON
+
+### `sb skills optimize-start`
+
+Create a durable skill optimization run directory.
+
+**Arguments:**
+
+- `skill_name` (required)
+
+**Flags:**
+
+- `--path` — Skill root directory (repeatable)
+- `--objective` — Optimization objective for this skill
+- `--evidence` — Scored rollout, replay, or benchmark evidence file (repeatable)
+- `--run-dir` — Directory for optimizer run artifacts
+- `--json` — Output JSON
+
+### `sb skills optimize-status`
+
+Show durable skill optimization run status.
+
+**Arguments:**
+
+- `run_state` (required)
+
+**Flags:**
+
+- `--json` — Output JSON
+
 ### `sb skills pack`
 
 Pack a skill folder into a zip archive for sharing.
@@ -10413,6 +10530,25 @@ Pack a skill folder into a zip archive for sharing.
 
 - `--path` — Skill root directory (repeatable)
 - `-o, --output` — Output zip path (default: <name>.zip)
+
+### `sb skills propose-edits`
+
+Propose bounded SkillOpt-style edits from scored evidence.
+
+**Arguments:**
+
+- `skill_name` (required)
+
+**Flags:**
+
+- `--evidence` — Scored rollout, replay, or benchmark evidence file (repeatable)
+- `--path` — Skill root directory (repeatable)
+- `--edit-budget` — Maximum number of ranked evidence patterns to include
+- `--failure-threshold` — Normalized score below this is treated as failure evidence
+- `--success-threshold` — Normalized score at or above this is treated as success evidence
+- `--output` — Optional JSON or YAML edit proposal file to write
+- `--run-state` — Update an optimizer run directory or run.json file with this proposal
+- `--json` — Output JSON
 
 ### `sb skills registry-export`
 

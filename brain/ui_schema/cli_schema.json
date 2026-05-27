@@ -49293,12 +49293,19 @@
       "path_str": "sb skills",
       "subcommands": [
         "add",
+        "apply-edits",
+        "build-candidate",
         "create",
         "docs-write",
+        "gate-candidate",
         "install",
         "installed",
         "list",
+        "optimize-plan",
+        "optimize-start",
+        "optimize-status",
         "pack",
+        "propose-edits",
         "registry-export",
         "registry-refresh",
         "run",
@@ -49353,12 +49360,195 @@
     {
       "arguments": [
         {
+          "name": "skill_name",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Apply bounded SkillOpt-style edits to a skill.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--edits"
+          ],
+          "help": "JSON or YAML file containing SkillOpt-style edits",
+          "name": "edits",
+          "required": true,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--path"
+          ],
+          "help": "Skill root directory (repeatable)",
+          "multiple": true,
+          "name": "path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--edit-budget"
+          ],
+          "help": "Maximum number of edits to apply",
+          "name": "edit_budget",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--candidate-output"
+          ],
+          "help": "Write candidate SKILL.md content to this file",
+          "name": "candidate_output",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--write",
+            "--dry-run"
+          ],
+          "help": "Write the candidate back to SKILL.md. Defaults to dry-run.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "write",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "skills",
+        "apply-edits"
+      ],
+      "path_str": "sb skills apply-edits",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "skill_name",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Materialize a candidate SKILL.md from a bounded edit proposal.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--edits"
+          ],
+          "help": "JSON or YAML SkillOpt-style edit proposal",
+          "name": "edits",
+          "required": true,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--path"
+          ],
+          "help": "Skill root directory (repeatable)",
+          "multiple": true,
+          "name": "path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--run-state"
+          ],
+          "help": "Update an optimizer run directory or run.json file with this candidate",
+          "name": "run_state",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--candidate-output"
+          ],
+          "help": "Candidate SKILL.md path to write. Defaults to run candidates directory.",
+          "name": "candidate_output",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--apply-report-output"
+          ],
+          "help": "Optional JSON apply report path. Defaults next to the candidate.",
+          "name": "apply_report_output",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--edit-budget"
+          ],
+          "help": "Maximum number of edits to apply",
+          "name": "edit_budget",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "skills",
+        "build-candidate"
+      ],
+      "path_str": "sb skills build-candidate",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
           "name": "name",
           "required": true,
           "type": "text"
         }
       ],
-      "description": "Scaffold a new skill folder with SKILL.md template.",
+      "description": "Scaffold a new optimizer-ready skill folder.",
       "effect": "side_effecting",
       "flags": [
         {
@@ -49381,6 +49571,176 @@
           "name": "description",
           "required": false,
           "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--trigger"
+          ],
+          "help": "Concrete activation phrase (repeatable)",
+          "multiple": true,
+          "name": "trigger",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--negative-trigger"
+          ],
+          "help": "Phrase that should not activate this skill (repeatable)",
+          "multiple": true,
+          "name": "negative_trigger",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--instruction"
+          ],
+          "help": "Workflow instruction to include in SKILL.md (repeatable)",
+          "multiple": true,
+          "name": "instruction",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--example"
+          ],
+          "help": "Example request or behavior to include in SKILL.md (repeatable)",
+          "multiple": true,
+          "name": "example",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--success-criterion"
+          ],
+          "help": "Observable success criterion for this skill (repeatable)",
+          "multiple": true,
+          "name": "success_criterion",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--failure-mode"
+          ],
+          "help": "Known failure mode or boundary condition (repeatable)",
+          "multiple": true,
+          "name": "failure_mode",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--validation-command"
+          ],
+          "help": "Validation command for this skill (repeatable)",
+          "multiple": true,
+          "name": "validation_command",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--allowed-tool"
+          ],
+          "help": "Tool or tool namespace this skill may use (repeatable)",
+          "multiple": true,
+          "name": "allowed_tool",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--required-tool"
+          ],
+          "help": "Tool or tool namespace required for this skill (repeatable)",
+          "multiple": true,
+          "name": "required_tool",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "local",
+          "flags": [
+            "--trust-level"
+          ],
+          "help": "Skill trust level: local, reviewed, trusted, experimental, or deprecated",
+          "name": "trust_level",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": "standard",
+          "flags": [
+            "--safety-class"
+          ],
+          "help": "Skill safety class: read_only, standard, write, network, privileged, or destructive",
+          "name": "safety_class",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--eval-cases",
+            "--no-eval-cases"
+          ],
+          "help": "Create references/eval_cases.yaml with train/selection/test cases",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "eval_cases",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--slow-update",
+            "--no-slow-update"
+          ],
+          "help": "Include optimizer protected slow-update guidance markers",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "slow_update",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--creation-brief",
+            "--no-creation-brief"
+          ],
+          "help": "Create references/creation_brief.yaml with builder intent and capability contract",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "creation_brief",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
         }
       ],
       "hidden": false,
@@ -49453,6 +49813,154 @@
         "docs-write"
       ],
       "path_str": "sb skills docs-write",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "skill_name",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Gate a candidate skill by strict held-out score improvement.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--baseline-score"
+          ],
+          "help": "Held-out selection score for the current baseline skill",
+          "name": "baseline_score",
+          "required": true,
+          "type": "float"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--candidate-score"
+          ],
+          "help": "Held-out selection score for the candidate skill",
+          "name": "candidate_score",
+          "required": true,
+          "type": "float"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--path"
+          ],
+          "help": "Skill root directory (repeatable)",
+          "multiple": true,
+          "name": "path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--candidate"
+          ],
+          "help": "Optional candidate SKILL.md path for provenance",
+          "name": "candidate",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--edit-report"
+          ],
+          "help": "Optional apply-edits report to attach to rejection buffer",
+          "name": "edit_report",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--rejected-buffer"
+          ],
+          "help": "Write rejected-edit buffer entry here when the gate rejects",
+          "name": "rejected_buffer",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--antahkarana-db"
+          ],
+          "help": "Record the gate outcome into an Antahkarana SQLite database",
+          "name": "antahkarana_db",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--run-state"
+          ],
+          "help": "Update an optimizer run directory or run.json file with this gate",
+          "name": "run_state",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--output"
+          ],
+          "help": "Optional JSON or YAML gate result file to write",
+          "name": "output",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": 0.0,
+          "flags": [
+            "--min-delta"
+          ],
+          "help": "Minimum positive improvement required above baseline",
+          "name": "min_delta",
+          "required": false,
+          "type": "float range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--fail-on-reject",
+            "--no-fail-on-reject"
+          ],
+          "help": "Exit non-zero when the candidate is rejected",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "fail_on_reject",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "skills",
+        "gate-candidate"
+      ],
+      "path_str": "sb skills gate-candidate",
       "subcommands": []
     },
     {
@@ -49590,6 +50098,192 @@
           "type": "text"
         }
       ],
+      "description": "Draft a validation-gated skill optimization plan.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--path"
+          ],
+          "help": "Skill root directory (repeatable)",
+          "multiple": true,
+          "name": "path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--objective"
+          ],
+          "help": "Optimization objective for this skill",
+          "name": "objective",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--evidence"
+          ],
+          "help": "Scored rollout, replay, or benchmark evidence file (repeatable)",
+          "multiple": true,
+          "name": "evidence",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--output"
+          ],
+          "help": "Optional JSON or YAML plan file to write",
+          "name": "output",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "skills",
+        "optimize-plan"
+      ],
+      "path_str": "sb skills optimize-plan",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "skill_name",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Create a durable skill optimization run directory.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--path"
+          ],
+          "help": "Skill root directory (repeatable)",
+          "multiple": true,
+          "name": "path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--objective"
+          ],
+          "help": "Optimization objective for this skill",
+          "name": "objective",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--evidence"
+          ],
+          "help": "Scored rollout, replay, or benchmark evidence file (repeatable)",
+          "multiple": true,
+          "name": "evidence",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--run-dir"
+          ],
+          "help": "Directory for optimizer run artifacts",
+          "name": "run_dir",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "skills",
+        "optimize-start"
+      ],
+      "path_str": "sb skills optimize-start",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "run_state",
+          "required": true,
+          "type": "path"
+        }
+      ],
+      "description": "Show durable skill optimization run status.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "skills",
+        "optimize-status"
+      ],
+      "path_str": "sb skills optimize-status",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "skill_name",
+          "required": true,
+          "type": "text"
+        }
+      ],
       "description": "Pack a skill folder into a zip archive for sharing.",
       "effect": "side_effecting",
       "flags": [
@@ -49624,6 +50318,112 @@
         "pack"
       ],
       "path_str": "sb skills pack",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "skill_name",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Propose bounded SkillOpt-style edits from scored evidence.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--evidence"
+          ],
+          "help": "Scored rollout, replay, or benchmark evidence file (repeatable)",
+          "multiple": true,
+          "name": "evidence",
+          "required": true,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--path"
+          ],
+          "help": "Skill root directory (repeatable)",
+          "multiple": true,
+          "name": "path",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": 4,
+          "flags": [
+            "--edit-budget"
+          ],
+          "help": "Maximum number of ranked evidence patterns to include",
+          "name": "edit_budget",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": 0.8,
+          "flags": [
+            "--failure-threshold"
+          ],
+          "help": "Normalized score below this is treated as failure evidence",
+          "name": "failure_threshold",
+          "required": false,
+          "type": "float range"
+        },
+        {
+          "default": 0.95,
+          "flags": [
+            "--success-threshold"
+          ],
+          "help": "Normalized score at or above this is treated as success evidence",
+          "name": "success_threshold",
+          "required": false,
+          "type": "float range"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--output"
+          ],
+          "help": "Optional JSON or YAML edit proposal file to write",
+          "name": "output",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--run-state"
+          ],
+          "help": "Update an optimizer run directory or run.json file with this proposal",
+          "name": "run_state",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Output JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "skills",
+        "propose-edits"
+      ],
+      "path_str": "sb skills propose-edits",
       "subcommands": []
     },
     {
@@ -60171,8 +60971,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1040,
+    "commands": 1047,
     "groups": 185,
-    "total": 1225
+    "total": 1232
   }
 }
