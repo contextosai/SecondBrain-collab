@@ -2,6 +2,7 @@
 
 from unittest.mock import MagicMock, patch
 
+import brain.retrieve.reranker as reranker_module
 from brain.retrieve.hybrid import SearchResult
 from brain.retrieve.reranker import CrossEncoderReranker
 
@@ -72,3 +73,55 @@ class TestCrossEncoderReranker:
 
         results = reranker.rerank("query", candidates, top_k=3)
         assert len(results) == 3
+
+    @patch("brain.retrieve.reranker._get_cross_encoder")
+    def test_rerank_disabled_when_model_unavailable(self, mock_get_encoder):
+        # Mirrors CI / offline: the model is not cached and downloads are off,
+        # so loading raises. Reranking must degrade to the original fusion order
+        # instead of propagating the error.
+        mock_get_encoder.side_effect = RuntimeError("model not cached locally")
+
+        reranker = CrossEncoderReranker(model_name="missing-model")
+        candidates = [_make_result("a", score=0.1), _make_result("b", score=0.9)]
+
+        results = reranker.rerank("query", candidates, top_k=2)
+
+        assert [r.content for r in results] == ["a", "b"]
+        assert reranker._load_failed is True
+        # A second call short-circuits without retrying the (failed) load.
+        reranker.rerank("query", candidates, top_k=1)
+        assert mock_get_encoder.call_count == 1
+
+
+class TestCrossEncoderLocalFirst:
+    """The reranker is local-first: it never fetches over the network unless
+    SB_ALLOW_EMBEDDING_DOWNLOAD opts in, matching the embedding backend."""
+
+    def _patch_cross_encoder(self, monkeypatch):
+        calls: list[tuple[str, dict]] = []
+
+        class _FakeCrossEncoder:
+            def __init__(self, name, **kwargs):
+                calls.append((name, kwargs))
+
+        monkeypatch.setattr("sentence_transformers.CrossEncoder", _FakeCrossEncoder)
+        reranker_module._CROSS_ENCODER_CACHE.clear()
+        return calls
+
+    def test_uses_local_files_only_by_default(self, monkeypatch):
+        monkeypatch.delenv("SB_ALLOW_EMBEDDING_DOWNLOAD", raising=False)
+        calls = self._patch_cross_encoder(monkeypatch)
+
+        reranker_module._get_cross_encoder("some-model", device=None)
+
+        assert calls == [("some-model", {"device": None, "local_files_only": True})]
+        reranker_module._CROSS_ENCODER_CACHE.clear()
+
+    def test_allows_download_when_opted_in(self, monkeypatch):
+        monkeypatch.setenv("SB_ALLOW_EMBEDDING_DOWNLOAD", "1")
+        calls = self._patch_cross_encoder(monkeypatch)
+
+        reranker_module._get_cross_encoder("some-model", device="cpu")
+
+        assert calls == [("some-model", {"device": "cpu"})]
+        reranker_module._CROSS_ENCODER_CACHE.clear()

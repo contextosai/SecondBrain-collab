@@ -34,6 +34,20 @@ _CROSS_ENCODER_CACHE: dict[str, object] = {}
 _CROSS_ENCODER_LOCK = threading.Lock()
 
 
+def _allow_model_download() -> bool:
+    """Whether the reranker may fetch its model over the network.
+
+    Mirrors ``MemoryEmbeddingBackend`` so a single opt-in
+    (``SB_ALLOW_EMBEDDING_DOWNLOAD``) governs all local-ML model downloads.
+    """
+    return os.environ.get("SB_ALLOW_EMBEDDING_DOWNLOAD", "").lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
 def _get_cross_encoder(model_name: str, device: str | None = None):
     """Lazy-load the cross-encoder model on first use (thread-safe, per-model cache)."""
     cache_key = f"{model_name}:{device}"
@@ -50,7 +64,16 @@ def _get_cross_encoder(model_name: str, device: str | None = None):
                 "Install with: pip install 'secondbrain[reranker]'"
             ) from exc
         logger.info("Loading cross-encoder model: %s", model_name)
-        encoder = CrossEncoder(model_name, device=device)
+        # Local-first: never fetch the reranker over the network unless the
+        # operator explicitly opts in. Without this, sentence-transformers makes
+        # HuggingFace metadata/download calls on first use — which stall (and
+        # time out) offline and trigger a cold download on CI runners, starving
+        # the box and crashing parallel test workers. Matches the embedding
+        # backend's behavior so the reranker degrades to "no rerank" instead.
+        kwargs: dict[str, Any] = {"device": device}
+        if not _allow_model_download():
+            kwargs["local_files_only"] = True
+        encoder = CrossEncoder(model_name, **kwargs)
         _CROSS_ENCODER_CACHE[cache_key] = encoder
         return encoder
 
@@ -72,10 +95,23 @@ class CrossEncoderReranker:
         self.device = device
         self.batch_size = batch_size
         self._encoder = None
+        self._load_failed = False
 
     def _ensure_encoder(self):
-        if self._encoder is None:
-            self._encoder = _get_cross_encoder(self.model_name, self.device)
+        if self._encoder is None and not self._load_failed:
+            try:
+                self._encoder = _get_cross_encoder(self.model_name, self.device)
+            except Exception:
+                # Model unavailable locally (and downloads disabled), or the SDK
+                # is missing. Disable reranking for this instance instead of
+                # propagating — callers fall back to the original ranking.
+                logger.warning(
+                    "Cross-encoder model %r could not be loaded; reranking disabled "
+                    "(set SB_ALLOW_EMBEDDING_DOWNLOAD=1 to fetch it).",
+                    self.model_name,
+                    exc_info=True,
+                )
+                self._load_failed = True
         return self._encoder
 
     def rerank(
@@ -98,6 +134,9 @@ class CrossEncoderReranker:
             return []
 
         encoder = self._ensure_encoder()
+        if encoder is None:
+            # Reranker model could not be loaded — preserve fusion ranking.
+            return candidates[:top_k]
         pairs = [(query, c.content) for c in candidates]
 
         try:
