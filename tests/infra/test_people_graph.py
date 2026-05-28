@@ -739,7 +739,7 @@ def test_people_upsert_captures_profile_identity_fields(test_env):
         display_name="Test User",
         team="Acme Corp — Data Platform",
         timezone="Asia/Kolkata",
-        accounts={"github": "piyush", "slack": "U12345"},
+        accounts={"github": "operator", "slack": "U12345"},
         preferences={"diet": "vegetarian", "language": "English"},
         source_kind="self_profile",
         source_ref="seed:self-profile-fields",
@@ -748,7 +748,7 @@ def test_people_upsert_captures_profile_identity_fields(test_env):
 
     assert created["team"] == "Acme Corp — Data Platform"
     assert created["timezone"] == "Asia/Kolkata"
-    assert created["accounts"]["github"] == "piyush"
+    assert created["accounts"]["github"] == "operator"
     assert created["accounts"]["slack"] == "u12345"
     assert created["preferences"]["diet"] == "vegetarian"
     assert created["preferences"]["language"] == "English"

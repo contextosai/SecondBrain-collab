@@ -184,7 +184,7 @@ class TestDecisionActor:
             RuntimeDecisionRecord(
                 decision_key="support.meeting.extract",
                 actor_type=DecisionActorType.USER,
-                actor_id="piyush",
+                actor_id="operator",
             )
         )
 
@@ -196,7 +196,7 @@ class TestDecisionActor:
 
         user_only = decision_store.list_by_actor("user")
         assert len(user_only) == 1
-        assert user_only[0]["actor_id"] == "piyush"
+        assert user_only[0]["actor_id"] == "operator"
 
     def test_count_by_actor(self, decision_store: RuntimeDecisionStore):
         for _ in range(3):
