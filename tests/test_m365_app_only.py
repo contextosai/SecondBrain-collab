@@ -17,8 +17,8 @@ from brain.connectors.teams_tokens import TeamsTokenResolution
 def test_user_root_app_only_vs_me() -> None:
     # Delegated (no mailbox) ⇒ /me; app-only (mailbox set) ⇒ /users/{upn}.
     assert Microsoft365Connector()._user_root() == "/me"
-    conn = Microsoft365Connector(auth_provider="client_secret", mailbox="MMT5865@go-mmt.com")
-    assert conn._user_root() == "/users/MMT5865%40go-mmt.com"
+    conn = Microsoft365Connector(auth_provider="client_secret", mailbox="operator@example.com")
+    assert conn._user_root() == "/users/operator%40example.com"
 
 
 def test_client_secret_provider_is_allowed() -> None:
@@ -37,8 +37,8 @@ def test_mail_to_item_carries_triage_fields() -> None:
         "id": "1",
         "subject": "Re: pilot",
         "bodyPreview": "can you review?",
-        "from": {"emailAddress": {"address": "rm@go-mmt.com", "name": "Rajesh Magow"}},
-        "toRecipients": [{"emailAddress": {"address": "you@go-mmt.com", "name": "You"}}],
+        "from": {"emailAddress": {"address": "cl@example.com", "name": "Casey Lee"}},
+        "toRecipients": [{"emailAddress": {"address": "you@example.com", "name": "You"}}],
         "receivedDateTime": "2026-05-26T09:00:00Z",
         "isRead": False,
         "importance": "high",
@@ -51,7 +51,7 @@ def test_mail_to_item_carries_triage_fields() -> None:
     assert md["is_read"] is False
     assert md["flag_status"] == "flagged"
     assert md["web_link"] == "https://outlook/x"
-    assert any("you@go-mmt.com" in r for r in md["to_recipients"])
+    assert any("you@example.com" in r for r in md["to_recipients"])
     assert md["body_preview"] == "can you review?"
 
 
@@ -65,7 +65,7 @@ def test_app_only_token_is_cached_across_calls(tmp_path) -> None:
     cache = ConnectorCache(cache_dir=tmp_path, default_ttl_s=3600.0)
     conn = Microsoft365Connector(
         auth_provider="client_secret",
-        mailbox="MMT5865@go-mmt.com",
+        mailbox="operator@example.com",
         client_secret="dummy-secret",
         cache=cache,
     )
@@ -85,7 +85,7 @@ def test_app_only_token_cache_survives_new_connector(tmp_path) -> None:
     cache_a = ConnectorCache(cache_dir=tmp_path, default_ttl_s=3600.0)
     conn_a = Microsoft365Connector(
         auth_provider="client_secret",
-        mailbox="MMT5865@go-mmt.com",
+        mailbox="operator@example.com",
         client_secret="dummy-secret",
         cache=cache_a,
     )
@@ -95,7 +95,7 @@ def test_app_only_token_cache_survives_new_connector(tmp_path) -> None:
         cache_b = ConnectorCache(cache_dir=tmp_path, default_ttl_s=3600.0)
         conn_b = Microsoft365Connector(
             auth_provider="client_secret",
-            mailbox="MMT5865@go-mmt.com",
+            mailbox="operator@example.com",
             client_secret="dummy-secret",
             cache=cache_b,
         )
@@ -124,7 +124,7 @@ def test_cached_directory_call_short_circuits_second_call(tmp_path) -> None:
     cache = ConnectorCache(cache_dir=tmp_path, default_ttl_s=3600.0)
     conn = Microsoft365Connector(
         auth_provider="client_secret",
-        mailbox="MMT5865@go-mmt.com",
+        mailbox="operator@example.com",
         client_secret="dummy-secret",
         cache=cache,
     )

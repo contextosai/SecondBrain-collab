@@ -205,7 +205,7 @@ class TestSanitizeForTerminal:
         assert sanitize_for_terminal("") == ""
 
     def test_clean_text_unchanged(self):
-        text = "Meeting summary: Q3 targets reviewed. Action: Piyush to follow up."
+        text = "Meeting summary: Q3 targets reviewed. Action: operator to follow up."
         assert sanitize_for_terminal(text) == text
 
     def test_strips_null_and_bidi_in_one_pass(self):
