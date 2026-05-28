@@ -20,7 +20,7 @@ site.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from .events import CompactionTriggered, EventBus
 from .items import CompactionItem
@@ -45,6 +45,8 @@ __all__ = [
     "SummarizeStrategy",
     "TailWindowStrategy",
     "decision_to_item",
+    "dispatch_post_compact",
+    "dispatch_pre_compact",
     "format_structured_summary",
 ]
 
@@ -309,6 +311,84 @@ class SummarizeStrategy:
 # ---------------------------------------------------------------------------
 # Orchestrator
 # ---------------------------------------------------------------------------
+
+
+async def dispatch_pre_compact(
+    *,
+    run_id: str,
+    agent_name: str,
+    seq_start: int,
+    seq_end: int,
+    tokens_before: int | None,
+    reason: str = "context_overflow",
+    registry: Any | None = None,
+    timeout_s: float | None = None,
+) -> list:
+    """Fire :data:`HookEvent.PRE_COMPACT` on the event bus.
+
+    Thin wrapper for callers that own the seq range and tokens_before
+    *before* a compaction runs but don't want to import the hook
+    machinery directly. The session-based path
+    (:func:`brain.kernel.session_compactor.rewrite_session_in_place`)
+    already fires this internally; this helper exists for in-memory
+    compactors that don't go through that path.
+    """
+    # Imported lazily so this module stays import-cheap and so the
+    # hook taxonomy can't accidentally form an import cycle through
+    # compaction.
+    from brain.kernel.hook_registry import get_hook_registry
+    from brain.kernel.hooks import HookEvent, PreCompactPayload
+
+    reg = registry or get_hook_registry()
+    payload = PreCompactPayload(
+        event=HookEvent.PRE_COMPACT,
+        run_id=run_id,
+        agent_name=agent_name,
+        reason=reason,
+        seq_start=seq_start,
+        seq_end=seq_end,
+        tokens_before=tokens_before,
+    )
+    kwargs: dict[str, Any] = {}
+    if timeout_s is not None:
+        kwargs["timeout_s"] = timeout_s
+    return await reg.dispatch(HookEvent.PRE_COMPACT, payload, **kwargs)
+
+
+async def dispatch_post_compact(
+    *,
+    run_id: str,
+    agent_name: str,
+    decision: "CompactionDecision",
+    seq_start: int,
+    seq_end: int,
+    reason: str = "context_overflow",
+    registry: Any | None = None,
+    timeout_s: float | None = None,
+) -> list:
+    """Fire :data:`HookEvent.POST_COMPACT` on the event bus.
+
+    See :func:`dispatch_pre_compact` for the seam rationale.
+    """
+    from brain.kernel.hook_registry import get_hook_registry
+    from brain.kernel.hooks import HookEvent, PostCompactPayload
+
+    reg = registry or get_hook_registry()
+    payload = PostCompactPayload(
+        event=HookEvent.POST_COMPACT,
+        run_id=run_id,
+        agent_name=agent_name,
+        reason=reason,
+        seq_start=seq_start,
+        seq_end=seq_end,
+        tokens_before=decision.tokens_before,
+        tokens_after=decision.tokens_after,
+        summary_message=decision.summary_text,
+    )
+    kwargs: dict[str, Any] = {}
+    if timeout_s is not None:
+        kwargs["timeout_s"] = timeout_s
+    return await reg.dispatch(HookEvent.POST_COMPACT, payload, **kwargs)
 
 
 def decision_to_item(

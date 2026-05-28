@@ -19,7 +19,7 @@ from uuid import uuid4
 from brain.agent_identity import RunIdentity
 
 if TYPE_CHECKING:
-    from brain.agent_identity import IdentityClaim, Principal
+    from brain.agent_identity import IdentityClaim, Principal, SignedIdentityClaim
     from brain.codebase.working_set import WorkingSet
 
 
@@ -199,8 +199,19 @@ class RunContext:
     # Arbitrary metadata for pass-through
     metadata: dict[str, Any] = field(default_factory=dict)
 
-    # Canonical identity state for the run.
+    # Canonical identity state for the run — principal chain + attached
+    # HMAC identity-claim summary. This is the "who" + "on-behalf-of"
+    # envelope every existing audit and policy hook reads.
     identity: RunIdentity = field(default_factory=RunIdentity)
+
+    # Cryptographically signed identity claim (Wave 3A — Ed25519 JWS +
+    # AgentBillOfMaterials + replay-protection metadata). Optional; when
+    # populated the runner emits ``AgentMetadataItem.agent_version`` from
+    # ``signed_identity.abom.agent_version`` so downstream readers can
+    # answer "what build of which agent produced this transcript span?"
+    # without an out-of-band lookup. None means the run was started
+    # without a signed proof (legacy / dev / local runs).
+    signed_identity: "SignedIdentityClaim | None" = None
 
     # Internal: child span counter for nested tooling (lock keeps it thread-safe)
     _span_counter: int = field(default=0, repr=False)
@@ -235,6 +246,7 @@ class RunContext:
         created_at_iso: str | None = None,
         metadata: dict[str, Any] | None = None,
         identity: RunIdentity | None = None,
+        signed_identity: "SignedIdentityClaim | None" = None,
         principal_chain: "Iterable[Principal | Mapping[str, Any]] | None" = None,
         agent_identity_claim: "IdentityClaim | Mapping[str, Any] | None" = None,
         user_sid: str = "",
@@ -274,6 +286,7 @@ class RunContext:
                 principal_chain=principal_chain,
                 claim=agent_identity_claim,
             )
+        self.signed_identity = signed_identity
         self._span_counter = 0
         self._span_lock = threading.Lock()
 
@@ -312,6 +325,21 @@ class RunContext:
         """Serialized signed claim derived from canonical identity state."""
 
         return self.identity.claim
+
+    @property
+    def agent_version(self) -> str | None:
+        """Agent build version from the signed identity claim, if any.
+
+        Returns ``signed_identity.abom.agent_version`` when a cryptographic
+        proof is attached to this run, else ``None``. The runner uses this
+        to populate :attr:`AgentMetadataItem.agent_version` at run-start
+        and on every handoff so the audit transcript records *which build*
+        of the active agent was driving each span.
+        """
+
+        if self.signed_identity is None:
+            return None
+        return self.signed_identity.abom.agent_version
 
     def attach_agent_identity(
         self,
@@ -373,6 +401,11 @@ class RunContext:
             "budget": self.budget.to_dict(),
             "working_set": self.working_set.to_dict(),
             "identity": self.identity.to_dict(),
+            # to_dict on SignedIdentityClaim is wire-safe — encoded JWS +
+            # iat/exp/jti/kid + claim + abom. None when no proof attached.
+            "signed_identity": (
+                self.signed_identity.to_dict() if self.signed_identity is not None else None
+            ),
             "created_at_iso": self.created_at_iso,
             "elapsed_ms": self.elapsed_ms(),
             "metadata": self.metadata,
@@ -391,6 +424,7 @@ class RunContext:
         locale: LocaleCode = LocaleCode.EN_US,
         metadata: dict[str, Any] | None = None,
         identity: RunIdentity | None = None,
+        signed_identity: "SignedIdentityClaim | None" = None,
         principal_chain: "Iterable[Principal | Mapping[str, Any]] | None" = None,
         agent_identity_claim: "IdentityClaim | Mapping[str, Any] | None" = None,
         actor: str = "agent",
@@ -406,6 +440,7 @@ class RunContext:
             locale=locale,
             metadata=metadata or {},
             identity=identity,
+            signed_identity=signed_identity,
             principal_chain=principal_chain,
             agent_identity_claim=agent_identity_claim,
             actor=actor,

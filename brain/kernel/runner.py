@@ -41,7 +41,7 @@ import logging
 import threading
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
 
 from brain.kernel.agent_definition import AgentDefinition
@@ -88,6 +88,9 @@ from brain.kernel.stream_events import (
 from brain.kernel.tool import FunctionTool
 from brain.kernel.tool_use_tracker import ToolUseTracker
 from brain.kernel.usage import Usage
+
+if TYPE_CHECKING:
+    from brain.agent_identity import SignedIdentityClaim
 
 _LOG = logging.getLogger(__name__)
 
@@ -574,7 +577,9 @@ def _turn_context_from(ctx: RunContext, agent: AgentDefinition) -> TurnContextIt
     )
 
 
-def _agent_metadata_from(agent: AgentDefinition) -> AgentMetadataItem:
+def _agent_metadata_from(
+    agent: AgentDefinition, ctx: RunContext | None = None
+) -> AgentMetadataItem:
     """Snapshot the live agent definition into an :class:`AgentMetadataItem`.
 
     ``tools`` and ``handoffs`` are surfaced as name lists so a derived
@@ -582,6 +587,11 @@ def _agent_metadata_from(agent: AgentDefinition) -> AgentMetadataItem:
     full registry. Real tool objects expose ``.name``; non-function
     entries (strings, ToolSpecs, etc.) are coerced via ``str()`` as a
     last resort so a heterogeneous registry doesn't crash the emit.
+
+    Wave 3A: when ``ctx`` carries a signed identity claim, the agent
+    version recorded in its :class:`AgentBillOfMaterials` is stamped
+    onto the item. Without a signed claim the field stays ``None`` —
+    the historical contract for dev/local runs.
     """
     tools: list[str] = []
     for t in agent.tools:
@@ -595,13 +605,14 @@ def _agent_metadata_from(agent: AgentDefinition) -> AgentMetadataItem:
     output_schema_name = (
         type(agent.output_schema).__name__ if agent.output_schema is not None else None
     )
+    agent_version = ctx.agent_version if ctx is not None else None
     return AgentMetadataItem(
         agent_name=agent.name,
         agent_instructions=instructions,
         tools=tools,
         handoffs=handoffs,
         output_schema_name=output_schema_name,
-        agent_version=None,  # Wave 3 hooks AgentIdentity proof here.
+        agent_version=agent_version,
     )
 
 
@@ -642,10 +653,22 @@ class Runner:
         session: SessionProtocol | None = None,
         agent_registry: Mapping[str, AgentDefinition] | None = None,
         config: RunnerConfig | None = None,
+        identity: "SignedIdentityClaim | None" = None,
     ) -> RunResult:
-        """Drive *agent* to completion and return a :class:`RunResult`."""
+        """Drive *agent* to completion and return a :class:`RunResult`.
+
+        ``identity`` (Wave 3A) is an optional cryptographically signed
+        :class:`SignedIdentityClaim`. When provided it is stored on the
+        :class:`RunContext` as ``signed_identity`` so the runner can
+        stamp ``AgentMetadataItem.agent_version`` from the attached
+        :class:`AgentBillOfMaterials`. If ``ctx`` is also provided the
+        kwarg overrides any pre-existing ``ctx.signed_identity`` (last-
+        write-wins, matching the rest of Runner.run's per-call kwargs).
+        """
         cfg = config or RunnerConfig()
         ctx_local = ctx or RunContext(agent_name=agent.name)
+        if identity is not None:
+            ctx_local.signed_identity = identity
         registry = dict(agent_registry or {})
 
         async def _run() -> RunResult:
@@ -833,7 +856,7 @@ async def _execute(
     if sink.attached:
         initial_ctx = _turn_context_from(ctx, current_agent)
         await sink.emit_batch(
-            [initial_ctx, _agent_metadata_from(current_agent)],
+            [initial_ctx, _agent_metadata_from(current_agent, ctx)],
             source="runner",
         )
         last_turn_context = initial_ctx
@@ -1183,7 +1206,7 @@ async def _execute(
                     # the matching context.
                     if sink.attached:
                         new_ctx = _turn_context_from(ctx, current_agent)
-                        emit_items: list[RunItem] = [_agent_metadata_from(current_agent)]
+                        emit_items: list[RunItem] = [_agent_metadata_from(current_agent, ctx)]
                         if _turn_context_changed(new_ctx, last_turn_context):
                             emit_items.insert(0, new_ctx)
                             last_turn_context = new_ctx

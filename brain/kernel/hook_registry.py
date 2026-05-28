@@ -1,20 +1,45 @@
-"""Registry for pre/post tool-use hooks."""
+"""Registry for tool hooks and the event-hook taxonomy.
+
+Two surfaces live here for clarity (they were colocated when the
+event taxonomy landed in Wave 3C):
+
+* Tool hooks — sync ``before`` / ``after`` callbacks keyed by
+  tool_id glob. Used by
+  :class:`brain.kernel.tooling.executor.ToolExecutor`.
+* Event hooks — sync or async callables keyed by
+  :class:`brain.kernel.hooks.HookEvent`. Dispatched in parallel via
+  :meth:`HookRegistry.dispatch`, with per-hook timeout and the
+  three-state :class:`brain.kernel.hooks.HookOutcome` contract.
+"""
 
 from __future__ import annotations
 
+import asyncio
 import fnmatch
+import logging
 import threading
+import time
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
 from brain.kernel.hooks import (
     AuditLogHook,
     DestructiveCommandBlockerHook,
+    EventHookFn,
+    HookEvent,
+    HookOutcome,
+    HookPayloadBase,
+    HookResult,
     MemoryWriteValidationHook,
     PostToolHook,
     PreToolHook,
     SecretScanHook,
+    coerce_hook_return,
+    is_async_hook,
 )
+
+_LOG = logging.getLogger("brain.kernel.hooks")
 
 
 @dataclass
@@ -24,11 +49,32 @@ class _HookEntry:
     kind: str  # "pre" or "post"
 
 
+@dataclass
+class _EventHookEntry:
+    """One registered event-hook entry."""
+
+    hook: EventHookFn
+    priority: int = 0  # lower runs first within an event (gather is parallel
+    # but list order is preserved when reporting outcomes)
+    name: str = ""  # display name; defaults to qualname
+
+
+# Module-default per-hook timeout for :meth:`HookRegistry.dispatch`.
+# Five seconds matches the latency budget of the most aggressive
+# downstream subscriber (vault auto-ingest) on a cold cache. Callers
+# override per-event when they need a tighter SLO.
+DEFAULT_HOOK_TIMEOUT_S: float = 5.0
+
+
 class HookRegistry:
     """Thread-safe registry of pre/post hooks keyed by tool_id glob patterns."""
 
     def __init__(self, *, install_defaults: bool = True) -> None:
         self._entries: list[_HookEntry] = []
+        # Event hooks keyed by event. Lists are kept stable-sorted
+        # by priority (asc) at registration time so display + outcome
+        # order is deterministic.
+        self._event_entries: dict[HookEvent, list[_EventHookEntry]] = defaultdict(list)
         self._lock = threading.Lock()
         if install_defaults:
             audit = AuditLogHook()
@@ -75,6 +121,186 @@ class HookRegistry:
                 }
                 for e in self._entries
             ]
+
+    # ------------------------------------------------------------------
+    # Event-hook taxonomy (Wave 3C).
+    # ------------------------------------------------------------------
+
+    def register_event(
+        self,
+        event: HookEvent,
+        hook: EventHookFn,
+        *,
+        priority: int = 0,
+        name: str | None = None,
+    ) -> None:
+        """Register *hook* against *event*.
+
+        Lower ``priority`` values are listed first; ties preserve
+        registration order. ``name`` defaults to ``hook.__qualname__`` and
+        is surfaced by :meth:`list_event_hooks`.
+
+        The hook may be sync or async. Returning ``None`` →
+        :data:`HookResult.CONTINUE`. Returning :data:`HookResult.FAILED_ABORT`
+        signals the caller to stop the surrounding operation.
+        """
+        if not isinstance(event, HookEvent):
+            raise TypeError(f"event must be a HookEvent, got {type(event).__name__}")
+        if not callable(hook):
+            raise TypeError("hook must be callable")
+        display_name = name or getattr(hook, "__qualname__", repr(hook))
+        entry = _EventHookEntry(hook=hook, priority=int(priority), name=display_name)
+        with self._lock:
+            bucket = self._event_entries[event]
+            bucket.append(entry)
+            # Stable sort by priority — preserves registration order for ties.
+            bucket.sort(key=lambda e: e.priority)
+
+    def unregister_event(self, event: HookEvent, hook: EventHookFn) -> bool:
+        """Remove *hook* from *event*. Returns True iff a row was removed."""
+        with self._lock:
+            bucket = self._event_entries.get(event)
+            if not bucket:
+                return False
+            before = len(bucket)
+            bucket[:] = [e for e in bucket if e.hook is not hook]
+            return len(bucket) < before
+
+    def event_hooks_for(self, event: HookEvent) -> list[EventHookFn]:
+        """Return registered hooks for *event* in dispatch order."""
+        with self._lock:
+            return [e.hook for e in self._event_entries.get(event, [])]
+
+    def list_event_hooks(self) -> list[dict]:
+        """Return list of {event, priority, hook_name, hook_class} dicts."""
+        with self._lock:
+            rows: list[dict] = []
+            for event, bucket in self._event_entries.items():
+                for entry in bucket:
+                    rows.append(
+                        {
+                            "event": str(event),
+                            "priority": entry.priority,
+                            "hook_name": entry.name,
+                            "hook_class": type(entry.hook).__name__,
+                        }
+                    )
+            return rows
+
+    async def dispatch(
+        self,
+        event: HookEvent,
+        payload: HookPayloadBase,
+        *,
+        timeout_s: float = DEFAULT_HOOK_TIMEOUT_S,
+    ) -> list[HookOutcome]:
+        """Fire every registered hook for *event* in parallel.
+
+        Contract:
+
+        * Each hook runs in parallel via :func:`asyncio.gather`. Hook
+          execution order is non-deterministic within a single event; the
+          *returned outcomes list* follows registration order so callers
+          can correlate outcome → hook.
+        * Sync hooks are offloaded via :func:`asyncio.to_thread` so a
+          blocking hook can't stall the event loop.
+        * Each hook gets its own ``timeout_s`` via :func:`asyncio.wait_for`.
+          Timeouts → :data:`HookResult.FAILED_CONTINUE` (the operation
+          proceeds; the timeout is logged on the outcome).
+        * Exceptions inside a hook → :data:`HookResult.FAILED_CONTINUE`.
+          The exception text is captured on the outcome; other hooks
+          still run.
+        * Returning :data:`HookResult.FAILED_ABORT` from any hook signals
+          the caller (via :attr:`HookOutcome.should_abort`) to stop the
+          surrounding operation. The other hooks still run — abort is a
+          *signal*, not a cancellation.
+        * Returning ``None`` from a legacy hook → :data:`HookResult.CONTINUE`.
+        """
+        if not isinstance(event, HookEvent):
+            raise TypeError(f"event must be a HookEvent, got {type(event).__name__}")
+        if not isinstance(payload, HookPayloadBase):
+            raise TypeError(
+                f"payload must be a HookPayloadBase subclass, got {type(payload).__name__}"
+            )
+        with self._lock:
+            entries = list(self._event_entries.get(event, []))
+        if not entries:
+            return []
+
+        tasks = [
+            asyncio.create_task(
+                _run_one_event_hook(entry.hook, payload, timeout_s),
+                name=f"hook:{event}:{entry.name}",
+            )
+            for entry in entries
+        ]
+        # gather with return_exceptions=False because _run_one_event_hook
+        # already converts all exceptions into HookOutcome objects.
+        return await asyncio.gather(*tasks)
+
+
+async def _run_one_event_hook(
+    hook: EventHookFn,
+    payload: HookPayloadBase,
+    timeout_s: float,
+) -> HookOutcome:
+    """Run a single hook, applying timeout + exception isolation.
+
+    Returns a :class:`HookOutcome` for every outcome:
+    success / timeout / exception / failed-abort. Never raises.
+    """
+    start = time.monotonic()
+
+    async def _invoke() -> Any:
+        if is_async_hook(hook):
+            return await hook(payload)
+        # Offload sync hook so a blocking call doesn't stall the loop.
+        return await asyncio.to_thread(hook, payload)
+
+    try:
+        # ``shield`` would be wrong here — we want wait_for to cancel
+        # the inner task on timeout so a slow hook doesn't leak.
+        if timeout_s <= 0:
+            value = await _invoke()
+        else:
+            value = await asyncio.wait_for(_invoke(), timeout=timeout_s)
+    except asyncio.TimeoutError:
+        elapsed = time.monotonic() - start
+        _LOG.warning(
+            "hook timed out: hook=%s event=%s timeout_s=%.3f",
+            getattr(hook, "__qualname__", repr(hook)),
+            payload.event,
+            timeout_s,
+        )
+        return HookOutcome(
+            result=HookResult.FAILED_CONTINUE,
+            error=f"timeout after {timeout_s:.3f}s",
+            elapsed_s=elapsed,
+        )
+    except (KeyboardInterrupt, SystemExit):
+        # Never swallow these — they must propagate.
+        raise
+    except Exception as exc:  # noqa: BLE001 — explicit fail-soft path
+        elapsed = time.monotonic() - start
+        _LOG.warning(
+            "hook raised: hook=%s event=%s err=%s",
+            getattr(hook, "__qualname__", repr(hook)),
+            payload.event,
+            exc,
+        )
+        return HookOutcome(
+            result=HookResult.FAILED_CONTINUE,
+            error=f"{type(exc).__name__}: {exc}",
+            elapsed_s=elapsed,
+        )
+
+    elapsed = time.monotonic() - start
+    return coerce_hook_return(value, elapsed_s=elapsed)
+
+
+def should_abort(outcomes: list[HookOutcome]) -> bool:
+    """Helper: ``True`` iff any outcome demands the operation abort."""
+    return any(o.should_abort for o in outcomes)
 
 
 # Module-level singleton

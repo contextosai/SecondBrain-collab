@@ -41,12 +41,32 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import logging
 from collections.abc import Iterable
 from typing import Any
 
+from brain.kernel.hook_registry import HookRegistry, get_hook_registry
+from brain.kernel.hooks import (
+    HookEvent,
+    PostToolUsePayload,
+    PreToolUsePayload,
+    SessionStartPayload,
+    StopPayload,
+    SubagentStartPayload,
+    SubagentStopPayload,
+    UserPromptSubmitPayload,
+)
 from brain.kernel.run_context import RunContext
 
-__all__ = ["AgentHooks", "HookChain", "RunHooks"]
+__all__ = [
+    "AgentHooks",
+    "EventBridgeHooks",
+    "HookChain",
+    "RunHooks",
+    "make_event_bridge_chain",
+]
+
+_LOG = logging.getLogger("brain.kernel.lifecycle")
 
 
 # Methods that gained a trailing ``call_id`` parameter in slice 20.
@@ -246,3 +266,247 @@ async def _maybe_await(value: Any) -> Any:
     if asyncio.iscoroutine(value) or asyncio.isfuture(value):
         return await value
     return value
+
+
+# ---------------------------------------------------------------------------
+# Event bridge: translate existing :class:`RunHooks` callbacks into the
+# Wave-3C event-hook taxonomy (:mod:`brain.kernel.hooks` +
+# :class:`brain.kernel.hook_registry.HookRegistry`).
+#
+# Why a bridge? The runner already fires ``on_run_start``,
+# ``on_run_end``, ``on_tool_start``, ``on_tool_end`` etc. Rather than
+# editing the runner (owned by Wave 3A) we attach this bridge into the
+# existing :class:`HookChain` so the new event bus comes online for
+# free. Subagent start/stop and user-prompt-submit lack a 1:1 lifecycle
+# event today — they're surfaced via direct
+# :meth:`HookRegistry.dispatch` calls from
+# :mod:`brain.kernel.agent_as_tool` and the runner's prompt accept path
+# (wired in Wave 3A/3B follow-ups). For tool start/stop the bridge does
+# carry the existing call_id so audit consumers can correlate.
+#
+# Compaction events bracket the persisting work in
+# :mod:`brain.kernel.session_compactor` (not in this file) because the
+# pre/post seq window is only known there.
+# ---------------------------------------------------------------------------
+
+
+class EventBridgeHooks(RunHooks):
+    """Bridge :class:`RunHooks` callbacks into the event-hook taxonomy.
+
+    Construct with the desired :class:`HookRegistry` (defaults to the
+    process singleton) and a default per-hook ``timeout_s``. Add the
+    instance to a :class:`HookChain` and every lifecycle event becomes
+    a typed event-bus dispatch with the same back-compat that any other
+    chained hook gets.
+
+    The bridge is **fail-soft**: a dispatch error is logged at WARNING
+    and never re-raised. The underlying registry already wraps each
+    individual hook in its own exception isolation, so the only way
+    ``dispatch`` raises is on programmer error (bad payload type) —
+    which we swallow here so a misconfigured event subscriber can't
+    break a run.
+    """
+
+    def __init__(
+        self,
+        registry: HookRegistry | None = None,
+        *,
+        timeout_s: float | None = None,
+    ) -> None:
+        self._registry = registry or get_hook_registry()
+        self._timeout_s = timeout_s
+
+    @property
+    def registry(self) -> HookRegistry:
+        return self._registry
+
+    async def _emit(self, event: HookEvent, payload: Any) -> None:
+        try:
+            kwargs: dict[str, Any] = {}
+            if self._timeout_s is not None:
+                kwargs["timeout_s"] = self._timeout_s
+            await self._registry.dispatch(event, payload, **kwargs)
+        except Exception as exc:  # noqa: BLE001 — fail-soft per docstring
+            _LOG.warning(
+                "event bridge dispatch failed: event=%s err=%s",
+                event,
+                exc,
+            )
+
+    async def on_run_start(self, ctx: RunContext, agent_name: str, input: Any) -> None:
+        await self._emit(
+            HookEvent.SESSION_START,
+            SessionStartPayload(
+                event=HookEvent.SESSION_START,
+                run_id=str(getattr(ctx, "run_id", "") or ""),
+                agent_name=agent_name,
+                session_id=str(getattr(ctx, "session_id", "") or ""),
+                initial_prompt=str(input) if input is not None else None,
+            ),
+        )
+        # The first user prompt is also "submitted" at run start — fire
+        # USER_PROMPT_SUBMIT here so subscribers see it without
+        # needing a separate emit point in the runner's prompt-accept
+        # path. Multi-turn prompts (added via session.add_items mid-run)
+        # remain the responsibility of the runner once Wave 3A wires
+        # that emit point.
+        if input is not None:
+            await self._emit(
+                HookEvent.USER_PROMPT_SUBMIT,
+                UserPromptSubmitPayload(
+                    event=HookEvent.USER_PROMPT_SUBMIT,
+                    run_id=str(getattr(ctx, "run_id", "") or ""),
+                    agent_name=agent_name,
+                    prompt=str(input),
+                ),
+            )
+
+    async def on_run_end(self, ctx: RunContext, agent_name: str, output: Any) -> None:
+        # _finalize_failure stamps ``run_error`` on ctx.metadata when a
+        # run terminates abnormally. Use that to mark success=False so
+        # subscribers can distinguish clean stops from aborts.
+        meta = getattr(ctx, "metadata", None) or {}
+        run_error = meta.get("run_error") if isinstance(meta, dict) else None
+        turn_count = int(meta.get("turn_count", 0)) if isinstance(meta, dict) else 0
+        await self._emit(
+            HookEvent.STOP,
+            StopPayload(
+                event=HookEvent.STOP,
+                run_id=str(getattr(ctx, "run_id", "") or ""),
+                agent_name=agent_name,
+                success=run_error is None,
+                final_output=str(output) if output is not None else None,
+                turn_count=turn_count,
+                error=str(run_error) if run_error is not None else None,
+            ),
+        )
+
+    async def on_tool_start(
+        self,
+        ctx: RunContext,
+        agent_name: str,
+        tool_name: str,
+        tool_args: dict[str, Any],
+        call_id: str | None = None,
+    ) -> None:
+        await self._emit(
+            HookEvent.PRE_TOOL_USE,
+            PreToolUsePayload(
+                event=HookEvent.PRE_TOOL_USE,
+                run_id=str(getattr(ctx, "run_id", "") or ""),
+                agent_name=agent_name,
+                tool_name=tool_name,
+                call_id=call_id,
+                arguments=dict(tool_args or {}),
+            ),
+        )
+
+    async def on_tool_end(
+        self,
+        ctx: RunContext,
+        agent_name: str,
+        tool_name: str,
+        result: Any,
+        call_id: str | None = None,
+    ) -> None:
+        # Result shape is provider-dependent; best-effort feature-detect.
+        success = bool(getattr(result, "success", True))
+        error = getattr(result, "error", None)
+        latency = float(getattr(result, "latency_ms", 0.0) or 0.0)
+        output = getattr(result, "output", result)
+        await self._emit(
+            HookEvent.POST_TOOL_USE,
+            PostToolUsePayload(
+                event=HookEvent.POST_TOOL_USE,
+                run_id=str(getattr(ctx, "run_id", "") or ""),
+                agent_name=agent_name,
+                tool_name=tool_name,
+                call_id=call_id,
+                success=success,
+                error=str(error) if error else None,
+                output=output,
+                latency_ms=latency,
+            ),
+        )
+
+
+def make_event_bridge_chain(
+    *extra: _LifecycleBase,
+    registry: HookRegistry | None = None,
+    timeout_s: float | None = None,
+) -> HookChain:
+    """Convenience: return a :class:`HookChain` that fans out to the
+    event bridge plus any extra :class:`_LifecycleBase` you pass in.
+
+    Most callers will want this once at bootstrap to graft the event
+    bus onto the existing runner-driven hook fan-out::
+
+        chain = make_event_bridge_chain(MyMetricsHooks(), MyAuditHooks())
+        runner = Runner(..., hooks=chain)
+    """
+    bridge = EventBridgeHooks(registry=registry, timeout_s=timeout_s)
+    return HookChain([bridge, *extra])
+
+
+# Convenience helpers for the call sites (compaction + subagent paths)
+# that can't pipe through :class:`EventBridgeHooks` because they're not
+# routed via the lifecycle fan-out. Both are thin wrappers around
+# :meth:`HookRegistry.dispatch`; they exist so callers don't repeat
+# the import + payload-construct dance.
+
+
+async def emit_subagent_start(
+    *,
+    run_id: str,
+    agent_name: str,
+    subagent_name: str,
+    subagent_session_id: str,
+    parent_call_id: str | None = None,
+    registry: HookRegistry | None = None,
+    timeout_s: float | None = None,
+) -> list:
+    """Fire :data:`HookEvent.SUBAGENT_START`. Returns the outcome list."""
+    reg = registry or get_hook_registry()
+    payload = SubagentStartPayload(
+        event=HookEvent.SUBAGENT_START,
+        run_id=run_id,
+        agent_name=agent_name,
+        subagent_name=subagent_name,
+        subagent_session_id=subagent_session_id,
+        parent_call_id=parent_call_id,
+    )
+    kwargs: dict[str, Any] = {}
+    if timeout_s is not None:
+        kwargs["timeout_s"] = timeout_s
+    return await reg.dispatch(HookEvent.SUBAGENT_START, payload, **kwargs)
+
+
+async def emit_subagent_stop(
+    *,
+    run_id: str,
+    agent_name: str,
+    subagent_name: str,
+    subagent_session_id: str,
+    success: bool = True,
+    final_output: str | None = None,
+    registry: HookRegistry | None = None,
+    timeout_s: float | None = None,
+) -> list:
+    """Fire :data:`HookEvent.SUBAGENT_STOP`. Returns the outcome list."""
+    reg = registry or get_hook_registry()
+    payload = SubagentStopPayload(
+        event=HookEvent.SUBAGENT_STOP,
+        run_id=run_id,
+        agent_name=agent_name,
+        subagent_name=subagent_name,
+        subagent_session_id=subagent_session_id,
+        success=success,
+        final_output=final_output,
+    )
+    kwargs: dict[str, Any] = {}
+    if timeout_s is not None:
+        kwargs["timeout_s"] = timeout_s
+    return await reg.dispatch(HookEvent.SUBAGENT_STOP, payload, **kwargs)
+
+
+__all__ += ["emit_subagent_start", "emit_subagent_stop"]

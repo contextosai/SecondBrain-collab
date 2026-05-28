@@ -1,5 +1,6 @@
 """Agent identity contracts for governed SecondBrain execution."""
 
+from brain.agent_identity.abom import AgentBillOfMaterials, SessionSource
 from brain.agent_identity.claim import (
     CLAIM_VERSION,
     DEFAULT_AUDIENCE,
@@ -8,6 +9,20 @@ from brain.agent_identity.claim import (
     ClaimVerificationResult,
     IdentityClaim,
     LocalIdentityIssuer,
+)
+from brain.agent_identity.proof import (
+    ExpiredClaim,
+    IdentitySigner,
+    IdentityVerifier,
+    InvalidSignature,
+    JwtEnvelope,
+    JwtHeader,
+    ReplayedJti,
+    SignedIdentityClaim,
+    UnknownKid,
+    decode_jwt,
+    encode_jwt,
+    generate_keypair,
 )
 from brain.agent_identity.audit import identity_audit_log_kwargs
 from brain.agent_identity.context import (
@@ -22,7 +37,10 @@ from brain.agent_identity.keys import (
     DEFAULT_LOCAL_ISSUER,
     LocalIdentityKeyMaterial,
     LocalIdentityKeyStore,
+    generate_ed25519_keypair,
+    load_keyset_from_dir,
     local_identity_issuer,
+    write_keypair,
 )
 from brain.agent_identity.principal import (
     Principal,
@@ -76,16 +94,27 @@ __all__ = [
     "DEFAULT_IDENTITY_KEY_FILE",
     "DEFAULT_LOCAL_ISSUER",
     "SIGNATURE_ALGORITHM",
+    "AgentBillOfMaterials",
     "AgentURN",
     "ClaimVerificationResult",
+    "ExpiredClaim",
     "IdentityClaim",
+    "IdentitySigner",
+    "IdentityVerifier",
+    "InvalidSignature",
+    "JwtEnvelope",
+    "JwtHeader",
     "LocalIdentityKeyMaterial",
     "LocalIdentityKeyStore",
     "LocalIdentityIssuer",
     "Principal",
     "PrincipalKind",
+    "ReplayedJti",
     "RunIdentity",
     "Scope",
+    "SessionSource",
+    "SignedIdentityClaim",
+    "UnknownKid",
     "active_principal",
     "agent_principal",
     "agent_urn_from_manifest",
@@ -96,9 +125,14 @@ __all__ = [
     "claim_scopes",
     "claim_summary",
     "claim_to_dict",
+    "decode_jwt",
+    "encode_jwt",
     "extend_principal_chain",
+    "generate_ed25519_keypair",
+    "generate_keypair",
     "has_required_scopes",
     "identity_audit_log_kwargs",
+    "load_keyset_from_dir",
     "local_identity_issuer",
     "ensure_manifest_can_mint_identity",
     "manifest_identity_scopes",
@@ -120,4 +154,5 @@ __all__ = [
     "service_principal",
     "slugify_agent_name",
     "user_principal",
+    "write_keypair",
 ]

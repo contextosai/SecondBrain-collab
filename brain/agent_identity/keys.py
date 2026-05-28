@@ -13,6 +13,7 @@ from typing import Any
 from pydantic import BaseModel, ConfigDict, field_validator
 
 from brain.agent_identity.claim import LocalIdentityIssuer
+from brain.agent_identity.proof import generate_keypair as _generate_ed25519_raw_keypair
 
 DEFAULT_IDENTITY_KEY_FILE = "agent_identity_signing_key.json"
 DEFAULT_LOCAL_ISSUER = "secondbrain.local"
@@ -211,3 +212,124 @@ def local_identity_issuer(state_dir: Path | str) -> LocalIdentityIssuer:
     """Return a persisted local identity issuer for a state directory."""
 
     return LocalIdentityKeyStore(Path(state_dir)).identity_issuer()
+
+
+# ---------------------------------------------------------------------------
+# Ed25519 keypair persistence (Wave 3A — signed proof model).
+#
+# These helpers complement the HMAC-based ``LocalIdentityKeyStore`` above.
+# The store there manages symmetric HMAC secrets used by
+# :class:`LocalIdentityIssuer`; the helpers below manage **asymmetric**
+# Ed25519 keypairs used by :class:`brain.agent_identity.proof.IdentitySigner`.
+# Both can coexist in the same state directory — they use different filename
+# suffixes so neither can clobber the other.
+#
+# On-disk layout (all under one directory, one file per kid):
+#
+#   ``<state>/<kid>.priv.key`` — 32-byte raw private key, 0o600
+#   ``<state>/<kid>.pub.key``  — 32-byte raw public key,  0o644
+#
+# ``load_keyset_from_dir`` returns a kid → public-bytes dict suitable for
+# constructing an :class:`brain.agent_identity.proof.IdentityVerifier`.
+# ---------------------------------------------------------------------------
+
+
+_PRIVATE_KEY_SUFFIX = ".priv.key"
+_PUBLIC_KEY_SUFFIX = ".pub.key"
+
+
+def generate_ed25519_keypair() -> tuple[bytes, bytes]:
+    """Return ``(private_raw, public_raw)`` — both 32 bytes.
+
+    Thin re-export of :func:`brain.agent_identity.proof.generate_keypair`
+    so callers can stay inside the ``brain.agent_identity.keys`` import
+    namespace when working with persisted key material.
+    """
+
+    return _generate_ed25519_raw_keypair()
+
+
+def write_keypair(
+    path: Path | str,
+    *,
+    kid: str,
+    private: bytes,
+    public: bytes,
+) -> None:
+    """Persist a keypair to ``path/<kid>.priv.key`` and ``path/<kid>.pub.key``.
+
+    The private file is created with mode 0o600 (owner read/write only).
+    The public file is created with mode 0o644 so verifiers can read it
+    without owning the directory.
+
+    Both files are written atomically: data is written to a ``.tmp``
+    sibling and ``os.replace`` swaps it in. A crash mid-write therefore
+    cannot leave a half-written key on disk.
+
+    Raises:
+        ValueError: ``kid`` is empty or contains path separators.
+        ValueError: either key is not 32 bytes.
+    """
+
+    if not kid or not kid.strip():
+        raise ValueError("kid is required.")
+    if "/" in kid or "\\" in kid or kid in {".", ".."}:
+        raise ValueError(f"kid {kid!r} must not contain path separators.")
+    if len(private) != 32:
+        raise ValueError(f"Ed25519 private key must be 32 bytes, got {len(private)}.")
+    if len(public) != 32:
+        raise ValueError(f"Ed25519 public key must be 32 bytes, got {len(public)}.")
+    base = Path(path)
+    base.mkdir(parents=True, exist_ok=True)
+    _atomic_write_bytes(base / f"{kid}{_PRIVATE_KEY_SUFFIX}", private, mode=0o600)
+    _atomic_write_bytes(base / f"{kid}{_PUBLIC_KEY_SUFFIX}", public, mode=0o644)
+
+
+def load_keyset_from_dir(path: Path | str) -> dict[str, bytes]:
+    """Load every ``*.pub.key`` under ``path`` into a kid → bytes map.
+
+    Missing directory → empty dict. Malformed files (wrong length, not
+    readable) are silently skipped — the caller decides whether an empty
+    keyset is a fatal misconfiguration. Subdirectories are not recursed.
+    """
+
+    base = Path(path)
+    if not base.is_dir():
+        return {}
+    out: dict[str, bytes] = {}
+    for entry in sorted(base.iterdir()):
+        if not entry.is_file() or not entry.name.endswith(_PUBLIC_KEY_SUFFIX):
+            continue
+        kid = entry.name[: -len(_PUBLIC_KEY_SUFFIX)]
+        if not kid:
+            continue
+        try:
+            raw = entry.read_bytes()
+        except OSError:  # silent-ok: fail-soft, verifier will surface the gap
+            continue
+        if len(raw) != 32:  # not an Ed25519 public key — skip
+            continue
+        out[kid] = raw
+    return out
+
+
+def _atomic_write_bytes(path: Path, data: bytes, *, mode: int) -> None:
+    """Write ``data`` to ``path`` atomically with the given POSIX mode."""
+
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+    fd = os.open(tmp, flags, mode)
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+    except BaseException:
+        try:
+            tmp.unlink()
+        except OSError:
+            pass
+        raise
+    os.replace(tmp, path)
+    try:
+        path.chmod(mode)
+    except OSError:  # silent-ok: fail-soft on filesystems without chmod
+        pass

@@ -37,11 +37,14 @@ Example::
 
 from __future__ import annotations
 
+import contextvars
 import inspect
+import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
 from brain.kernel.agent_definition import AgentDefinition
+from brain.kernel.agent_graph_store import AgentGraphStore, SpawnEdgeStatus
 from brain.kernel.function_schema import function_schema
 from brain.kernel.items import SubagentStartItem, SubagentStopItem
 from brain.kernel.run_context import RunContext
@@ -49,11 +52,56 @@ from brain.kernel.run_result import RunResult
 from brain.kernel.tool import FunctionTool
 
 __all__ = [
+    "AGENT_GRAPH_STORE_KEY",
     "OutputExtractor",
     "SubRunFn",
     "agent_as_tool",
     "default_sub_runner",
+    "outer_call_id",
+    "set_outer_call_id",
 ]
+
+
+_LOG = logging.getLogger(__name__)
+
+
+# Sentinel key on RunContext.metadata that carries the parent run's
+# :class:`AgentGraphStore` through the tool boundary. KernelBootstrap
+# (and any caller that wants ledgering) writes to this slot before
+# launching the runner; agent_as_tool's wrapper reads it. Absent slot =
+# silent skip — the ledger is an opt-in concern.
+AGENT_GRAPH_STORE_KEY = "__agent_graph_store__"
+
+
+# Contextvar surfacing the outermost tool call_id at the moment a
+# sub-agent is about to be spawned. The runner has the call_id when it
+# invokes a FunctionTool (``tool.invoke(ctx, args)`` is called inside
+# ``_invoke_tool_collected`` with a known ``call.call_id``) but does
+# not pass it through the tool API. To avoid a runner change here, we
+# expose a ``set_outer_call_id`` helper any caller can use to stash it
+# before invocation — Wave 2 left this as a TODO; Wave 3B introduces
+# the slot. If unset, ``parent_call_id`` stays ``None`` (the current
+# behaviour).
+_outer_call_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "kernel_outer_call_id", default=None
+)
+
+
+def set_outer_call_id(call_id: str | None) -> contextvars.Token[str | None]:
+    """Stash *call_id* as the active outer call_id for the current context.
+
+    Returns the token so callers can ``reset`` after the inner
+    invocation returns, restoring the previous value. Intended for
+    library code that has the call_id (the runner, an MCP server, a
+    test harness) and wants to make it visible to deeply-nested
+    primitives without threading a new parameter.
+    """
+    return _outer_call_id_var.set(call_id)
+
+
+def outer_call_id() -> str | None:
+    """Return the currently-set outer call_id, or ``None`` when unset."""
+    return _outer_call_id_var.get()
 
 
 class SubRunFn(Protocol):
@@ -121,16 +169,31 @@ def agent_as_tool(
         # the parent so a replay of the parent shows when the
         # delegation happened.
         sink = parent_ctx.metadata.get("__emission_sink__")
-        sub_metadata = {k: v for k, v in parent_ctx.metadata.items() if k != "__emission_sink__"}
+        graph_store: AgentGraphStore | None = parent_ctx.metadata.get(AGENT_GRAPH_STORE_KEY)
+        sub_metadata = {
+            k: v
+            for k, v in parent_ctx.metadata.items()
+            if k not in ("__emission_sink__", AGENT_GRAPH_STORE_KEY)
+        }
         sub_metadata.update(
             parent_run_id=parent_ctx.run_id,
             parent_trace_id=parent_ctx.trace_id,
         )
+        # The sub-run gets its own ledger reference too so any further
+        # delegation it performs (sub-sub-agent) lands in the same
+        # store rooted at the same parent ancestry.
+        if graph_store is not None:
+            sub_metadata[AGENT_GRAPH_STORE_KEY] = graph_store
         sub_ctx = RunContext(
             agent_name=agent.name,
             session_id=parent_ctx.session_id,
             metadata=sub_metadata,
         )
+
+        # Pick up the outer call_id surfaced via the public contextvar
+        # if a caller set one. Defaults to None — matches the pre-3B
+        # behaviour exactly.
+        parent_call_id = outer_call_id()
 
         # Wave 2: emit SubagentStart on the parent BEFORE the sub-runner
         # begins so even a crashing sub-run leaves an audit trail.
@@ -139,16 +202,42 @@ def agent_as_tool(
                 agent_name=parent_ctx.agent_name,
                 subagent_name=agent.name,
                 subagent_session_id=sub_ctx.run_id,
-                parent_call_id=None,  # call_id isn't reachable from the tool boundary
+                parent_call_id=parent_call_id,
             )
             await sink.emit(start_item, source="runner")
 
+        # Wave 3B: upsert OPEN edge into the parent/child ledger. Run
+        # *before* the sub-runner so even a crashing sub-run leaves the
+        # edge visible (the finally arm flips it to FAILED). All ledger
+        # writes are best-effort — a failing store must never crash the
+        # sub-run that's being recorded.
+        if graph_store is not None:
+            try:
+                await graph_store.upsert_spawn_edge(
+                    parent_thread_id=parent_ctx.run_id,
+                    child_thread_id=sub_ctx.run_id,
+                    subagent_name=agent.name,
+                    status=SpawnEdgeStatus.OPEN,
+                    parent_call_id=parent_call_id,
+                )
+            except Exception:  # noqa: BLE001 — audit must not block the run
+                _LOG.debug("agent_graph_store upsert (OPEN) failed", exc_info=True)
+
         success = True
+        cancelled = False
         final_text: str | None = None
+        error_text: str | None = None
         try:
             result = await sub_runner(agent, input, ctx=sub_ctx)
-        except Exception:
+        except BaseException as exc:
             success = False
+            error_text = f"{type(exc).__name__}: {exc}"[:200]
+            # CancelledError must be flagged separately so the ledger can
+            # distinguish operator/parent cancellation from a crash.
+            from concurrent.futures import CancelledError as _CFCancelledError
+
+            if isinstance(exc, _CFCancelledError) or type(exc).__name__ == "CancelledError":
+                cancelled = True
             raise
         finally:
             # Compose the SubagentStop emission AFTER the run returns so
@@ -161,6 +250,7 @@ def agent_as_tool(
                     )
                     if result.error:
                         success = False
+                        error_text = str(result.error)[:200]
                 stop_item = SubagentStopItem(
                     agent_name=parent_ctx.agent_name,
                     subagent_name=agent.name,
@@ -169,6 +259,37 @@ def agent_as_tool(
                     final_output=final_text,
                 )
                 await sink.emit(stop_item, source="runner")
+            elif success and "result" in locals():
+                # Even without a sink we need to compute success/error
+                # for the ledger flip below.
+                if result.error:
+                    success = False
+                    error_text = str(result.error)[:200]
+                else:
+                    final_text = (
+                        str(result.final_output) if result.final_output is not None else None
+                    )
+
+            if graph_store is not None:
+                if cancelled:
+                    final_status = SpawnEdgeStatus.CANCELLED
+                elif success:
+                    final_status = SpawnEdgeStatus.CLOSED
+                else:
+                    final_status = SpawnEdgeStatus.FAILED
+                meta: dict[str, Any] = {}
+                if final_text is not None:
+                    meta["final_output_preview"] = final_text[:200]
+                if error_text is not None:
+                    meta["error"] = error_text
+                try:
+                    await graph_store.set_spawn_edge_status(
+                        child_thread_id=sub_ctx.run_id,
+                        status=final_status,
+                        metadata=meta,
+                    )
+                except Exception:  # noqa: BLE001 — audit must not block the run
+                    _LOG.debug("agent_graph_store set_status failed", exc_info=True)
 
         if output_extractor is None:
             return _default_extract(result)

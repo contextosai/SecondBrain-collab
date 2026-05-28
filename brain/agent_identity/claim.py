@@ -68,6 +68,11 @@ class IdentityClaim(BaseModel):
     delegation_depth: int = Field(default=0, ge=0)
     parent_claim_hash: str = ""
     key_id: str = Field(default="", alias="kid")
+    # Tenancy + run-correlation fields. All default to None so legacy
+    # callers (HMAC issuer, older vault entries) keep working.
+    account_id: str | None = Field(default=None)
+    plan_type: str | None = Field(default=None)
+    agent_runtime_id: str | None = Field(default=None)
     claim_hash: str = ""
     signature: str = Field(default="", alias="sig")
 

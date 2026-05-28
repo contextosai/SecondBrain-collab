@@ -31,6 +31,12 @@ import logging
 
 from brain.kernel.compaction import CompactionDecision, CompactStrategy, decision_to_item
 from brain.kernel.event_envelope import EnvelopedItem, make_envelope
+from brain.kernel.hook_registry import HookRegistry, get_hook_registry
+from brain.kernel.hooks import (
+    HookEvent,
+    PostCompactPayload,
+    PreCompactPayload,
+)
 from brain.kernel.policies import ChatMessage
 from brain.kernel.session import SessionProtocol
 
@@ -82,6 +88,10 @@ async def rewrite_session_in_place(
     limit: int | None = None,
     run_id: str = "",
     trace_id: str | None = None,
+    agent_name: str = "framework",
+    reason: str = "context_overflow",
+    hook_registry: HookRegistry | None = None,
+    fire_hooks: bool = True,
 ) -> CompactionDecision:
     """Compact + persist back: clear and repopulate the session.
 
@@ -118,6 +128,37 @@ async def rewrite_session_in_place(
         except Exception:  # noqa: BLE001 — best-effort audit metadata
             _LOG.debug("rewrite_session_in_place: get_items_with_seq failed", exc_info=True)
 
+    # Wave 3C: fire PRE_COMPACT *before* clearing so subscribers see the
+    # actual seq range that's about to vanish. Dispatch is fail-soft —
+    # a misbehaving hook can't block the rewrite. abort signals are
+    # respected: if any pre-compact hook returns FAILED_ABORT we return
+    # the read-only decision without persisting the rewrite. The
+    # session is still intact at this point.
+    if fire_hooks:
+        registry = hook_registry or get_hook_registry()
+        pre_payload = PreCompactPayload(
+            event=HookEvent.PRE_COMPACT,
+            run_id=run_id,
+            agent_name=agent_name,
+            reason=reason,
+            seq_start=original_range[0],
+            seq_end=original_range[1],
+            tokens_before=decision.tokens_before,
+        )
+        try:
+            pre_outcomes = await registry.dispatch(HookEvent.PRE_COMPACT, pre_payload)
+        except Exception:  # noqa: BLE001 — dispatch should not raise
+            pre_outcomes = []
+            _LOG.debug("rewrite_session_in_place: pre_compact dispatch raised", exc_info=True)
+        if any(o.should_abort for o in pre_outcomes):
+            _LOG.info(
+                "rewrite_session_in_place: aborted by pre_compact hook (seq=%s..%s, hooks=%d)",
+                original_range[0],
+                original_range[1],
+                len(pre_outcomes),
+            )
+            return decision
+
     await session.clear_session()
     if decision.messages:
         await session.add_items([dict(m) for m in decision.messages])
@@ -149,4 +190,27 @@ async def rewrite_session_in_place(
             await add_enveloped([EnvelopedItem(envelope=env, item=item)])
         except Exception:  # noqa: BLE001
             _LOG.debug("rewrite_session_in_place: add_enveloped failed", exc_info=True)
+
+    # Wave 3C: fire POST_COMPACT after persistence completes so
+    # subscribers observe the final state (CompactionItem already
+    # landed, new compacted history already readable). tokens_after
+    # comes from the decision, summary_message from the synthetic.
+    if fire_hooks:
+        registry = hook_registry or get_hook_registry()
+        post_payload = PostCompactPayload(
+            event=HookEvent.POST_COMPACT,
+            run_id=run_id,
+            agent_name=agent_name,
+            reason=reason,
+            seq_start=original_range[0],
+            seq_end=original_range[1],
+            tokens_before=decision.tokens_before,
+            tokens_after=decision.tokens_after,
+            summary_message=decision.summary_text,
+        )
+        try:
+            await registry.dispatch(HookEvent.POST_COMPACT, post_payload)
+        except Exception:  # noqa: BLE001 — dispatch should not raise
+            _LOG.debug("rewrite_session_in_place: post_compact dispatch raised", exc_info=True)
+
     return decision

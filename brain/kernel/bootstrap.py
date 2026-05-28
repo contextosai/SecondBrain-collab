@@ -37,6 +37,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from brain.kernel.agent_as_tool import AGENT_GRAPH_STORE_KEY
+from brain.kernel.agent_graph_store import AgentGraphStore, SQLiteAgentGraphStore
 from brain.kernel.antahkarana_bridge import (
     AntahkaranaHooks,
     sabha_consensus_guardrail,
@@ -48,6 +50,7 @@ from brain.kernel.handoff import Handoff
 from brain.kernel.karma_session import KarmaRecordingHooks, record_run_to_karma
 from brain.kernel.lifecycle import HookChain, RunHooks
 from brain.kernel.prana_budget import PranaBudgetHooks
+from brain.kernel.run_context import RunContext
 from brain.kernel.runner import RunnerConfig
 
 __all__ = ["KernelBootstrap"]
@@ -67,6 +70,7 @@ class KernelBootstrap:
 
     stack: Any = None
     ledger: Any = None
+    graph_store: AgentGraphStore | None = None
 
     # ------------------------------------------------------------------
     # Construction
@@ -85,6 +89,8 @@ class KernelBootstrap:
         memory_store: Any = None,
         llm_provider: Any = None,
         enable_karma_autotune_bridge: bool = False,
+        agent_graph_store: AgentGraphStore | None = None,
+        agent_graph_db_path: str | Path | None = None,
     ) -> "KernelBootstrap":
         """Build a fully-wired bootstrap.
 
@@ -107,6 +113,15 @@ class KernelBootstrap:
         instantiation. Default is ``False`` (matches the system-wide
         default) — turn it on when running ``sb agent`` flows that
         should feed autotune ideas off regretted runs.
+
+        ``agent_graph_store`` plugs in an explicit
+        :class:`AgentGraphStore` instance; otherwise, when
+        ``agent_graph_db_path`` is given a
+        :class:`SQLiteAgentGraphStore` is opened there. Pass neither
+        to skip the ledger entirely (default). When attached, the
+        store is threaded into every :meth:`runner_config`-built ctx
+        via :meth:`attach_to_ctx`, so :mod:`agent_as_tool` writes
+        OPEN/CLOSED/FAILED/CANCELLED edges automatically.
         """
         from brain.antahkarana.config import AntahkaranaConfig
 
@@ -154,7 +169,26 @@ class KernelBootstrap:
                     )
                 else:
                     raise
-        return cls(stack=stack, ledger=ledger)
+
+        # Resolve the agent-graph store. Explicit instance > opened
+        # SQLite path > nothing. Errors are downgraded to a warning so
+        # the bootstrap stays usable when the ledger DB is unreachable.
+        graph_store: AgentGraphStore | None = agent_graph_store
+        if graph_store is None and agent_graph_db_path is not None:
+            try:
+                graph_store = SQLiteAgentGraphStore.open(agent_graph_db_path)
+            except Exception as exc:
+                if suppress_init_errors:
+                    log.warning(
+                        "KernelBootstrap: agent_graph_store init failed at %s (%s) — "
+                        "ledger disabled for this run",
+                        agent_graph_db_path,
+                        exc,
+                    )
+                else:
+                    raise
+
+        return cls(stack=stack, ledger=ledger, graph_store=graph_store)
 
     # ------------------------------------------------------------------
     # Hook chain factory
@@ -279,3 +313,27 @@ class KernelBootstrap:
     @property
     def has_karma(self) -> bool:
         return self.ledger is not None
+
+    @property
+    def has_graph_store(self) -> bool:
+        return self.graph_store is not None
+
+    # ------------------------------------------------------------------
+    # Runtime wiring helpers
+    # ------------------------------------------------------------------
+
+    def attach_to_ctx(self, ctx: RunContext) -> RunContext:
+        """Install the bootstrap's :class:`AgentGraphStore` on *ctx*.
+
+        Called right before :meth:`Runner.run` to surface the ledger
+        to :mod:`agent_as_tool`. No-op if no store is attached.
+        Returns ``ctx`` for chaining.
+
+        The runner currently has no awareness of the graph store —
+        the slot lives on :attr:`RunContext.metadata` and is read
+        from agent_as_tool's tool boundary, mirroring the
+        ``__emission_sink__`` plumbing pattern Wave 2 introduced.
+        """
+        if self.graph_store is not None:
+            ctx.metadata[AGENT_GRAPH_STORE_KEY] = self.graph_store
+        return ctx
