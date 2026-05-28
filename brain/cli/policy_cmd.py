@@ -265,3 +265,258 @@ def register(app: typer.Typer) -> None:
         ):
             table.add_row(key, str(row.get(key) or ""))
         console.print(table)
+
+    # ------------------------------------------------------------------
+    # Wave 4A — ExecPolicy DSL commands
+    # ------------------------------------------------------------------
+    #
+    # ``check`` / ``check-net`` / ``list`` / ``validate`` / ``explain``
+    # operate over the kernel's :class:`brain.kernel.execpolicy.ExecPolicy`
+    # surface. They are read-only inspection commands — none mutates the
+    # loaded rules. ``validate`` is the operator's pre-flight before
+    # dropping a new file into ``~/.secondbrain/policies/``.
+
+    def _parse_arg_kv(values: list[str] | None) -> dict[str, str]:
+        """Parse a list of ``--arg key=value`` strings into a dict.
+
+        Values stay strings — the policy layer tokenises them, so JSON-
+        decoding would just lose information. Callers wanting nested
+        structures should pre-serialise (``--arg payload='{"a":1}'``).
+        """
+        if not values:
+            return {}
+        parsed: dict[str, str] = {}
+        for raw in values:
+            if "=" not in raw:
+                raise typer.BadParameter(f"--arg must be key=value, got {raw!r}")
+            key, _, val = raw.partition("=")
+            key = key.strip()
+            if not key:
+                raise typer.BadParameter(f"--arg key cannot be empty: {raw!r}")
+            parsed[key] = val
+        return parsed
+
+    def _decision_style(decision_value: str) -> str:
+        match decision_value:
+            case "forbidden":
+                return "red"
+            case "prompt":
+                return "yellow"
+            case "allow":
+                return "green"
+            case _:
+                return "white"
+
+    @app.command("check")
+    def policy_check(
+        tool: str = typer.Argument(..., help="Tool name to evaluate."),
+        arg: list[str] | None = typer.Option(
+            None,
+            "--arg",
+            help="Tool argument as key=value. Repeat for multiple. "
+            "Use --arg command='git push --force' for shell-style tools.",
+        ),
+        json_out: bool = typer.Option(False, "--json", help="Emit JSON instead of a table."),
+    ) -> None:
+        """Evaluate *tool* against the loaded ExecPolicy."""
+        from brain.kernel.execpolicy import get_default_policy
+
+        arguments = _parse_arg_kv(arg)
+        try:
+            policy = get_default_policy()
+        except Exception as exc:  # noqa: BLE001
+            console.print(f"[red]Failed to load default policy: {exc}[/red]")
+            raise typer.Exit(2) from None
+        decision = policy.check_tool(tool, arguments)
+        payload = {
+            "tool": tool,
+            "arguments": arguments,
+            "decision": decision.decision.value,
+            "heuristic_applied": decision.heuristic_applied,
+            "matched_rules": [
+                {
+                    "rule": m.rule_name,
+                    "decision": m.decision.value,
+                    "justification": m.justification,
+                }
+                for m in decision.matched_rules
+            ],
+        }
+        if json_out:
+            typer.echo(json.dumps(payload, indent=2, ensure_ascii=True))
+            return
+        style = _decision_style(decision.decision.value)
+        console.print(
+            f"Decision: [{style}]{decision.decision.value.upper()}[/{style}] "
+            f"({'heuristic' if decision.heuristic_applied else 'rule-matched'})"
+        )
+        if decision.matched_rules:
+            table = Table(title=f"Matched rules for {tool}")
+            table.add_column("Rule", style="cyan")
+            table.add_column("Decision", style="magenta")
+            table.add_column("Justification", style="white")
+            for m in decision.matched_rules:
+                table.add_row(m.rule_name, m.decision.value, m.justification)
+            console.print(table)
+
+    @app.command("check-net")
+    def policy_check_net(
+        host: str = typer.Argument(..., help="Host to evaluate (e.g. api.openai.com)."),
+        protocol: str = typer.Option("https", "--protocol", help="http | https | *"),
+        json_out: bool = typer.Option(False, "--json", help="Emit JSON instead of a table."),
+    ) -> None:
+        """Evaluate ``protocol://host`` against the loaded ExecPolicy network rules."""
+        from brain.kernel.execpolicy import get_default_policy
+
+        try:
+            policy = get_default_policy()
+        except Exception as exc:  # noqa: BLE001
+            console.print(f"[red]Failed to load default policy: {exc}[/red]")
+            raise typer.Exit(2) from None
+        decision = policy.check_network(host=host, protocol=protocol)
+        payload = {
+            "host": host,
+            "protocol": protocol,
+            "decision": decision.decision.value,
+            "matched_rules": [
+                {
+                    "rule": m.rule_name,
+                    "decision": m.decision.value,
+                    "justification": m.justification,
+                }
+                for m in decision.matched_rules
+            ],
+        }
+        if json_out:
+            typer.echo(json.dumps(payload, indent=2, ensure_ascii=True))
+            return
+        style = _decision_style(decision.decision.value)
+        console.print(f"{protocol}://{host}: [{style}]{decision.decision.value.upper()}[/{style}]")
+        if decision.matched_rules:
+            table = Table(title="Matched network rules")
+            table.add_column("Rule", style="cyan")
+            table.add_column("Decision", style="magenta")
+            table.add_column("Justification", style="white")
+            for m in decision.matched_rules:
+                table.add_row(m.rule_name, m.decision.value, m.justification)
+            console.print(table)
+
+    @app.command("list")
+    def policy_list(
+        json_out: bool = typer.Option(False, "--json", help="Emit JSON instead of tables."),
+    ) -> None:
+        """List every loaded ExecPolicy rule, grouped by decision."""
+        from brain.kernel.execpolicy import get_default_policy
+
+        try:
+            policy = get_default_policy()
+        except Exception as exc:  # noqa: BLE001
+            console.print(f"[red]Failed to load default policy: {exc}[/red]")
+            raise typer.Exit(2) from None
+        tool_rules = policy.tool_rules()
+        net_rules = policy.network_rules()
+        if json_out:
+            typer.echo(
+                json.dumps(
+                    {
+                        "tool_rules": [
+                            {
+                                "name": r.display_name,
+                                "pattern": [
+                                    list(p) if isinstance(p, tuple) else p for p in r.pattern
+                                ],
+                                "decision": r.decision.value,
+                                "justification": r.justification,
+                            }
+                            for r in tool_rules
+                        ],
+                        "network_rules": [
+                            {
+                                "name": r.display_name,
+                                "host": r.host,
+                                "protocol": r.protocol,
+                                "decision": r.decision.value,
+                                "justification": r.justification,
+                            }
+                            for r in net_rules
+                        ],
+                    },
+                    indent=2,
+                    ensure_ascii=True,
+                )
+            )
+            return
+        if tool_rules:
+            table = Table(title=f"Tool rules ({len(tool_rules)})")
+            table.add_column("Decision", style="magenta")
+            table.add_column("Rule", style="cyan")
+            table.add_column("Justification", style="white")
+            for rule in sorted(tool_rules, key=lambda r: (r.decision.value, r.display_name)):
+                table.add_row(rule.decision.value, rule.display_name, rule.justification)
+            console.print(table)
+        if net_rules:
+            table = Table(title=f"Network rules ({len(net_rules)})")
+            table.add_column("Decision", style="magenta")
+            table.add_column("Endpoint", style="cyan")
+            table.add_column("Justification", style="white")
+            for rule in sorted(net_rules, key=lambda r: (r.decision.value, r.host)):
+                table.add_row(
+                    rule.decision.value,
+                    f"{rule.protocol}://{rule.host}",
+                    rule.justification,
+                )
+            console.print(table)
+        if not tool_rules and not net_rules:
+            console.print("[yellow]No rules loaded.[/yellow]")
+
+    @app.command("validate")
+    def policy_validate(
+        path: Path | None = typer.Argument(
+            None,
+            help="Path to a .rules file. Defaults to the bundled default.",
+        ),
+    ) -> None:
+        """Validate a ``.rules`` file. Exits 0 on success, 2 on failure."""
+        from brain.kernel.execpolicy import (
+            ExecPolicy,
+            PolicyValidationError,
+            default_policy_path,
+        )
+
+        target = path if path is not None else default_policy_path()
+        try:
+            policy = ExecPolicy.load(target)
+        except PolicyValidationError as exc:
+            console.print(f"[red]Validation failed for {target}:[/red]")
+            for failure in exc.failures:
+                console.print(f"  - {failure}")
+            raise typer.Exit(2) from None
+        except FileNotFoundError:
+            console.print(f"[red]Rules file not found: {target}[/red]")
+            raise typer.Exit(2) from None
+        console.print(
+            f"[green]OK[/green] {target} — "
+            f"{len(policy.tool_rules())} tool rule(s), "
+            f"{len(policy.network_rules())} network rule(s)."
+        )
+
+    @app.command("explain")
+    def policy_explain(
+        tool: str = typer.Argument(..., help="Tool name to evaluate."),
+        arg: list[str] | None = typer.Option(
+            None,
+            "--arg",
+            help="Tool argument as key=value. Repeat for multiple.",
+        ),
+    ) -> None:
+        """Pretty-print the full explain output for *tool*."""
+        from brain.kernel.execpolicy import get_default_policy
+
+        arguments = _parse_arg_kv(arg)
+        try:
+            policy = get_default_policy()
+        except Exception as exc:  # noqa: BLE001
+            console.print(f"[red]Failed to load default policy: {exc}[/red]")
+            raise typer.Exit(2) from None
+        explanation = policy.explain(tool, arguments)
+        typer.echo(json.dumps(explanation, indent=2, ensure_ascii=True))

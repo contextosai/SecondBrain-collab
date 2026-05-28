@@ -24,7 +24,15 @@ from typing import Any, Callable, Literal
 from brain.kernel.contracts import SafetyClass, ToolErrorCode, ToolResult, ToolSpec
 from brain.kernel.hook_registry import HookRegistry, get_hook_registry
 from brain.kernel.metrics import record_tool_call
-from brain.kernel.run_context import RunContext
+from brain.kernel.run_context import RunContext, SafetyMode
+from brain.kernel.sandbox import (
+    Sandbox,
+    SandboxablePreference,
+    SandboxProfile,
+    SandboxResult,
+    SandboxUnavailable,
+    get_platform_sandbox,
+)
 from brain.kernel.tooling.permissions import PolicyAction, PolicyDecision, ToolPolicy
 from brain.kernel.tooling.registry import ToolRegistry
 from brain.runtime.tool_contract_baselines import (
@@ -37,6 +45,11 @@ logger = logging.getLogger(__name__)
 
 class _ToolExecutionTimeout(TimeoutError):
     """Raised internally when a tool call exceeds its declared timeout."""
+
+
+# Sentinel returned by ``_resolve_sandbox`` when sandbox_preference=REQUIRE
+# but no platform sandbox is available. Caller surfaces UNAVAILABLE.
+_SANDBOX_REQUIRED_UNAVAILABLE = object()
 
 
 class ToolExecutor:
@@ -57,6 +70,7 @@ class ToolExecutor:
         contract_enforcement: Literal["off", "observe", "enforce"] = "observe",
         contract_baseline_store: ToolContractBaselineStore | None = None,
         contract_baseline_surface: str = "kernel",
+        sandbox_factory: Callable[[SandboxablePreference], Sandbox] | None = None,
     ) -> None:
         if contract_enforcement not in {"off", "observe", "enforce"}:
             raise ValueError("contract_enforcement must be one of: off, observe, enforce")
@@ -67,6 +81,11 @@ class ToolExecutor:
         self._contract_enforcement = contract_enforcement
         self._contract_baseline_store = contract_baseline_store
         self._contract_baseline_surface = contract_baseline_surface
+        # Wave 4C — sandbox factory (lazy; only invoked when a tool
+        # actually needs containment). Override injection makes the
+        # integration tests deterministic without touching the
+        # global ``get_platform_sandbox`` function.
+        self._sandbox_factory = sandbox_factory or get_platform_sandbox
 
     # -----------------------------------------------------------------------
     # Main entry point
@@ -265,14 +284,50 @@ class ToolExecutor:
                 )
                 return result
 
-        # ── 7. Execute with retry ─────────────────────────────────────────
+        # ── 7. Sandbox decision ───────────────────────────────────────────
+        sandbox_decision = self._resolve_sandbox(spec, ctx)
+        if sandbox_decision is _SANDBOX_REQUIRED_UNAVAILABLE:
+            latency = (time.perf_counter() - start) * 1000
+            result = ToolResult.error(
+                tool_id=tool_id,
+                code=ToolErrorCode.UNAVAILABLE,
+                message=(
+                    f"Tool {tool_id!r} sandbox_preference=REQUIRE but no platform "
+                    f"sandbox is available on this host."
+                ),
+                latency_ms=latency,
+                trace_id=ctx.trace_id,
+                span_id=span_id,
+            )
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
+            return result
+
+        # ── 8. Execute with retry ─────────────────────────────────────────
         max_retries = spec.max_retries
         retries = 0
         last_error: Exception | None = None
 
         while retries <= max_retries:
             try:
-                raw = self._call_with_timeout(fn, args, timeout_ms=spec.timeout_ms)
+                if sandbox_decision is None:
+                    raw = self._call_with_timeout(fn, args, timeout_ms=spec.timeout_ms)
+                else:
+                    sandbox, sb_profile = sandbox_decision
+                    raw = self._call_via_sandbox(
+                        sandbox,
+                        sb_profile,
+                        fn,
+                        args,
+                        timeout_ms=spec.timeout_ms,
+                    )
                 data = raw if isinstance(raw, dict) else {"result": raw}
                 latency = (time.perf_counter() - start) * 1000
                 if latency > spec.timeout_ms:
@@ -513,6 +568,161 @@ class ToolExecutor:
             detail = str(contract_status.get("baseline_error") or "unknown error")
             return f"Tool {tool_id!r} contract baseline check failed: {detail}"
         return f"Tool {tool_id!r} contract fingerprint changed after registration."
+
+    # -----------------------------------------------------------------------
+    # Sandbox wiring (Wave 4C)
+    # -----------------------------------------------------------------------
+
+    def _resolve_sandbox(
+        self,
+        spec: ToolSpec,
+        ctx: RunContext,
+    ) -> "tuple[Sandbox, SandboxProfile] | None | object":
+        """Decide whether to wrap *spec* in a sandbox for this call.
+
+        Returns:
+            * ``None`` — bypass sandbox (run in-process as before).
+            * ``(sandbox, profile)`` — wrap the call.
+            * :data:`_SANDBOX_REQUIRED_UNAVAILABLE` sentinel — caller
+              must surface :class:`ToolErrorCode.UNAVAILABLE`.
+
+        Decision matrix:
+            * preference=FORBID                 → bypass
+            * preference=REQUIRE                → wrap (or fail)
+            * preference=AUTO + DESTRUCTIVE +
+              ctx.safety_mode in {safe,strict}  → wrap
+            * preference=AUTO + everything else → bypass
+        """
+        preference = getattr(spec, "sandbox_preference", SandboxablePreference.AUTO)
+
+        if preference is SandboxablePreference.FORBID:
+            return None
+
+        if preference is SandboxablePreference.REQUIRE:
+            try:
+                sandbox = self._invoke_sandbox_factory(SandboxablePreference.REQUIRE)
+            except SandboxUnavailable:
+                return _SANDBOX_REQUIRED_UNAVAILABLE
+            return sandbox, self._build_sandbox_profile(spec, ctx)
+
+        # AUTO branch — only wrap DESTRUCTIVE tools in safe/strict mode.
+        if spec.safety_class is not SafetyClass.DESTRUCTIVE:
+            return None
+        if ctx.safety_mode not in (SafetyMode.SAFE, SafetyMode.STRICT):
+            return None
+
+        sandbox = self._invoke_sandbox_factory(SandboxablePreference.AUTO)
+        return sandbox, self._build_sandbox_profile(spec, ctx)
+
+    def _invoke_sandbox_factory(self, preference: SandboxablePreference) -> Sandbox:
+        """Call the configured factory with either keyword or positional preference.
+
+        :func:`get_platform_sandbox` is keyword-only; test stubs use
+        positional. Try keyword first, fall back to positional so both
+        shapes work transparently.
+        """
+        try:
+            return self._sandbox_factory(preference=preference)  # type: ignore[call-arg]
+        except TypeError:
+            return self._sandbox_factory(preference)  # type: ignore[call-arg]
+
+    def _build_sandbox_profile(self, spec: ToolSpec, ctx: RunContext) -> SandboxProfile:
+        """Resolve the tool's ``sandbox_profile_name`` into a concrete profile.
+
+        Falls back to ``workspace_write`` for unknown names so a typo
+        in a spec doesn't turn into a runtime crash — the call still
+        runs sandboxed, just with the conservative default. Workspace
+        is taken from ``ctx.workspace`` if set; otherwise CWD.
+        """
+        from pathlib import Path
+
+        workspace = Path(ctx.workspace) if ctx.workspace else Path.cwd()
+        name = getattr(spec, "sandbox_profile_name", "workspace_write") or "workspace_write"
+        if name == "read_only":
+            return SandboxProfile.read_only()
+        if name == "network_read":
+            return SandboxProfile.network_read()
+        # Default + "workspace_write" + any unknown name.
+        return SandboxProfile.workspace_write(workspace)
+
+    def _call_via_sandbox(
+        self,
+        sandbox: Sandbox,
+        profile: SandboxProfile,
+        fn: Callable[..., Any],
+        args: dict[str, Any],
+        *,
+        timeout_ms: int,
+    ) -> Any:
+        """Run *fn* under *sandbox* and unwrap the :class:`SandboxResult`.
+
+        Translates SandboxResult into the shape ``execute()`` expects:
+        success → return the value (or the proc's stdout for command
+        sandboxes that don't carry a return value); failure → raise an
+        exception with the redacted stderr so the retry / timeout
+        branches above handle it consistently with the in-process path.
+        """
+        # The executor is sync but sandboxes are async; bridge with a
+        # short-lived event loop. ``asyncio.run`` would fail if we
+        # were already inside a loop — but ToolExecutor.execute is the
+        # sync entry point, so by construction we aren't.
+        wall_clock_s = max(0.001, timeout_ms / 1000.0)
+        # Stamp wall_clock onto a copy of the profile if the caller
+        # didn't already set one — otherwise honour the tool's timeout.
+        if profile.limits.wall_clock_s is None:
+            from brain.kernel.sandbox import ResourceLimits as _RL
+
+            new_limits = _RL(
+                cpu_seconds=profile.limits.cpu_seconds,
+                memory_mb=profile.limits.memory_mb,
+                file_size_mb=profile.limits.file_size_mb,
+                open_files=profile.limits.open_files,
+                wall_clock_s=wall_clock_s,
+            )
+            profile = SandboxProfile(
+                filesystem=profile.filesystem,
+                network=profile.network,
+                limits=new_limits,
+                name=profile.name,
+            )
+
+        result: SandboxResult = self._run_async(
+            sandbox.execute_callable(fn, args=(), kwargs=args, profile=profile)
+        )
+
+        if result.timed_out:
+            raise _ToolExecutionTimeout(
+                f"Sandboxed tool execution exceeded wall-clock of {profile.limits.wall_clock_s}s."
+            )
+        if not result.success:
+            stderr_tail = (result.stderr or "").strip().splitlines()[-3:]
+            detail = " | ".join(stderr_tail) or f"exit_code={result.exit_code}"
+            raise RuntimeError(f"sandboxed execution failed: {detail}")
+        # ``return_value`` carries the func's actual output for execute_callable.
+        return result.return_value
+
+    @staticmethod
+    def _run_async(coro: Any) -> Any:
+        """Run *coro* to completion from sync code.
+
+        ``asyncio.run`` raises if there's already a running loop. The
+        kernel's ``ToolExecutor.execute`` is the sync entry point and
+        is not called from async code today, but be defensive: when a
+        running loop is detected, push to a worker thread.
+        """
+        import asyncio
+
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        if loop is None:
+            return asyncio.run(coro)
+        # Already inside a running loop — punt to a fresh thread.
+        import concurrent.futures
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, coro).result()
 
     def _call_with_timeout(
         self,

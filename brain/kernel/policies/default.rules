@@ -1,0 +1,159 @@
+# SecondBrain default ExecPolicy ruleset.
+#
+# This file is the kernel's built-in policy — the minimum gate every
+# tool call passes through unless an operator overlays additional rules
+# in ~/.secondbrain/policies/*.rules.
+#
+# Grammar: every line is either a comment (#...) or one of two calls:
+#   tool_rule(pattern=..., decision="allow|prompt|forbidden",
+#             justification="...", match=[...], not_match=[...])
+#   network_rule(host="...", protocol="http|https|*",
+#                decision="...", justification="...")
+#
+# Every match=[…] example is executed against its own pattern at load
+# time; mismatches make the entire file fail to load. Author rules with
+# their evidence inline, not in a separate test file.
+
+# ---------------------------------------------------------------------------
+# Destructive shell patterns — port of the Wave 0 hardcoded blocklist.
+# ---------------------------------------------------------------------------
+
+tool_rule(
+    pattern=("shell.exec", "rm", "-rf"),
+    decision="forbidden",
+    justification="Recursive forced delete is irreversible and unbounded.",
+    match=[
+        ("shell.exec", "rm", "-rf", "/tmp/foo"),
+        ("shell.exec", "rm", "-rf", "."),
+    ],
+    not_match=[
+        ("shell.exec", "rm", "/tmp/foo"),
+        ("shell.exec", "ls", "-la"),
+    ],
+)
+
+tool_rule(
+    pattern=("shell.exec", "git", "reset", "--hard"),
+    decision="forbidden",
+    justification="git reset --hard discards uncommitted local work irrecoverably.",
+    match=[
+        ("shell.exec", "git", "reset", "--hard"),
+        ("shell.exec", "git", "reset", "--hard", "HEAD~3"),
+    ],
+    not_match=[
+        ("shell.exec", "git", "status"),
+        ("shell.exec", "git", "reset", "HEAD~1"),
+    ],
+)
+
+tool_rule(
+    pattern=("shell.exec", "git", "push", "--force"),
+    decision="prompt",
+    justification="Force-push rewrites remote history; require human confirmation.",
+    match=[
+        ("shell.exec", "git", "push", "--force"),
+        ("shell.exec", "git", "push", "--force", "origin", "main"),
+    ],
+    not_match=[
+        ("shell.exec", "git", "push"),
+        ("shell.exec", "git", "push", "origin", "main"),
+    ],
+)
+
+tool_rule(
+    pattern=("shell.exec", "drop", "database"),
+    decision="forbidden",
+    justification="Database drop is catastrophic data loss.",
+    match=[("shell.exec", "drop", "database", "mydb")],
+    not_match=[("shell.exec", "echo", "drop", "database")],
+)
+
+tool_rule(
+    pattern=("shell.exec", "truncate", "table"),
+    decision="forbidden",
+    justification="Table truncate is unrecoverable bulk delete.",
+    match=[("shell.exec", "truncate", "table", "users")],
+    not_match=[("shell.exec", "select", "from", "table")],
+)
+
+tool_rule(
+    pattern=("shell.exec", "diskutil", "erase"),
+    decision="forbidden",
+    justification="Disk erase wipes the volume.",
+    match=[("shell.exec", "diskutil", "erase", "disk2")],
+    not_match=[("shell.exec", "diskutil", "list")],
+)
+
+# ---------------------------------------------------------------------------
+# Vault tools — local, read-only by default. Explicit allow keeps the
+# heuristic fallback from second-guessing them.
+# ---------------------------------------------------------------------------
+
+tool_rule(
+    pattern=("vault.search",),
+    decision="allow",
+    justification="vault.search is a local read against the markdown index.",
+    match=[("vault.search",), ("vault.search", "query")],
+    not_match=[("vault.write",)],
+)
+
+tool_rule(
+    pattern=("vault.read",),
+    decision="allow",
+    justification="vault.read returns existing markdown content; no mutation.",
+    match=[("vault.read",), ("vault.read", "path/to/note.md")],
+    not_match=[("vault.write",)],
+)
+
+# ---------------------------------------------------------------------------
+# Network rules — trusted upstreams allow-listed; internal endpoints
+# forbidden by default. Network rules without a match are ALLOWed (the
+# policy treats the list as a modifier, not the sole gate).
+# ---------------------------------------------------------------------------
+
+network_rule(
+    host="api.anthropic.com",
+    protocol="https",
+    decision="allow",
+    justification="Anthropic Messages API — primary LLM provider.",
+)
+
+network_rule(
+    host="*.anthropic.com",
+    protocol="https",
+    decision="allow",
+    justification="Anthropic subdomain APIs (e.g. console).",
+)
+
+network_rule(
+    host="api.openai.com",
+    protocol="https",
+    decision="allow",
+    justification="OpenAI Chat / Responses API.",
+)
+
+network_rule(
+    host="github.com",
+    protocol="https",
+    decision="allow",
+    justification="GitHub git + REST endpoints.",
+)
+
+network_rule(
+    host="*.googleapis.com",
+    protocol="https",
+    decision="allow",
+    justification="Google APIs (Calendar, Drive, etc.) reached via OAuth.",
+)
+
+network_rule(
+    host="*.internal",
+    decision="forbidden",
+    justification="Internal-only hosts must not be reached from agent tools.",
+)
+
+network_rule(
+    host="*.local",
+    decision="forbidden",
+    justification="mDNS .local addresses are private to the operator's LAN.",
+)

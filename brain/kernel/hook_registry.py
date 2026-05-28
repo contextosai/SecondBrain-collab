@@ -42,6 +42,13 @@ from brain.kernel.hooks import (
 _LOG = logging.getLogger("brain.kernel.hooks")
 
 
+# Sentinel + lock for the idempotent default-audit registration helper
+# below. Tracked on the registry instance (not module-global) so each
+# registry — including fresh per-test fixtures — has its own latch.
+_AUDIT_HOOK_ATTR = "_default_decision_audit_hook"
+_AUDIT_HOOK_LOCK = threading.Lock()
+
+
 @dataclass
 class _HookEntry:
     pattern: str  # tool_id glob pattern, e.g. "vision.*" or "*"
@@ -157,13 +164,19 @@ class HookRegistry:
             bucket.sort(key=lambda e: e.priority)
 
     def unregister_event(self, event: HookEvent, hook: EventHookFn) -> bool:
-        """Remove *hook* from *event*. Returns True iff a row was removed."""
+        """Remove *hook* from *event*. Returns True iff a row was removed.
+
+        Compares with ``==`` so bound-method handles (which create a new
+        object on every attribute access) match by function+instance
+        identity rather than object identity. Callers passing free
+        functions or partials get the same equality semantics.
+        """
         with self._lock:
             bucket = self._event_entries.get(event)
             if not bucket:
                 return False
             before = len(bucket)
-            bucket[:] = [e for e in bucket if e.hook is not hook]
+            bucket[:] = [e for e in bucket if e.hook != hook]
             return len(bucket) < before
 
     def event_hooks_for(self, event: HookEvent) -> list[EventHookFn]:
@@ -316,3 +329,93 @@ def get_hook_registry() -> HookRegistry:
             if _DEFAULT_REGISTRY is None:
                 _DEFAULT_REGISTRY = HookRegistry(install_defaults=True)
     return _DEFAULT_REGISTRY
+
+
+# ---------------------------------------------------------------------------
+# Decision-audit registration helper (Wave 4B)
+# ---------------------------------------------------------------------------
+#
+# Wave 4B owns ``brain/kernel/audit.py``, which provides
+# :class:`DecisionAuditHook`. We don't auto-install it in
+# :meth:`HookRegistry.__init__` because audit writing is a SOC2-grade
+# side effect that some test runners + ephemeral CLIs explicitly want
+# turned off. Instead, callers opt in via
+# :func:`enable_default_audit_hook`. Bootstrap code passes
+# ``enable_audit=True`` and the daemon flips it on once at startup.
+#
+# Importing :mod:`brain.kernel.audit` lazily inside the helper keeps
+# the import cycle clean: ``audit`` imports from this module's sister
+# ``hooks`` for payload types, and ``hook_registry`` would otherwise
+# pull in the filesystem-touching ``AuditLogWriter`` at import time.
+
+
+def enable_default_audit_hook(
+    registry: HookRegistry | None = None,
+    *,
+    writer: Any | None = None,
+) -> Any:
+    """Register :class:`DecisionAuditHook` on PRE/PERMISSION/POST events.
+
+    Idempotent: a second call on the same registry is a no-op and
+    returns the previously-installed hook. Pass a custom *writer*
+    (typically a :class:`brain.kernel.audit.AuditLogWriter`) to send
+    rows somewhere other than the default profile audit dir.
+
+    Returns the installed :class:`DecisionAuditHook` so callers can
+    advance its clock / inspect in-flight rows from tests.
+    """
+
+    reg = registry if registry is not None else get_hook_registry()
+
+    with _AUDIT_HOOK_LOCK:
+        existing = getattr(reg, _AUDIT_HOOK_ATTR, None)
+        if existing is not None:
+            return existing
+
+        # Lazy import — see module-docstring comment.
+        from brain.kernel.audit import DecisionAuditHook
+
+        hook = DecisionAuditHook(writer=writer)
+        reg.register_event(
+            HookEvent.PRE_TOOL_USE,
+            hook.on_pre_tool_use,
+            name="DecisionAuditHook.on_pre_tool_use",
+        )
+        reg.register_event(
+            HookEvent.PERMISSION_REQUEST,
+            hook.on_permission_request,
+            name="DecisionAuditHook.on_permission_request",
+        )
+        reg.register_event(
+            HookEvent.POST_TOOL_USE,
+            hook.on_post_tool_use,
+            name="DecisionAuditHook.on_post_tool_use",
+        )
+        setattr(reg, _AUDIT_HOOK_ATTR, hook)
+        return hook
+
+
+def disable_default_audit_hook(registry: HookRegistry | None = None) -> bool:
+    """Remove the :class:`DecisionAuditHook` from *registry* if present.
+
+    Returns ``True`` iff a hook was actually unregistered. Mostly
+    useful for tests that opt in then opt back out.
+    """
+
+    reg = registry if registry is not None else get_hook_registry()
+    with _AUDIT_HOOK_LOCK:
+        hook = getattr(reg, _AUDIT_HOOK_ATTR, None)
+        if hook is None:
+            return False
+        reg.unregister_event(HookEvent.PRE_TOOL_USE, hook.on_pre_tool_use)
+        reg.unregister_event(HookEvent.PERMISSION_REQUEST, hook.on_permission_request)
+        reg.unregister_event(HookEvent.POST_TOOL_USE, hook.on_post_tool_use)
+        setattr(reg, _AUDIT_HOOK_ATTR, None)
+        return True
+
+
+def get_default_audit_hook(registry: HookRegistry | None = None) -> Any | None:
+    """Return the installed :class:`DecisionAuditHook`, or ``None``."""
+
+    reg = registry if registry is not None else get_hook_registry()
+    return getattr(reg, _AUDIT_HOOK_ATTR, None)

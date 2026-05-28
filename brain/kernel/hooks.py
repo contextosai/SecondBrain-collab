@@ -137,16 +137,75 @@ def _flatten_args(value: Any) -> str:
 
 
 class DestructiveCommandBlockerHook:
-    """Built-in: blocks destructive tool calls before they reach execution."""
+    """Built-in: blocks destructive tool calls before they reach execution.
+
+    Delegates to the Wave 4A :class:`brain.kernel.execpolicy.ExecPolicy`
+    so the gate is driven by the declarative ``policies/default.rules``
+    file plus any operator overlays under ``~/.secondbrain/policies/``.
+
+    Back-compat tactics, in priority order:
+
+    1. ``spec.safety_class == DESTRUCTIVE`` → block immediately (matches
+       the legacy contract; ExecPolicy never sees this class today).
+    2. Consult :func:`get_default_policy` and call ``check_tool`` with
+       the tool id + arguments. ``FORBIDDEN`` raises the same
+       ``RuntimeError`` shape the legacy hook raised; ``PROMPT`` logs a
+       warning and continues (the runner's
+       :class:`brain.kernel.approvals.ApprovalRegistry` is the UI for
+       that decision — the hook is a policy boundary, not a prompter).
+    3. If the policy fails to load (missing file, validation error, any
+       exception inside the ExecPolicy machinery) we degrade to the
+       original hardcoded substring blocklist and log a warning, so
+       today's protection is never regressed.
+    """
 
     def before(self, spec: ToolSpec, args: dict[str, Any], ctx: RunContext) -> None:
         if spec.safety_class == SafetyClass.DESTRUCTIVE:
             raise RuntimeError(f"Destructive tool requires explicit approval: {spec.tool_id}")
+        try:
+            from brain.kernel.execpolicy import Decision, get_default_policy
+
+            policy = get_default_policy()
+            decision = policy.check_tool(
+                spec.tool_id,
+                dict(args) if args else {},
+                capabilities=spec.resolved_capabilities()
+                if hasattr(spec, "resolved_capabilities")
+                else None,
+            )
+        except Exception as exc:  # noqa: BLE001 — fallback path
+            import logging
+
+            logging.getLogger("brain.kernel.execpolicy").warning(
+                "ExecPolicy unavailable for %s (%s); falling back to hardcoded blocklist.",
+                spec.tool_id,
+                exc.__class__.__name__,
+            )
+            self._legacy_block(args)
+            return None
+
+        if decision.decision is Decision.FORBIDDEN:
+            justifications = "; ".join(m.justification for m in decision.matched_rules) or (
+                "matched a forbidden policy rule"
+            )
+            raise RuntimeError(f"Destructive command blocked by policy: {justifications}")
+        if decision.decision is Decision.PROMPT:
+            import logging
+
+            logging.getLogger("brain.kernel.execpolicy").info(
+                "Tool %s flagged PROMPT by policy (deferring to ApprovalRegistry): %s",
+                spec.tool_id,
+                "; ".join(m.justification for m in decision.matched_rules) or "heuristic fallback",
+            )
+        return None
+
+    def _legacy_block(self, args: dict[str, Any]) -> None:
+        """Original substring blocklist preserved as a safety net when the
+        ExecPolicy machinery cannot be consulted."""
         arg_text = _flatten_args(args).lower()
         for pattern in _DANGEROUS_COMMAND_PATTERNS:
             if pattern in arg_text:
                 raise RuntimeError(f"Destructive command pattern blocked: {pattern}")
-        return None
 
 
 class SecretScanHook:

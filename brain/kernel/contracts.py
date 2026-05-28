@@ -16,6 +16,14 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
+from brain.kernel.sandbox import SandboxablePreference
+
+# Wave 4C — :class:`SandboxablePreference` is defined in
+# :mod:`brain.kernel.sandbox` (the consumer) and re-exported here so
+# ToolSpec authors can pull it from the same module as SafetyClass.
+# Re-export is intentional — keeps the import surface narrow for
+# spec-authoring sites that don't otherwise need the sandbox module.
+
 # ---------------------------------------------------------------------------
 # Safety classes
 # ---------------------------------------------------------------------------
@@ -365,6 +373,17 @@ class ToolSpec(BaseModel):
     # ``None`` rather than the derived default so equality across
     # legacy/new ToolSpecs remains predictable when the safety class flips.
     capabilities: ToolCapabilities | None = None
+
+    # Wave 4C — sandbox preference for this tool. AUTO defers to the
+    # ToolExecutor's policy (SafetyClass.DESTRUCTIVE in safe/strict
+    # mode → wrap in platform sandbox). REQUIRE forces sandboxing
+    # everywhere; FORBID disables it (tool needs host access).
+    sandbox_preference: SandboxablePreference = SandboxablePreference.AUTO
+    # Named profile picked from :mod:`brain.kernel.sandbox` factories
+    # (``workspace_write`` / ``read_only`` / ``network_read``) when the
+    # executor wraps the call. Authors can extend with custom names by
+    # passing a :class:`SandboxProfile` through executor metadata.
+    sandbox_profile_name: str = "workspace_write"
 
     # Pydantic v2: allow the frozen dataclass through model validation.
     model_config = {"arbitrary_types_allowed": True}
