@@ -1614,11 +1614,23 @@ async def _invoke_tool_collected(
     success = True
     error: str | None = None
     result: Any = None
+    # Wave 3B: surface the outer call_id so any agent_as_tool spawn inside
+    # this invocation lands a SubagentStartItem.parent_call_id and ledger
+    # edge with the right linkage. ContextVar token is reset after invoke
+    # to restore the caller's prior value (None for top-level tool calls).
+    from brain.kernel.agent_as_tool import reset_outer_call_id, set_outer_call_id
+
+    _outer_call_id_token = set_outer_call_id(call.call_id)
     try:
         result = await tool.invoke(ctx, call.arguments)
     except Exception as exc:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
         success = False
         error = str(exc)
+    finally:
+        try:
+            reset_outer_call_id(_outer_call_id_token)
+        except Exception:  # noqa: BLE001
+            _LOG.debug("outer_call_id reset failed", exc_info=True)
     latency_ms = (asyncio.get_event_loop().time() - started) * 1000.0
     tracker.record(tool.name, success=success, latency_ms=latency_ms)
 

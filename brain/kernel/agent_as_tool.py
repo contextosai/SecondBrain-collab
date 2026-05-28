@@ -47,6 +47,7 @@ from brain.kernel.agent_definition import AgentDefinition
 from brain.kernel.agent_graph_store import AgentGraphStore, SpawnEdgeStatus
 from brain.kernel.function_schema import function_schema
 from brain.kernel.items import SubagentStartItem, SubagentStopItem
+from brain.kernel.lifecycle import emit_subagent_start, emit_subagent_stop
 from brain.kernel.run_context import RunContext
 from brain.kernel.run_result import RunResult
 from brain.kernel.tool import FunctionTool
@@ -58,6 +59,7 @@ __all__ = [
     "agent_as_tool",
     "default_sub_runner",
     "outer_call_id",
+    "reset_outer_call_id",
     "set_outer_call_id",
 ]
 
@@ -102,6 +104,14 @@ def set_outer_call_id(call_id: str | None) -> contextvars.Token[str | None]:
 def outer_call_id() -> str | None:
     """Return the currently-set outer call_id, or ``None`` when unset."""
     return _outer_call_id_var.get()
+
+
+def reset_outer_call_id(token: contextvars.Token[str | None]) -> None:
+    """Restore the outer call_id to its previous value using *token*.
+
+    Pairs with :func:`set_outer_call_id`. Safe to call once per token.
+    """
+    _outer_call_id_var.reset(token)
 
 
 class SubRunFn(Protocol):
@@ -206,6 +216,21 @@ def agent_as_tool(
             )
             await sink.emit(start_item, source="runner")
 
+        # Wave 3C: fire the SUBAGENT_START hook event so registered
+        # subscribers (audit, ExecPolicy, metrics, …) can react. The
+        # dispatch is best-effort — a failing subscriber must not
+        # crash the run that's being recorded.
+        try:
+            await emit_subagent_start(
+                run_id=parent_ctx.run_id,
+                agent_name=parent_ctx.agent_name,
+                subagent_name=agent.name,
+                subagent_session_id=sub_ctx.run_id,
+                parent_call_id=parent_call_id,
+            )
+        except Exception:  # noqa: BLE001 — hooks must not block the run
+            _LOG.debug("emit_subagent_start failed", exc_info=True)
+
         # Wave 3B: upsert OPEN edge into the parent/child ledger. Run
         # *before* the sub-runner so even a crashing sub-run leaves the
         # edge visible (the finally arm flips it to FAILED). All ledger
@@ -269,6 +294,22 @@ def agent_as_tool(
                     final_text = (
                         str(result.final_output) if result.final_output is not None else None
                     )
+
+            # Wave 3C: fire the SUBAGENT_STOP hook event paired with
+            # the SUBAGENT_START fired above. Always fires (even when
+            # the sink is absent) so audit subscribers see the full
+            # spawn/return lifecycle.
+            try:
+                await emit_subagent_stop(
+                    run_id=parent_ctx.run_id,
+                    agent_name=parent_ctx.agent_name,
+                    subagent_name=agent.name,
+                    subagent_session_id=sub_ctx.run_id,
+                    success=success,
+                    final_output=final_text,
+                )
+            except Exception:  # noqa: BLE001 — hooks must not block the run
+                _LOG.debug("emit_subagent_stop failed", exc_info=True)
 
             if graph_store is not None:
                 if cancelled:

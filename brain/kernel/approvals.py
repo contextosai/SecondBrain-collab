@@ -626,6 +626,30 @@ class ApprovalRegistry:
             except Exception:  # noqa: BLE001 — emission must never block the run
                 _LOG.debug("ApprovalRegistry._emit_request failed", exc_info=True)
 
+        # Wave 3C: fire PERMISSION_REQUEST so audit / ExecPolicy / metrics
+        # subscribers see every approval request. Observation-only — the
+        # decision still belongs to this registry. Best-effort; a hook
+        # failure must not block the run.
+        try:
+            from brain.kernel.hook_registry import get_hook_registry
+            from brain.kernel.hooks import HookEvent, PermissionRequestPayload
+
+            await get_hook_registry().dispatch(
+                HookEvent.PERMISSION_REQUEST,
+                PermissionRequestPayload(
+                    event=HookEvent.PERMISSION_REQUEST,
+                    run_id=self._run_id,
+                    agent_name=agent_name or "framework",
+                    ts=env.ts,
+                    tool_name=req.tool_name,
+                    call_id=req.call_id,
+                    arguments=dict(req.arguments),
+                    justification=justification,
+                ),
+            )
+        except Exception:  # noqa: BLE001 — hooks must not block the run
+            _LOG.debug("ApprovalRegistry PERMISSION_REQUEST dispatch failed", exc_info=True)
+
     async def _emit_decision(
         self,
         *,
