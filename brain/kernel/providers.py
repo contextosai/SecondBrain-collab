@@ -46,6 +46,8 @@ __all__ = [
     "ProviderUnknown",
     "build_model_call_fn",
     "list_known_providers",
+    "model_info_for",
+    "provider_info_for",
     "register_provider",
 ]
 
@@ -194,19 +196,86 @@ def build_model_call_fn(
     if factory is None:
         raise ProviderUnknown(f"unknown provider {name!r}; known: {list_known_providers()}")
     provider = factory(model=model, **(provider_kwargs or {}))
+    # Look up catalog metadata so downstream consumers (usage tracking,
+    # curator sweep policy, retry tuning) can read it off the fn without
+    # re-querying the registry per call. Catalog miss is fine — we attach
+    # ``None`` so callers can branch.
+    provider_info = provider_info_for(key)
+    effective_model_id = model or _provider_model_id(provider)
+    model_info = (
+        provider_info.get_model(effective_model_id)
+        if provider_info is not None and effective_model_id
+        else None
+    )
     if streaming:
-        return make_streaming_model_call_fn(
+        fn = make_streaming_model_call_fn(
             provider,
             on_delta=on_delta,
             tool_choice=tool_choice,
             timeout_s=timeout_s,
             system_cache_stable=system_cache_stable,
         )
-    return make_model_call_fn(
-        provider,
-        tool_choice=tool_choice,
-        timeout_s=timeout_s,
-        thinking_budget_tokens=thinking_budget_tokens,
-        system_cache_stable=system_cache_stable,
-        response_schema=response_schema,
-    )
+    else:
+        fn = make_model_call_fn(
+            provider,
+            tool_choice=tool_choice,
+            timeout_s=timeout_s,
+            thinking_budget_tokens=thinking_budget_tokens,
+            system_cache_stable=system_cache_stable,
+            response_schema=response_schema,
+            default_max_output_tokens=(
+                model_info.max_output_tokens if model_info is not None else None
+            ),
+        )
+    # Attach metadata as attributes on the closure so adapters and
+    # observers can introspect without taking on the registry import
+    # cost themselves.
+    fn.provider_name = key  # type: ignore[attr-defined]
+    fn.model_id = effective_model_id  # type: ignore[attr-defined]
+    fn.provider_info = provider_info  # type: ignore[attr-defined]
+    fn.model_info = model_info  # type: ignore[attr-defined]
+    return fn
+
+
+# ---------------------------------------------------------------------------
+# Catalog accessors
+# ---------------------------------------------------------------------------
+
+
+def provider_info_for(name: str) -> "Any | None":
+    """Return the :class:`ProviderInfo` for *name* from the default
+    registry, or ``None`` when not catalogued.
+
+    Thin convenience wrapper so callers don't need to import the
+    registry themselves. The default registry is loaded lazily.
+    """
+
+    if not name:
+        return None
+    try:
+        from brain.kernel.provider_registry import get_default_registry
+
+        return get_default_registry().get(name)
+    except Exception:  # noqa: BLE001  # silent-ok: missing catalog
+        # must never block dispatch.
+        return None
+
+
+def model_info_for(name: str, model_id: str) -> "Any | None":
+    """Return the :class:`ModelInfo` for ``(name, model_id)`` or
+    ``None``. Looks up via the default registry; honours model aliases."""
+
+    info = provider_info_for(name)
+    if info is None:
+        return None
+    return info.get_model(model_id)
+
+
+def _provider_model_id(provider: Any) -> str | None:
+    """Extract the provider instance's effective model id, if any."""
+
+    raw = getattr(provider, "model", None)
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    return text or None

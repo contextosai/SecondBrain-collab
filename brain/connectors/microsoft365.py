@@ -11,6 +11,7 @@ import hashlib
 import html
 import json
 import mimetypes
+import os
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -21,6 +22,7 @@ from urllib import request as urlrequest
 
 import yaml
 
+from brain.connectors.cache import ConnectorCache, ConnectorCacheKey
 from brain.connectors.teams_auth import (
     DEFAULT_CLIENT_ID_ENV,
     DEFAULT_DEVICE_TENANT,
@@ -37,8 +39,18 @@ from brain.connectors.teams_tokens import (
 )
 from brain.runtime.auth_http import AuthProfile, http_request
 
+# Number of seconds of headroom we keep when caching an app-only access
+# token: Graph commonly returns ``expires_in=3599`` so a 60 s margin keeps
+# us from racing the IdP-side rotation.
+_TOKEN_TTL_HEADROOM_S = 60
+# Default TTL we fall back on when the IdP omits ``expires_in`` for an
+# app-only token. Conservative — the token's *real* expiry is the limit.
+_TOKEN_DEFAULT_TTL_S = 300
+
 CONNECTOR_NAME = "microsoft365"
 DEFAULT_TOKEN_ENV = "M365_GRAPH_TOKEN"
+DEFAULT_CLIENT_SECRET_ENV = "M365_GRAPH_CLIENT_SECRET"
+DEFAULT_MAILBOX_ENV = "M365_MAILBOX"
 DEFAULT_FALLBACK_TOKEN_ENVS = ("TEAMS_GRAPH_TOKEN",)
 DEFAULT_SOURCES = ("mail", "calendar", "files", "teams")
 DEFAULT_SCOPES = [
@@ -120,7 +132,11 @@ class Microsoft365Connector:
         oauth_client_id_env: str = DEFAULT_CLIENT_ID_ENV,
         oauth_tenant: str = DEFAULT_DEVICE_TENANT,
         oauth_scopes: list[str] | None = None,
+        client_secret: str = "",
+        client_secret_env: str = DEFAULT_CLIENT_SECRET_ENV,
+        mailbox: str = "",
         request_fn: Any | None = None,
+        cache: ConnectorCache | None = None,
     ) -> None:
         self.token_env = str(token_env or DEFAULT_TOKEN_ENV).strip() or DEFAULT_TOKEN_ENV
         self.fallback_token_envs = [
@@ -135,7 +151,59 @@ class Microsoft365Connector:
         self.oauth_client_id_env = str(oauth_client_id_env or DEFAULT_CLIENT_ID_ENV).strip()
         self.oauth_tenant = str(oauth_tenant or DEFAULT_DEVICE_TENANT).strip()
         self.oauth_scopes = normalize_scopes(oauth_scopes or DEFAULT_SCOPES)
+        # App-only (client-credentials) support is *opt-in and explicit*: it
+        # activates only when a ``mailbox`` (UPN) is supplied, since app-only
+        # tokens have no ``/me``. We never infer app-only from ambient env vars,
+        # so a bare connector keeps its delegated ``/me`` behaviour unchanged.
+        self.client_secret_env = str(client_secret_env or DEFAULT_CLIENT_SECRET_ENV).strip()
+        self.mailbox = str(mailbox or "").strip()
+        explicit_secret = str(client_secret or "").strip()
+        if explicit_secret:
+            self.client_secret = explicit_secret
+        elif self.mailbox:
+            self.client_secret = os.environ.get(self.client_secret_env, "").strip()
+        else:
+            self.client_secret = ""
         self._request_fn = request_fn or http_request
+        # ConnectorCache is shared across instances when callers want
+        # cross-call hits; default is process-local but disk-backed.
+        self._cache = cache
+
+    @property
+    def cache(self) -> ConnectorCache:
+        """Lazy connector cache (disk-backed). Used for token caching and
+        directory-style lookups callers explicitly cache via
+        :meth:`cached_directory_call`."""
+
+        if self._cache is None:
+            self._cache = ConnectorCache()
+        return self._cache
+
+    # ------------------------------------------------------------------
+    # Cache keys
+    # ------------------------------------------------------------------
+
+    def _token_cache_key(self) -> ConnectorCacheKey | None:
+        """Key under which we cache an app-only access token.
+
+        Returns ``None`` when caching is not safe — e.g. delegated flows
+        whose tokens live behind a refresh-token cycle we don't own, or
+        when the caller hasn't pinned a mailbox.
+        """
+
+        if not (self.mailbox and self.client_secret):
+            return None
+        return ConnectorCacheKey(
+            provider="m365_app_only",
+            account_id=self.oauth_tenant or DEFAULT_DEVICE_TENANT,
+            principal=self.mailbox,
+        )
+
+    def _user_root(self) -> str:
+        """Graph root for the target principal: ``/users/{upn}`` app-only, else ``/me``."""
+        if self.mailbox:
+            return f"/users/{quote_id(self.mailbox)}"
+        return "/me"
 
     @classmethod
     def from_settings(cls, settings: Any) -> "Microsoft365Connector":
@@ -155,13 +223,15 @@ class Microsoft365Connector:
             oauth_client_id_env=getattr(settings, "oauth_client_id_env", DEFAULT_CLIENT_ID_ENV),
             oauth_tenant=getattr(settings, "oauth_tenant", DEFAULT_DEVICE_TENANT),
             oauth_scopes=getattr(settings, "oauth_scopes", DEFAULT_SCOPES),
+            client_secret_env=getattr(settings, "client_secret_env", DEFAULT_CLIENT_SECRET_ENV),
+            mailbox=getattr(settings, "mailbox", ""),
         )
 
     def is_configured(self) -> bool:
         return bool(self._resolve_token().token)
 
     def get_profile(self) -> dict[str, Any]:
-        return self._graph_json("/me")
+        return self._graph_json(self._user_root())
 
     def sync(
         self,
@@ -250,14 +320,19 @@ class Microsoft365Connector:
         query: str = "",
         limit: int = 25,
         max_pages: int = 3,
+        include_body: bool = True,
     ) -> list[Microsoft365IngestItem]:
         clean_folder = str(folder_id or "inbox").strip() or "inbox"
+        # Full ``body`` is heavy; omitting it (``include_body=False``) keeps large
+        # pulls under the HTTP response cap and is enough for triage/scan callers
+        # that only need ``bodyPreview``.
+        body_field = "body," if include_body else ""
         graph_query: dict[str, Any] = {
             "$top": bounded_limit(limit, default=25, maximum=100),
             "$select": (
-                "id,subject,bodyPreview,body,from,sender,toRecipients,ccRecipients,"
+                f"id,subject,bodyPreview,{body_field}from,sender,toRecipients,ccRecipients,"
                 "receivedDateTime,sentDateTime,webLink,internetMessageId,categories,flag,"
-                "importance,conversationId,hasAttachments"
+                "importance,conversationId,hasAttachments,isRead"
             ),
         }
         clean_query = str(query or "").strip()
@@ -266,13 +341,50 @@ class Microsoft365Connector:
         else:
             graph_query["$orderby"] = "receivedDateTime desc"
         rows = self._graph_values(
-            f"/me/mailFolders/{quote_id(clean_folder)}/messages",
+            f"{self._user_root()}/mailFolders/{quote_id(clean_folder)}/messages",
             query=graph_query,
             limit=limit,
             max_pages=max_pages,
             headers={"Prefer": 'outlook.body-content-type="text"'},
         )
         return [_mail_to_item(row, folder_id=clean_folder) for row in rows]
+
+    def messages_by_conversation(
+        self,
+        conversation_id: str,
+        *,
+        limit: int = 15,
+        max_pages: int = 2,
+    ) -> list[Microsoft365IngestItem]:
+        """Fetch all messages in a single Outlook conversation, oldest first.
+
+        Used to ground a drafted reply in the actual thread bodies (the slim
+        ``mail_items`` pull skips ``body``; here we want it). Safe even when
+        the conversation has many forwards/replies — bounded by ``limit``.
+        """
+        cid = str(conversation_id or "").strip()
+        if not cid:
+            return []
+        safe = cid.replace("'", "''")
+        # Graph rejects ``$filter conversationId eq … + $orderby receivedDateTime``
+        # as ``InefficientFilter`` (the combination isn't backed by an index).
+        # We drop ``$orderby`` and sort client-side — fine for thread-sized lists.
+        rows = self._graph_values(
+            f"{self._user_root()}/messages",
+            query={
+                "$filter": f"conversationId eq '{safe}'",
+                "$top": bounded_limit(limit, default=15, maximum=50),
+                "$select": (
+                    "id,subject,bodyPreview,body,from,sender,toRecipients,ccRecipients,"
+                    "receivedDateTime,sentDateTime,webLink,internetMessageId,categories,flag,"
+                    "importance,conversationId,hasAttachments,isRead"
+                ),
+            },
+            limit=limit,
+            max_pages=max_pages,
+            headers={"Prefer": 'outlook.body-content-type="text"'},
+        )
+        return [_mail_to_item(row, folder_id="conversation") for row in rows]
 
     def calendar_items(
         self,
@@ -286,7 +398,7 @@ class Microsoft365Connector:
         start = now - timedelta(days=max(0, int(days_back or 0)))
         end = now + timedelta(days=max(1, int(days_ahead or 1)))
         rows = self._graph_values(
-            "/me/calendar/calendarView",
+            f"{self._user_root()}/calendar/calendarView",
             query={
                 "startDateTime": start.isoformat().replace("+00:00", "Z"),
                 "endDateTime": end.isoformat().replace("+00:00", "Z"),
@@ -313,7 +425,7 @@ class Microsoft365Connector:
         max_pages: int = 3,
     ) -> list[Microsoft365IngestItem]:
         rows = self._graph_values(
-            "/me/drive/root/delta",
+            f"{self._user_root()}/drive/root/delta",
             query={
                 "$top": bounded_limit(limit, default=50, maximum=200),
                 "$select": (
@@ -368,7 +480,7 @@ class Microsoft365Connector:
         items: list[Microsoft365IngestItem] = []
         if chats_limit > 0 and chat_messages_per_chat > 0:
             chats = self._graph_values(
-                "/me/chats",
+                f"{self._user_root()}/chats",
                 query={"$top": bounded_limit(chats_limit, default=10, maximum=100)},
                 limit=chats_limit,
                 max_pages=max_pages,
@@ -432,7 +544,7 @@ class Microsoft365Connector:
         path = (
             f"/drives/{quote_id(drive_id)}/items/{quote_id(item_id)}/content"
             if drive_id
-            else f"/me/drive/items/{quote_id(item_id)}/content"
+            else f"{self._user_root()}/drive/items/{quote_id(item_id)}/content"
         )
         return self._download_bytes(path, token=self._token_value())
 
@@ -470,6 +582,39 @@ class Microsoft365Connector:
             return parsed
         detail = str(payload.get("body") or payload.get("error") or "Graph request failed")
         raise RuntimeError(f"Microsoft Graph request failed ({status or 'unknown'}): {detail}")
+
+    def cached_directory_call(
+        self,
+        cache_label: str,
+        *,
+        path: str,
+        query: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+        ttl_s: float = 3600.0,
+    ) -> dict[str, Any]:
+        """Cached ``_graph_json`` for *directory-style* lookups.
+
+        Use this for slow-changing metadata that callers want to reuse
+        across calls (e.g. mailbox listings, subscription metadata, drive
+        roots). Never use this for mail or calendar items themselves —
+        stale data there would be a correctness bug, not a perf win.
+
+        ``cache_label`` distinguishes different calls in the same
+        provider/account/principal scope; choose a stable string per
+        call-site (e.g. ``"mailboxes"``, ``"drive_roots"``).
+        """
+
+        key = ConnectorCacheKey(
+            provider=f"m365:{cache_label}",
+            account_id=self.oauth_tenant or DEFAULT_DEVICE_TENANT,
+            principal=self.mailbox or None,
+        )
+        cached = self.cache.get(key)
+        if isinstance(cached, dict):
+            return cached
+        payload = self._graph_json(path, query=query, headers=headers)
+        self.cache.set(key, payload, ttl_s=ttl_s)
+        return payload
 
     def _request(
         self,
@@ -513,6 +658,21 @@ class Microsoft365Connector:
         return self._resolve_token().token
 
     def _resolve_token(self) -> TeamsTokenResolution:
+        # App-only tokens are short-lived (≈1 h) and the IdP imposes a
+        # nontrivial rate limit on the client-credentials grant, so we
+        # cache them. Delegated flows resolve via env / keychain and have
+        # their own refresh mechanism — no caching there.
+        token_key = self._token_cache_key()
+        if token_key is not None:
+            cached = self.cache.get(token_key)
+            if isinstance(cached, dict) and cached.get("token"):
+                return TeamsTokenResolution(
+                    token=str(cached["token"]),
+                    source=str(cached.get("source") or "client_secret"),
+                    detail=str(cached.get("detail") or ""),
+                    expires_in_s=int(cached.get("expires_in_s") or 0),
+                )
+
         primary = resolve_teams_token(
             token_env=self.token_env,
             auth_provider=self.auth_provider,
@@ -521,8 +681,25 @@ class Microsoft365Connector:
             oauth_client_id_env=self.oauth_client_id_env,
             oauth_tenant=self.oauth_tenant,
             oauth_scopes=self.oauth_scopes,
+            client_secret=self.client_secret,
         )
         if primary.token:
+            if token_key is not None and primary.source == "client_secret":
+                ttl = (
+                    max(int(primary.expires_in_s) - _TOKEN_TTL_HEADROOM_S, 60)
+                    if primary.expires_in_s
+                    else _TOKEN_DEFAULT_TTL_S
+                )
+                self.cache.set(
+                    token_key,
+                    {
+                        "token": primary.token,
+                        "source": primary.source,
+                        "detail": primary.detail,
+                        "expires_in_s": primary.expires_in_s,
+                    },
+                    ttl_s=float(ttl),
+                )
             return primary
         for token_env in self.fallback_token_envs:
             fallback = resolve_teams_token(
@@ -721,6 +898,14 @@ def _mail_to_item(row: dict[str, Any], *, folder_id: str) -> Microsoft365IngestI
             "conversation_id": str(row.get("conversationId") or ""),
             "importance": str(row.get("importance") or ""),
             "has_attachments": bool(row.get("hasAttachments", False)),
+            "is_read": bool(row.get("isRead", True)),
+            "flag_status": str((row.get("flag") or {}).get("flagStatus") or ""),
+            "to_recipients": to_recipients,
+            "web_link": str(row.get("webLink") or ""),
+            "body_preview": _plain_text(str(row.get("bodyPreview") or ""))[:500],
+            # Full plain-text body (present when ``$select`` included ``body``;
+            # empty otherwise). The curator uses this for thread reasoning.
+            "body_text": body,
         },
     )
 

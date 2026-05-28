@@ -12,7 +12,7 @@ import threading
 import time
 from typing import Any, Callable
 
-from brain.kernel.contracts import SafetyClass, ToolArgSchema, ToolSpec
+from brain.kernel.contracts import SafetyClass, ToolArgSchema, ToolCapabilities, ToolSpec
 
 logger = logging.getLogger(__name__)
 
@@ -225,6 +225,18 @@ class ToolRegistry:
 
         available = frozenset(tid for tid in self._specs if self.is_available(tid, use_cache=True))
         return self._generation, available
+
+    def capabilities_snapshot(self) -> dict[str, ToolCapabilities]:
+        """Return ``{tool_id: ToolCapabilities}`` for every registered spec.
+
+        Resolved via :meth:`ToolSpec.resolved_capabilities` so legacy
+        specs (no explicit ``capabilities=``) still report a sensible
+        hint derived from their safety class. Useful for policy layers
+        and operator UIs that want to render the capability matrix
+        without iterating the registry by hand.
+        """
+
+        return {tid: spec.resolved_capabilities() for tid, spec in self._specs.items()}
 
     def _invalidate_availability(self, tool_id: str) -> None:
         with self._availability_lock:

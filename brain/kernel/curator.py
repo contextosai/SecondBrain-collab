@@ -109,6 +109,52 @@ class CuratorConfig:
                 f"(got archive={self.archive_after_s}, stale={self.stale_after_s})"
             )
 
+    @classmethod
+    def for_model(
+        cls,
+        provider_name: str,
+        model_id: str,
+        *,
+        sweep_interval_s: float | None = None,
+    ) -> "CuratorConfig":
+        """Build a config tuned to a specific catalogued model.
+
+        The two transition windows scale with the model's
+        ``max_context_window`` — a 2M-token Gemini Pro session can
+        keep artifacts active much longer than an 8K Haiku one
+        because the model can still meaningfully load them on
+        demand. Falls back to the class default when the model is
+        unknown.
+
+        This is a *gentle* heuristic: artifacts with a context
+        window <= 32K archive 4x faster than the default 30d/90d
+        baseline; windows >= 512K extend by 2x; everything in
+        between uses the defaults. Tune in the call site if these
+        bands don't fit your artifact kind.
+        """
+
+        from brain.kernel.provider_registry import get_default_registry
+
+        defaults = cls()
+        resolved = get_default_registry().resolve_model(provider_name, model_id)
+        if resolved is None:
+            return defaults
+        _, model_info = resolved
+        window = model_info.max_context_window
+        if window <= 32_000:
+            scale = 0.25
+        elif window >= 512_000:
+            scale = 2.0
+        else:
+            scale = 1.0
+        return cls(
+            stale_after_s=defaults.stale_after_s * scale,
+            archive_after_s=defaults.archive_after_s * scale,
+            sweep_interval_s=(
+                sweep_interval_s if sweep_interval_s is not None else defaults.sweep_interval_s
+            ),
+        )
+
 
 @dataclass(slots=True)
 class SweepReport:

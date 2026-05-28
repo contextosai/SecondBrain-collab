@@ -54,7 +54,7 @@ import asyncio
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from brain.kernel.contracts import SafetyClass, ToolResult, ToolSpec
+from brain.kernel.contracts import SafetyClass, ToolCapabilities, ToolResult, ToolSpec
 from brain.kernel.run_context import RunContext
 from brain.kernel.strict_schema import ensure_strict_json_schema
 from brain.kernel.tool import FunctionTool, ToolExecutionError
@@ -131,12 +131,19 @@ def toolspec_to_function_tool(
     *,
     needs_approval: bool | Callable[[RunContext, dict[str, Any]], bool] | None = None,
     strict_json_schema: bool = True,
+    capabilities: ToolCapabilities | None = None,
 ) -> FunctionTool:
     """Wrap *spec* + *executor* as a :class:`FunctionTool`.
 
     ``needs_approval`` defaults from :data:`_DEFAULT_APPROVAL_SAFETY`
     (destructive → True, everything else → False). Pass an explicit
     bool or predicate to override.
+
+    ``capabilities`` defaults to ``spec.resolved_capabilities()`` —
+    explicit hints on the spec win, falling back to a
+    safety-class-derived hint when the spec doesn't carry one. Pass an
+    explicit value here only when wrapping a third-party spec whose
+    declared capability is wrong.
 
     The resulting tool's ``name`` is the spec's ``tool_id`` (so it
     survives round-trips through provider tool schemas) and the
@@ -150,6 +157,9 @@ def toolspec_to_function_tool(
         resolved_needs_approval = spec.safety_class in _DEFAULT_APPROVAL_SAFETY
     else:
         resolved_needs_approval = needs_approval
+    resolved_capabilities = (
+        capabilities if capabilities is not None else spec.resolved_capabilities()
+    )
 
     async def _invoke(ctx: RunContext, **arguments: Any) -> Any:
         def _exec() -> ToolResult:
@@ -233,6 +243,7 @@ def toolspec_to_function_tool(
             "idempotent": spec.idempotent,
             "via": "toolspec_adapter",
         },
+        capabilities=resolved_capabilities,
     )
 
 
@@ -244,6 +255,7 @@ def function_tools_from_registry(
     exclude_tool_ids: Iterable[str] = (),
     needs_approval: bool | Callable[[RunContext, dict[str, Any]], bool] | None = None,
     strict_json_schema: bool = True,
+    capabilities: ToolCapabilities | None = None,
 ) -> list[FunctionTool]:
     """Bulk-convert every registered spec into a list of :class:`FunctionTool`s.
 
@@ -255,6 +267,9 @@ def function_tools_from_registry(
     * ``exclude_tool_ids`` — drop these tool IDs unconditionally.
     * ``needs_approval`` — passed through to
       :func:`toolspec_to_function_tool` (overrides per-spec defaults).
+    * ``capabilities`` — uniform :class:`ToolCapabilities` override
+      applied to every wrapped tool; pass ``None`` to use each spec's
+      ``resolved_capabilities()``.
     """
     excluded = set(exclude_tool_ids)
     safety_filter = set(only_safety) if only_safety is not None else None
@@ -270,6 +285,7 @@ def function_tools_from_registry(
                 executor,
                 needs_approval=needs_approval,
                 strict_json_schema=strict_json_schema,
+                capabilities=capabilities,
             )
         )
     return out

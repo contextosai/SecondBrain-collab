@@ -29,6 +29,10 @@ class TeamsTokenResolution:
     token: str
     source: str
     detail: str = ""
+    # Lifetime in seconds as reported by the IdP (``expires_in``); 0 when
+    # unknown or not applicable. Lets caching layers pick a sensible TTL
+    # instead of guessing.
+    expires_in_s: int = 0
 
 
 def resolve_teams_token(
@@ -40,6 +44,7 @@ def resolve_teams_token(
     oauth_client_id_env: str = DEFAULT_CLIENT_ID_ENV,
     oauth_tenant: str = DEFAULT_DEVICE_TENANT,
     oauth_scopes: list[str] | None = None,
+    client_secret: str = "",
 ) -> TeamsTokenResolution:
     provider = normalize_auth_provider(auth_provider)
     token_env = token_env or DEFAULT_TOKEN_ENV
@@ -56,6 +61,15 @@ def resolve_teams_token(
             secret_value = (get_secret(token_env) or "").strip()
         if secret_value:
             return TeamsTokenResolution(token=secret_value, source="keychain")
+
+    # App-only (client-credentials): tried when a client secret is configured.
+    if provider in {"auto", "client_secret"} and client_secret:
+        client_id = resolve_client_id(client_id=oauth_client_id, client_id_env=oauth_client_id_env)
+        cc = fetch_client_credentials_token(
+            client_id=client_id, client_secret=client_secret, tenant=oauth_tenant
+        )
+        if cc.token:
+            return cc
 
     if provider in {"auto", "device_code"}:
         refreshed = _refresh_device_code_token(
@@ -175,11 +189,82 @@ def teams_auth_diagnostics(settings: Any | None = None) -> dict[str, Any]:
     }
 
 
+async def wait_for_token(
+    request_id: str,
+    *,
+    timeout: float | None = None,
+) -> dict[str, Any] | None:
+    """Async wait on an OAuth flow registered with :class:`OAuthFlowManager`.
+
+    Returns the token dict (the full IdP payload) on AUTHORIZED, ``None``
+    on EXPIRED/DENIED/timeout. Raises :class:`KeyError` only for an
+    unknown ``request_id``. Thin pass-through to
+    :meth:`OAuthFlowManager.wait_for_token` so callers in the Teams /
+    Microsoft 365 stack don't have to reach across modules to get the
+    async OAuth wakeup behaviour.
+    """
+
+    from brain.connectors.oauth_flow import get_default_oauth_flow_manager
+
+    return await get_default_oauth_flow_manager().wait_for_token(request_id, timeout=timeout)
+
+
 def normalize_auth_provider(value: Any) -> str:
     provider = str(value or DEFAULT_AUTH_PROVIDER).strip().lower().replace("-", "_")
-    if provider not in {"auto", "keychain", "azure_cli", "device_code"}:
+    if provider not in {"auto", "keychain", "azure_cli", "device_code", "client_secret"}:
         return DEFAULT_AUTH_PROVIDER
     return provider
+
+
+def fetch_client_credentials_token(
+    *,
+    client_id: str,
+    client_secret: str,
+    tenant: str,
+    timeout_s: int = 30,
+) -> TeamsTokenResolution:
+    """Mint an app-only Graph token via the client-credentials grant.
+
+    Used for app registrations with admin-consented *application* permissions
+    (e.g. ``Mail.Read``/``Calendars.Read``). Such tokens have no signed-in user,
+    so callers must address mailboxes as ``/users/{upn}`` rather than ``/me``.
+    """
+    if not (client_id and client_secret and tenant):
+        return TeamsTokenResolution(
+            token="", source="missing", detail="client credentials incomplete"
+        )
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    data = urllib.parse.urlencode(
+        {
+            "client_id": client_id,
+            "client_secret": client_secret,
+            "grant_type": "client_credentials",
+            "scope": "https://graph.microsoft.com/.default",
+        }
+    ).encode()
+    url = f"https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
+    try:
+        with urllib.request.urlopen(
+            urllib.request.Request(url, data=data), timeout=max(1, int(timeout_s))
+        ) as resp:
+            payload = json.load(resp)
+    except urllib.error.HTTPError as exc:
+        return TeamsTokenResolution(
+            token="", source="missing", detail=f"client_credentials {exc.code}"
+        )
+    except Exception as exc:  # noqa: BLE001 - network/parse failures degrade to missing
+        return TeamsTokenResolution(token="", source="missing", detail=str(exc))
+    token = str(payload.get("access_token") or "").strip()
+    if not token:
+        return TeamsTokenResolution(token="", source="missing", detail="no access_token")
+    try:
+        expires_in = int(payload.get("expires_in") or 0)
+    except (TypeError, ValueError):
+        expires_in = 0
+    return TeamsTokenResolution(token=token, source="client_secret", expires_in_s=expires_in)
 
 
 def _settings_details(connector_settings: Any | None) -> dict[str, Any]:

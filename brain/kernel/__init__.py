@@ -24,10 +24,12 @@ from .contracts import (
     CompiledContextItem,
     SafetyClass,
     ToolArgSchema,
+    ToolCapabilities,
     ToolErrorCode,
     ToolProvenance,
     ToolResult,
     ToolSpec,
+    infer_capabilities_from_name,
 )
 from .events import (
     AgentEvent,
@@ -100,10 +102,29 @@ from .eval import (
     EvalSuite,
     load_suite_from_yaml,
 )
+from .provider_info import (
+    AuthKind,
+    ModelCapabilities,
+    ModelInfo,
+    ProviderInfo,
+    ProviderRetryPolicy,
+    WireApi,
+)
+from .provider_registry import (
+    BUILTIN_CATALOG_PATH,
+    ProviderRegistry,
+    ProviderRegistryError,
+    USER_OVERLAY_FILENAME,
+    get_default_registry as get_default_provider_registry,
+    load_provider_info_from_toml,
+    reset_default_registry as reset_default_provider_registry,
+)
 from .providers import (
     ProviderUnknown,
     build_model_call_fn,
     list_known_providers,
+    model_info_for,
+    provider_info_for,
     register_provider,
 )
 from .yaml_loader import (
@@ -285,7 +306,14 @@ from .output_schema import (
     OutputValidationError,
 )
 from .tool_use_tracker import ToolStats, ToolUseTracker
-from .usage import CostRates, RequestUsage, Usage, estimate_cost_cents
+from .usage import (
+    CostRates,
+    RequestUsage,
+    Usage,
+    cost_rates_from_catalog,
+    cost_rates_from_model_info,
+    estimate_cost_cents,
+)
 from .function_schema import (
     DocstringStyle,
     FuncDocumentation,
@@ -293,17 +321,43 @@ from .function_schema import (
     function_schema,
     parse_docstring,
 )
+from .event_envelope import (
+    VALID_SOURCES as ENVELOPE_VALID_SOURCES,
+    EnvelopeSource,
+    EnvelopedItem,
+    EventEnvelope,
+    envelope_from_dict,
+    envelope_to_dict,
+    make_envelope,
+)
+from .item_applier import (
+    ItemApplier,
+    ItemApplierRegistry,
+    default_metadata_appliers,
+    replay_to_state,
+)
 from .items import (
+    BOOKKEEPING_KINDS,
+    AgentMetadataItem,
+    ApprovalDecisionItem,
+    ApprovalRequestItem,
+    CompactionItem,
+    ErrorItem,
+    ForkItem,
     GuardrailItem,
     HandoffItem,
     MessageItem,
     ReasoningItem,
     RunItem,
     RunItemKind,
+    SubagentStartItem,
+    SubagentStopItem,
     ToolCallItem,
     ToolOutputItem,
+    TurnContextItem,
     UserMessageItem,
     filter_items,
+    pair_approvals,
     pair_tool_calls,
     to_messages,
 )
@@ -426,6 +480,8 @@ __all__ = [
     "SafetyClass",
     "CompiledContextItem",
     "AgentCapabilities",
+    "ToolCapabilities",
+    "infer_capabilities_from_name",
     # Memory
     "WorkingMemory",
     "EpisodicMemory",
@@ -578,18 +634,42 @@ __all__ = [
     "render_event",
     "run_demo_loop",
     # Items
+    "BOOKKEEPING_KINDS",
+    "AgentMetadataItem",
+    "ApprovalDecisionItem",
+    "ApprovalRequestItem",
+    "CompactionItem",
+    "ErrorItem",
+    "ForkItem",
     "GuardrailItem",
     "HandoffItem",
     "MessageItem",
     "ReasoningItem",
     "RunItem",
     "RunItemKind",
+    "SubagentStartItem",
+    "SubagentStopItem",
     "ToolCallItem",
     "ToolOutputItem",
+    "TurnContextItem",
     "UserMessageItem",
     "filter_items",
+    "pair_approvals",
     "pair_tool_calls",
     "to_messages",
+    # Event envelope
+    "ENVELOPE_VALID_SOURCES",
+    "EnvelopeSource",
+    "EnvelopedItem",
+    "EventEnvelope",
+    "envelope_from_dict",
+    "envelope_to_dict",
+    "make_envelope",
+    # Item applier
+    "ItemApplier",
+    "ItemApplierRegistry",
+    "default_metadata_appliers",
+    "replay_to_state",
     # Run state
     "RUN_STATE_SCHEMA_VERSION",
     "RunState",
@@ -621,6 +701,8 @@ __all__ = [
     "CostRates",
     "RequestUsage",
     "Usage",
+    "cost_rates_from_catalog",
+    "cost_rates_from_model_info",
     "estimate_cost_cents",
     # Model settings
     "ModelSettings",
@@ -818,5 +900,21 @@ __all__ = [
     "ProviderUnknown",
     "build_model_call_fn",
     "list_known_providers",
+    "model_info_for",
+    "provider_info_for",
     "register_provider",
+    # Provider info catalog (Sprint 2 #8)
+    "AuthKind",
+    "BUILTIN_CATALOG_PATH",
+    "ModelCapabilities",
+    "ModelInfo",
+    "ProviderInfo",
+    "ProviderRegistry",
+    "ProviderRegistryError",
+    "ProviderRetryPolicy",
+    "USER_OVERLAY_FILENAME",
+    "WireApi",
+    "get_default_provider_registry",
+    "load_provider_info_from_toml",
+    "reset_default_provider_registry",
 ]

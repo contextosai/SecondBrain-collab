@@ -42,6 +42,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, overload
 
+from brain.kernel.contracts import ToolCapabilities, infer_capabilities_from_name
 from brain.kernel.function_schema import FuncSchema, function_schema
 from brain.kernel.guardrails import ToolGuardrailAction
 from brain.kernel.run_context import RunContext
@@ -81,6 +82,10 @@ class FunctionTool:
     input_guardrails: list[ToolInputGuardrailFn] = field(default_factory=list)
     output_guardrails: list[ToolOutputGuardrailFn] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
+    # Advisory capability hints (destructive / idempotent / read_only / open_world).
+    # First-class field — *not* in ``metadata`` — so policy layers and the
+    # MCP adapter can rely on the typed shape without dict lookups.
+    capabilities: ToolCapabilities = field(default_factory=ToolCapabilities)
 
     @property
     def params_json_schema(self) -> dict[str, Any]:
@@ -89,6 +94,11 @@ class FunctionTool:
     @property
     def takes_context(self) -> bool:
         return self.schema.takes_context
+
+    @property
+    def capabilities_dict(self) -> dict[str, bool]:
+        """Plain-dict form of :attr:`capabilities` suitable for provider schemas / audit."""
+        return self.capabilities.to_dict()
 
     async def resolve_needs_approval(self, ctx: RunContext, arguments: dict[str, Any]) -> bool:
         if isinstance(self.needs_approval, bool):
@@ -188,6 +198,7 @@ def tool(
     output_guardrails: list[ToolOutputGuardrailFn] | None = None,
     strict_json_schema: bool = True,
     metadata: dict[str, Any] | None = None,
+    capabilities: ToolCapabilities | None = None,
 ) -> Callable[[Callable[..., Any]], FunctionTool]: ...
 
 
@@ -202,11 +213,18 @@ def tool(
     output_guardrails: list[ToolOutputGuardrailFn] | None = None,
     strict_json_schema: bool = True,
     metadata: dict[str, Any] | None = None,
+    capabilities: ToolCapabilities | None = None,
 ) -> FunctionTool | Callable[[Callable[..., Any]], FunctionTool]:
     """Wrap a function as a :class:`FunctionTool`.
 
     Usable bare (``@tool``) or with kwargs
     (``@tool(name="x", needs_approval=True)``).
+
+    ``capabilities`` is optional — when omitted, an advisory hint is
+    inferred from ``needs_approval`` (True → destructive_write) and the
+    tool's name (``search``/``get``/``list``/... → safe_read). Pass an
+    explicit :class:`ToolCapabilities` whenever the heuristic is wrong
+    (e.g. a read-named tool that hits the network).
     """
 
     def wrap(f: Callable[..., Any]) -> FunctionTool:
@@ -215,6 +233,16 @@ def tool(
             name_override=name,
             description_override=description,
             strict_json_schema=strict_json_schema,
+        )
+        # Boolean callables can't be inspected — fall back to the
+        # bool-shaped default for the inference (treat predicate-style
+        # ``needs_approval`` as ``False`` so we don't auto-mark every
+        # gated tool as destructive_write).
+        approval_for_inference = needs_approval if isinstance(needs_approval, bool) else False
+        resolved_caps = (
+            capabilities
+            if capabilities is not None
+            else infer_capabilities_from_name(schema.name, needs_approval=approval_for_inference)
         )
         return FunctionTool(
             name=schema.name,
@@ -225,6 +253,7 @@ def tool(
             input_guardrails=list(input_guardrails or []),
             output_guardrails=list(output_guardrails or []),
             metadata=dict(metadata or {}),
+            capabilities=resolved_caps,
         )
 
     if func is not None:

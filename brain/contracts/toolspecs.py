@@ -7,7 +7,12 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from brain.kernel.contracts import SafetyClass, ToolArgSchema, stable_contract_value
+from brain.kernel.contracts import (
+    SafetyClass,
+    ToolArgSchema,
+    ToolCapabilities,
+    stable_contract_value,
+)
 from brain.kernel.contracts import ToolSpec as KernelToolSpec
 
 ToolFn = Callable[[dict[str, Any]], dict[str, Any]]
@@ -65,6 +70,10 @@ class FunctionToolSpec:
     kernel_tool_id: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
     surface_contract: dict[str, Any] | None = None
+    # Optional explicit capability hints. When None, the kernel ToolSpec
+    # produced by :meth:`to_kernel_spec` derives them from ``safety_class``
+    # via :meth:`ToolCapabilities.from_safety_class`.
+    capabilities: ToolCapabilities | None = None
 
     def schema(self) -> dict[str, Any]:
         return {
@@ -137,6 +146,7 @@ class FunctionToolSpec:
             requires_permission=list(requires_permission or []),
             allowlisted_agents=list(allowlisted_agents or []),
             metadata=dict(self.metadata or {}),
+            capabilities=self.capabilities,
         )
 
     @classmethod

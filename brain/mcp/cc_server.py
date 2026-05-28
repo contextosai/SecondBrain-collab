@@ -13,7 +13,9 @@ import sys
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 
+from brain.kernel.contracts import ToolCapabilities
 from brain.security.content_safety import apply as _cs_apply
 from brain.security.sanitize import strip_dangerous_unicode
 
@@ -25,6 +27,32 @@ def _safe_chunk(text: str) -> str:
     text = strip_dangerous_unicode(text)
     text, _ = _cs_apply(text)
     return text
+
+
+def _annotations(caps: ToolCapabilities, *, title: str | None = None) -> ToolAnnotations:
+    """Build an :class:`mcp.types.ToolAnnotations` from a kernel :class:`ToolCapabilities`.
+
+    Surfaces the four hint bools to MCP clients (Claude Code etc.) so
+    they can render approval prompts accurately. Title is optional and
+    only set when supplied — MCP clients pick the function name when
+    no title is present.
+    """
+    return ToolAnnotations(
+        title=title,
+        readOnlyHint=caps.is_read_only,
+        destructiveHint=caps.is_destructive,
+        idempotentHint=caps.is_idempotent,
+        openWorldHint=caps.is_open_world,
+    )
+
+
+# Reusable capability presets so the @mcp.tool() decorators stay terse.
+# A few specific tools below override these with bespoke ToolCapabilities
+# (e.g. ingest is local_write; forget is destructive).
+_CAPS_VAULT_READ = ToolCapabilities.safe_read()
+_CAPS_VAULT_WRITE = ToolCapabilities.local_write()
+_CAPS_VAULT_DESTRUCTIVE = ToolCapabilities.destructive_write()
+_CAPS_VAULT_NETWORK_READ = ToolCapabilities.network_read()
 
 
 mcp = FastMCP(
@@ -56,7 +84,7 @@ def _factory():
 # ── tools ───────────────────────────────────────────────────────────────────
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="SecondBrain Recall"))
 def secondbrain_recall(query: str, top_k: int = 8) -> str:
     """Search SecondBrain vault with hybrid (semantic + keyword) retrieval.
 
@@ -102,7 +130,7 @@ def secondbrain_recall(query: str, top_k: int = 8) -> str:
         return f"[secondbrain_recall error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="SecondBrain Ask"))
 def secondbrain_ask(question: str) -> str:
     """Ask SecondBrain a question using full DataAgent synthesis.
 
@@ -135,7 +163,7 @@ def secondbrain_ask(question: str) -> str:
         return f"[secondbrain_ask error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_WRITE, title="SecondBrain Ingest"))
 def secondbrain_ingest(path: str) -> str:
     """Ingest a file or directory into SecondBrain vault.
 
@@ -160,7 +188,9 @@ def secondbrain_ingest(path: str) -> str:
         return f"[secondbrain_ingest error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=_annotations(_CAPS_VAULT_DESTRUCTIVE, title="SecondBrain Forget"),
+)
 def secondbrain_forget(
     source_path: str = "",
     chunk_hash: str = "",
@@ -230,7 +260,7 @@ def secondbrain_forget(
         return f"[secondbrain_forget error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="SecondBrain Pack"))
 def secondbrain_pack(intent: str) -> str:
     """Generate a ContextPack for a given intent.
 
@@ -304,7 +334,7 @@ def _assimilation_json_response(title: str, payload: dict) -> str:
     return "\n".join(lines)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_WRITE, title="Shravan Add"))
 def secondbrain_shravan_add(
     content: str,
     source_type: str = "manual",
@@ -346,7 +376,7 @@ def secondbrain_shravan_add(
         return f"[secondbrain_shravan_add error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_WRITE, title="Manan Reflect"))
 def secondbrain_manan_reflect(
     id_or_capture_id: str,
     questions: list[str] | None = None,
@@ -379,7 +409,7 @@ def secondbrain_manan_reflect(
         return f"[secondbrain_manan_reflect error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_WRITE, title="Nididhyasan Implement"))
 def secondbrain_nididhyasan_implement(
     manan_id: str,
     implementation_type: str = "principle",
@@ -441,7 +471,7 @@ def secondbrain_nididhyasan_implement(
         return f"[secondbrain_nididhyasan_implement error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Knowledge Status"))
 def secondbrain_knowledge_status(limit: int = 10) -> str:
     """Show knowledge maturity counts and recent assimilation records."""
     try:
@@ -463,7 +493,7 @@ def secondbrain_knowledge_status(limit: int = 10) -> str:
         return f"[secondbrain_knowledge_status error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Knowledge Review"))
 def secondbrain_knowledge_review(weekly: bool = False, limit: int = 10) -> str:
     """Review captured knowledge that still needs reflection or practice."""
     try:
@@ -478,7 +508,7 @@ def secondbrain_knowledge_review(weekly: bool = False, limit: int = 10) -> str:
         return f"[secondbrain_knowledge_review error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Open Loops"))
 def secondbrain_open_loops() -> str:
     """List all open loops (TODO / OPENLOOP markers) across the vault.
 
@@ -500,7 +530,7 @@ def secondbrain_open_loops() -> str:
         return f"[secondbrain_open_loops error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Decision Extract"))
 def secondbrain_decision_extract(text: str) -> str:
     """Extract decisions from markdown text.
 
@@ -538,7 +568,7 @@ def secondbrain_decision_extract(text: str) -> str:
         return f"[secondbrain_decision_extract error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Meeting Extract"))
 def secondbrain_meeting_extract(transcript: str, title: str = "") -> str:
     """Run meeting copilot on a transcript.
 
@@ -593,7 +623,7 @@ def _trajectory_citation_to_envelope(c, retrieved_at: str) -> dict:
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Grounded Answer"))
 def secondbrain_grounded_answer(question: str, top_k: int = 5) -> str:
     """Answer a question using closed-corpus grounded reasoning (KARL-style).
 
@@ -649,7 +679,7 @@ def secondbrain_grounded_answer(question: str, top_k: int = 5) -> str:
         return f"[secondbrain_grounded_answer error] {exc}"
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="AutoData Propose+Validate"))
 def secondbrain_autodata_propose_validate(
     pack: str = "core",
     iterations: int = 30,
@@ -741,7 +771,7 @@ def _cb_format(title: str, payload: dict) -> str:
     return "\n".join([title, "", "```json", body, "```"])
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Company Brain Search"))
 def company_brain_search(
     workspace_id: str,
     query: str,
@@ -755,7 +785,7 @@ def company_brain_search(
     return _cb_format(f"## Company Brain search\n`{workspace_id}` — {query!r}", payload)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Company Brain Answer"))
 def company_brain_answer(
     workspace_id: str,
     intent: str,
@@ -774,7 +804,7 @@ def company_brain_answer(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Company Brain Context Pack"))
 def company_brain_context_pack(
     workspace_id: str,
     intent: str,
@@ -787,7 +817,7 @@ def company_brain_context_pack(
     return _cb_format(f"## Company Brain context pack\n`{workspace_id}` — {intent!r}", payload)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Company Brain Get Skill"))
 def company_brain_get_skill(
     workspace_id: str,
     skill_id: str,
@@ -800,7 +830,19 @@ def company_brain_get_skill(
     return _cb_format(f"## Company Brain skill\n`{workspace_id}` — {skill_id}", payload)
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=_annotations(
+        # Run skill executes arbitrary agent — treat as non-idempotent local
+        # write since the agent may call write/destructive tools internally.
+        ToolCapabilities(
+            is_destructive=False,
+            is_idempotent=False,
+            is_read_only=False,
+            is_open_world=False,
+        ),
+        title="Company Brain Run Skill",
+    ),
+)
 def company_brain_run_skill(
     workspace_id: str,
     prompt: str,
@@ -828,7 +870,7 @@ def company_brain_run_skill(
     return _cb_format(f"## Company Brain run skill\n`{workspace_id}` — {label}", payload)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Company Brain Validate Skill"))
 def company_brain_validate_skill(
     workspace_id: str,
     skill_id_or_path: str,
@@ -844,7 +886,7 @@ def company_brain_validate_skill(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_WRITE, title="Company Brain Record Decision"))
 def company_brain_record_decision(
     workspace_id: str,
     decision_key: str,
@@ -867,7 +909,7 @@ def company_brain_record_decision(
     return _cb_format(f"## Company Brain decision recorded\n`{decision_key}` — {title}", payload)
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_WRITE, title="Company Brain Record Feedback"))
 def company_brain_record_feedback(
     workspace_id: str,
     feedback_type: str,
@@ -895,7 +937,7 @@ def company_brain_record_feedback(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Company Brain Open Loops"))
 def company_brain_find_open_loops(
     workspace_id: str,
     limit: int = 50,
@@ -912,7 +954,7 @@ def company_brain_find_open_loops(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Company Brain Resolve Entity"))
 def company_brain_resolve_entity(
     workspace_id: str,
     query: str,
@@ -930,7 +972,7 @@ def company_brain_resolve_entity(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Company Brain Audit Trace"))
 def company_brain_audit_trace(
     workspace_id: str,
     limit: int = 50,
@@ -950,6 +992,196 @@ def company_brain_audit_trace(
     return _cb_format(
         f"## Company Brain audit trace ({len(events)} events)\n`{workspace_id}`",
         payload,
+    )
+
+
+# ── connector OAuth elicitation (M365) ──────────────────────────────────────
+#
+# FastMCP today doesn't expose server-initiated ``elicitation/create``, so we
+# implement the two-tool pattern: ``m365_authenticate`` returns the user-facing
+# URL/code, and ``m365_authenticate_complete`` polls for a short window. The
+# client (Claude Code / CLI / web UI) renders the URL, the user completes the
+# browser handshake, and a separate callback wires the token back into the
+# :class:`OAuthFlowManager`. Only the wiring lives here — the actual OAuth
+# driver (device-code request, polling, token storage) is in
+# ``brain/connectors/teams_auth.py``.
+
+
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_NETWORK_READ, title="Microsoft 365 Authenticate"))
+def m365_authenticate(
+    scopes: str = "Mail.Read,Calendars.Read",
+    tenant: str = "",
+    client_id: str = "",
+) -> str:
+    """Start an interactive Microsoft 365 OAuth flow.
+
+    Returns a JSON object with ``request_id``, ``authorize_url``,
+    ``user_code``, and ``verification_uri``. Render the URL/code to the
+    user, then poll :func:`m365_authenticate_complete` with the
+    ``request_id`` until ``status`` is ``"authorized"``.
+
+    ``scopes`` is a comma-separated list (defaults match the Outcome
+    Factory needs). ``tenant`` / ``client_id`` fall back to the
+    ``connectors.teams`` settings when blank.
+    """
+
+    from brain.connectors.oauth_flow import get_default_oauth_flow_manager
+    from brain.connectors.teams_auth import (
+        DEFAULT_DEVICE_TENANT,
+        normalize_tenant,
+        request_device_code,
+        resolve_client_id,
+    )
+
+    scope_list = [s.strip() for s in (scopes or "").split(",") if s.strip()]
+    if not scope_list:
+        return json.dumps(
+            {"status": "error", "error": "at least one scope is required"},
+            indent=2,
+        )
+    resolved_client_id = resolve_client_id(client_id=client_id)
+    if not resolved_client_id:
+        return json.dumps(
+            {
+                "status": "error",
+                "error": (
+                    "no Microsoft Entra application client_id available — pass "
+                    "client_id= or set TEAMS_GRAPH_CLIENT_ID"
+                ),
+            },
+            indent=2,
+        )
+
+    try:
+        device = request_device_code(
+            client_id=resolved_client_id,
+            tenant=normalize_tenant(tenant or DEFAULT_DEVICE_TENANT),
+            scopes=scope_list,
+        )
+    except Exception as exc:  # noqa: BLE001 — surface every failure as JSON
+        return json.dumps({"status": "error", "error": str(exc)}, indent=2)
+
+    parsed = device.get("json") if isinstance(device.get("json"), dict) else {}
+    user_code = str(parsed.get("user_code") or "").strip()
+    verification_uri = str(parsed.get("verification_uri") or "").strip()
+    device_code = str(parsed.get("device_code") or "").strip()
+    ttl_s = float(parsed.get("expires_in") or 600)
+    if not (user_code and verification_uri and device_code):
+        return json.dumps(
+            {
+                "status": "error",
+                "error": "device-code response missing expected fields",
+                "response": parsed,
+            },
+            indent=2,
+        )
+
+    manager = get_default_oauth_flow_manager()
+    req = manager.start(
+        provider="m365",
+        scopes=scope_list,
+        authorize_url=verification_uri,
+        user_code=user_code,
+        verification_uri=verification_uri,
+        ttl_s=ttl_s,
+    )
+    payload = {
+        "status": "pending",
+        "request_id": req.request_id,
+        "authorize_url": verification_uri,
+        "user_code": user_code,
+        "verification_uri": verification_uri,
+        "scopes": scope_list,
+        "expires_in_s": ttl_s,
+        "device_code": device_code,
+        "client_id": resolved_client_id,
+        "tenant": tenant or DEFAULT_DEVICE_TENANT,
+    }
+    return json.dumps(payload, indent=2)
+
+
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="Microsoft 365 Authenticate Complete"))
+def m365_authenticate_complete(
+    request_id: str,
+    poll_timeout_s: float = 30.0,
+) -> str:
+    """Poll an M365 OAuth flow started with :func:`m365_authenticate`.
+
+    Returns JSON with one of:
+
+    * ``status="authorized"`` — token delivered; the connector will use
+      it on the next call.
+    * ``status="pending"`` — keep polling (call this again).
+    * ``status="failed"`` — expired or user denied; start a new flow.
+
+    ``poll_timeout_s`` is the short window we'll wait on this call; the
+    overall OAuth flow has its own TTL set at ``m365_authenticate`` time.
+    """
+
+    from brain.connectors.oauth_flow import (
+        OAuthFlowState,
+        get_default_oauth_flow_manager,
+    )
+
+    manager = get_default_oauth_flow_manager()
+    flow = manager.get(request_id)
+    if flow is None:
+        return json.dumps({"status": "failed", "error": "unknown request_id"}, indent=2)
+
+    if flow.state is OAuthFlowState.AUTHORIZED:
+        return json.dumps(
+            {"status": "authorized", "request_id": request_id, "scopes": flow.scopes},
+            indent=2,
+        )
+    if flow.state is OAuthFlowState.DENIED:
+        return json.dumps(
+            {
+                "status": "failed",
+                "request_id": request_id,
+                "reason": flow.denial_reason or "denied",
+            },
+            indent=2,
+        )
+    if flow.state is OAuthFlowState.EXPIRED:
+        return json.dumps(
+            {"status": "failed", "request_id": request_id, "reason": "expired"},
+            indent=2,
+        )
+
+    import asyncio
+
+    timeout = max(0.1, float(poll_timeout_s))
+
+    async def _wait() -> dict | None:
+        return await manager.wait_for_token(request_id, timeout=timeout)
+
+    try:
+        token = asyncio.run(_wait())
+    except KeyError:
+        return json.dumps({"status": "failed", "error": "unknown request_id"}, indent=2)
+
+    if token is not None:
+        return json.dumps(
+            {"status": "authorized", "request_id": request_id, "scopes": flow.scopes},
+            indent=2,
+        )
+
+    fresh = manager.get(request_id)
+    if fresh is not None and fresh.state is OAuthFlowState.PENDING:
+        return json.dumps(
+            {
+                "status": "pending",
+                "request_id": request_id,
+                "message": "still waiting — keep polling",
+            },
+            indent=2,
+        )
+    reason = "expired"
+    if fresh is not None and fresh.state is OAuthFlowState.DENIED:
+        reason = fresh.denial_reason or "denied"
+    return json.dumps(
+        {"status": "failed", "request_id": request_id, "reason": reason},
+        indent=2,
     )
 
 

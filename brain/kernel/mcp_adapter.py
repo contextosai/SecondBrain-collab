@@ -55,6 +55,7 @@ import inspect
 from collections.abc import Callable, Iterable
 from typing import Any, Protocol
 
+from brain.kernel.contracts import ToolCapabilities
 from brain.kernel.run_context import RunContext
 from brain.kernel.strict_schema import ensure_strict_json_schema
 from brain.kernel.tool import FunctionTool, ToolExecutionError
@@ -115,6 +116,7 @@ def mcp_tool_to_function_tool(
     name_prefix: str = "",
     needs_approval: bool | Callable[[RunContext, dict[str, Any]], bool] | None = None,
     strict_json_schema: bool = True,
+    capabilities: ToolCapabilities | None = None,
 ) -> FunctionTool:
     """Wrap a single MCP tool descriptor as a :class:`FunctionTool`.
 
@@ -123,14 +125,26 @@ def mcp_tool_to_function_tool(
     returned to the calling agent verbatim — adapters that need to
     coerce it (e.g. flatten ``content[0].text`` for LLM consumption)
     can wrap this tool's ``func`` afterwards.
+
+    Capability hints follow the MCP ``annotations`` quartet
+    (``destructiveHint``/``readOnlyHint``/``idempotentHint``/``openWorldHint``)
+    via :meth:`ToolCapabilities.from_mcp_annotations`. Hints missing from
+    the server's descriptor fall back to the conservative defaults on
+    :class:`ToolCapabilities`. Pass ``capabilities=`` to override (e.g.
+    when wrapping a server that ships no annotations but you know the
+    tool's real shape).
     """
     full_name = f"{name_prefix}{mcp_tool.name}" if name_prefix else mcp_tool.name
     description = mcp_tool.description or f"MCP tool {mcp_tool.name!r} on server {server!r}"
     json_schema = _coerce_input_schema(
         getattr(mcp_tool, "input_schema", None), strict=strict_json_schema
     )
-    approval_decision = _resolve_needs_approval(
-        getattr(mcp_tool, "annotations", None), needs_approval
+    annotations = getattr(mcp_tool, "annotations", None)
+    approval_decision = _resolve_needs_approval(annotations, needs_approval)
+    resolved_capabilities = (
+        capabilities
+        if capabilities is not None
+        else ToolCapabilities.from_mcp_annotations(annotations)
     )
 
     async def _invoke(ctx: RunContext, **arguments: Any) -> Any:
@@ -222,6 +236,7 @@ def mcp_tool_to_function_tool(
             "mcp_tool_name": mcp_tool.name,
             "via": "mcp_adapter",
         },
+        capabilities=resolved_capabilities,
     )
 
 
@@ -233,13 +248,16 @@ def function_tools_from_mcp_client(
     only_tool_names: Iterable[str] | None = None,
     needs_approval: bool | Callable[[RunContext, dict[str, Any]], bool] | None = None,
     strict_json_schema: bool = True,
+    capabilities: ToolCapabilities | None = None,
 ) -> list[FunctionTool]:
     """List every tool on *server* and wrap each as a :class:`FunctionTool`.
 
     ``client`` must expose ``list_tools(*, server)`` and ``call_tool(*,
     server, tool_name, arguments)`` — the existing
     :class:`brain.mcp.client.MCPClient` does. Pass ``only_tool_names``
-    to keep just a subset.
+    to keep just a subset. ``capabilities`` overrides the per-tool
+    hints derived from each MCP descriptor's ``annotations``; pass
+    ``None`` to honour the descriptor's hints.
     """
     listings = client.list_tools(server=server)
     tools: list[FunctionTool] = []
@@ -262,6 +280,7 @@ def function_tools_from_mcp_client(
                     name_prefix=name_prefix,
                     needs_approval=needs_approval,
                     strict_json_schema=strict_json_schema,
+                    capabilities=capabilities,
                 )
             )
     return tools
@@ -273,6 +292,7 @@ def function_tools_from_mcp_catalog(
     name_prefix_per_server: Callable[[str], str] | None = None,
     needs_approval: bool | Callable[[RunContext, dict[str, Any]], bool] | None = None,
     strict_json_schema: bool = True,
+    capabilities: ToolCapabilities | None = None,
 ) -> list[FunctionTool]:
     """Wrap every tool across every server the client knows about.
 
@@ -307,6 +327,7 @@ def function_tools_from_mcp_catalog(
                     name_prefix=prefix,
                     needs_approval=needs_approval,
                     strict_json_schema=strict_json_schema,
+                    capabilities=capabilities,
                 )
             )
     return out

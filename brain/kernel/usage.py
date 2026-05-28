@@ -49,6 +49,8 @@ __all__ = [
     "CostRates",
     "RequestUsage",
     "Usage",
+    "cost_rates_from_catalog",
+    "cost_rates_from_model_info",
     "estimate_cost_cents",
 ]
 
@@ -245,3 +247,80 @@ def estimate_cost_cents(usage: Usage, rates: CostRates) -> float:
     cost += usage.output_tokens * rates.out_cents_per_1k / 1000.0
     cost += usage.reasoning_tokens * reasoning_rate / 1000.0
     return cost
+
+
+# ---------------------------------------------------------------------------
+# Catalog-backed rate lookup
+# ---------------------------------------------------------------------------
+
+
+def _usd_per_1m_to_cents_per_1k(value: float | None) -> float | None:
+    """Convert ``USD / 1M tokens`` (catalog units) to ``cents / 1k tokens``
+    (this module's units).
+
+    ``$X per 1,000,000 tokens`` == ``X * 100 cents per 1,000,000 tokens``
+    == ``X / 10 cents per 1,000 tokens``. Returns None when the input
+    is None so the "no data" signal propagates cleanly.
+    """
+    if value is None:
+        return None
+    return float(value) / 10.0
+
+
+def cost_rates_from_model_info(model_info: "Any") -> CostRates | None:
+    """Build :class:`CostRates` directly from a :class:`ModelInfo`.
+
+    Returns ``None`` when the model lists no input *or* no output
+    cost — both must be known for an estimate to be meaningful, and
+    we'd rather decline to bill than report a misleading number.
+
+    Imported lazily to avoid a top-level circular dependency: usage
+    is consumed by anthropic_adapter which is consumed by
+    provider_registry callers; the registry imports usage.
+    """
+
+    in_per_1m = getattr(model_info, "cost_per_1m_input_tokens", None)
+    out_per_1m = getattr(model_info, "cost_per_1m_output_tokens", None)
+    if in_per_1m is None or out_per_1m is None:
+        return None
+    cached_per_1m = getattr(model_info, "cost_per_1m_cached_input_tokens", None)
+    return CostRates(
+        in_cents_per_1k=_usd_per_1m_to_cents_per_1k(in_per_1m) or 0.0,
+        out_cents_per_1k=_usd_per_1m_to_cents_per_1k(out_per_1m) or 0.0,
+        cached_in_cents_per_1k=_usd_per_1m_to_cents_per_1k(cached_per_1m),
+    )
+
+
+def cost_rates_from_catalog(
+    provider_name: str,
+    model_id: str,
+    *,
+    registry: "Any | None" = None,
+) -> CostRates | None:
+    """Look up ``(provider, model)`` in the catalog and return rates.
+
+    Args:
+        provider_name: e.g. ``"anthropic"``, ``"openai"``.
+        model_id: Canonical id or alias.
+        registry: Optional :class:`ProviderRegistry`; defaults to the
+            process singleton. Lets tests inject a fresh registry.
+
+    Returns:
+        :class:`CostRates` when the model is catalogued *and* both
+        input + output costs are known; ``None`` otherwise. Callers
+        falling back to :func:`estimate_cost_cents` should branch on
+        the None and either skip billing or use their own rates.
+    """
+
+    # Late import: provider_registry pulls in profile_home which
+    # touches the filesystem at import time of its default singleton.
+    # Keeping the import lazy means simple usage tests don't pay that
+    # cost.
+    from brain.kernel.provider_registry import get_default_registry
+
+    reg = registry if registry is not None else get_default_registry()
+    resolved = reg.resolve_model(provider_name, model_id)
+    if resolved is None:
+        return None
+    _, model_info = resolved
+    return cost_rates_from_model_info(model_info)

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 from uuid import uuid4
@@ -27,6 +28,255 @@ class SafetyClass(str, Enum):
     LOCAL_WRITE = "local_write"  # writes to local storage only
     NETWORK = "network"  # makes external network calls
     DESTRUCTIVE = "destructive"  # irreversible side-effects
+
+
+# ---------------------------------------------------------------------------
+# Tool capability hints
+# ---------------------------------------------------------------------------
+
+
+# Heuristic name fragments for the @tool decorator's default-capability inference.
+# Used when a tool definition supplies no explicit ``capabilities=`` — names that
+# look like read operations get :meth:`ToolCapabilities.safe_read`. Kept tiny on
+# purpose; richer routing belongs in the (Wave 4) ExecPolicy DSL.
+_READ_NAME_FRAGMENTS: tuple[str, ...] = (
+    "search",
+    "list",
+    "get",
+    "find",
+    "read",
+    "fetch",
+    "lookup",
+    "show",
+    "inspect",
+    "describe",
+    "status",
+    "view",
+    "query",
+    "peek",
+    "head",
+)
+
+
+@dataclass(frozen=True)
+class ToolCapabilities:
+    """Advisory hints describing what a tool does. Consumed by policy layers.
+
+    Modelled on the MCP ``ToolAnnotations`` spec
+    (``destructiveHint``/``idempotentHint``/``readOnlyHint``/``openWorldHint``)
+    so kernel tools, governed ToolSpecs, and externally-published MCP
+    tools all carry the same vocabulary. These are *hints*, not enforcement:
+    the actual gate is the ExecPolicy DSL, which consults them when no
+    explicit rule matches a tool.
+
+    Attributes:
+        is_destructive: Tool mutates external state in non-trivial ways
+            (e.g. deletes files, sends emails, posts to an API).
+        is_idempotent: Repeated calls with the same args produce the
+            same observable effect — safe to retry.
+        is_read_only: Never mutates state; safe to invoke speculatively
+            for previews, plans, or caching.
+        is_open_world: Interacts with services outside the local machine
+            (network, third-party APIs). Affects sandbox/offline modes.
+    """
+
+    is_destructive: bool = False
+    is_idempotent: bool = True
+    is_read_only: bool = False
+    is_open_world: bool = False
+
+    # ------------------------------------------------------------------
+    # Factory presets — keep narrow; the four bools cover every case.
+    # ------------------------------------------------------------------
+
+    @classmethod
+    def safe_read(cls) -> ToolCapabilities:
+        """Local, idempotent, read-only operation (e.g. ``vault.search``)."""
+        return cls(
+            is_destructive=False,
+            is_idempotent=True,
+            is_read_only=True,
+            is_open_world=False,
+        )
+
+    @classmethod
+    def destructive_write(cls) -> ToolCapabilities:
+        """Local mutation that is neither idempotent nor read-only.
+
+        Used as the default for ``needs_approval=True`` tools and for the
+        :class:`SafetyClass.DESTRUCTIVE` bucket.
+        """
+        return cls(
+            is_destructive=True,
+            is_idempotent=False,
+            is_read_only=False,
+            is_open_world=False,
+        )
+
+    @classmethod
+    def local_write(cls) -> ToolCapabilities:
+        """Mutates *local* state only; non-idempotent but not destructive.
+
+        Used for :class:`SafetyClass.LOCAL_WRITE` (e.g. ``vault.write``).
+        """
+        return cls(
+            is_destructive=False,
+            is_idempotent=False,
+            is_read_only=False,
+            is_open_world=False,
+        )
+
+    @classmethod
+    def network_read(cls) -> ToolCapabilities:
+        """Idempotent read against a network resource (e.g. ``web.fetch``)."""
+        return cls(
+            is_destructive=False,
+            is_idempotent=True,
+            is_read_only=True,
+            is_open_world=True,
+        )
+
+    @classmethod
+    def network_write(cls) -> ToolCapabilities:
+        """Non-idempotent network mutation (e.g. ``slack.post``)."""
+        return cls(
+            is_destructive=True,
+            is_idempotent=False,
+            is_read_only=False,
+            is_open_world=True,
+        )
+
+    # ------------------------------------------------------------------
+    # Serialisation
+    # ------------------------------------------------------------------
+
+    def to_dict(self) -> dict[str, bool]:
+        """Return a plain-dict representation suitable for JSON/audit."""
+        return {
+            "is_destructive": self.is_destructive,
+            "is_idempotent": self.is_idempotent,
+            "is_read_only": self.is_read_only,
+            "is_open_world": self.is_open_world,
+        }
+
+    def to_mcp_annotations(self) -> dict[str, bool]:
+        """Return the MCP-spec ``annotations`` dict (camelCase keys).
+
+        Wire format for the MCP ``ToolAnnotations`` type so SecondBrain's
+        own MCP server can advertise capability hints to remote clients
+        (Claude Code etc.) for approval-prompt rendering.
+        """
+        return {
+            "destructiveHint": self.is_destructive,
+            "readOnlyHint": self.is_read_only,
+            "idempotentHint": self.is_idempotent,
+            "openWorldHint": self.is_open_world,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any] | None) -> ToolCapabilities:
+        """Inverse of :meth:`to_dict`; tolerates missing keys (defaults applied)."""
+        if not data:
+            return cls()
+        return cls(
+            is_destructive=bool(data.get("is_destructive", False)),
+            is_idempotent=bool(data.get("is_idempotent", True)),
+            is_read_only=bool(data.get("is_read_only", False)),
+            is_open_world=bool(data.get("is_open_world", False)),
+        )
+
+    @classmethod
+    def from_mcp_annotations(cls, annotations: dict[str, Any] | None) -> ToolCapabilities:
+        """Read MCP ``annotations`` (camelCase keys) into a ToolCapabilities.
+
+        Missing hints are conservative defaults (matches the field defaults):
+        a tool with no annotations is treated as a non-destructive, idempotent,
+        non-read-only, closed-world operation. Only fields the server *explicitly*
+        sets override the defaults — never invent richer claims than the MCP
+        descriptor supports.
+        """
+        if not annotations:
+            return cls()
+        return cls(
+            is_destructive=bool(annotations.get("destructiveHint", False)),
+            is_idempotent=bool(annotations.get("idempotentHint", True)),
+            is_read_only=bool(annotations.get("readOnlyHint", False)),
+            is_open_world=bool(annotations.get("openWorldHint", False)),
+        )
+
+    @classmethod
+    def from_safety_class(
+        cls,
+        safety_class: SafetyClass,
+        *,
+        idempotent: bool = True,
+    ) -> ToolCapabilities:
+        """Derive capabilities from a :class:`SafetyClass` + idempotency flag.
+
+        Used by the toolspec → FunctionTool adapter so existing
+        ToolSpec-based governed tools automatically grow a sensible
+        ToolCapabilities without each call site having to author one
+        explicitly. Callers may still override with an explicit value.
+        """
+        if safety_class is SafetyClass.READ_ONLY:
+            return cls(
+                is_destructive=False,
+                is_idempotent=idempotent,
+                is_read_only=True,
+                is_open_world=False,
+            )
+        if safety_class is SafetyClass.LOCAL_WRITE:
+            return cls(
+                is_destructive=False,
+                is_idempotent=idempotent,
+                is_read_only=False,
+                is_open_world=False,
+            )
+        if safety_class is SafetyClass.NETWORK:
+            return cls(
+                is_destructive=False,
+                is_idempotent=idempotent,
+                is_read_only=True,
+                is_open_world=True,
+            )
+        if safety_class is SafetyClass.DESTRUCTIVE:
+            return cls(
+                is_destructive=True,
+                is_idempotent=False,
+                is_read_only=False,
+                is_open_world=False,
+            )
+        # New SafetyClass values must explicitly add a mapping above; we
+        # don't silently default to "destructive" because the existing
+        # safety-class ladder is the contract — a missing branch is a bug.
+        raise ValueError(f"Unknown safety class: {safety_class!r}")
+
+
+def infer_capabilities_from_name(
+    name: str,
+    *,
+    needs_approval: bool = False,
+) -> ToolCapabilities:
+    """Heuristic default for :func:`@tool` when the caller passes no capabilities.
+
+    * ``needs_approval=True`` → :meth:`ToolCapabilities.destructive_write`
+      (mirrors what the toolspec_adapter does for ``SafetyClass.DESTRUCTIVE``).
+    * Otherwise, if *name* contains a read-operation fragment
+      (``search``, ``list``, ``get``, ``find``, ``read``, ...) →
+      :meth:`ToolCapabilities.safe_read`.
+    * Otherwise → conservative default ``ToolCapabilities()``.
+
+    Heuristic is deliberately tiny — for tools where the inference is wrong
+    callers must pass ``capabilities=...`` explicitly. See
+    ``brain/kernel/tools/`` for examples.
+    """
+    if needs_approval:
+        return ToolCapabilities.destructive_write()
+    lower = name.lower()
+    for fragment in _READ_NAME_FRAGMENTS:
+        if fragment in lower:
+            return ToolCapabilities.safe_read()
+    return ToolCapabilities()
 
 
 # ---------------------------------------------------------------------------
@@ -110,6 +360,15 @@ class ToolSpec(BaseModel):
     returns_schema: ToolReturnSchema = Field(default_factory=ToolReturnSchema)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
+    # Advisory capability hints. ``None`` means "derive from ``safety_class``
+    # + ``idempotent``"; resolve via :meth:`resolved_capabilities`. Stored as
+    # ``None`` rather than the derived default so equality across
+    # legacy/new ToolSpecs remains predictable when the safety class flips.
+    capabilities: ToolCapabilities | None = None
+
+    # Pydantic v2: allow the frozen dataclass through model validation.
+    model_config = {"arbitrary_types_allowed": True}
+
     # Permissions
     requires_permission: list[str] = Field(default_factory=list)  # e.g. ["calendar.read"]
     allowlisted_agents: list[str] = Field(default_factory=list)  # empty = all agents OK
@@ -135,6 +394,17 @@ class ToolSpec(BaseModel):
             return self.safety_class == SafetyClass.READ_ONLY
         return True
 
+    def resolved_capabilities(self) -> ToolCapabilities:
+        """Return the explicit capabilities, falling back to safety_class-derived defaults.
+
+        Adapters and policy layers should call this instead of reading
+        ``self.capabilities`` directly so a spec authored before the
+        capability field landed still produces sensible hints.
+        """
+        if self.capabilities is not None:
+            return self.capabilities
+        return ToolCapabilities.from_safety_class(self.safety_class, idempotent=self.idempotent)
+
     def contract_payload(self) -> dict[str, Any]:
         """Return the stable contract fields covered by the tool fingerprint."""
 
@@ -143,6 +413,12 @@ class ToolSpec(BaseModel):
             for key in _CONTRACT_METADATA_KEYS
             if key in self.metadata and self.metadata[key] is not None
         }
+        # NOTE: ToolCapabilities are *not* included in the fingerprint at the
+        # v1 contract version — adding them would force every approved
+        # baseline to re-approve as we backfill the field. They are advisory
+        # hints consumed by the policy layer (which has its own audit trail);
+        # capability changes will be added to the fingerprint at the next
+        # contract-version bump (sb-tool-contract/v2).
         return stable_contract_value(
             {
                 "schema_version": "sb-tool-contract/v1",

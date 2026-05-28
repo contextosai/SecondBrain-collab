@@ -1,0 +1,383 @@
+# SecondBrain built-in model provider catalog.
+#
+# Loaded by `brain.kernel.provider_registry.get_default_registry()` at
+# kernel import time. Users can overlay extra entries from
+# `~/.secondbrain/model_providers.toml` (same schema).
+#
+# Schema reference: `brain.kernel.provider_registry` docstring.
+# Field semantics: `brain.kernel.provider_info.ProviderInfo` /
+# `ModelInfo` / `ModelCapabilities` docstrings.
+#
+# Cost numbers cross-checked against `brain/providers/cost.py` —
+# update both in lockstep when vendor pricing changes.
+#
+# Honesty rule: if a cost isn't catalogued, set `cost_per_1m_* = nan`
+# (TOML has no `null` so we use NaN — the loader treats NaN as None).
+# Don't invent numbers. Add a `notes = "..."` instead.
+
+
+# ---------------------------------------------------------------------------
+# Anthropic — Messages API. Default provider for Claude 4.x.
+# ---------------------------------------------------------------------------
+
+[provider.anthropic]
+display_name = "Anthropic"
+base_url = "https://api.anthropic.com"
+env_key = "ANTHROPIC_API_KEY"
+env_key_instructions = "Get a key at https://console.anthropic.com/settings/keys"
+wire_api = "messages"
+auth_kind = "api_key"
+default_model = "claude-opus-4-7"
+
+[provider.anthropic.retry]
+request_max_retries = 4
+stream_max_retries = 4
+stream_idle_timeout_ms = 300_000
+
+[provider.anthropic.models.claude-opus-4-7]
+family = "opus"
+max_context_window = 1_000_000
+max_output_tokens = 32_000
+cost_per_1m_input_tokens = 5.0
+cost_per_1m_cached_input_tokens = 0.5
+cost_per_1m_output_tokens = 25.0
+aliases = ["opus", "claude-opus-4-7[1m]"]
+
+[provider.anthropic.models.claude-opus-4-7.capabilities]
+vision = true
+thinking = true
+prompt_caching = true
+structured_output = true
+parallel_tool_use = true
+
+[provider.anthropic.models.claude-sonnet-4-6]
+family = "sonnet"
+max_context_window = 200_000
+max_output_tokens = 8_192
+cost_per_1m_input_tokens = 3.0
+cost_per_1m_cached_input_tokens = 0.30
+cost_per_1m_output_tokens = 15.0
+aliases = ["sonnet"]
+
+[provider.anthropic.models.claude-sonnet-4-6.capabilities]
+vision = true
+thinking = true
+prompt_caching = true
+structured_output = true
+
+[provider.anthropic.models.claude-haiku-4-5]
+family = "haiku"
+max_context_window = 200_000
+max_output_tokens = 8_192
+cost_per_1m_input_tokens = 0.80
+cost_per_1m_cached_input_tokens = 0.08
+cost_per_1m_output_tokens = 4.0
+aliases = ["haiku", "claude-haiku-4-5-20251001"]
+
+[provider.anthropic.models.claude-haiku-4-5.capabilities]
+vision = true
+prompt_caching = true
+structured_output = true
+
+
+# ---------------------------------------------------------------------------
+# OpenAI — legacy Chat Completions wire.
+# ---------------------------------------------------------------------------
+
+[provider.openai]
+display_name = "OpenAI (Chat Completions)"
+base_url = "https://api.openai.com"
+env_key = "OPENAI_API_KEY"
+env_key_instructions = "Get a key at https://platform.openai.com/api-keys"
+wire_api = "chat_completions"
+auth_kind = "api_key"
+default_model = "gpt-5.5"
+
+[provider.openai.models."gpt-5.5"]
+family = "gpt-5"
+max_context_window = 400_000
+max_output_tokens = 16_384
+cost_per_1m_input_tokens = 5.0
+cost_per_1m_cached_input_tokens = 0.50
+cost_per_1m_output_tokens = 30.0
+aliases = ["gpt55"]
+
+[provider.openai.models."gpt-5.5".capabilities]
+vision = true
+structured_output = true
+prompt_caching = true
+
+[provider.openai.models.gpt-5]
+family = "gpt-5"
+max_context_window = 400_000
+max_output_tokens = 16_384
+cost_per_1m_input_tokens = 1.25
+cost_per_1m_cached_input_tokens = 0.125
+cost_per_1m_output_tokens = 10.0
+aliases = ["gpt5"]
+
+[provider.openai.models.gpt-5.capabilities]
+vision = true
+structured_output = true
+prompt_caching = true
+
+[provider.openai.models.gpt-5-mini]
+family = "gpt-5"
+max_context_window = 400_000
+max_output_tokens = 16_384
+cost_per_1m_input_tokens = 0.25
+cost_per_1m_cached_input_tokens = 0.025
+cost_per_1m_output_tokens = 2.0
+aliases = ["gpt5mini", "mini"]
+
+[provider.openai.models.gpt-5-mini.capabilities]
+vision = true
+structured_output = true
+prompt_caching = true
+
+[provider.openai.models.gpt-4o]
+family = "gpt-4o"
+max_context_window = 128_000
+max_output_tokens = 16_384
+cost_per_1m_input_tokens = 2.50
+cost_per_1m_cached_input_tokens = 1.25
+cost_per_1m_output_tokens = 10.0
+aliases = ["gpt4o", "gpt4"]
+
+[provider.openai.models.gpt-4o.capabilities]
+vision = true
+structured_output = true
+prompt_caching = true
+
+[provider.openai.models.gpt-4o-mini]
+family = "gpt-4o"
+max_context_window = 128_000
+max_output_tokens = 16_384
+cost_per_1m_input_tokens = 0.15
+cost_per_1m_cached_input_tokens = 0.075
+cost_per_1m_output_tokens = 0.60
+
+[provider.openai.models.gpt-4o-mini.capabilities]
+vision = true
+structured_output = true
+prompt_caching = true
+
+
+# ---------------------------------------------------------------------------
+# OpenAI Responses — same vendor, different wire shape.
+# ---------------------------------------------------------------------------
+
+[provider.openai-responses]
+display_name = "OpenAI (Responses API)"
+base_url = "https://api.openai.com"
+env_key = "OPENAI_API_KEY"
+env_key_instructions = "Get a key at https://platform.openai.com/api-keys"
+wire_api = "responses"
+auth_kind = "api_key"
+default_model = "gpt-5.5"
+
+[provider.openai-responses.models."gpt-5.5"]
+family = "gpt-5"
+max_context_window = 400_000
+max_output_tokens = 16_384
+cost_per_1m_input_tokens = 5.0
+cost_per_1m_cached_input_tokens = 0.50
+cost_per_1m_output_tokens = 30.0
+aliases = ["gpt55"]
+
+[provider.openai-responses.models."gpt-5.5".capabilities]
+vision = true
+structured_output = true
+prompt_caching = true
+
+[provider.openai-responses.models.gpt-5]
+family = "gpt-5"
+max_context_window = 400_000
+max_output_tokens = 16_384
+cost_per_1m_input_tokens = 1.25
+cost_per_1m_cached_input_tokens = 0.125
+cost_per_1m_output_tokens = 10.0
+aliases = ["gpt5"]
+
+[provider.openai-responses.models.gpt-5.capabilities]
+vision = true
+structured_output = true
+prompt_caching = true
+
+
+# ---------------------------------------------------------------------------
+# Ollama — local-first. Costs are zero (compute is yours).
+# ---------------------------------------------------------------------------
+
+[provider.ollama]
+display_name = "Ollama (local)"
+base_url = "http://localhost:11434"
+auth_kind = "none"
+wire_api = "raw_http"
+default_model = "qwen3.5:9b"
+
+[provider.ollama.models."qwen3.5:9b"]
+family = "qwen"
+max_context_window = 128_000
+max_output_tokens = 8_192
+cost_per_1m_input_tokens = 0.0
+cost_per_1m_output_tokens = 0.0
+notes = "Runs on your hardware. Cost = electricity."
+
+[provider.ollama.models."qwen3.5:9b".capabilities]
+streaming = true
+tool_use = true
+parallel_tool_use = false
+structured_output = false
+
+[provider.ollama.models."llama3.3:70b"]
+family = "llama"
+max_context_window = 128_000
+max_output_tokens = 8_192
+cost_per_1m_input_tokens = 0.0
+cost_per_1m_output_tokens = 0.0
+notes = "Runs on your hardware. Cost = electricity."
+
+[provider.ollama.models."llama3.3:70b".capabilities]
+streaming = true
+tool_use = true
+parallel_tool_use = false
+structured_output = false
+
+
+# ---------------------------------------------------------------------------
+# Gemini — Google's REST endpoint.
+# ---------------------------------------------------------------------------
+
+[provider.gemini]
+display_name = "Google Gemini"
+base_url = "https://generativelanguage.googleapis.com"
+env_key = "GOOGLE_API_KEY"
+env_key_instructions = "Get a key at https://aistudio.google.com/apikey"
+wire_api = "raw_http"
+auth_kind = "api_key"
+default_model = "gemini-3.1-pro-preview"
+
+[provider.gemini.models."gemini-3.1-pro-preview"]
+family = "gemini-pro"
+max_context_window = 2_000_000
+max_output_tokens = 65_536
+cost_per_1m_input_tokens = 2.0
+cost_per_1m_cached_input_tokens = 0.20
+cost_per_1m_output_tokens = 12.0
+aliases = ["gemini", "pro", "gemini-pro"]
+
+[provider.gemini.models."gemini-3.1-pro-preview".capabilities]
+vision = true
+structured_output = true
+web_search = true
+
+[provider.gemini.models.gemini-3-flash-preview]
+family = "gemini-flash"
+max_context_window = 1_000_000
+max_output_tokens = 65_536
+cost_per_1m_input_tokens = 0.50
+cost_per_1m_cached_input_tokens = 0.05
+cost_per_1m_output_tokens = 3.0
+aliases = ["flash", "gemini-flash"]
+
+[provider.gemini.models.gemini-3-flash-preview.capabilities]
+vision = true
+structured_output = true
+
+[provider.gemini.models."gemini-2.5-pro"]
+family = "gemini-pro"
+max_context_window = 2_000_000
+max_output_tokens = 65_536
+cost_per_1m_input_tokens = 1.25
+cost_per_1m_cached_input_tokens = 0.125
+cost_per_1m_output_tokens = 10.0
+
+[provider.gemini.models."gemini-2.5-pro".capabilities]
+vision = true
+structured_output = true
+
+[provider.gemini.models."gemini-2.0-flash"]
+family = "gemini-flash"
+max_context_window = 1_000_000
+max_output_tokens = 8_192
+cost_per_1m_input_tokens = 0.10
+cost_per_1m_cached_input_tokens = 0.025
+cost_per_1m_output_tokens = 0.40
+
+[provider.gemini.models."gemini-2.0-flash".capabilities]
+vision = true
+
+
+# ---------------------------------------------------------------------------
+# Bedrock — AWS-hosted Claude. SigV4 instead of API key.
+# ---------------------------------------------------------------------------
+
+[provider.bedrock]
+display_name = "AWS Bedrock"
+auth_kind = "aws_sigv4"
+wire_api = "raw_http"
+default_model = "anthropic.claude-opus-4-7"
+
+[provider.bedrock.models."anthropic.claude-opus-4-7"]
+family = "opus"
+max_context_window = 200_000
+max_output_tokens = 32_000
+cost_per_1m_input_tokens = 15.0
+cost_per_1m_cached_input_tokens = 1.50
+cost_per_1m_output_tokens = 75.0
+notes = "Bedrock pricing tier follows Anthropic list price; verify against your AWS region."
+
+[provider.bedrock.models."anthropic.claude-opus-4-7".capabilities]
+vision = true
+thinking = true
+prompt_caching = true
+
+[provider.bedrock.models."anthropic.claude-sonnet-4-6"]
+family = "sonnet"
+max_context_window = 200_000
+max_output_tokens = 8_192
+cost_per_1m_input_tokens = 3.0
+cost_per_1m_cached_input_tokens = 0.30
+cost_per_1m_output_tokens = 15.0
+notes = "Bedrock pricing tier follows Anthropic list price; verify against your AWS region."
+
+[provider.bedrock.models."anthropic.claude-sonnet-4-6".capabilities]
+vision = true
+thinking = true
+prompt_caching = true
+
+
+# ---------------------------------------------------------------------------
+# Cohere — Command family.
+# ---------------------------------------------------------------------------
+
+[provider.cohere]
+display_name = "Cohere"
+base_url = "https://api.cohere.ai"
+env_key = "COHERE_API_KEY"
+env_key_instructions = "Get a key at https://dashboard.cohere.com/api-keys"
+wire_api = "raw_http"
+auth_kind = "api_key"
+default_model = "command-a-03-2025"
+
+[provider.cohere.models.command-a-03-2025]
+family = "command-a"
+max_context_window = 256_000
+max_output_tokens = 8_192
+cost_per_1m_input_tokens = 2.50
+cost_per_1m_output_tokens = 10.0
+aliases = ["command-a"]
+
+[provider.cohere.models.command-a-03-2025.capabilities]
+structured_output = true
+
+[provider.cohere.models.command-r-plus]
+family = "command-r"
+max_context_window = 128_000
+max_output_tokens = 4_096
+cost_per_1m_input_tokens = 2.50
+cost_per_1m_output_tokens = 10.0
+
+[provider.cohere.models.command-r-plus.capabilities]
+structured_output = true

@@ -303,6 +303,7 @@ def make_model_call_fn(
     thinking_budget_tokens: int = 0,
     system_cache_stable: bool = True,
     response_schema: dict[str, Any] | None = None,
+    default_max_output_tokens: int | None = None,
 ) -> ModelCallFn:
     """Return a :class:`ModelCallFn` backed by *provider*.
 
@@ -310,6 +311,15 @@ def make_model_call_fn(
     worker thread (so the kernel's event loop stays responsive). The
     returned callable accepts ``(ctx, agent, items)`` and returns a
     :class:`ModelReply`.
+
+    ``default_max_output_tokens`` is the cap applied when neither
+    :class:`AgentDefinition.model_settings` nor a per-call kwarg
+    specifies ``max_tokens``. Typically sourced from the provider
+    catalog (:func:`~brain.kernel.providers.build_model_call_fn` sets
+    it from :class:`ModelInfo.max_output_tokens`) so models with a
+    bigger output ceiling aren't artificially clipped to a generic
+    default. Pass ``None`` to defer entirely to the underlying
+    provider's own default.
     """
 
     async def _call(ctx: RunContext, agent: AgentDefinition, items: list[RunItem]) -> ModelReply:
@@ -354,6 +364,13 @@ def make_model_call_fn(
         if response_schema is not None:
             call_kwargs["response_schema"] = response_schema
         call_kwargs.update(extras)
+        # Apply the catalog-derived max_tokens default last so an
+        # explicit ModelSettings.max_tokens (already in extras) wins.
+        # Providers that don't know the kwarg already widen their
+        # signature to **kwargs (slice-16 audit fix), so passing an
+        # unfamiliar `max_tokens` is harmless.
+        if default_max_output_tokens is not None and "max_tokens" not in call_kwargs:
+            call_kwargs["max_tokens"] = default_max_output_tokens
 
         def _invoke() -> Any:
             return provider.generate(**call_kwargs)
