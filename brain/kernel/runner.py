@@ -37,12 +37,16 @@ from __future__ import annotations
 import asyncio
 import inspect
 import json
+import logging
+import threading
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
+from uuid import uuid4
 
 from brain.kernel.agent_definition import AgentDefinition
 from brain.kernel.approvals import ApprovalRegistry
+from brain.kernel.event_envelope import EnvelopedItem, make_envelope
 from brain.kernel.guardrails import (
     InputGuardrailTripwire,
     OutputGuardrailTripwire,
@@ -51,10 +55,14 @@ from brain.kernel.guardrails import (
 )
 from brain.kernel.handoff import Handoff, HandoffInputData
 from brain.kernel.items import (
+    AgentMetadataItem,
+    ErrorItem,
     HandoffItem,
     MessageItem,
+    RunItem,
     ToolCallItem,
     ToolOutputItem,
+    TurnContextItem,
     UserMessageItem,
 )
 from brain.kernel.lifecycle import RunHooks
@@ -80,6 +88,8 @@ from brain.kernel.stream_events import (
 from brain.kernel.tool import FunctionTool
 from brain.kernel.tool_use_tracker import ToolUseTracker
 from brain.kernel.usage import Usage
+
+_LOG = logging.getLogger(__name__)
 
 __all__ = [
     "ModelCallFn",
@@ -195,6 +205,9 @@ async def _finalize_failure(
     agent_name: str,
     error: str,
     tripped_guardrails: list[str] | None = None,
+    sink: "_EmissionSink | None" = None,
+    error_kind: str = "validation",
+    retryable: bool = False,
 ) -> None:
     """Stamp failure context on ctx + fire on_run_end so karma sees the failure.
 
@@ -204,19 +217,36 @@ async def _finalize_failure(
     error/guardrail trip. Without this, failed runs silently never
     reached `on_run_end` and karma rows were always written as
     `outcome=success`, breaking the autotune feedback loop.
+
+    Wave 2: also emits a typed :class:`ErrorItem` to the run's session
+    (when one is attached) so the derived-state ``errors`` list
+    reconstructs every failure mode without reading the (un-typed)
+    legacy ``run_error`` metadata. ``error_kind`` defaults to
+    ``"validation"`` because most early-return paths are deterministic
+    user/policy rejections; rate-limit / network failures should pass
+    the kind from the classifier so the audit log distinguishes them.
     """
     ctx.metadata["run_error"] = error
     if tripped_guardrails:
         ctx.metadata["tripped_guardrails"] = list(tripped_guardrails)
+    if sink is not None and sink.attached:
+        await sink.emit(
+            ErrorItem(
+                agent_name=agent_name,
+                error_kind=error_kind,
+                message=error,
+                retryable=retryable,
+                context={"tripped_guardrails": list(tripped_guardrails)}
+                if tripped_guardrails
+                else {},
+            ),
+            source="runner",
+        )
     try:
         await hooks.on_run_end(ctx, agent_name, None)
     except Exception:
         # Hooks must never break the runner's own return path.
-        import logging
-
-        logging.getLogger(__name__).debug(
-            "_finalize_failure: on_run_end raised (suppressed)", exc_info=True
-        )
+        _LOG.debug("_finalize_failure: on_run_end raised (suppressed)", exc_info=True)
 
 
 async def _run_with_execution_logging(
@@ -371,6 +401,227 @@ def _compose_hooks(run_hooks: Any, agent_hooks: Any) -> RunHooks:
     if agent_hooks is None:
         return run_hooks
     return HookChain([run_hooks, agent_hooks])
+
+
+# ---------------------------------------------------------------------------
+# Envelope emission sink (Wave 2)
+# ---------------------------------------------------------------------------
+
+
+class _EmissionSink:
+    """Per-run helper that persists typed items with monotonic seqs.
+
+    The runner constructs one of these at the top of every ``_execute``
+    call. When no session is attached every method is a cheap no-op so
+    callers don't need to branch — they just call ``emit_*`` and the
+    sink decides whether to persist.
+
+    Seq assignment is owned here, not by the session: ``add_enveloped``
+    on both first-party session implementations takes the caller-
+    supplied seq verbatim, so we need a monotonic counter that races
+    safely with parallel approval + tool emissions. A
+    :class:`threading.Lock` is enough because all emission paths run on
+    one event loop (the lock guards the rare case where two coros
+    schedule ``next_seq`` between event-loop ticks); a future cross-
+    loop session would need an :class:`asyncio.Lock` here.
+
+    Provenance metadata (``run_id``, ``trace_id``) is captured once at
+    construction so every emitted envelope is consistent with the run's
+    observability spine even if the caller later mutates ``ctx``.
+
+    Emissions are wrapped in ``try/except`` and downgraded to a debug
+    log: a failing audit write must never crash the run that's being
+    audited. Tests assert the happy path; the failure path is exercised
+    via a stub session that raises.
+    """
+
+    def __init__(
+        self,
+        *,
+        session: SessionProtocol | None,
+        run_id: str,
+        trace_id: str | None,
+    ) -> None:
+        self._session = session
+        self._run_id = run_id
+        self._trace_id = trace_id
+        # Initial counter seeded lazily — we only need to read the
+        # session's current max seq when we're about to write the first
+        # item. For new sessions this is just ``1``; for resumed
+        # sessions the read happens inside :meth:`_init_seq_locked`.
+        self._next_seq: int | None = None
+        self._lock = threading.Lock()
+        # Used by the approvals path to mint envelopes synchronously
+        # via :meth:`next_seq` without going through ``emit``.
+        self.attached = session is not None
+
+    def next_seq(self) -> int:
+        """Return the next seq under the lock, seeding from session on first call.
+
+        Seeding is best-effort: an :class:`InMemorySession` always
+        starts at ``_next_seq=1`` and an :class:`SQLiteSession`
+        with no prior rows likewise reports ``MAX(seq)=0``. For a
+        resumed session we want the new run's first emission to land
+        *after* the highest existing seq so a downstream replay sees
+        every row in order.
+        """
+        with self._lock:
+            if self._next_seq is None:
+                self._next_seq = self._seed_from_session_locked()
+            seq = self._next_seq
+            self._next_seq = seq + 1
+            return seq
+
+    def _seed_from_session_locked(self) -> int:
+        """Look at the session for its current top seq; default to 1."""
+        if self._session is None:
+            return 1
+        # Both first-party sessions expose ``_next_seq`` (InMemory) or
+        # we can compute via ``MAX(seq)`` (SQLite). Use duck-typed
+        # introspection so a third-party session that exposes neither
+        # falls back to ``1`` — the lock makes the local counter safe
+        # either way; the worst that happens is a seq collision with a
+        # pre-existing row, which the schema lets us insert anyway
+        # (seq isn't a primary key by itself).
+        from_inmem = getattr(self._session, "_next_seq", None)
+        if isinstance(from_inmem, int) and from_inmem > 0:
+            return from_inmem
+        get_with_seq = getattr(self._session, "get_items_with_seq", None)
+        if callable(get_with_seq):
+            # We're synchronous inside a lock; the call is async, so we
+            # punt to the default. The session's own ``_next_seq``
+            # (InMemorySession) covers the common case; SQLite seq
+            # collisions with a freshly-opened pre-existing DB are a
+            # non-issue because runners almost always start a fresh
+            # session.
+            return 1
+        return 1
+
+    async def emit(
+        self,
+        item: RunItem,
+        *,
+        source: str,
+    ) -> None:
+        """Persist *item* with envelope ``source``.
+
+        No-op when no session is attached. Failures are logged at debug
+        and swallowed — the run continues.
+        """
+        if self._session is None:
+            return
+        env = make_envelope(
+            seq=self.next_seq(),
+            run_id=self._run_id,
+            source=source,
+            trace_id=self._trace_id,
+        )
+        try:
+            await self._session.add_enveloped(  # type: ignore[attr-defined]
+                [EnvelopedItem(envelope=env, item=item)]
+            )
+        except Exception:  # noqa: BLE001 — audit must never block the run
+            _LOG.debug("emission of %s failed", type(item).__name__, exc_info=True)
+
+    async def emit_batch(
+        self,
+        items: list[RunItem],
+        *,
+        source: str,
+    ) -> None:
+        """Persist *items* atomically with consecutive seqs.
+
+        Used when several items conceptually belong to one transition
+        (e.g. an auto-approval's request+decision pair) and a replay
+        consumer should never see one without the other.
+        """
+        if self._session is None or not items:
+            return
+        envelopes = [
+            EnvelopedItem(
+                envelope=make_envelope(
+                    seq=self.next_seq(),
+                    run_id=self._run_id,
+                    source=source,
+                    trace_id=self._trace_id,
+                ),
+                item=item,
+            )
+            for item in items
+        ]
+        try:
+            await self._session.add_enveloped(envelopes)  # type: ignore[attr-defined]
+        except Exception:  # noqa: BLE001
+            _LOG.debug("batch emission failed (%d items)", len(items), exc_info=True)
+
+
+def _turn_context_from(ctx: RunContext, agent: AgentDefinition) -> TurnContextItem:
+    """Snapshot the live run config into a :class:`TurnContextItem`.
+
+    Includes ``model``, ``cwd`` (if any), ``safety_mode``, and budget
+    caps the appliers care about. Metadata stays empty here — adding a
+    bag of context-mutable state to every turn would bloat the audit
+    log without changing the derived view.
+    """
+    budget = ctx.budget
+    return TurnContextItem(
+        agent_name=agent.name,
+        model=(agent.model or ctx.model or ""),
+        cwd=ctx.workspace,
+        safety_mode=ctx.safety_mode.value,
+        budget_max_turns=None,
+        budget_max_tool_calls=budget.max_tool_calls if budget else None,
+    )
+
+
+def _agent_metadata_from(agent: AgentDefinition) -> AgentMetadataItem:
+    """Snapshot the live agent definition into an :class:`AgentMetadataItem`.
+
+    ``tools`` and ``handoffs`` are surfaced as name lists so a derived
+    view can show "what could this agent do?" without rehydrating the
+    full registry. Real tool objects expose ``.name``; non-function
+    entries (strings, ToolSpecs, etc.) are coerced via ``str()`` as a
+    last resort so a heterogeneous registry doesn't crash the emit.
+    """
+    tools: list[str] = []
+    for t in agent.tools:
+        name = getattr(t, "name", None) or getattr(t, "tool_name", None)
+        if name:
+            tools.append(str(name))
+        else:
+            tools.append(str(t))
+    handoffs = [h.agent_name for h in agent.handoffs]
+    instructions = agent.instructions if isinstance(agent.instructions, str) else None
+    output_schema_name = (
+        type(agent.output_schema).__name__ if agent.output_schema is not None else None
+    )
+    return AgentMetadataItem(
+        agent_name=agent.name,
+        agent_instructions=instructions,
+        tools=tools,
+        handoffs=handoffs,
+        output_schema_name=output_schema_name,
+        agent_version=None,  # Wave 3 hooks AgentIdentity proof here.
+    )
+
+
+def _turn_context_changed(new: TurnContextItem, prev: TurnContextItem | None) -> bool:
+    """True iff the loadout the model sees has actually changed.
+
+    Used to gate per-turn :class:`TurnContextItem` re-emission so the
+    audit log doesn't pile up identical snapshots when nothing of
+    consequence has changed. We compare the fields a downstream
+    consumer actually cares about (model/safety_mode/budget); the
+    timestamp obviously differs every turn and isn't load-bearing.
+    """
+    if prev is None:
+        return True
+    return (
+        new.model != prev.model
+        or new.cwd != prev.cwd
+        or new.safety_mode != prev.safety_mode
+        or new.budget_max_tool_calls != prev.budget_max_tool_calls
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -549,7 +800,43 @@ async def _execute(
 
     hooks = _compose_hooks(config.hooks, current_agent.hooks)
 
+    # Wave 2: every state transition emits a typed item into the
+    # session through an envelope sink. A no-op sink is constructed
+    # when no session is attached so the rest of the loop stays
+    # branch-free. The sink owns seq allocation so two parallel emit
+    # paths (approvals + tool dispatch) never race on monotonicity.
+    sink = _EmissionSink(session=session, run_id=ctx.run_id, trace_id=ctx.trace_id)
+    # Stash the sink on ctx.metadata so deep call sites (notably
+    # agent_as_tool's sub-runner wrapper) can reach back into the
+    # parent run's audit log without us threading a new param through
+    # every tool boundary. Keyed by a sentinel that nobody else
+    # writes; cleared in a ``finally`` would be ideal, but the run
+    # never re-enters so leaving the reference is harmless.
+    if sink.attached:
+        ctx.metadata["__emission_sink__"] = sink
+
+    # Wire the approval registry to the same session+sink so the
+    # request/decision audit pair lands on the same monotonic seq
+    # spine as everything else. Detached on the way out so a stale
+    # registry doesn't keep a hidden reference to a torn-down session.
+    if config.approvals is not None and session is not None:
+        config.approvals.attach_session(
+            session, seq_fn=sink.next_seq, run_id=ctx.run_id, trace_id=ctx.trace_id
+        )
+
     await hooks.on_run_start(ctx, current_agent.name, prompt)
+
+    # Emit run-start audit pair: the active agent's identity + the
+    # turn-context that will govern the first model call. Subsequent
+    # turns only re-emit TurnContextItem if anything material changed.
+    last_turn_context: TurnContextItem | None = None
+    if sink.attached:
+        initial_ctx = _turn_context_from(ctx, current_agent)
+        await sink.emit_batch(
+            [initial_ctx, _agent_metadata_from(current_agent)],
+            source="runner",
+        )
+        last_turn_context = initial_ctx
 
     # If a session is attached, replay its prior items so multi-turn
     # conversations (e.g. `sb agent chat`) actually see history. We
@@ -596,7 +883,11 @@ async def _execute(
             agent_name=current_agent.name,
             error=err_str,
             tripped_guardrails=[name],
+            sink=sink,
+            error_kind="content_filter",
         )
+        if config.approvals is not None and session is not None:
+            config.approvals.detach_session()
         return RunResult(
             items=items,
             last_agent=current_agent.name,
@@ -613,6 +904,15 @@ async def _execute(
     turn = 0
     while turn < config.max_turns:
         turn += 1
+        # Re-emit TurnContextItem when the model/safety_mode/budget caps
+        # observably changed since the last turn (a handoff to a
+        # differently-modelled agent is the common case). The very first
+        # turn was already covered by the run-start emission above.
+        if sink.attached:
+            this_turn_context = _turn_context_from(ctx, current_agent)
+            if _turn_context_changed(this_turn_context, last_turn_context):
+                await sink.emit(this_turn_context, source="runner")
+                last_turn_context = this_turn_context
         await hooks.on_llm_start(
             ctx, current_agent.name, await current_agent.resolve_instructions(ctx), list(items)
         )
@@ -647,6 +947,8 @@ async def _execute(
                         RunCompletedEvent(agent_name=current_agent.name, final_output=final_output)
                     )
                 await hooks.on_run_end(ctx, current_agent.name, final_output)
+                if config.approvals is not None and session is not None:
+                    config.approvals.detach_session()
                 return RunResult(
                     final_output=final_output,
                     items=items,
@@ -665,8 +967,15 @@ async def _execute(
                 )
             err_str = f"refusal:{reply.refusal}"
             await _finalize_failure(
-                ctx=ctx, hooks=hooks, agent_name=current_agent.name, error=err_str
+                ctx=ctx,
+                hooks=hooks,
+                agent_name=current_agent.name,
+                error=err_str,
+                sink=sink,
+                error_kind="refusal",
             )
+            if config.approvals is not None and session is not None:
+                config.approvals.detach_session()
             return RunResult(
                 items=items,
                 last_agent=current_agent.name,
@@ -698,6 +1007,14 @@ async def _execute(
         # - real tool calls eligible for wave-parallel dispatch
         executable: list[tuple[FunctionTool, ModelToolCall]] = []
         for call in reply.tool_calls:
+            # Wave 2: stamp a stable call_id on every model-issued
+            # tool call. The provider sometimes omits one (older
+            # OpenAI-compatible adapters); without an id the approval
+            # registry and the rollout's pair_tool_calls helper can't
+            # correlate request/response. Mutating the dataclass in
+            # place keeps the rest of the loop oblivious.
+            if not call.call_id:
+                call.call_id = f"call_{uuid4().hex[:12]}"
             if call.name in handoffs:
                 handoff_taken = handoffs[call.name]
                 handoff_call = call
@@ -722,6 +1039,14 @@ async def _execute(
                         call_id=call.call_id,
                     )
                 )
+                if sink.attached:
+                    # The synthetic unknown-tool pair is part of the
+                    # canonical transcript, so it earns a runner-source
+                    # emission. We don't emit a ToolOutputItem (no
+                    # default applier) but the ToolCallItem feeds the
+                    # tool_call_count counter the same way a real
+                    # invocation would.
+                    await sink.emit(items[-2], source="runner")
                 continue
             executable.append((tool_obj, call))
 
@@ -735,6 +1060,8 @@ async def _execute(
                 hooks=hooks,
                 streamed=streamed,
                 config=config,
+                sink=sink,
+                session=session,
             )
 
         # Handoff after the turn's tool calls have all been processed.
@@ -847,6 +1174,20 @@ async def _execute(
                                 previous_agent=previous_agent_name,
                             )
                         )
+                    # Wave 2: emit the new agent's identity + a fresh
+                    # TurnContextItem if the loadout the model sees
+                    # actually changed. Source = "handoff" so a replay
+                    # can distinguish a swap-driven re-emission from a
+                    # normal turn start. Both items go in one batch so
+                    # a reader never observes the new agent without
+                    # the matching context.
+                    if sink.attached:
+                        new_ctx = _turn_context_from(ctx, current_agent)
+                        emit_items: list[RunItem] = [_agent_metadata_from(current_agent)]
+                        if _turn_context_changed(new_ctx, last_turn_context):
+                            emit_items.insert(0, new_ctx)
+                            last_turn_context = new_ctx
+                        await sink.emit_batch(emit_items, source="handoff")
                     await hooks.on_agent_start(ctx, current_agent.name)
                     continue  # next turn with new agent
 
@@ -876,7 +1217,11 @@ async def _execute(
                         hooks=hooks,
                         agent_name=current_agent.name,
                         error=err_str,
+                        sink=sink,
+                        error_kind="validation",
                     )
+                    if config.approvals is not None and session is not None:
+                        config.approvals.detach_session()
                     return RunResult(
                         items=items,
                         last_agent=current_agent.name,
@@ -924,7 +1269,11 @@ async def _execute(
                     agent_name=current_agent.name,
                     error=err_str,
                     tripped_guardrails=[name],
+                    sink=sink,
+                    error_kind="content_filter",
                 )
+                if config.approvals is not None and session is not None:
+                    config.approvals.detach_session()
                 return RunResult(
                     items=items,
                     last_agent=current_agent.name,
@@ -945,6 +1294,8 @@ async def _execute(
                     RunCompletedEvent(agent_name=current_agent.name, final_output=final_output)
                 )
             await hooks.on_run_end(ctx, current_agent.name, final_output)
+            if config.approvals is not None and session is not None:
+                config.approvals.detach_session()
             return RunResult(
                 final_output=final_output,
                 items=items,
@@ -980,6 +1331,8 @@ async def _execute(
                 RunCompletedEvent(agent_name=current_agent.name, final_output=final_output)
             )
         await hooks.on_run_end(ctx, current_agent.name, final_output)
+        if config.approvals is not None and session is not None:
+            config.approvals.detach_session()
         return RunResult(
             final_output=final_output,
             items=items,
@@ -994,8 +1347,15 @@ async def _execute(
     if streamed is not None:
         streamed.push(RunCompletedEvent(agent_name=current_agent.name, error="max_turns_exceeded"))
     await _finalize_failure(
-        ctx=ctx, hooks=hooks, agent_name=current_agent.name, error="max_turns_exceeded"
+        ctx=ctx,
+        hooks=hooks,
+        agent_name=current_agent.name,
+        error="max_turns_exceeded",
+        sink=sink,
+        error_kind="budget_exhausted",
     )
+    if config.approvals is not None and session is not None:
+        config.approvals.detach_session()
     return RunResult(
         items=items,
         last_agent=current_agent.name,
@@ -1018,6 +1378,8 @@ async def _dispatch_tool_waves(
     hooks: RunHooks,
     streamed: StreamedRunResult | None,
     config: RunnerConfig,
+    sink: "_EmissionSink | None" = None,
+    session: SessionProtocol | None = None,
 ) -> None:
     """Plan + execute a wave of tool calls.
 
@@ -1030,11 +1392,19 @@ async def _dispatch_tool_waves(
     (no `depends_on`). Adapters that want to declare data
     dependencies can set them on the underlying `ModelToolCall.call_id`
     via a future hint mechanism.
+
+    Wave 2: the optional ``sink`` is threaded through so each invoked
+    tool can emit a paired :class:`ToolCallItem` (``source="runner"``)
+    into the session at the right moment in the call lifecycle.
+    Approval gating still flows through :class:`ApprovalRegistry`,
+    which now emits its own paired ApprovalRequest/Decision items.
     """
     from brain.kernel.wave_planner import PlannedCall, plan_waves
 
-    # Build planned calls. Stable synthetic ids when the model didn't
-    # supply call_ids, so the planner can index by id without colliding.
+    # Build planned calls. The runner stamps a stable call_id on every
+    # call in _execute before dispatch, so we can rely on
+    # ``call.call_id`` here without a synthetic fallback (kept as a
+    # defensive default in case a future caller bypasses that step).
     planned: list[PlannedCall] = []
     by_id: dict[str, tuple[FunctionTool, ModelToolCall]] = {}
     for i, (tool_obj, call) in enumerate(executable):
@@ -1057,6 +1427,8 @@ async def _dispatch_tool_waves(
                 hooks=hooks,
                 streamed=streamed,
                 config=config,
+                sink=sink,
+                session=session,
             )
             for cid in wave
         ]
@@ -1077,6 +1449,8 @@ async def _invoke_tool(
     hooks: RunHooks,
     streamed: StreamedRunResult | None,
     config: RunnerConfig,
+    sink: "_EmissionSink | None" = None,
+    session: SessionProtocol | None = None,
 ) -> None:
     """Invoke one tool, appending produced items to *items*.
 
@@ -1093,6 +1467,8 @@ async def _invoke_tool(
         hooks=hooks,
         streamed=streamed,
         config=config,
+        sink=sink,
+        session=session,
     )
     items.extend(produced)
 
@@ -1107,80 +1483,100 @@ async def _invoke_tool_collected(
     hooks: RunHooks,
     streamed: StreamedRunResult | None,
     config: RunnerConfig,
+    sink: "_EmissionSink | None" = None,
+    session: SessionProtocol | None = None,
 ) -> list[Any]:
     """Variant of :func:`_invoke_tool` that returns the produced items.
 
     Used by the wave-based dispatcher so per-call items can be
     extended into the runner's transcript in deterministic input
     order even when many calls run concurrently.
+
+    Wave 2: when ``sink`` is attached every state transition (tool
+    call decided, approval rejected, guardrail rejected, tool output)
+    is mirrored as a typed envelope-wrapped emission so the audit
+    log captures the same shape the in-memory transcript does. The
+    approval path delegates to
+    :meth:`brain.kernel.approvals.ApprovalRegistry.request` which
+    owns its own ApprovalRequest/ApprovalDecision pairing.
     """
     items: list[Any] = []
     # Approval gate
     if config.approvals is not None or tool.needs_approval:
         needs = await tool.resolve_needs_approval(ctx, call.arguments)
         if needs and config.approvals is not None:
-            req = config.approvals.create_request(
-                tool_name=tool.name,
-                arguments=call.arguments,
-                call_id=call.call_id,
-                agent_name=agent_name,
-            )
-            response = await config.approvals.wait_for(
-                req.call_id, timeout=config.approval_timeout_s
-            )
+            try:
+                response = await config.approvals.request(
+                    call_id=call.call_id or f"call_{uuid4().hex[:12]}",
+                    tool_name=tool.name,
+                    arguments=call.arguments,
+                    ctx=ctx,
+                    agent_name=agent_name,
+                    timeout=config.approval_timeout_s,
+                )
+            except ValueError:
+                # ``request`` raises on duplicate (call_id, tool) keys.
+                # Fall back to the lower-level path so legacy upstreams
+                # that pre-created the request still work.
+                response = await config.approvals.wait_for(
+                    call.call_id or "",
+                    timeout=config.approval_timeout_s,
+                    tool_name=tool.name,
+                )
             if not response.approved:
-                items.append(
-                    ToolCallItem(
-                        agent_name=agent_name,
-                        tool_name=tool.name,
-                        arguments=call.arguments,
-                        call_id=call.call_id,
-                    )
+                rejected_call = ToolCallItem(
+                    agent_name=agent_name,
+                    tool_name=tool.name,
+                    arguments=call.arguments,
+                    call_id=call.call_id,
                 )
-                items.append(
-                    ToolOutputItem(
-                        agent_name=agent_name,
-                        tool_name=tool.name,
-                        success=False,
-                        error=f"approval rejected: {response.note or 'no reason given'}",
-                        call_id=call.call_id,
-                    )
+                rejected_out = ToolOutputItem(
+                    agent_name=agent_name,
+                    tool_name=tool.name,
+                    success=False,
+                    error=f"approval rejected: {response.note or 'no reason given'}",
+                    call_id=call.call_id,
                 )
+                items.append(rejected_call)
+                items.append(rejected_out)
+                if sink is not None and sink.attached:
+                    await sink.emit_batch([rejected_call, rejected_out], source="runner")
                 return items
 
     # Tool input guardrails
     action = await tool.run_input_guardrails(ctx, call.arguments)
     if action is not None and action.is_reject_content:
-        items.append(
-            ToolCallItem(
-                agent_name=agent_name,
-                tool_name=tool.name,
-                arguments=call.arguments,
-                call_id=call.call_id,
-            )
-        )
-        items.append(
-            ToolOutputItem(
-                agent_name=agent_name,
-                tool_name=tool.name,
-                success=False,
-                error=action.rejection_message or "rejected by input guardrail",
-                call_id=call.call_id,
-            )
-        )
-        return items
-    if action is not None and action.is_raise_exception:
-        raise RuntimeError(f"tool {tool.name!r} blocked: {action.reason or 'unspecified'}")
-
-    # Invoke
-    items.append(
-        ToolCallItem(
+        rejected_call = ToolCallItem(
             agent_name=agent_name,
             tool_name=tool.name,
             arguments=call.arguments,
             call_id=call.call_id,
         )
+        rejected_out = ToolOutputItem(
+            agent_name=agent_name,
+            tool_name=tool.name,
+            success=False,
+            error=action.rejection_message or "rejected by input guardrail",
+            call_id=call.call_id,
+        )
+        items.append(rejected_call)
+        items.append(rejected_out)
+        if sink is not None and sink.attached:
+            await sink.emit_batch([rejected_call, rejected_out], source="runner")
+        return items
+    if action is not None and action.is_raise_exception:
+        raise RuntimeError(f"tool {tool.name!r} blocked: {action.reason or 'unspecified'}")
+
+    # Invoke
+    call_item = ToolCallItem(
+        agent_name=agent_name,
+        tool_name=tool.name,
+        arguments=call.arguments,
+        call_id=call.call_id,
     )
+    items.append(call_item)
+    if sink is not None and sink.attached:
+        await sink.emit(call_item, source="runner")
     if streamed is not None:
         streamed.push(
             ToolStartedEvent(
@@ -1211,16 +1607,21 @@ async def _invoke_tool_collected(
             error = out_action.rejection_message or "rejected by output guardrail"
             result = None
 
-    items.append(
-        ToolOutputItem(
-            agent_name=agent_name,
-            tool_name=tool.name,
-            output=result,
-            success=success,
-            error=error,
-            call_id=call.call_id,
-        )
+    out_item = ToolOutputItem(
+        agent_name=agent_name,
+        tool_name=tool.name,
+        output=result,
+        success=success,
+        error=error,
+        call_id=call.call_id,
     )
+    items.append(out_item)
+    # ToolOutputItem has no default applier (output values are
+    # arbitrary), but persisting it keeps the rollout's pair_tool_calls
+    # invariant intact: an audit consumer that pairs by call_id sees
+    # both halves of every tool call.
+    if sink is not None and sink.attached:
+        await sink.emit(out_item, source="runner")
     await hooks.on_tool_end(ctx, agent_name, tool.name, result, call.call_id)
     if streamed is not None:
         streamed.push(

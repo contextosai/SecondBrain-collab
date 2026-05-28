@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from typing import Protocol, runtime_checkable
 
 from .events import CompactionTriggered, EventBus
+from .items import CompactionItem
 from .policies import (
     ChatMessage,
     PolicyChain,
@@ -43,6 +44,7 @@ __all__ = [
     "Summarizer",
     "SummarizeStrategy",
     "TailWindowStrategy",
+    "decision_to_item",
     "format_structured_summary",
 ]
 
@@ -307,6 +309,36 @@ class SummarizeStrategy:
 # ---------------------------------------------------------------------------
 # Orchestrator
 # ---------------------------------------------------------------------------
+
+
+def decision_to_item(
+    decision: CompactionDecision,
+    *,
+    original_range: tuple[int, int],
+    agent_name: str = "framework",
+) -> CompactionItem:
+    """Project a :class:`CompactionDecision` into a typed :class:`CompactionItem`.
+
+    ``original_range`` must be the inclusive ``(seq_start, seq_end)``
+    of the seqs that were dropped or summarised. The compaction layer
+    deliberately doesn't carry seqs (it operates on stripped messages,
+    not on session items), so the caller — usually
+    :func:`brain.kernel.session_compactor.rewrite_session_in_place` —
+    supplies them. The resulting item lands in the session through
+    ``add_enveloped`` with ``source="compaction"`` so a replay can
+    recover both the trimmed transcript and the synthetic summary
+    that replaced it.
+    """
+    if len(original_range) != 2 or original_range[0] < 0 or original_range[1] < original_range[0]:
+        raise ValueError(f"original_range must be (start <= end >= 0), got {original_range!r}")
+    return CompactionItem(
+        agent_name=agent_name,
+        strategy=decision.strategy,
+        original_range=original_range,
+        summary_message=decision.summary_text,
+        tokens_before=decision.tokens_before,
+        tokens_after=decision.tokens_after,
+    )
 
 
 class Compactor:

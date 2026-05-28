@@ -43,6 +43,7 @@ from typing import Any, Protocol
 
 from brain.kernel.agent_definition import AgentDefinition
 from brain.kernel.function_schema import function_schema
+from brain.kernel.items import SubagentStartItem, SubagentStopItem
 from brain.kernel.run_context import RunContext
 from brain.kernel.run_result import RunResult
 from brain.kernel.tool import FunctionTool
@@ -113,17 +114,62 @@ def agent_as_tool(
 
     async def _invoke(parent_ctx: RunContext, input: str) -> Any:
         # Spawn a sub-context tied to the parent for tracing but with
-        # its own budget so the sub-run is sandboxed.
+        # its own budget so the sub-run is sandboxed. The parent's
+        # emission sink (when present) is *not* propagated through
+        # ``metadata`` — the sub-runner builds its own sink for the
+        # sub-session. We only mirror the start/stop transitions on
+        # the parent so a replay of the parent shows when the
+        # delegation happened.
+        sink = parent_ctx.metadata.get("__emission_sink__")
+        sub_metadata = {k: v for k, v in parent_ctx.metadata.items() if k != "__emission_sink__"}
+        sub_metadata.update(
+            parent_run_id=parent_ctx.run_id,
+            parent_trace_id=parent_ctx.trace_id,
+        )
         sub_ctx = RunContext(
             agent_name=agent.name,
             session_id=parent_ctx.session_id,
-            metadata={
-                **parent_ctx.metadata,
-                "parent_run_id": parent_ctx.run_id,
-                "parent_trace_id": parent_ctx.trace_id,
-            },
+            metadata=sub_metadata,
         )
-        result = await sub_runner(agent, input, ctx=sub_ctx)
+
+        # Wave 2: emit SubagentStart on the parent BEFORE the sub-runner
+        # begins so even a crashing sub-run leaves an audit trail.
+        if sink is not None and getattr(sink, "attached", False):
+            start_item = SubagentStartItem(
+                agent_name=parent_ctx.agent_name,
+                subagent_name=agent.name,
+                subagent_session_id=sub_ctx.run_id,
+                parent_call_id=None,  # call_id isn't reachable from the tool boundary
+            )
+            await sink.emit(start_item, source="runner")
+
+        success = True
+        final_text: str | None = None
+        try:
+            result = await sub_runner(agent, input, ctx=sub_ctx)
+        except Exception:
+            success = False
+            raise
+        finally:
+            # Compose the SubagentStop emission AFTER the run returns so
+            # we have the final_output to surface. The ``finally`` arm
+            # guarantees we emit one Stop even when the sub-run raises.
+            if sink is not None and getattr(sink, "attached", False):
+                if success and "result" in locals():
+                    final_text = (
+                        str(result.final_output) if result.final_output is not None else None
+                    )
+                    if result.error:
+                        success = False
+                stop_item = SubagentStopItem(
+                    agent_name=parent_ctx.agent_name,
+                    subagent_name=agent.name,
+                    subagent_session_id=sub_ctx.run_id,
+                    success=success,
+                    final_output=final_text,
+                )
+                await sink.emit(stop_item, source="runner")
+
         if output_extractor is None:
             return _default_extract(result)
         extracted = output_extractor(result)
