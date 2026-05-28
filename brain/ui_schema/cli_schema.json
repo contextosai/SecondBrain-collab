@@ -72,6 +72,7 @@
         "agentic",
         "agents",
         "agp",
+        "aha",
         "antahkarana",
         "apple",
         "approvals",
@@ -187,6 +188,7 @@
         "open-loops",
         "open-loops-fix",
         "ops",
+        "outcome",
         "pack",
         "parity",
         "permissions",
@@ -3853,6 +3855,93 @@
         "versions"
       ],
       "path_str": "sb agp versions",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "The sacred board: the few highest-leverage outcomes to act on now.\n\nLeads with your live Outlook/calendar signal (last 7 days); falls back to\nvault/operator signals only when live comms are unavailable. Each card\ncarries why-it-matters, evidence, a ready artifact where one exists, the\nrisk, and the next step. Persists to the ledger so the board compounds.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": 3,
+          "flags": [
+            "--top",
+            "-n"
+          ],
+          "help": "How many high-leverage cards",
+          "name": "top",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--with-comms",
+            "--no-comms"
+          ],
+          "help": "Read live Outlook mail + calendar (the real signal)",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "with_comms",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--with-operator",
+            "--no-operator"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "with_operator",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--write-vault"
+          ],
+          "help": "Persist to vault briefs",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "write_vault",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--vault",
+            "-v"
+          ],
+          "help": "Vault path",
+          "name": "vault_path",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "aha"
+      ],
+      "path_str": "sb aha",
       "subcommands": []
     },
     {
@@ -39163,6 +39252,541 @@
       "subcommands": []
     },
     {
+      "arguments": [],
+      "description": "Outcome Factory \u2014 turn context into compounding outcomes.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "outcome"
+      ],
+      "path_str": "sb outcome",
+      "subcommands": [
+        "accept",
+        "brief",
+        "curate",
+        "draft",
+        "list",
+        "mine",
+        "park",
+        "reflect",
+        "reject",
+        "ship",
+        "show"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "outcome_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Commit to an outcome (won't be reset by future mining).",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "accept"
+      ],
+      "path_str": "sb outcome accept",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Today's ranked outcome board \u2014 evidence, ready artifacts, next steps.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": 3,
+          "flags": [
+            "--top",
+            "-n"
+          ],
+          "help": "How many cards to show",
+          "name": "top",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": true,
+          "flags": [
+            "--with-comms",
+            "--no-comms"
+          ],
+          "help": "Read live Outlook mail + calendar",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "with_comms",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--with-operator",
+            "--no-operator"
+          ],
+          "help": "Also fold in vault commitments/decisions",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "with_operator",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--write-vault"
+          ],
+          "help": "Persist to vault briefs",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "write_vault",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit cards as JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--vault",
+            "-v"
+          ],
+          "help": "Vault path",
+          "name": "vault_path",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "brief"
+      ],
+      "path_str": "sb outcome brief",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "outcome_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Turn one outcome into a reasoned move: fetch thread + draft + verify.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--no-thread"
+          ],
+          "help": "Skip live thread fetch (mail outcomes only)",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "no_thread",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit the curated response as JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--vault",
+            "-v"
+          ],
+          "help": "Vault path",
+          "name": "vault_path",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "curate"
+      ],
+      "path_str": "sb outcome curate",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "outcome_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Draft the ready artifact for an outcome (LLM, grounded in its evidence).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": true,
+          "flags": [
+            "--write-vault",
+            "--no-write-vault"
+          ],
+          "help": "Save the draft into the vault",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "write_vault",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--vault",
+            "-v"
+          ],
+          "help": "Vault path",
+          "name": "vault_path",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "draft"
+      ],
+      "path_str": "sb outcome draft",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List outcomes already in the ledger.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--status",
+            "-s"
+          ],
+          "help": "Filter by status",
+          "name": "status",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": 20,
+          "flags": [
+            "--limit",
+            "-l"
+          ],
+          "help": "",
+          "name": "limit",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "list"
+      ],
+      "path_str": "sb outcome list",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Scan all signals and show the ranked opportunity table (persists to ledger).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": true,
+          "flags": [
+            "--with-comms",
+            "--no-comms"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "with_comms",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--with-operator",
+            "--no-operator"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "with_operator",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit raw opportunities as JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": null,
+          "flags": [
+            "--vault",
+            "-v"
+          ],
+          "help": "Vault path",
+          "name": "vault_path",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "mine"
+      ],
+      "path_str": "sb outcome mine",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "outcome_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Park an outcome \u2014 keep it, but off the live board.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "park"
+      ],
+      "path_str": "sb outcome park",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Reflect on what shipped vs got rejected \u2014 and (with --apply) retune the scorer.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": 7,
+          "flags": [
+            "--days",
+            "-d"
+          ],
+          "help": "Lookback window in days",
+          "name": "days",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--apply"
+          ],
+          "help": "Persist learned category weights so future mining uses them",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "apply",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--write-vault"
+          ],
+          "help": "Save the reflection to vault/00_inbox/briefs/",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "write_vault",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit raw report as JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "reflect"
+      ],
+      "path_str": "sb outcome reflect",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "outcome_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Discard an outcome with a reason (the factory learns from this).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--note"
+          ],
+          "help": "Why it's not worth doing",
+          "name": "note",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "reject"
+      ],
+      "path_str": "sb outcome reject",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "outcome_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Mark an outcome shipped (after you've actually done it).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--note"
+          ],
+          "help": "What was actually shipped",
+          "name": "note",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "ship"
+      ],
+      "path_str": "sb outcome ship",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "outcome_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Show one outcome in full \u2014 evidence, ready artifact, next step.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "outcome",
+        "show"
+      ],
+      "path_str": "sb outcome show",
+      "subcommands": []
+    },
+    {
       "arguments": [
         {
           "name": "intent",
@@ -39823,10 +40447,165 @@
       ],
       "path_str": "sb policy",
       "subcommands": [
+        "check",
+        "check-net",
+        "explain",
+        "list",
         "preflight",
         "preview",
-        "simulate"
+        "simulate",
+        "validate"
       ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "tool",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Evaluate *tool* against the loaded ExecPolicy.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--arg"
+          ],
+          "help": "Tool argument as key=value. Repeat for multiple. Use --arg command='git push --force' for shell-style tools.",
+          "multiple": true,
+          "name": "arg",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON instead of a table.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "policy",
+        "check"
+      ],
+      "path_str": "sb policy check",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "host",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Evaluate ``protocol://host`` against the loaded ExecPolicy network rules.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "https",
+          "flags": [
+            "--protocol"
+          ],
+          "help": "http | https | *",
+          "name": "protocol",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON instead of a table.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "policy",
+        "check-net"
+      ],
+      "path_str": "sb policy check-net",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "tool",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Pretty-print the full explain output for *tool*.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--arg"
+          ],
+          "help": "Tool argument as key=value. Repeat for multiple.",
+          "multiple": true,
+          "name": "arg",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "policy",
+        "explain"
+      ],
+      "path_str": "sb policy explain",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List every loaded ExecPolicy rule, grouped by decision.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit JSON instead of tables.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "policy",
+        "list"
+      ],
+      "path_str": "sb policy list",
+      "subcommands": []
     },
     {
       "arguments": [
@@ -40059,6 +40838,27 @@
         "simulate"
       ],
       "path_str": "sb policy simulate",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "path",
+          "required": false,
+          "type": "path"
+        }
+      ],
+      "description": "Validate a ``.rules`` file. Exits 0 on success, 2 on failure.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "policy",
+        "validate"
+      ],
+      "path_str": "sb policy validate",
       "subcommands": []
     },
     {
@@ -60971,8 +61771,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1047,
-    "groups": 185,
-    "total": 1232
+    "commands": 1064,
+    "groups": 186,
+    "total": 1250
   }
 }

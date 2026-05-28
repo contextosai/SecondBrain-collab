@@ -137,6 +137,7 @@ from brain.cli import digest_cmd as _digest_cmd
 from brain.cli import open_loops as _open_loops
 from brain.cli import operator_identity as _operator_identity
 from brain.cli import ops_cmd as _ops_cmd
+from brain.cli import outcome_cmd as _outcome_cmd
 from brain.cli import pack as _pack
 from brain.cli import parity_cmd as _parity_cmd
 from brain.cli import plugins as _plugins
@@ -260,6 +261,7 @@ security_app = typer.Typer(help="Security and consent operations.")
 connectors_app = typer.Typer(help="Connector, backfill, and replay operations.")
 code_app = typer.Typer(help="Code analysis and generation operations.")
 projects_app = typer.Typer(help="Project management operations.")
+outcome_app = typer.Typer(help="Outcome Factory — turn context into compounding outcomes.")
 research_app = typer.Typer(help="Research and synthesis operations.")
 routines_app = typer.Typer(
     help="Recurring automations (routines): schedules, API triggers, and GitHub webhooks."
@@ -385,6 +387,7 @@ app.add_typer(security_app, name="security")
 app.add_typer(connectors_app, name="connectors")
 app.add_typer(code_app, name="code")
 app.add_typer(projects_app, name="projects")
+app.add_typer(outcome_app, name="outcome")
 app.add_typer(research_app, name="research")
 app.add_typer(workflow_app, name="workflow")
 app.add_typer(workforce_app, name="workforce")
@@ -529,6 +532,8 @@ _eval_patterns_cmd.register(eval_app)
 _env_cmd.register(env_app)
 _code.register(code_app)
 _projects.register(projects_app)
+_outcome_cmd.register(outcome_app)
+_outcome_cmd.register_top_level(app)
 _commitments.register(app)
 _research.register(research_app)
 _research_brief.register(app)
