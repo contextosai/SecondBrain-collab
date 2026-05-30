@@ -73,6 +73,9 @@ DECISION_NAMESPACES: dict[str, list[str]] = {
         "kernel.memory.retrieval",
         "kernel.safety.mode",
         "kernel.run.lifecycle",
+        # Wave 5B — recovery loop reversal / escalation decisions
+        "kernel.recovery.reversal",
+        "kernel.recovery.escalation",
     ],
     "meeting": [
         "meeting.action.extraction",

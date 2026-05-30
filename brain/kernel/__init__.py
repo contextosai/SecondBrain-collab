@@ -41,6 +41,7 @@ from .contracts import (
 from .events import (
     AgentEvent,
     AggregationCompleted,
+    AssumptionInvalidated,
     BudgetExhausted,
     CompactionTriggered,
     EventBus,
@@ -492,6 +493,11 @@ from .compensation import (
     DispatchOutcome,
     verdict_for,
 )
+from .recovery_loop import (
+    RecoveryLoop,
+    RecoveryOutcome,
+    registry_approval_resolver,
+)
 from .reversibility import (
     MutationStore,
     NullCapturer,
@@ -555,6 +561,11 @@ __all__ = [
     "DispatchOutcome",
     "PLAYBOOK",
     "verdict_for",
+    # Recovery loop (Wave 5B-2)
+    "RecoveryLoop",
+    "RecoveryOutcome",
+    "registry_approval_resolver",
+    "AssumptionInvalidated",
     # Memory
     "WorkingMemory",
     "EpisodicMemory",

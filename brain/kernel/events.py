@@ -41,6 +41,7 @@ __all__ = [
     "BudgetExhausted",
     "PlanRevised",
     "AggregationCompleted",
+    "AssumptionInvalidated",
     # Bus
     "EventBus",
     "Subscription",
@@ -186,6 +187,23 @@ class AggregationCompleted(_BaseEvent):
     reason: str = ""
 
 
+@dataclass(frozen=True)
+class AssumptionInvalidated(_BaseEvent):
+    """A condition that justified a committed action no longer holds.
+
+    Emitted when an observation contradicts an ``assumption_ref`` recorded on a
+    :class:`~brain.kernel.contracts.MutationRef` at commit time (Wave 5A). The
+    :class:`~brain.kernel.recovery_loop.RecoveryLoop` subscribes to this event
+    and may run an in-window compensation for the affected mutation(s). The
+    canonical example: a refund committed while ``order_not_shipped`` held, then
+    a shipment event fires this with ``assumption_ref="order_not_shipped"``.
+    """
+
+    assumption_ref: str = ""
+    subject_ref: str = ""
+    reason: str = ""
+
+
 AgentEvent = (
     RunStarted
     | RunCompleted
@@ -200,6 +218,7 @@ AgentEvent = (
     | BudgetExhausted
     | PlanRevised
     | AggregationCompleted
+    | AssumptionInvalidated
 )
 
 
