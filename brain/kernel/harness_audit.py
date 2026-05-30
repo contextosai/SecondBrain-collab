@@ -421,7 +421,12 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Trajectory evals",
         _O.VALIDATED,
         _S.P2,
-        _probe_absent("no expected-vs-actual tool-trajectory evaluator yet"),
+        _probe_present(
+            "brain.kernel.trajectory_eval",
+            "ExpectedTrajectory",
+            "evaluate_trajectory",
+            "evaluate_run",
+        ),
     ),
     ControlSpec(
         28,

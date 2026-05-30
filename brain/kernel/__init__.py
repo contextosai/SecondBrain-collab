@@ -510,6 +510,16 @@ from .harness_audit import (
     Outcome,
     run_harness_audit,
 )
+from .trajectory_eval import (
+    ActualStep,
+    ExpectedTrajectory,
+    StepMatchMode,
+    ToolStep,
+    TrajectoryResult,
+    evaluate_run,
+    evaluate_trajectory,
+    extract_trajectory,
+)
 from .tokenomics import (
     CostBreakdown,
     OutcomeRecord,
@@ -609,6 +619,15 @@ __all__ = [
     "AuditReport",
     "ControlStatus",
     "Outcome",
+    # Trajectory evals (Wave 5E follow-on)
+    "ExpectedTrajectory",
+    "ToolStep",
+    "ActualStep",
+    "TrajectoryResult",
+    "StepMatchMode",
+    "evaluate_trajectory",
+    "evaluate_run",
+    "extract_trajectory",
     # Memory
     "WorkingMemory",
     "EpisodicMemory",
