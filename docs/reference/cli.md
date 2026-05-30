@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1229.
+Total commands documented: 1248.
 
 ## Command families
 
@@ -18,6 +18,7 @@ Total commands documented: 1229.
 - [`sb agentic`](#sb-agentic)
 - [`sb agents`](#sb-agents)
 - [`sb agp`](#sb-agp)
+- [`sb aha`](#sb-aha)
 - [`sb antahkarana`](#sb-antahkarana)
 - [`sb apple`](#sb-apple)
 - [`sb approvals`](#sb-approvals)
@@ -133,6 +134,7 @@ Total commands documented: 1229.
 - [`sb open-loops`](#sb-open-loops)
 - [`sb open-loops-fix`](#sb-open-loops-fix)
 - [`sb ops`](#sb-ops)
+- [`sb outcome`](#sb-outcome)
 - [`sb pack`](#sb-pack)
 - [`sb parity`](#sb-parity)
 - [`sb permissions`](#sb-permissions)
@@ -1034,6 +1036,11 @@ Show full version lineage for a resource.
 **Flags:**
 
 - `--json`
+
+
+## `sb aha`
+
+The sacred board: the few highest-leverage outcomes to act on now.
 
 
 ## `sb antahkarana`
@@ -5581,6 +5588,15 @@ Create a starter vault/HABITS.md template.
 
 Harness Router — unified interface for Claude Code, Codex, and Gemini CLI with auto-selection.
 
+### `sb harness audit`
+
+Grade this runtime against the 8-outcome / 40-control harness audit.
+
+**Flags:**
+
+- `--json` — Emit the full audit as JSON
+- `--fail-under` — Exit non-zero if the overall score is below this (0..1); use in CI gates.
+
 ### `sb harness check`
 
 Quick health check — show which harnesses are ready.
@@ -8173,6 +8189,135 @@ Show the current ranked work graph.
 - `--json` — Output JSON
 
 
+## `sb outcome`
+
+Outcome Factory — turn context into compounding outcomes.
+
+### `sb outcome accept`
+
+Commit to an outcome (won't be reset by future mining).
+
+**Arguments:**
+
+- `outcome_id` (required)
+
+### `sb outcome brief`
+
+Today's ranked outcome board — evidence, ready artifacts, next steps.
+
+**Flags:**
+
+- `--top, -n` — How many cards to show
+- `--with-comms, --no-comms` — Read live Outlook mail + calendar
+- `--with-operator, --no-operator` — Also fold in vault commitments/decisions
+- `--write-vault` — Persist to vault briefs
+- `--json` — Emit cards as JSON
+- `--vault, -v` — Vault path
+
+### `sb outcome curate`
+
+Turn one outcome into a reasoned move: fetch thread + draft + verify.
+
+**Arguments:**
+
+- `outcome_id` (required)
+
+**Flags:**
+
+- `--no-thread` — Skip live thread fetch (mail outcomes only)
+- `--json` — Emit the curated response as JSON
+- `--vault, -v` — Vault path
+
+### `sb outcome draft`
+
+Draft the ready artifact for an outcome (LLM, grounded in its evidence).
+
+**Arguments:**
+
+- `outcome_id` (required)
+
+**Flags:**
+
+- `--write-vault, --no-write-vault` — Save the draft into the vault
+- `--vault, -v` — Vault path
+
+### `sb outcome list`
+
+List outcomes already in the ledger.
+
+**Flags:**
+
+- `--status, -s` — Filter by status
+- `--limit, -l`
+- `--json`
+
+### `sb outcome mine`
+
+Scan all signals and show the ranked opportunity table (persists to ledger).
+
+**Flags:**
+
+- `--with-comms, --no-comms`
+- `--with-operator, --no-operator`
+- `--json` — Emit raw opportunities as JSON
+- `--vault, -v` — Vault path
+
+### `sb outcome park`
+
+Park an outcome — keep it, but off the live board.
+
+**Arguments:**
+
+- `outcome_id` (required)
+
+### `sb outcome reflect`
+
+Reflect on what shipped vs got rejected — and (with --apply) retune the scorer.
+
+**Flags:**
+
+- `--days, -d` — Lookback window in days
+- `--apply` — Persist learned category weights so future mining uses them
+- `--write-vault` — Save the reflection to vault/00_inbox/briefs/
+- `--json` — Emit raw report as JSON
+
+### `sb outcome reject`
+
+Discard an outcome with a reason (the factory learns from this).
+
+**Arguments:**
+
+- `outcome_id` (required)
+
+**Flags:**
+
+- `--note` — Why it's not worth doing
+
+### `sb outcome ship`
+
+Mark an outcome shipped (after you've actually done it).
+
+**Arguments:**
+
+- `outcome_id` (required)
+
+**Flags:**
+
+- `--note` — What was actually shipped
+
+### `sb outcome show`
+
+Show one outcome in full — evidence, ready artifact, next step.
+
+**Arguments:**
+
+- `outcome_id` (required)
+
+**Flags:**
+
+- `--json`
+
+
 ## `sb pack`
 
 Generate a versioned Context Pack for the given intent.
@@ -8301,6 +8446,52 @@ Validate built-in plugin manifests for duplicate ids and unsafe metadata drift.
 
 Policy simulation, task-graph policy preview, and governance diagnostics.
 
+### `sb policy check`
+
+Evaluate *tool* against the loaded ExecPolicy.
+
+**Arguments:**
+
+- `tool` (required)
+
+**Flags:**
+
+- `--arg` — Tool argument as key=value. Repeat for multiple. Use --arg command='git push --force' for shell-style tools.
+- `--json` — Emit JSON instead of a table.
+
+### `sb policy check-net`
+
+Evaluate ``protocol://host`` against the loaded ExecPolicy network rules.
+
+**Arguments:**
+
+- `host` (required)
+
+**Flags:**
+
+- `--protocol` — http | https | *
+- `--json` — Emit JSON instead of a table.
+
+### `sb policy explain`
+
+Pretty-print the full explain output for *tool*.
+
+**Arguments:**
+
+- `tool` (required)
+
+**Flags:**
+
+- `--arg` — Tool argument as key=value. Repeat for multiple.
+
+### `sb policy list`
+
+List every loaded ExecPolicy rule, grouped by decision.
+
+**Flags:**
+
+- `--json` — Emit JSON instead of tables.
+
 ### `sb policy preflight`
 
 Run the execution-isolation preflight used by command runtimes.
@@ -8345,6 +8536,14 @@ Dry-run policy classification for commands, tools, or action classes.
 - `--approval-mode` — read_only | safe | full
 - `--no-persist` — Do not store the simulation
 - `--json` — Output JSON
+
+### `sb policy validate`
+
+Validate a ``.rules`` file. Exits 0 on success, 2 on failure.
+
+**Arguments:**
+
+- `path`
 
 
 ## `sb privacy`

@@ -26095,11 +26095,50 @@
       ],
       "path_str": "sb harness",
       "subcommands": [
+        "audit",
         "check",
         "list",
         "review",
         "run"
       ]
+    },
+    {
+      "arguments": [],
+      "description": "Grade this runtime against the 8-outcome / 40-control harness audit.\n\nA self-grading structural audit (deterministic \u2014 same answer every run):\neach control probes whether its subsystem is wired, returning\npass / partial / fail with evidence and a P0/P1/P2 severity. Exits\nnon-zero when a P0 control fails, or when the score is below\n``--fail-under``.\n\n\b\nExamples:\n    sb harness audit\n    sb harness audit --json\n    sb harness audit --fail-under 0.8",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit the full audit as JSON",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 0.0,
+          "flags": [
+            "--fail-under"
+          ],
+          "help": "Exit non-zero if the overall score is below this (0..1); use in CI gates.",
+          "name": "fail_under",
+          "required": false,
+          "type": "float"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "harness",
+        "audit"
+      ],
+      "path_str": "sb harness audit",
+      "subcommands": []
     },
     {
       "arguments": [],
@@ -61771,8 +61810,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1064,
+    "commands": 1065,
     "groups": 186,
-    "total": 1250
+    "total": 1251
   }
 }

@@ -340,3 +340,85 @@ def register(harness_app: typer.Typer) -> None:
                 console.print(f"[red]✗[/red] {h.id}  (not installed)")
         if not any_ok:
             raise typer.Exit(1)
+
+    @harness_app.command("audit")
+    def harness_audit(
+        json_out: bool = typer.Option(False, "--json", help="Emit the full audit as JSON"),
+        fail_under: float = typer.Option(
+            0.0,
+            "--fail-under",
+            help="Exit non-zero if the overall score is below this (0..1); use in CI gates.",
+        ),
+    ) -> None:
+        """Grade this runtime against the 8-outcome / 40-control harness audit.
+
+        A self-grading structural audit (deterministic — same answer every run):
+        each control probes whether its subsystem is wired, returning
+        pass / partial / fail with evidence and a P0/P1/P2 severity. Exits
+        non-zero when a P0 control fails, or when the score is below
+        ``--fail-under``.
+
+        \b
+        Examples:
+            sb harness audit
+            sb harness audit --json
+            sb harness audit --fail-under 0.8
+        """
+        from brain.kernel.harness_audit import ControlStatus, run_harness_audit
+
+        report = run_harness_audit()
+
+        if json_out:
+            import json
+
+            typer.echo(json.dumps(report.to_dict(), indent=2))
+        else:
+            _status_chip = {
+                ControlStatus.PASS: "[green]pass[/green]",
+                ControlStatus.PARTIAL: "[yellow]partial[/yellow]",
+                ControlStatus.FAIL: "[red]fail[/red]",
+            }
+            table = Table(title="Agent Harness Audit", show_lines=False)
+            table.add_column("#", justify="right", style="dim")
+            table.add_column("Control")
+            table.add_column("Outcome", style="dim")
+            table.add_column("Sev", justify="center")
+            table.add_column("Status", justify="center")
+            table.add_column("Evidence", style="dim")
+            for r in report.results:
+                table.add_row(
+                    str(r.id),
+                    r.name,
+                    r.outcome.value,
+                    r.severity.value,
+                    _status_chip[r.status],
+                    r.evidence,
+                )
+            console.print(table)
+
+            roll = Table(title="By outcome", show_lines=False)
+            roll.add_column("Outcome")
+            roll.add_column("Score", justify="right")
+            roll.add_column("pass/partial/fail", justify="center")
+            for ro in report.rollups:
+                roll.add_row(
+                    ro.outcome.value,
+                    f"{ro.score:.0%}",
+                    f"{ro.passed}/{ro.partial}/{ro.failed}",
+                )
+            console.print(roll)
+
+            console.print(
+                f"\n[bold]Overall: {report.score:.0%}[/bold]  "
+                f"([green]{report.passed} pass[/green] / "
+                f"[yellow]{report.partial} partial[/yellow] / "
+                f"[red]{report.failed} fail[/red])"
+            )
+            blockers = report.blockers()
+            if blockers:
+                console.print(f"[red]P0 blockers: {', '.join(b.name for b in blockers)}[/red]")
+
+        if report.blockers():
+            raise typer.Exit(2)
+        if fail_under and report.score < fail_under:
+            raise typer.Exit(1)

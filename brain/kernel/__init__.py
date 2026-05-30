@@ -504,6 +504,12 @@ from .compensation import (
     DispatchOutcome,
     verdict_for,
 )
+from .harness_audit import (
+    AuditReport,
+    ControlStatus,
+    Outcome,
+    run_harness_audit,
+)
 from .tokenomics import (
     CostBreakdown,
     OutcomeRecord,
@@ -598,6 +604,11 @@ __all__ = [
     "OutcomeRecord",
     "TokenomicsLedger",
     "TokenomicsReport",
+    # Harness audit (Wave 5E)
+    "run_harness_audit",
+    "AuditReport",
+    "ControlStatus",
+    "Outcome",
     # Memory
     "WorkingMemory",
     "EpisodicMemory",
