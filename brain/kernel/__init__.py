@@ -486,6 +486,17 @@ from .policies import (
     TokenBudgetPolicy,
     ToolPairingPolicy,
 )
+from .autonomy import (
+    AutonomyCaps,
+    AutonomyDecision,
+    AutonomyMode,
+    AutonomySignals,
+    AutonomyState,
+    DegradeTrigger,
+    compute_autonomy,
+    degrade,
+    reversibility_score,
+)
 from .compensation import (
     PLAYBOOK,
     CompensationAction,
@@ -566,6 +577,16 @@ __all__ = [
     "RecoveryOutcome",
     "registry_approval_resolver",
     "AssumptionInvalidated",
+    # Earned autonomy (Wave 5C)
+    "AutonomyMode",
+    "AutonomySignals",
+    "AutonomyCaps",
+    "AutonomyDecision",
+    "AutonomyState",
+    "DegradeTrigger",
+    "compute_autonomy",
+    "degrade",
+    "reversibility_score",
     # Memory
     "WorkingMemory",
     "EpisodicMemory",
