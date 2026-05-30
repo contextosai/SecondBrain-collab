@@ -504,6 +504,12 @@ from .compensation import (
     DispatchOutcome,
     verdict_for,
 )
+from .tokenomics import (
+    CostBreakdown,
+    OutcomeRecord,
+    TokenomicsLedger,
+    TokenomicsReport,
+)
 from .recovery_loop import (
     RecoveryLoop,
     RecoveryOutcome,
@@ -587,6 +593,11 @@ __all__ = [
     "compute_autonomy",
     "degrade",
     "reversibility_score",
+    # Tokenomics (Wave 5D)
+    "CostBreakdown",
+    "OutcomeRecord",
+    "TokenomicsLedger",
+    "TokenomicsReport",
     # Memory
     "WorkingMemory",
     "EpisodicMemory",
