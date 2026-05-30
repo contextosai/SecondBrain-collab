@@ -1,0 +1,394 @@
+"""Tests for Wave 5A reversibility — contracts, budget, binding, store, executor wiring.
+
+Covers the four Track-A guarantees:
+  1. A tool declares (or conservatively derives) *how* it can be undone.
+  2. A successful side-effecting call binds a typed MutationRef at commit time.
+  3. Un-undoable consequence accrues per-dimension debt and escalates at ceilings.
+  4. Reversibility is fully opt-in — ``reversibility="off"`` is byte-identical
+     to pre-Wave-5 behaviour (regression guard).
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from brain.decisions.record import RuntimeDecisionRecord
+from brain.kernel.contracts import (
+    BlastRadius,
+    MutationRef,
+    MutationState,
+    ReversalClass,
+    ReversalSpec,
+    SafetyClass,
+    ToolResult,
+    ToolSpec,
+)
+from brain.kernel.reversibility import (
+    MutationStore,
+    bind_mutation_ref,
+    check_blast_radius,
+    debit_irreversibility,
+)
+from brain.kernel.run_context import IrreversibilityBudget, RunContext
+from brain.kernel.tooling.executor import ToolExecutor
+from brain.kernel.tooling.permissions import ToolPolicy
+from brain.kernel.tooling.registry import ToolRegistry
+
+# ---------------------------------------------------------------------------
+# ReversalSpec resolution
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "safety_class,expected_class,prior_capture",
+    [
+        (SafetyClass.READ_ONLY, ReversalClass.REVERSIBLE, False),
+        (SafetyClass.LOCAL_WRITE, ReversalClass.REVERSIBLE, True),
+        (SafetyClass.NETWORK, ReversalClass.COMPENSABLE, False),
+        (SafetyClass.DESTRUCTIVE, ReversalClass.IRREVERSIBLE, False),
+    ],
+)
+def test_resolved_reversal_defaults_per_safety_class(safety_class, expected_class, prior_capture):
+    spec = ToolSpec(tool_id="t.x", name="x", safety_class=safety_class)
+    resolved = spec.resolved_reversal()
+    assert resolved.reversal_class is expected_class
+    assert resolved.requires_prior_value_capture is prior_capture
+
+
+def test_explicit_reversal_overrides_derived_default():
+    spec = ToolSpec(
+        tool_id="pay.refund",
+        name="refund",
+        safety_class=SafetyClass.NETWORK,
+        reversal=ReversalSpec(
+            reversal_class=ReversalClass.COMPENSABLE,
+            compensation_capability="pay.reverse_refund",
+        ),
+    )
+    assert spec.resolved_reversal().compensation_capability == "pay.reverse_refund"
+
+
+def test_reversal_excluded_from_contract_fingerprint():
+    """Declaring a ReversalSpec must not flip an approved tool's fingerprint."""
+    base = ToolSpec(tool_id="pay.refund", name="refund", safety_class=SafetyClass.NETWORK)
+    with_rev = ToolSpec(
+        tool_id="pay.refund",
+        name="refund",
+        safety_class=SafetyClass.NETWORK,
+        reversal=ReversalSpec(reversal_class=ReversalClass.COMPENSABLE),
+    )
+    assert base.contract_fingerprint() == with_rev.contract_fingerprint()
+
+
+# ---------------------------------------------------------------------------
+# IrreversibilityBudget vector math
+# ---------------------------------------------------------------------------
+
+
+def test_irreversibility_budget_default_unbounded():
+    b = IrreversibilityBudget()
+    assert b.debit("money", "irreversible", 1_000_000) == "ok"
+
+
+def test_irreversibility_budget_weights():
+    b = IrreversibilityBudget()
+    assert b.debit("money", "reversible", 1000) == "ok"
+    assert b.used["money"] == 0.0  # reversible accrues no debt
+    b.debit("money", "compensable", 1000)
+    assert b.used["money"] == pytest.approx(100.0)  # 0.1 weight
+    b.debit("comms", "irreversible", 5)
+    assert b.used["comms"] == pytest.approx(5.0)  # 1.0 weight
+
+
+def test_irreversibility_budget_escalates_at_ceiling():
+    b = IrreversibilityBudget(
+        ceilings={
+            "money": 5000.0,
+            "comms": float("inf"),
+            "commitments": float("inf"),
+            "exposure": float("inf"),
+            "regulatory": float("inf"),
+        }
+    )
+    assert b.debit("money", "irreversible", 4000) == "ok"
+    # crossing the ceiling escalates but still records the debt (complete audit).
+    assert b.debit("money", "irreversible", 2000) == "escalate"
+    assert b.used["money"] == pytest.approx(6000.0)
+
+
+def test_irreversibility_budget_unknown_dimension_falls_back_to_commitments():
+    b = IrreversibilityBudget()
+    b.debit("frobnitz", "irreversible", 7)
+    assert b.used["commitments"] == pytest.approx(7.0)
+
+
+# ---------------------------------------------------------------------------
+# bind_mutation_ref
+# ---------------------------------------------------------------------------
+
+
+def test_bind_returns_none_for_readonly():
+    spec = ToolSpec(tool_id="vault.search", name="search", safety_class=SafetyClass.READ_ONLY)
+    result = ToolResult.ok("vault.search", {"hits": []})
+    assert bind_mutation_ref(spec, "vault.search", {"q": "x"}, result, RunContext()) is None
+
+
+def test_bind_compensable_carries_recovery_fields():
+    spec = ToolSpec(
+        tool_id="pay.refund",
+        name="refund",
+        safety_class=SafetyClass.NETWORK,
+        reversal=ReversalSpec(
+            reversal_class=ReversalClass.COMPENSABLE,
+            compensation_capability="pay.reverse_refund",
+            reversal_window_ms=3_600_000,
+        ),
+    )
+    result = ToolResult.ok(
+        "pay.refund",
+        {"__external_ref__": "psp_abc", "__subject_ref__": "order_42"},
+    )
+    m = bind_mutation_ref(
+        spec,
+        "pay.refund",
+        {"amount": 4999},
+        result,
+        RunContext(),
+        assumption_refs=["order_not_shipped"],
+    )
+    assert m is not None
+    assert m.reversal_class is ReversalClass.COMPENSABLE
+    assert m.reversal_capability == "pay.reverse_refund"
+    assert m.reversal_args == {"amount": 4999}
+    assert m.assumption_refs == ["order_not_shipped"]
+    assert m.external_transaction_ref == "psp_abc"
+    assert m.subject_ref == "order_42"
+    assert m.reversal_expires_at  # window derived
+    assert m.state is MutationState.REVERSAL_AVAILABLE
+    assert m.idempotency_key.startswith("idem_")
+
+
+def test_bind_idempotency_key_is_deterministic():
+    spec = ToolSpec(tool_id="pay.refund", name="refund", safety_class=SafetyClass.NETWORK)
+    result = ToolResult(call_id="tc_fixed", tool_id="pay.refund", success=True)
+    m1 = bind_mutation_ref(spec, "pay.refund", {"amount": 1}, result, RunContext())
+    m2 = bind_mutation_ref(spec, "pay.refund", {"amount": 1}, result, RunContext())
+    assert m1.idempotency_key == m2.idempotency_key
+
+
+def test_debit_irreversibility_uses_metadata_dimension():
+    spec = ToolSpec(
+        tool_id="pay.refund",
+        name="refund",
+        safety_class=SafetyClass.NETWORK,
+        metadata={"risk_dimension": "money"},
+    )
+    ctx = RunContext()
+    assert debit_irreversibility(ctx, spec, 1000) == "ok"
+    assert ctx.irreversibility.used["money"] == pytest.approx(100.0)  # compensable 0.1
+
+
+# ---------------------------------------------------------------------------
+# MutationStore
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def store() -> MutationStore:
+    return MutationStore(":memory:")
+
+
+def _make_ref(run_tool="pay.refund", window=True) -> MutationRef:
+    return MutationRef(
+        original_call_id="tc_1",
+        tool_id=run_tool,
+        reversal_class=ReversalClass.COMPENSABLE,
+        idempotency_key="idem_x",
+        reversal_expires_at="2999-01-01T00:00:00+00:00" if window else "2000-01-01T00:00:00+00:00",
+        state=MutationState.REVERSAL_AVAILABLE,
+    )
+
+
+def test_store_roundtrip(store):
+    ref = _make_ref()
+    store.emit(ref, run_id="run_1")
+    got = store.query(run_id="run_1", tool_id="pay.refund")
+    assert len(got) == 1
+    assert got[0].mutation_id == ref.mutation_id
+
+
+def test_store_in_window_filter(store):
+    store.emit(_make_ref(window=True), run_id="run_1")
+    store.emit(_make_ref(window=False), run_id="run_1")
+    assert len(store.query(run_id="run_1")) == 2
+    assert len(store.query(run_id="run_1", in_window=True)) == 1
+
+
+def test_store_transition(store):
+    ref = _make_ref()
+    store.emit(ref, run_id="run_1")
+    assert store.transition(ref.mutation_id, MutationState.COMPENSATED) is True
+    assert store.query(run_id="run_1")[0].state is MutationState.COMPENSATED
+    assert store.transition("mut_missing", MutationState.COMPENSATED) is False
+
+
+def test_check_blast_radius_calls_cap(store):
+    spec = ToolSpec(
+        tool_id="pay.refund",
+        name="refund",
+        safety_class=SafetyClass.NETWORK,
+        reversal=ReversalSpec(
+            reversal_class=ReversalClass.COMPENSABLE, blast_radius=BlastRadius(max_calls_per_run=1)
+        ),
+    )
+    ctx = RunContext(run_id="run_1")
+    assert check_blast_radius(spec, {}, ctx, store) is None  # 0 prior
+    store.emit(_make_ref(), run_id="run_1")
+    assert check_blast_radius(spec, {}, ctx, store) is not None  # 1 prior, cap 1
+
+
+# ---------------------------------------------------------------------------
+# ToolExecutor wiring
+# ---------------------------------------------------------------------------
+
+
+def _refund_spec(**kw) -> ToolSpec:
+    reversal = kw.pop(
+        "reversal",
+        ReversalSpec(
+            reversal_class=ReversalClass.COMPENSABLE,
+            compensation_capability="pay.reverse_refund",
+            reversal_window_ms=3_600_000,
+        ),
+    )
+    return ToolSpec(
+        tool_id="pay.refund",
+        name="refund",
+        safety_class=SafetyClass.NETWORK,
+        max_retries=0,
+        reversal=reversal,
+        metadata={"risk_dimension": "money", "value_arg": "amount"},
+        **kw,
+    )
+
+
+def _registry_with_refund() -> ToolRegistry:
+    reg = ToolRegistry()
+    reg.register(_refund_spec(), lambda amount=0, **_: {"ok": True, "__external_ref__": "psp_1"})
+    return reg
+
+
+def test_executor_off_binds_nothing():
+    reg = _registry_with_refund()
+    ex = ToolExecutor(registry=reg, policy=ToolPolicy.normal())
+    ctx = RunContext()
+    r = ex.execute(ctx, "pay.refund", {"amount": 100})
+    assert r.success is True
+    assert r.mutation_refs == []  # regression: byte-identical, no tracking
+    assert ctx.irreversibility.used["money"] == 0.0
+
+
+def test_executor_observe_binds_and_stores():
+    reg = _registry_with_refund()
+    store = MutationStore(":memory:")
+    ex = ToolExecutor(
+        registry=reg, policy=ToolPolicy.normal(), reversibility="observe", mutation_store=store
+    )
+    ctx = RunContext()
+    r = ex.execute(ctx, "pay.refund", {"amount": 4999})
+    assert r.success is True
+    assert len(r.mutation_refs) == 1
+    m = r.mutation_refs[0]
+    assert m.reversal_capability == "pay.reverse_refund"
+    assert m.external_transaction_ref == "psp_1"
+    assert ctx.irreversibility.used["money"] == pytest.approx(499.9)  # 0.1 * 4999
+    assert len(store.query(run_id=ctx.run_id)) == 1
+
+
+def test_executor_enforce_blast_radius_denies_second_call():
+    reg = ToolRegistry()
+    reg.register(
+        _refund_spec(
+            reversal=ReversalSpec(
+                reversal_class=ReversalClass.COMPENSABLE,
+                blast_radius=BlastRadius(max_calls_per_run=1),
+            )
+        ),
+        lambda amount=0, **_: {"ok": True},
+    )
+    store = MutationStore(":memory:")
+    ex = ToolExecutor(
+        registry=reg, policy=ToolPolicy.normal(), reversibility="enforce", mutation_store=store
+    )
+    ctx = RunContext()
+    first = ex.execute(ctx, "pay.refund", {"amount": 10})
+    second = ex.execute(ctx, "pay.refund", {"amount": 10})
+    assert first.success is True
+    assert second.success is False
+    assert "blast-radius" in second.error_message
+
+
+def test_executor_prior_value_capture_invoked():
+    """LOCAL_WRITE tool with requires_prior_value_capture triggers the capturer."""
+    captured: list[tuple[str, dict]] = []
+
+    class _StubCapturer:
+        def capture(self, tool_id, args):
+            captured.append((tool_id, dict(args)))
+            return "fcp_stub_123"
+
+    reg = ToolRegistry()
+    spec = ToolSpec(
+        tool_id="vault.write", name="write", safety_class=SafetyClass.LOCAL_WRITE, max_retries=0
+    )
+    reg.register(spec, lambda path="", content="": {"written": path})
+    store = MutationStore(":memory:")
+    ex = ToolExecutor(
+        registry=reg,
+        policy=ToolPolicy.normal(),
+        reversibility="observe",
+        mutation_store=store,
+        prior_value_capturer=_StubCapturer(),
+    )
+    ctx = RunContext()
+    r = ex.execute(ctx, "vault.write", {"path": "/tmp/n.md", "content": "x"})
+    assert r.success is True
+    assert captured == [("vault.write", {"path": "/tmp/n.md", "content": "x"})]
+    assert len(r.mutation_refs) == 1
+    assert r.mutation_refs[0].prior_value_hash == "fcp_stub_123"
+
+
+# ---------------------------------------------------------------------------
+# DecisionRecord reversal linkage
+# ---------------------------------------------------------------------------
+
+
+def test_decision_record_reversal_linkage_direct():
+    rec = RuntimeDecisionRecord(
+        decision_key="ops.refund.reverse",
+        reverses_call_id="tc_abc",
+        reverses_mutation_ref="mut_123",
+        assumption_refs=["order_not_shipped"],
+    )
+    assert rec.reverses_call_id == "tc_abc"
+    assert rec.reverses_mutation_ref == "mut_123"
+    assert rec.assumption_refs == ["order_not_shipped"]
+
+
+def test_decision_record_reversal_linkage_via_contextos_audit():
+    rec = RuntimeDecisionRecord.model_validate(
+        {
+            "decision_key": "ops.refund.reverse",
+            "metadata": {
+                "contextos_audit": {
+                    "reverses_mutation_ref": "mut_999",
+                    "assumption_refs": ["order_not_shipped", "within_window"],
+                    "controls_active": ["irreversibility_budget"],
+                }
+            },
+        }
+    )
+    assert rec.reverses_mutation_ref == "mut_999"
+    assert rec.assumption_refs == ["order_not_shipped", "within_window"]
+    assert rec.controls_active == ["irreversibility_budget"]
+    assert "contextos_audit" not in rec.metadata  # lifted out by the validator

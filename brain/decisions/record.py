@@ -89,6 +89,24 @@ class RuntimeDecisionRecord(BaseModel):
     rationale: dict[str, Any] = Field(default_factory=dict)
     evidence_refs: list[str] = Field(default_factory=list)
 
+    # --- Reversibility linkage (Wave 5A) ---
+    # When a decision *reverses* a prior action these bind the causal chain so
+    # the audit story shows the action and its undoing as one narrative. All
+    # default-empty, so non-reversal records are unaffected.
+    reverses_call_id: str = Field(
+        default="", description="call_id of the original tool action being reversed"
+    )
+    reverses_mutation_ref: str = Field(
+        default="", description="mutation_id of the specific mutation being undone"
+    )
+    reverses_record_hash: str = Field(
+        default="", description="record hash of the decision being reversed (causal link)"
+    )
+    assumption_refs: list[str] = Field(
+        default_factory=list,
+        description="Conditions that justified the action; invalidation may trigger reversal",
+    )
+
     # --- Feedback & Wisdom (Karma / Chitta) ---
     tags: list[str] = Field(
         default_factory=list, description="Category labels (e.g. architecture, security)"
@@ -142,6 +160,10 @@ class RuntimeDecisionRecord(BaseModel):
                 "scorecard",
                 "replay",
                 "audit",
+                "reverses_call_id",
+                "reverses_mutation_ref",
+                "reverses_record_hash",
+                "assumption_refs",
             ):
                 if field_name not in data and field_name in contextos_audit:
                     data[field_name] = contextos_audit[field_name]

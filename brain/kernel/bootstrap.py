@@ -72,6 +72,14 @@ class KernelBootstrap:
     ledger: Any = None
     graph_store: AgentGraphStore | None = None
 
+    # Wave 5A — reversibility wiring. Populated by ``create(enable_reversibility=True)``.
+    # ``KernelBootstrap`` does not itself build a ToolExecutor; it *owns* these
+    # objects and hands them to executor-construction sites via
+    # :meth:`tool_executor_kwargs`. All ``None``/"off" by default = no change.
+    mutation_store: Any = None
+    reversibility_mode: str = "off"
+    prior_value_capturer: Any = None
+
     # ------------------------------------------------------------------
     # Construction
     # ------------------------------------------------------------------
@@ -91,6 +99,9 @@ class KernelBootstrap:
         enable_karma_autotune_bridge: bool = False,
         agent_graph_store: AgentGraphStore | None = None,
         agent_graph_db_path: str | Path | None = None,
+        enable_reversibility: bool = False,
+        reversibility_mode: str = "observe",
+        reversibility_db_path: str | Path | None = None,
     ) -> "KernelBootstrap":
         """Build a fully-wired bootstrap.
 
@@ -188,7 +199,57 @@ class KernelBootstrap:
                 else:
                     raise
 
-        return cls(stack=stack, ledger=ledger, graph_store=graph_store)
+        # Wave 5A — optional reversibility wiring. Builds the mutation ledger
+        # and a checkpoint-backed prior-value capturer; exposed to executor
+        # construction sites via :meth:`tool_executor_kwargs`. Errors downgrade
+        # to a warning (tracking disabled) so the bootstrap stays usable.
+        mutation_store = None
+        prior_value_capturer = None
+        mode = "off"
+        if enable_reversibility:
+            try:
+                from brain.kernel.reversibility import MutationStore
+                from brain.mutation_checkpoints import CheckpointPriorValueCapturer
+
+                store_path = reversibility_db_path or db_path
+                mutation_store = MutationStore(store_path)
+                prior_value_capturer = CheckpointPriorValueCapturer()
+                mode = (
+                    reversibility_mode
+                    if reversibility_mode in {"observe", "enforce"}
+                    else "observe"
+                )
+            except Exception as exc:
+                if suppress_init_errors:
+                    log.warning(
+                        "KernelBootstrap: reversibility init failed (%s) — tracking disabled",
+                        exc,
+                    )
+                else:
+                    raise
+
+        return cls(
+            stack=stack,
+            ledger=ledger,
+            graph_store=graph_store,
+            mutation_store=mutation_store,
+            reversibility_mode=mode,
+            prior_value_capturer=prior_value_capturer,
+        )
+
+    def tool_executor_kwargs(self) -> dict[str, Any]:
+        """Return the reversibility kwargs to splat into a ``ToolExecutor(...)``.
+
+        Empty when reversibility is off, so call sites can unconditionally do
+        ``ToolExecutor(..., **boot.tool_executor_kwargs())`` without a guard.
+        """
+        if self.reversibility_mode == "off" or self.mutation_store is None:
+            return {}
+        return {
+            "reversibility": self.reversibility_mode,
+            "mutation_store": self.mutation_store,
+            "prior_value_capturer": self.prior_value_capturer,
+        }
 
     # ------------------------------------------------------------------
     # Hook chain factory

@@ -21,7 +21,14 @@ Usage::
 
 from .contracts import (
     AgentCapabilities,
+    BlastRadius,
     CompiledContextItem,
+    MutationRef,
+    MutationState,
+    RecoveryApprovalMode,
+    ReversalClass,
+    ReversalSpec,
+    ReversalVerification,
     SafetyClass,
     ToolArgSchema,
     ToolCapabilities,
@@ -478,7 +485,21 @@ from .policies import (
     TokenBudgetPolicy,
     ToolPairingPolicy,
 )
-from .run_context import LocaleCode, RunBudget, RunContext, SafetyMode
+from .reversibility import (
+    MutationStore,
+    NullCapturer,
+    PriorValueCapturer,
+    bind_mutation_ref,
+    check_blast_radius,
+    debit_irreversibility,
+)
+from .run_context import (
+    IrreversibilityBudget,
+    LocaleCode,
+    RunBudget,
+    RunContext,
+    SafetyMode,
+)
 from .tooling import (
     PolicyAction,
     ToolExecutor,
@@ -493,6 +514,7 @@ __all__ = [
     # Run context
     "RunContext",
     "RunBudget",
+    "IrreversibilityBudget",
     "SafetyMode",
     "LocaleCode",
     # Contracts
@@ -506,6 +528,20 @@ __all__ = [
     "AgentCapabilities",
     "ToolCapabilities",
     "infer_capabilities_from_name",
+    # Reversibility (Wave 5A)
+    "ReversalClass",
+    "ReversalSpec",
+    "ReversalVerification",
+    "RecoveryApprovalMode",
+    "MutationState",
+    "MutationRef",
+    "BlastRadius",
+    "MutationStore",
+    "PriorValueCapturer",
+    "NullCapturer",
+    "bind_mutation_ref",
+    "debit_irreversibility",
+    "check_blast_radius",
     # Memory
     "WorkingMemory",
     "EpisodicMemory",

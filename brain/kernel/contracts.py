@@ -10,8 +10,9 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from enum import Enum
-from typing import Any
+from typing import Any, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, Field
@@ -353,6 +354,134 @@ def stable_contract_value(value: Any) -> Any:
 _stable_contract_value = stable_contract_value
 
 
+# ---------------------------------------------------------------------------
+# Reversibility contracts (Wave 5A)
+# ---------------------------------------------------------------------------
+#
+# Prevention (Wave 4: ExecPolicy / sandbox / approvals) shrinks the *chance*
+# of a bad action. Reversibility bounds its *cost* once committed:
+#
+#     expected_harm ≈ P(unintended) × blast_radius × recovery_cost
+#
+# A :class:`ReversalSpec` declared on a :class:`ToolSpec` says *how* (and
+# whether) an action can be undone. At execution the ToolExecutor binds a
+# typed :class:`MutationRef` — an executable recovery pointer, not a log
+# breadcrumb — whose reversal args are captured *now* rather than
+# reconstructed later. The actual compensation *execution* (Recovery Loop)
+# is intentionally NOT here; it lands in Wave 5B. This module only declares,
+# binds, and accounts.
+
+
+class ReversalClass(str, Enum):
+    """How a committed side-effect can be undone."""
+
+    REVERSIBLE = "reversible"  # an exact inverse exists (unset flag, soft-delete)
+    COMPENSABLE = "compensable"  # no exact inverse; equivalent state restorable (refund)
+    IRREVERSIBLE = "irreversible"  # cannot be undone post-commit; gate or commit-hold
+
+
+class RecoveryApprovalMode(str, Enum):
+    """Approval regime for *running a compensation* — independent of the
+    original action's approval mode. Reversing a refund can be *more*
+    sensitive than issuing it. Kept a local enum so the kernel leaf does
+    not import :mod:`brain.policies.approval_mode` upward.
+    """
+
+    AUTO = "auto"  # compensation may run as a governed network call
+    HUMAN = "human"  # compensation requires a human signature
+    DUAL_CONTROL = "dual_control"  # compensation requires two distinct approvers
+
+
+class MutationState(str, Enum):
+    """Lifecycle of a single committed mutation.
+
+    Wave 5A *sets* these states (PLANNED → COMMITTED → REVERSAL_AVAILABLE /
+    REVERSAL_EXPIRED); the Recovery Loop in Wave 5B *drives* the rest
+    (COMPENSATING → COMPENSATED / COMPENSATION_FAILED / MANUAL_RESOLUTION).
+    """
+
+    PLANNED = "planned"
+    PENDING_COMMIT = "pending_commit"
+    COMMITTED = "committed"
+    REVERSAL_AVAILABLE = "reversal_available"
+    REVERSAL_EXPIRED = "reversal_expired"
+    COMPENSATING = "compensating"
+    COMPENSATED = "compensated"
+    COMPENSATION_FAILED = "compensation_failed"
+    MANUAL_RESOLUTION_REQUIRED = "manual_resolution_required"
+
+
+class BlastRadius(BaseModel):
+    """Per-run caps that bound damage *before* recovery even runs.
+
+    ``None`` on any limit means "unbounded on that axis". Enforced by the
+    ToolExecutor at claim time (Wave 5A, ``reversibility="enforce"``).
+    """
+
+    max_calls_per_run: int | None = None
+    max_value_per_run: float | None = None
+    max_subjects_per_run: int | None = None
+    scope: Literal["single_subject", "tenant", "cross_tenant"] = "single_subject"
+
+
+class ReversalVerification(BaseModel):
+    """How a reversal confirms success — by *observation*, not by ``200 OK``.
+
+    Consumed by the Wave 5B Recovery Loop; declared here so a tool author
+    states the success contract alongside the reversal itself.
+    """
+
+    verify_capability: str = ""
+    success_condition: str = ""
+    max_attempts: int = Field(default=3, ge=1, le=10)
+
+
+class ReversalSpec(BaseModel):
+    """Declares how a tool's side-effect can be undone.
+
+    Mandatory-in-spirit for side-effecting tools, but optional on the model
+    so legacy specs keep validating; :meth:`ToolSpec.resolved_reversal`
+    derives a conservative default from ``safety_class`` when unset. Kept out
+    of the v1 contract fingerprint (see :meth:`ToolSpec.contract_payload`).
+    """
+
+    reversal_class: ReversalClass
+    inverse_capability: str = ""  # tool_id of the exact inverse (REVERSIBLE)
+    compensation_capability: str = ""  # tool_id of the compensator (COMPENSABLE)
+    recovery_approval_mode: RecoveryApprovalMode = RecoveryApprovalMode.HUMAN
+    recovery_policy_ref: str = ""
+    commit_hold_ms: int | None = None  # pre-commit cancellation window
+    reversal_window_ms: int | None = None  # post-commit recovery window
+    requires_prior_value_capture: bool = False
+    requires_external_handle: bool = False
+    verification: ReversalVerification | None = None
+    blast_radius: BlastRadius = Field(default_factory=BlastRadius)
+
+
+class MutationRef(BaseModel):
+    """A typed, executable pointer to recovery metadata, bound at execution.
+
+    Unlike an opaque audit string, a MutationRef carries the *bound* reversal
+    args and assumption refs captured at commit time, so the Recovery Loop
+    never has to reconstruct intent from logs.
+    """
+
+    mutation_id: str = Field(default_factory=lambda: f"mut_{uuid4().hex[:16]}")
+    original_call_id: str
+    tool_id: str
+    subject_ref: str = ""
+    reversal_class: ReversalClass
+    reversal_capability: str = ""  # inverse_capability or compensation_capability
+    reversal_args: dict[str, Any] = Field(default_factory=dict)
+    assumption_refs: list[str] = Field(default_factory=list)
+    idempotency_key: str
+    committed_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    reversal_expires_at: str = ""
+    prior_value_hash: str = ""
+    external_transaction_ref: str = ""
+    state: MutationState = MutationState.COMMITTED
+
+
 class ToolSpec(BaseModel):
     """Declarative specification for a governed tool.
 
@@ -373,6 +502,11 @@ class ToolSpec(BaseModel):
     # ``None`` rather than the derived default so equality across
     # legacy/new ToolSpecs remains predictable when the safety class flips.
     capabilities: ToolCapabilities | None = None
+
+    # Wave 5A — how this tool's side-effect can be undone. ``None`` means
+    # "derive from ``safety_class``"; resolve via :meth:`resolved_reversal`.
+    # Like ``capabilities``, kept out of the v1 contract fingerprint.
+    reversal: ReversalSpec | None = None
 
     # Wave 4C — sandbox preference for this tool. AUTO defers to the
     # ToolExecutor's policy (SafetyClass.DESTRUCTIVE in safe/strict
@@ -424,6 +558,32 @@ class ToolSpec(BaseModel):
             return self.capabilities
         return ToolCapabilities.from_safety_class(self.safety_class, idempotent=self.idempotent)
 
+    def resolved_reversal(self) -> ReversalSpec:
+        """Return the explicit :class:`ReversalSpec`, or a conservative default.
+
+        Mirrors :meth:`resolved_capabilities`: a spec authored before the
+        reversal field landed still produces a sensible class derived from its
+        ``safety_class``. Defaults are deliberately pessimistic — a
+        DESTRUCTIVE tool with no declared reversal is treated as
+        IRREVERSIBLE (gate it / commit-hold it), never silently undoable.
+        """
+        if self.reversal is not None:
+            return self.reversal
+        if self.safety_class is SafetyClass.READ_ONLY:
+            # Reads have no side-effect to undo; reversible no-op.
+            return ReversalSpec(reversal_class=ReversalClass.REVERSIBLE)
+        if self.safety_class is SafetyClass.LOCAL_WRITE:
+            # Local writes are checkpoint-restorable.
+            return ReversalSpec(
+                reversal_class=ReversalClass.REVERSIBLE,
+                requires_prior_value_capture=True,
+            )
+        if self.safety_class is SafetyClass.NETWORK:
+            # External effect with no declared inverse → assume compensable.
+            return ReversalSpec(reversal_class=ReversalClass.COMPENSABLE)
+        # DESTRUCTIVE (or any future class): irreversible until proven otherwise.
+        return ReversalSpec(reversal_class=ReversalClass.IRREVERSIBLE)
+
     def contract_payload(self) -> dict[str, Any]:
         """Return the stable contract fields covered by the tool fingerprint."""
 
@@ -432,12 +592,13 @@ class ToolSpec(BaseModel):
             for key in _CONTRACT_METADATA_KEYS
             if key in self.metadata and self.metadata[key] is not None
         }
-        # NOTE: ToolCapabilities are *not* included in the fingerprint at the
-        # v1 contract version — adding them would force every approved
-        # baseline to re-approve as we backfill the field. They are advisory
-        # hints consumed by the policy layer (which has its own audit trail);
-        # capability changes will be added to the fingerprint at the next
-        # contract-version bump (sb-tool-contract/v2).
+        # NOTE: ToolCapabilities and ReversalSpec are *not* included in the
+        # fingerprint at the v1 contract version — adding them would force
+        # every approved baseline to re-approve as we backfill the fields.
+        # They are advisory/recovery metadata consumed by the policy and
+        # reversibility layers (which have their own audit trails); both will
+        # be folded into the fingerprint at the next contract-version bump
+        # (sb-tool-contract/v2).
         return stable_contract_value(
             {
                 "schema_version": "sb-tool-contract/v1",
@@ -514,6 +675,11 @@ class ToolResult(BaseModel):
 
     # Provenance
     provenance: ToolProvenance = Field(default_factory=ToolProvenance)
+
+    # Reversibility (Wave 5A) — typed recovery pointers bound at commit time
+    # by the ToolExecutor when reversibility tracking is enabled. Empty for
+    # read-only / reversible-no-op tools and whenever tracking is off.
+    mutation_refs: list[MutationRef] = Field(default_factory=list)
 
     @classmethod
     def ok(

@@ -23,6 +23,14 @@ from typing import Any, Callable, Literal
 
 from brain.kernel.contracts import SafetyClass, ToolErrorCode, ToolResult, ToolSpec
 from brain.kernel.hook_registry import HookRegistry, get_hook_registry
+from brain.kernel.reversibility import (
+    MutationStore,
+    NullCapturer,
+    PriorValueCapturer,
+    bind_mutation_ref,
+    check_blast_radius,
+    debit_irreversibility,
+)
 from brain.kernel.metrics import record_tool_call
 from brain.kernel.run_context import RunContext, SafetyMode
 from brain.kernel.sandbox import (
@@ -71,9 +79,14 @@ class ToolExecutor:
         contract_baseline_store: ToolContractBaselineStore | None = None,
         contract_baseline_surface: str = "kernel",
         sandbox_factory: Callable[[SandboxablePreference], Sandbox] | None = None,
+        mutation_store: MutationStore | None = None,
+        reversibility: Literal["off", "observe", "enforce"] = "off",
+        prior_value_capturer: PriorValueCapturer | None = None,
     ) -> None:
         if contract_enforcement not in {"off", "observe", "enforce"}:
             raise ValueError("contract_enforcement must be one of: off, observe, enforce")
+        if reversibility not in {"off", "observe", "enforce"}:
+            raise ValueError("reversibility must be one of: off, observe, enforce")
         self._registry = registry
         self._policy = policy or ToolPolicy.normal()
         self._event_log = event_log
@@ -86,6 +99,15 @@ class ToolExecutor:
         # integration tests deterministic without touching the
         # global ``get_platform_sandbox`` function.
         self._sandbox_factory = sandbox_factory or get_platform_sandbox
+        # Wave 5A — reversibility tracking. Default "off" = byte-identical to
+        # pre-Wave-5 behaviour. "observe" binds + records MutationRefs and
+        # debits the irreversibility budget; "enforce" additionally applies
+        # blast-radius caps at claim time and stamps an escalation flag when
+        # the irreversibility budget is crossed (never auto-reverses — that is
+        # Wave 5B's Recovery Loop).
+        self._reversibility = reversibility
+        self._mutation_store = mutation_store
+        self._prior_value_capturer = prior_value_capturer or NullCapturer()
 
     # -----------------------------------------------------------------------
     # Main entry point
@@ -237,6 +259,28 @@ class ToolExecutor:
             )
             return result
 
+        # ── 4b. Blast-radius cap (Wave 5A, enforce only) ──────────────────
+        if self._reversibility == "enforce":
+            blast_reason = check_blast_radius(spec, args, ctx, self._mutation_store)
+            if blast_reason is not None:
+                result = ToolResult.error(
+                    tool_id=tool_id,
+                    code=ToolErrorCode.BUDGET_EXCEEDED,
+                    message=blast_reason,
+                    trace_id=ctx.trace_id,
+                    span_id=span_id,
+                )
+                self._emit(
+                    ctx,
+                    tool_id,
+                    args,
+                    result,
+                    spec=spec,
+                    decision=decision,
+                    contract_status=contract_status,
+                )
+                return result
+
         # ── 5. Budget check — atomic claim (thread-safe under parallel waves) ─
         if not ctx.budget.claim_tool_call():
             result = ToolResult.error(
@@ -256,6 +300,16 @@ class ToolExecutor:
                 contract_status=contract_status,
             )
             return result
+
+        # ── 5b. Prior-value capture (Wave 5A) — snapshot BEFORE the mutation ─
+        captured_prior_value = ""
+        if self._reversibility != "off":
+            reversal = spec.resolved_reversal()
+            if reversal.requires_prior_value_capture:
+                try:
+                    captured_prior_value = self._prior_value_capturer.capture(tool_id, args)
+                except Exception:  # noqa: BLE001  # silent-ok: capture is best-effort
+                    logger.debug("prior-value capture failed for %s", tool_id, exc_info=True)
 
         # ── 6. Pre-hooks ──────────────────────────────────────────────────
         for pre in self._hooks.pre_hooks_for(tool_id):
@@ -368,6 +422,11 @@ class ToolExecutor:
                         result = post.after(spec, result, ctx)
                     except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                         pass  # Post-hooks must not break result delivery
+                # --- Reversibility binding (Wave 5A) ---
+                if self._reversibility != "off":
+                    self._record_reversibility(
+                        ctx, spec, tool_id, args, result, captured_prior_value
+                    )
                 self._emit(
                     ctx,
                     tool_id,
@@ -761,6 +820,56 @@ class ToolExecutor:
                 )
 
     # -----------------------------------------------------------------------
+    # Reversibility (Wave 5A)
+    # -----------------------------------------------------------------------
+
+    def _record_reversibility(
+        self,
+        ctx: RunContext,
+        spec: ToolSpec,
+        tool_id: str,
+        args: dict[str, Any],
+        result: ToolResult,
+        captured_prior_value: str,
+    ) -> None:
+        """Bind a MutationRef for a committed call, debit the budget, persist.
+
+        Fail-soft: a problem here must never break result delivery — the call
+        already succeeded. Records the irreversibility escalation signal in the
+        result's provenance-free metadata channel (``result.data`` reserved
+        key) so callers and the event log can see it without a behaviour change.
+        """
+        try:
+            mutation = bind_mutation_ref(
+                spec,
+                tool_id,
+                args,
+                result,
+                ctx,
+                prior_value_hash=captured_prior_value,
+            )
+            if mutation is None:
+                return
+            result.mutation_refs.append(mutation)
+
+            value_arg = spec.metadata.get("value_arg")
+            value = 1.0
+            if value_arg:
+                try:
+                    value = float(args.get(value_arg, 1.0) or 1.0)
+                except (TypeError, ValueError):
+                    value = 1.0
+            escalate = debit_irreversibility(ctx, spec, value)
+            if escalate == "escalate" and isinstance(result.data, dict):
+                # Signal only — never auto-block or auto-reverse in Wave 5A.
+                result.data.setdefault("__irreversibility_escalate__", True)
+
+            if self._mutation_store is not None:
+                self._mutation_store.emit(mutation, run_id=ctx.run_id)
+        except Exception:  # noqa: BLE001  # silent-ok: reversibility must not break delivery
+            logger.debug("reversibility binding failed for %s", tool_id, exc_info=True)
+
+    # -----------------------------------------------------------------------
     # Observability
     # -----------------------------------------------------------------------
 
@@ -894,6 +1003,20 @@ class ToolExecutor:
                     }
                 )
                 metadata.update(ctx.agent_identity_audit_metadata())
+                if self._reversibility != "off" and result.mutation_refs:
+                    mutation = result.mutation_refs[-1]
+                    metadata.update(
+                        {
+                            "mutation_id": mutation.mutation_id,
+                            "reversal_class": mutation.reversal_class.value,
+                            "mutation_state": mutation.state.value,
+                            "reversal_expires_at": mutation.reversal_expires_at,
+                            "irreversibility_escalate": bool(
+                                isinstance(result.data, dict)
+                                and result.data.get("__irreversibility_escalate__")
+                            ),
+                        }
+                    )
                 self._event_log.log_tool_call(
                     session_id=ctx.session_id,
                     tool_name=tool_id,

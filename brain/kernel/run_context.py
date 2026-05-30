@@ -13,7 +13,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 from uuid import uuid4
 
 from brain.agent_identity import RunIdentity
@@ -150,6 +150,92 @@ class RunBudget:
 
 
 # ---------------------------------------------------------------------------
+# Irreversibility budget (Wave 5A)
+# ---------------------------------------------------------------------------
+
+# Per-dimension weighting of a committed action's "un-undoable" cost. A
+# reversible action accrues no debt; a compensable one accrues a small
+# fraction (recovery has latency/fees); an irreversible one accrues full
+# value. Matches the ReversalClass ladder in brain.kernel.contracts.
+_REVERSAL_DEBT_WEIGHT: dict[str, float] = {
+    "reversible": 0.0,
+    "compensable": 0.1,
+    "irreversible": 1.0,
+}
+
+# The five accountable dimensions of irreversible consequence. A run accrues
+# debt independently on each axis so a wire transfer (money) and a customer
+# email (comms) don't net against each other.
+IRREVERSIBILITY_DIMENSIONS: tuple[str, ...] = (
+    "money",
+    "comms",
+    "commitments",
+    "exposure",
+    "regulatory",
+)
+
+
+@dataclass
+class IrreversibilityBudget:
+    """Vector budget on un-undoable consequence per run.
+
+    Companion to :class:`RunBudget`: where RunBudget caps *resource* spend
+    (tokens, cost, tool calls), this caps *irreversible* spend per dimension.
+    Hitting a ceiling **escalates** (asks for human judgment) rather than
+    hard-denying — an irreversible action near the ceiling may still be the
+    right call, but a human should say so. Thread-safe (``_lock``) so it is
+    consistent under parallel tool waves, exactly like RunBudget.
+
+    Ceilings default to ``inf`` (unbounded) so a default RunContext never
+    escalates; callers opt in by setting ``ceilings``.
+    """
+
+    ceilings: dict[str, float] = field(
+        default_factory=lambda: {dim: float("inf") for dim in IRREVERSIBILITY_DIMENSIONS}
+    )
+    used: dict[str, float] = field(
+        default_factory=lambda: {dim: 0.0 for dim in IRREVERSIBILITY_DIMENSIONS}
+    )
+
+    _lock: threading.Lock = field(
+        default_factory=threading.Lock, repr=False, compare=False, hash=False
+    )
+
+    def debit(
+        self,
+        dimension: str,
+        reversal_class: str,
+        value: float,
+    ) -> Literal["ok", "escalate"]:
+        """Accrue ``weight(reversal_class) × value`` of debt on *dimension*.
+
+        Returns ``"escalate"`` (without exceeding the ceiling silently — the
+        debt is still recorded so the audit trail is complete) when the new
+        total would cross the dimension's ceiling; ``"ok"`` otherwise.
+        Unknown dimensions fall back to ``commitments`` so a typo never drops
+        the debit on the floor.
+        """
+        dim = dimension if dimension in self.ceilings else "commitments"
+        weight = _REVERSAL_DEBT_WEIGHT.get(reversal_class, 1.0)
+        delta = weight * float(value)
+        with self._lock:
+            new_total = self.used.get(dim, 0.0) + delta
+            self.used[dim] = new_total
+            ceiling = self.ceilings.get(dim, float("inf"))
+            return "escalate" if new_total > ceiling else "ok"
+
+    def to_dict(self) -> dict[str, Any]:
+        with self._lock:
+            return {
+                "ceilings": {
+                    dim: (None if ceiling == float("inf") else ceiling)
+                    for dim, ceiling in self.ceilings.items()
+                },
+                "used": dict(self.used),
+            }
+
+
+# ---------------------------------------------------------------------------
 # RunContext
 # ---------------------------------------------------------------------------
 
@@ -187,6 +273,12 @@ class RunContext:
 
     # Budget
     budget: RunBudget = field(default_factory=RunBudget)
+
+    # Wave 5A — vector budget on un-undoable consequence (money/comms/
+    # commitments/exposure/regulatory). Unbounded by default; the
+    # ToolExecutor debits it per committed mutation when reversibility
+    # tracking is enabled.
+    irreversibility: IrreversibilityBudget = field(default_factory=IrreversibilityBudget)
 
     # Working set — files and symbols touched during this run (codebase awareness).
     # Default-constructed lazily so kernel imports don't pull in brain.codebase.
@@ -241,6 +333,7 @@ class RunContext:
         model: str | None = None,
         timeout_s: int | None = None,
         budget: RunBudget | None = None,
+        irreversibility: IrreversibilityBudget | None = None,
         working_set: "WorkingSet | None" = None,
         started_at: float | None = None,
         created_at_iso: str | None = None,
@@ -267,6 +360,7 @@ class RunContext:
         self.model = model
         self.timeout_s = timeout_s
         self.budget = budget or RunBudget()
+        self.irreversibility = irreversibility or IrreversibilityBudget()
         self.working_set = working_set or _default_working_set()
         self.started_at = started_at if started_at is not None else time.perf_counter()
         self.created_at_iso = created_at_iso or datetime.now(timezone.utc).isoformat()
@@ -399,6 +493,7 @@ class RunContext:
             "model": self.model,
             "timeout_s": self.timeout_s,
             "budget": self.budget.to_dict(),
+            "irreversibility": self.irreversibility.to_dict(),
             "working_set": self.working_set.to_dict(),
             "identity": self.identity.to_dict(),
             # to_dict on SignedIdentityClaim is wire-safe — encoded JWS +
