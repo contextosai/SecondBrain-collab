@@ -38,7 +38,7 @@ import sys
 import threading
 import time
 from collections.abc import Iterator
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -483,9 +483,7 @@ class DecisionAuditHook:
         self.reap_abandoned()
         return HookOutcome(result=HookResult.CONTINUE)
 
-    async def on_permission_request(
-        self, payload: PermissionRequestPayload
-    ) -> HookOutcome:
+    async def on_permission_request(self, payload: PermissionRequestPayload) -> HookOutcome:
         call_id = payload.call_id or ""
         if not call_id:
             return HookOutcome(result=HookResult.CONTINUE)
@@ -496,9 +494,7 @@ class DecisionAuditHook:
                 # already terminated). Synthesise a minimal in-flight
                 # row so POST has something to merge with. Mark decision
                 # as "prompt" since approval was clearly solicited.
-                redacted_args = redact_value(
-                    payload.arguments or {}, redactor=self._redactor
-                )
+                redacted_args = redact_value(payload.arguments or {}, redactor=self._redactor)
                 now = self._clock()
                 record = ToolDecisionAudit(
                     ts=payload.ts or _iso_now(),
@@ -510,9 +506,7 @@ class DecisionAuditHook:
                     arguments_redacted=redacted_args,
                     decision="prompt",
                     matched_rules=(),
-                    justifications=(payload.justification,)
-                    if payload.justification
-                    else (),
+                    justifications=(payload.justification,) if payload.justification else (),
                     heuristic_applied=False,
                     capabilities=None,
                     approver="user",
@@ -567,8 +561,10 @@ class DecisionAuditHook:
                 error=payload.error,
             )
         else:
-            elapsed_ms = float(payload.latency_ms) if payload.latency_ms else (
-                (now - entry.started_monotonic) * 1000.0
+            elapsed_ms = (
+                float(payload.latency_ms)
+                if payload.latency_ms
+                else ((now - entry.started_monotonic) * 1000.0)
             )
             terminal = replace(
                 entry.record,

@@ -20,7 +20,6 @@ Covers:
 from __future__ import annotations
 
 import json
-import os
 import threading
 from datetime import date, timedelta
 from pathlib import Path
@@ -259,11 +258,7 @@ def test_redact_value_passthrough_for_non_strings() -> None:
 
 
 def test_write_persists_redacted_arguments(writer: AuditLogWriter) -> None:
-    record = _record(
-        arguments=redact_value(
-            {"prompt": "leak sk-ant-abcdefghijklmnopqrstuv now"}
-        )
-    )
+    record = _record(arguments=redact_value({"prompt": "leak sk-ant-abcdefghijklmnopqrstuv now"}))
     writer.write(record)
     path = writer.path_for()
     raw = path.read_text(encoding="utf-8")

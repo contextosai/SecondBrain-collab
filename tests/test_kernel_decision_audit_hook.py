@@ -21,7 +21,6 @@ import pytest
 from brain.kernel.audit import (
     AuditLogWriter,
     DecisionAuditHook,
-    ToolDecisionAudit,
     reset_default_audit_writer,
 )
 from brain.kernel.hook_registry import (
@@ -62,12 +61,12 @@ def hook(writer: AuditLogWriter) -> DecisionAuditHook:
 
 
 def _read_rows(path: Path) -> list[dict]:
-    return [
-        json.loads(line) for line in path.read_text().splitlines() if line.strip()
-    ]
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def _pre(call_id: str, *, tool: str = "vault.search", args: dict | None = None) -> PreToolUsePayload:
+def _pre(
+    call_id: str, *, tool: str = "vault.search", args: dict | None = None
+) -> PreToolUsePayload:
     return PreToolUsePayload(
         event=HookEvent.PRE_TOOL_USE,
         run_id="r1",
@@ -79,7 +78,9 @@ def _pre(call_id: str, *, tool: str = "vault.search", args: dict | None = None) 
     )
 
 
-def _perm(call_id: str, *, tool: str = "vault.search", justification: str | None = "approve please") -> PermissionRequestPayload:
+def _perm(
+    call_id: str, *, tool: str = "vault.search", justification: str | None = "approve please"
+) -> PermissionRequestPayload:
     return PermissionRequestPayload(
         event=HookEvent.PERMISSION_REQUEST,
         run_id="r1",
@@ -92,7 +93,14 @@ def _perm(call_id: str, *, tool: str = "vault.search", justification: str | None
     )
 
 
-def _post(call_id: str, *, success: bool = True, error: str | None = None, latency_ms: float = 12.5, tool: str = "vault.search") -> PostToolUsePayload:
+def _post(
+    call_id: str,
+    *,
+    success: bool = True,
+    error: str | None = None,
+    latency_ms: float = 12.5,
+    tool: str = "vault.search",
+) -> PostToolUsePayload:
     return PostToolUsePayload(
         event=HookEvent.POST_TOOL_USE,
         run_id="r1",

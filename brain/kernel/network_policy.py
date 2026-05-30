@@ -57,9 +57,7 @@ _LOG = logging.getLogger("brain.kernel.network_policy")
 # ---------------------------------------------------------------------------
 
 
-_active_tool_var: ContextVar[str | None] = ContextVar(
-    "kernel_active_tool", default=None
-)
+_active_tool_var: ContextVar[str | None] = ContextVar("kernel_active_tool", default=None)
 
 
 def set_active_tool(name: str | None) -> Token[str | None]:
@@ -299,9 +297,7 @@ class NetworkPolicyFilter:
         try:
             raw = self._policy_check_fn(host, protocol)
         except Exception as exc:  # noqa: BLE001 — never crash the call site
-            _LOG.warning(
-                "network_policy: check_network raised for host=%s: %s", host, exc
-            )
+            _LOG.warning("network_policy: check_network raised for host=%s: %s", host, exc)
             raw = {
                 "decision": self._default_decision,
                 "matched_rules": (f"error:{type(exc).__name__}",),
@@ -409,9 +405,7 @@ class NetworkPolicyFilter:
             _LOG.warning("network_policy: append failed for host=%s: %s", record.host, exc)
 
 
-def _normalise_policy_result(
-    raw: Any, *, default: str
-) -> tuple[str, tuple[str, ...], str | None]:
+def _normalise_policy_result(raw: Any, *, default: str) -> tuple[str, tuple[str, ...], str | None]:
     """Coerce an ExecPolicy.check_network result into the audit shape.
 
     The Wave 4A interface returns either a dict

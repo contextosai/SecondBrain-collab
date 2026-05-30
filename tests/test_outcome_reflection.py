@@ -16,7 +16,7 @@ import pytest
 
 from brain.outcomes import reflection, scorer
 from brain.outcomes.ledger import OutcomeLedger
-from brain.outcomes.schemas import Outcome, ScoreComponents
+from brain.outcomes.schemas import Outcome
 
 
 def _outcome(category: str, key_suffix: str, status: str = "proposed") -> Outcome:

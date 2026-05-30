@@ -197,9 +197,7 @@ def test_fallback_blocks_rfc1918(writer):
     f = NetworkPolicyFilter(policy_check_fn=_fallback_check_network, audit_writer=writer)
     rec = f.check(host="10.0.0.5")
     assert rec.decision == "forbidden"
-    assert "RFC 1918" in (rec.justification or "") or "rfc1918" in (
-        " ".join(rec.matched_rules)
-    )
+    assert "RFC 1918" in (rec.justification or "") or "rfc1918" in (" ".join(rec.matched_rules))
 
 
 def test_fallback_blocks_172_16_through_31(writer):

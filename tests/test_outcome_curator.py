@@ -16,9 +16,7 @@ from brain.outcomes.schemas import Artifact, Evidence, Outcome, ScoreComponents
 def _mail_outcome(
     conv: str = "abc", evidence_email: str | None = None, title: str = "Re: AI pilot review"
 ) -> Outcome:
-    ev = [
-        Evidence(ref="outlook", detail=f"From Casey Lee <{evidence_email or 'CL@example.com'}>")
-    ]
+    ev = [Evidence(ref="outlook", detail=f"From Casey Lee <{evidence_email or 'CL@example.com'}>")]
     return Outcome(
         title=f"Reply/handle: {title}",
         category="follow_up",
