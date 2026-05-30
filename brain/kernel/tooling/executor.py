@@ -21,6 +21,7 @@ import threading
 import time
 from typing import Any, Callable, Literal
 
+from brain.kernel.compensation import PLAYBOOK, CompensationDispatcher, verdict_for
 from brain.kernel.contracts import SafetyClass, ToolErrorCode, ToolResult, ToolSpec
 from brain.kernel.hook_registry import HookRegistry, get_hook_registry
 from brain.kernel.reversibility import (
@@ -82,6 +83,7 @@ class ToolExecutor:
         mutation_store: MutationStore | None = None,
         reversibility: Literal["off", "observe", "enforce"] = "off",
         prior_value_capturer: PriorValueCapturer | None = None,
+        compensation_dispatcher: "CompensationDispatcher | None" = None,
     ) -> None:
         if contract_enforcement not in {"off", "observe", "enforce"}:
             raise ValueError("contract_enforcement must be one of: off, observe, enforce")
@@ -108,6 +110,11 @@ class ToolExecutor:
         self._reversibility = reversibility
         self._mutation_store = mutation_store
         self._prior_value_capturer = prior_value_capturer or NullCapturer()
+        # Wave 5B — optional typed-verdict recording. When set, a failed
+        # ToolResult gets its failure verdict + recommended compensation
+        # stamped into the audit emit (observe-only — the executor never
+        # auto-executes a compensation; callers/the Recovery Loop drive that).
+        self._compensation_dispatcher = compensation_dispatcher
 
     # -----------------------------------------------------------------------
     # Main entry point
@@ -1015,6 +1022,16 @@ class ToolExecutor:
                                 isinstance(result.data, dict)
                                 and result.data.get("__irreversibility_escalate__")
                             ),
+                        }
+                    )
+                if self._compensation_dispatcher is not None and not result.success:
+                    verdict = verdict_for(result)
+                    metadata.update(
+                        {
+                            "failure_verdict": verdict.value,
+                            "recommended_compensation": PLAYBOOK.get(verdict).value
+                            if PLAYBOOK.get(verdict) is not None
+                            else "fail_fast",
                         }
                     )
                 self._event_log.log_tool_call(

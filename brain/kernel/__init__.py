@@ -485,6 +485,13 @@ from .policies import (
     TokenBudgetPolicy,
     ToolPairingPolicy,
 )
+from .compensation import (
+    PLAYBOOK,
+    CompensationAction,
+    CompensationDispatcher,
+    DispatchOutcome,
+    verdict_for,
+)
 from .reversibility import (
     MutationStore,
     NullCapturer,
@@ -542,6 +549,12 @@ __all__ = [
     "bind_mutation_ref",
     "debit_irreversibility",
     "check_blast_radius",
+    # Compensation dispatch (Wave 5B)
+    "CompensationAction",
+    "CompensationDispatcher",
+    "DispatchOutcome",
+    "PLAYBOOK",
+    "verdict_for",
     # Memory
     "WorkingMemory",
     "EpisodicMemory",

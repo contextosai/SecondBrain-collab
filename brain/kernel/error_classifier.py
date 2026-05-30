@@ -65,6 +65,13 @@ class ErrorKind(str, Enum):
     CONTENT_FILTER = "content_filter"
     BUDGET_EXHAUSTED = "budget_exhausted"
     REFUSAL = "refusal"
+    # Wave 5B — tool-result failure kinds. These don't arise from provider
+    # SDK exceptions but from *tool* outcomes; the typed-verdict compensation
+    # dispatcher (brain.kernel.compensation) keys off them so each gets a
+    # failure-specific next action instead of a blind retry.
+    IDEMPOTENCY_CONFLICT = "idempotency_conflict"  # duplicate already processed upstream
+    EVIDENCE_STALE = "evidence_stale"  # context snapshot contradicts current state
+    POLICY_DENIED = "policy_denied"  # gateway/policy refused (distinct from auth)
     UNKNOWN = "unknown"
 
 
@@ -270,6 +277,63 @@ def _rule_content_filter(exc, normalized) -> bool:
     )
 
 
+def _rule_idempotency_conflict(exc, normalized) -> bool:
+    # A duplicate the upstream already processed. Retrying it is the same as
+    # retrying a 200 OK that already drained the wallet — so this must be
+    # caught *before* the generic conflict/5xx rules.
+    if _status_in(normalized, (409,)):
+        return True
+    msg = _exc_message(exc, normalized)
+    return any(
+        signal in msg
+        for signal in (
+            "idempotenc",
+            "duplicate request",
+            "already processed",
+            "already exists",
+            "duplicate transaction",
+        )
+    )
+
+
+def _rule_evidence_stale(exc, normalized) -> bool:
+    # The context snapshot that justified the call no longer matches reality.
+    # Retrying with the same args guarantees another failure — the fix is to
+    # refresh evidence first, which only the dispatcher can do.
+    if _status_in(normalized, (412, 428)):  # precondition failed / required
+        return True
+    msg = _exc_message(exc, normalized)
+    return any(
+        signal in msg
+        for signal in (
+            "precondition failed",
+            "version mismatch",
+            "etag",
+            "stale",
+            "out of date",
+            "modified since",
+        )
+    )
+
+
+def _rule_policy_denied(exc, normalized) -> bool:
+    # A policy/gateway refusal — distinct from auth (401/403). The model can't
+    # work around a policy decision; it must escalate to a human.
+    msg = _exc_message(exc, normalized)
+    if not msg:
+        return False
+    return any(
+        signal in msg
+        for signal in (
+            "denied by policy",
+            "policy denied",
+            "not permitted by policy",
+            "gateway denied",
+            "blocked by policy",
+        )
+    )
+
+
 def _rule_refusal(exc, normalized) -> bool:
     code = (normalized.error_code or "").lower()
     if code in {"refusal", "model_refusal"}:
@@ -292,6 +356,28 @@ def _rule_refusal(exc, normalized) -> bool:
 # HTTP-status-based rules so the classifier surfaces the most useful
 # label when several would fire.
 _DEFAULT_RULES: tuple[ClassificationRule, ...] = (
+    # Tool-result kinds first — high-signal and must beat the broad HTTP rules
+    # (409 idempotency before generic 5xx; 412 stale before generic 4xx). The
+    # legacy ``action`` here is conservative (never blind-retry); the real
+    # routing lives in compensation.PLAYBOOK keyed on ``kind``.
+    ClassificationRule(
+        "idempotency_conflict",
+        ErrorKind.IDEMPOTENCY_CONFLICT,
+        ErrorAction.FAIL_FAST,
+        _rule_idempotency_conflict,
+    ),
+    ClassificationRule(
+        "evidence_stale",
+        ErrorKind.EVIDENCE_STALE,
+        ErrorAction.FAIL_FAST,
+        _rule_evidence_stale,
+    ),
+    ClassificationRule(
+        "policy_denied",
+        ErrorKind.POLICY_DENIED,
+        ErrorAction.REQUIRE_APPROVAL,
+        _rule_policy_denied,
+    ),
     ClassificationRule(
         "budget_exhausted",
         ErrorKind.BUDGET_EXHAUSTED,
