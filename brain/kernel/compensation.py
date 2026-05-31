@@ -372,6 +372,20 @@ class CompensationDispatcher:
                 detail="no paired reversal token; reversal refused",
             )
 
+        # Idempotency guard — only mutations that have NOT yet been compensated
+        # are actionable. A re-dispatch of an already-compensated (or
+        # in-flight / failed / expired) mutation is a no-op that NEVER runs the
+        # executor again, so a double dispatch can't double-compensate.
+        if mutation.state not in (MutationState.COMMITTED, MutationState.REVERSAL_AVAILABLE):
+            already_compensated = mutation.state is MutationState.COMPENSATED
+            return DispatchOutcome(
+                kind="reversed" if already_compensated else "failed",
+                verdict=ErrorKind.UNKNOWN,
+                action=CompensationAction.ISSUE_REVERSAL,
+                mutation_id=mutation.mutation_id,
+                detail=f"already {mutation.state.value}; idempotent no-op (executor not re-run)",
+            )
+
         if reversal_executor is None:
             return DispatchOutcome(
                 kind="reversal_refused",

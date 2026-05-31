@@ -308,15 +308,7 @@ class ToolExecutor:
             )
             return result
 
-        # ── 5b. Prior-value capture — snapshot BEFORE the mutation ─
         captured_prior_value = ""
-        if self._reversibility != "off":
-            reversal = spec.resolved_reversal()
-            if reversal.requires_prior_value_capture:
-                try:
-                    captured_prior_value = self._prior_value_capturer.capture(tool_id, args)
-                except Exception:  # noqa: BLE001  # silent-ok: capture is best-effort
-                    logger.debug("prior-value capture failed for %s", tool_id, exc_info=True)
 
         # ── 6. Pre-hooks ──────────────────────────────────────────────────
         for pre in self._hooks.pre_hooks_for(tool_id):
@@ -344,6 +336,16 @@ class ToolExecutor:
                     contract_status=contract_status,
                 )
                 return result
+
+        # ── 6b. Prior-value capture — snapshot the final target, just before the
+        # mutation. Runs AFTER pre-hooks so it sees the *same* args the tool will
+        # execute with (a hook that normalizes/redirects a path must not leave
+        # rollback pointing at the pre-hook target).
+        if self._reversibility != "off" and spec.resolved_reversal().requires_prior_value_capture:
+            try:
+                captured_prior_value = self._prior_value_capturer.capture(tool_id, args)
+            except Exception:  # noqa: BLE001  # silent-ok: capture is best-effort
+                logger.debug("prior-value capture failed for %s", tool_id, exc_info=True)
 
         # ── 7. Sandbox decision ───────────────────────────────────────────
         sandbox_decision = self._resolve_sandbox(spec, ctx)

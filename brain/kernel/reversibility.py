@@ -234,7 +234,7 @@ def check_blast_radius(
         )
     if radius.max_value_per_run is not None:
         this_value = _mutation_value(spec, args)
-        prior_value = sum(_value_of(m, args) for m in prior)
+        prior_value = sum(_value_of(m, spec) for m in prior)
         if prior_value + this_value > radius.max_value_per_run:
             return (
                 f"blast-radius: {spec.tool_id} run value "
@@ -243,13 +243,16 @@ def check_blast_radius(
     return None
 
 
-def _value_of(mutation: MutationRef, args: dict[str, Any]) -> float:
-    """Value already attributed to a recorded mutation (stored under reversal_args)."""
-    raw = mutation.reversal_args.get("__value__")
-    try:
-        return float(raw) if raw is not None else 1.0
-    except (TypeError, ValueError):
-        return 1.0
+def _value_of(mutation: MutationRef, spec: ToolSpec) -> float:
+    """Value of an already-recorded mutation, read the same way as the new call.
+
+    ``bind_mutation_ref`` stores the original call args verbatim in
+    ``reversal_args``, so the value lives under the tool's ``value_arg`` there —
+    exactly where :func:`_mutation_value` looks for the incoming call. (The old
+    implementation read a ``__value__`` key that was never written, so every
+    prior mutation counted as 1.0 and value caps were bypassable.)
+    """
+    return _mutation_value(spec, mutation.reversal_args)
 
 
 # ---------------------------------------------------------------------------

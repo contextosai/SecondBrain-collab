@@ -366,3 +366,23 @@ def test_executor_without_dispatcher_records_no_verdict():
     ex.execute(RunContext(session_id="s"), "do.thing", {})
     md = log.calls[-1]["metadata"]
     assert "failure_verdict" not in md  # regression: byte-identical metadata
+
+
+def test_reversal_is_idempotent_executor_runs_once(ctx):
+    """Regression: a re-dispatched reversal must not run the executor twice."""
+    store = MutationStore(":memory:")
+    store.emit(_in_window_ref("c1"), run_id=ctx.run_id)
+    d = CompensationDispatcher(mutation_store=store)
+    calls: list[str] = []
+
+    def runner(m):
+        calls.append(m.mutation_id)
+        return True
+
+    o1 = d.issue_reversal(ctx, call_id="c1", reversal_executor=runner)
+    o2 = d.issue_reversal(ctx, call_id="c1", reversal_executor=runner)
+    assert o1.kind == "reversed"
+    assert o2.kind == "reversed"  # idempotent success
+    assert "idempotent no-op" in o2.detail
+    assert len(calls) == 1  # executor invoked exactly once across both dispatches
+    assert store.query(run_id=ctx.run_id)[0].state is MutationState.COMPENSATED

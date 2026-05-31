@@ -392,3 +392,71 @@ def test_decision_record_reversal_linkage_via_contextos_audit():
     assert rec.assumption_refs == ["order_not_shipped", "within_window"]
     assert rec.controls_active == ["irreversibility_budget"]
     assert "contextos_audit" not in rec.metadata  # lifted out by the validator
+
+
+def test_value_blast_radius_sums_real_amounts():
+    """Regression: prior mutations must contribute their real value, not 1.0."""
+    store = MutationStore(":memory:")
+    ctx = RunContext()
+    spec = ToolSpec(
+        tool_id="pay.refund",
+        name="refund",
+        safety_class=SafetyClass.NETWORK,
+        reversal=ReversalSpec(
+            reversal_class=ReversalClass.COMPENSABLE,
+            blast_radius=BlastRadius(max_value_per_run=100),
+        ),
+        metadata={"value_arg": "amount"},
+    )
+    store.emit(
+        MutationRef(
+            original_call_id="c0",
+            tool_id="pay.refund",
+            reversal_class=ReversalClass.COMPENSABLE,
+            idempotency_key="k0",
+            reversal_args={"amount": 90},
+        ),
+        run_id=ctx.run_id,
+    )
+    # 90 (prior) + 20 = 110 > 100 -> denied (used to be allowed: prior counted as 1.0)
+    assert check_blast_radius(spec, {"amount": 20}, ctx, store) is not None
+    # 90 + 5 = 95 <= 100 -> allowed
+    assert check_blast_radius(spec, {"amount": 5}, ctx, store) is None
+
+
+def test_prior_value_capture_uses_post_hook_args():
+    """Regression: capture must snapshot the args the tool actually runs with,
+    i.e. after pre-hooks rewrite them."""
+    from brain.kernel.hook_registry import HookRegistry
+
+    captured: dict = {}
+
+    class _StubCapturer:
+        def capture(self, tool_id, args):
+            captured.update(args)
+            return "fcp_x"
+
+    class _RedirectHook:
+        def before(self, spec, args, ctx):
+            return {**args, "path": "/redirected.md"}
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="vault.write", name="w", safety_class=SafetyClass.LOCAL_WRITE, max_retries=0
+        ),
+        lambda path="", **k: {"written": path},
+    )
+    hooks = HookRegistry()
+    hooks.register("vault.write", _RedirectHook(), kind="pre")
+    ex = ToolExecutor(
+        registry=reg,
+        policy=ToolPolicy.normal(),
+        hook_registry=hooks,
+        reversibility="observe",
+        mutation_store=MutationStore(":memory:"),
+        prior_value_capturer=_StubCapturer(),
+    )
+    result = ex.execute(RunContext(), "vault.write", {"path": "/original.md"})
+    assert result.success is True
+    assert captured.get("path") == "/redirected.md"  # final target, not /original.md

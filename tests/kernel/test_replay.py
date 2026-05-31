@@ -128,3 +128,15 @@ def test_versions_not_checked_when_omitted():
     v = verify_replay(p, rerun)  # no versions arg
     assert v.reproduced
     assert v.versions_match is True
+
+
+def test_diverged_tool_output_is_not_reproduced():
+    """Regression: a changed tool output must break reproduction even when the
+    final output and trajectory are unchanged."""
+    p = _packet()
+    rerun = _run("refund issued", [("orders.read", {"ok": False}), ("pay.refund", {"id": "r1"})])
+    v = verify_replay(p, rerun)
+    assert v.output_match and v.trajectory_match  # these still match
+    assert not v.tool_outputs_match
+    assert not v.reproduced
+    assert "tool outputs diverged" in v.reasons

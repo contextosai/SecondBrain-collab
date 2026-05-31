@@ -46,6 +46,16 @@ def _canonical_hash(value: Any) -> str:
     return f"sha256:{hashlib.sha256(blob.encode()).hexdigest()}"
 
 
+def _extract_tool_outputs(items: Any) -> dict[str, Any]:
+    """Map call_id -> recorded tool output for every ToolOutputItem in *items*."""
+    outputs: dict[str, Any] = {}
+    for out in filter_items(list(items), kind="tool_output"):
+        cid = getattr(out, "call_id", None)
+        if cid:
+            outputs[cid] = getattr(out, "output", None)
+    return outputs
+
+
 @dataclass(frozen=True)
 class ReplayPacket:
     """Everything needed to reproduce one run without live side effects."""
@@ -67,6 +77,9 @@ class ReplayPacket:
 
     def trajectory_hash(self) -> str:
         return _canonical_hash([list(t) for t in self.trajectory])
+
+    def tool_outputs_hash(self) -> str:
+        return _canonical_hash(self.tool_outputs)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -114,11 +127,7 @@ def capture_replay_packet(
     ``created_at`` is injectable for determinism in tests.
     """
     items = list(getattr(result, "items", []))
-    tool_outputs: dict[str, Any] = {}
-    for out in filter_items(items, kind="tool_output"):
-        cid = getattr(out, "call_id", None)
-        if cid:
-            tool_outputs[cid] = getattr(out, "output", None)
+    tool_outputs = _extract_tool_outputs(items)
 
     trajectory = [(step.tool_name, step.call_id or "") for step in extract_trajectory(items)]
     final_output = "" if getattr(result, "final_output", None) is None else str(result.final_output)
@@ -164,6 +173,7 @@ class ReplayVerification:
     reproduced: bool
     output_match: bool
     trajectory_match: bool
+    tool_outputs_match: bool
     versions_match: bool
     reasons: list[str] = field(default_factory=list)
 
@@ -176,10 +186,11 @@ def verify_replay(
 ) -> ReplayVerification:
     """Compare a re-run *result* against *packet*; report whether it reproduced.
 
-    Reproduction requires the final output and the tool trajectory to match the
-    packet byte-for-byte (via canonical hashes). If *versions* is supplied it
-    must equal the packet's pinned versions — a model/policy drift is a
-    divergence even if the output happens to match.
+    Reproduction requires the final output, the tool trajectory, **and the
+    recorded tool outputs** to match the packet byte-for-byte (via canonical
+    hashes). If *versions* is supplied it must equal the packet's pinned
+    versions — a model/policy drift is a divergence even if the output happens
+    to match.
     """
     reasons: list[str] = []
 
@@ -195,15 +206,21 @@ def verify_replay(
     if not trajectory_match:
         reasons.append("tool trajectory diverged")
 
+    new_outputs = _extract_tool_outputs(getattr(result, "items", []))
+    tool_outputs_match = _canonical_hash(new_outputs) == packet.tool_outputs_hash()
+    if not tool_outputs_match:
+        reasons.append("tool outputs diverged")
+
     versions_match = True
     if versions is not None and versions != packet.versions:
         versions_match = False
         reasons.append("release versions diverged")
 
     return ReplayVerification(
-        reproduced=output_match and trajectory_match and versions_match,
+        reproduced=output_match and trajectory_match and tool_outputs_match and versions_match,
         output_match=output_match,
         trajectory_match=trajectory_match,
+        tool_outputs_match=tool_outputs_match,
         versions_match=versions_match,
         reasons=reasons,
     )
