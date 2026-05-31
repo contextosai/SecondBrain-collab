@@ -32,6 +32,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Literal, Protocol, runtime_checkable
+from uuid import uuid4
 
 from brain.kernel.contracts import (
     MutationRef,
@@ -108,6 +109,7 @@ def bind_mutation_ref(
     *,
     prior_value_hash: str = "",
     assumption_refs: list[str] | None = None,
+    mutation_id: str | None = None,
 ) -> MutationRef | None:
     """Build the typed :class:`MutationRef` for a committed tool call.
 
@@ -148,7 +150,9 @@ def bind_mutation_ref(
     has_handle = bool(reversal_capability or prior_value_hash)
     state = MutationState.REVERSAL_AVAILABLE if has_handle else MutationState.COMMITTED
 
+    extra = {"mutation_id": mutation_id} if mutation_id else {}
     return MutationRef(
+        **extra,
         original_call_id=result.call_id,
         tool_id=tool_id,
         subject_ref=subject_ref,
@@ -423,6 +427,112 @@ class MutationStore:
             finally:
                 self._close(conn)
         return MutationState(row["state"]) if row is not None else None
+
+    def reserve_blast_radius(
+        self,
+        *,
+        run_id: str,
+        tool_id: str,
+        args: dict[str, Any],
+        spec: "ToolSpec",
+    ) -> str | None:
+        """Atomically check the per-run blast-radius cap and reserve a slot.
+
+        This is the *enforceable* form of :func:`check_blast_radius`: the count +
+        value of existing rows for ``(run_id, tool_id)`` is read and a PLANNED
+        reservation row inserted **under a single store lock**, so two parallel
+        calls cannot both see "0 prior" and both proceed. Returns:
+
+        * ``""`` — no caps declared; allowed, nothing reserved.
+        * a reservation id (str) — reserved; caller must later
+          :meth:`commit <emit>` (re-emit with this id) on success or
+          :meth:`release_reservation` on any non-committing exit.
+        * ``None`` — the cap would be exceeded; denied.
+        """
+        radius = spec.resolved_reversal().blast_radius
+        if radius.max_calls_per_run is None and radius.max_value_per_run is None:
+            return ""
+
+        this_value = _mutation_value(spec, args)
+        with self._lock:
+            conn = self._conn()
+            try:
+                rows = conn.execute(
+                    "SELECT ref_json FROM mutations WHERE run_id = ? AND tool_id = ?",
+                    (run_id, tool_id),
+                ).fetchall()
+                prior_count = len(rows)
+                prior_value = 0.0
+                for r in rows:
+                    try:
+                        ref = MutationRef.model_validate_json(r["ref_json"])
+                        prior_value += _mutation_value(spec, ref.reversal_args)
+                    except Exception:  # noqa: BLE001  # a bad row shouldn't break the cap
+                        prior_value += 1.0
+                if (
+                    radius.max_calls_per_run is not None
+                    and prior_count + 1 > radius.max_calls_per_run
+                ):
+                    return None
+                if (
+                    radius.max_value_per_run is not None
+                    and prior_value + this_value > radius.max_value_per_run
+                ):
+                    return None
+
+                reservation_id = f"mut_{uuid4().hex[:16]}"
+                reservation = MutationRef(
+                    mutation_id=reservation_id,
+                    original_call_id="",
+                    tool_id=tool_id,
+                    reversal_class=spec.resolved_reversal().reversal_class,
+                    reversal_args=dict(args),
+                    idempotency_key=f"reserve_{reservation_id}",
+                    state=MutationState.PLANNED,
+                )
+                conn.execute(
+                    """INSERT INTO mutations (
+                        mutation_id, run_id, tool_id, original_call_id,
+                        reversal_class, state, committed_at, reversal_expires_at,
+                        idempotency_key, ref_json
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                    (
+                        reservation_id,
+                        run_id,
+                        tool_id,
+                        "",
+                        reservation.reversal_class.value,
+                        MutationState.PLANNED.value,
+                        reservation.committed_at,
+                        "",
+                        reservation.idempotency_key,
+                        reservation.model_dump_json(),
+                    ),
+                )
+                conn.commit()
+                return reservation_id
+            finally:
+                self._close(conn)
+
+    def release_reservation(self, reservation_id: str) -> bool:
+        """Delete a PLANNED blast-radius reservation (no-op if already committed).
+
+        Only deletes while the row is still PLANNED, so a reservation that was
+        committed (emitted as a real mutation) is never removed by a late release.
+        """
+        if not reservation_id:
+            return False
+        with self._lock:
+            conn = self._conn()
+            try:
+                cur = conn.execute(
+                    "DELETE FROM mutations WHERE mutation_id = ? AND state = ?",
+                    (reservation_id, MutationState.PLANNED.value),
+                )
+                conn.commit()
+                return cur.rowcount == 1
+            finally:
+                self._close(conn)
 
     # -- read ----------------------------------------------------------------
 

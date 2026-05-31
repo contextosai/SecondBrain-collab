@@ -618,3 +618,112 @@ def test_exhausted_budget_skips_sandbox_resolution():
     assert result.success is False
     assert result.error_code is ToolErrorCode.BUDGET_EXCEEDED
     assert invoked == []
+
+
+def test_parallel_budget_exhaustion_blocks_side_effects():
+    """Regression: with max_tool_calls=1, two concurrent calls must yield exactly
+    one execution AND one prior-value capture — the loser triggers no side effect."""
+    import threading
+
+    from brain.kernel.run_context import RunBudget
+
+    captures: list[int] = []
+    cap_lock = threading.Lock()
+
+    class _Cap:
+        def capture(self, tool_id, args):
+            with cap_lock:
+                captures.append(1)
+            return "fcp"
+
+    execs: list[int] = []
+    exec_lock = threading.Lock()
+
+    def writer(**_):
+        with exec_lock:
+            execs.append(1)
+        return {"ok": True}
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="vault.write", name="w", safety_class=SafetyClass.LOCAL_WRITE, max_retries=0
+        ),
+        writer,
+    )
+    ex = ToolExecutor(
+        registry=reg,
+        policy=ToolPolicy.normal(),
+        reversibility="observe",
+        mutation_store=MutationStore(":memory:"),
+        prior_value_capturer=_Cap(),
+    )
+    ctx = RunContext(budget=RunBudget(max_tool_calls=1))
+    start = threading.Barrier(2)
+
+    def worker():
+        start.wait()
+        ex.execute(ctx, "vault.write", {"path": "/p.md"})
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(execs) == 1
+    assert len(captures) == 1  # capturer ran only for the budget winner
+    assert ctx.budget.tool_calls_used == 1
+
+
+def test_parallel_blast_radius_cap_enforced():
+    """Regression: with max_calls_per_run=1, two concurrent calls must not both
+    execute and persist — the atomic reservation lets exactly one through."""
+    import threading
+
+    from brain.kernel.run_context import RunBudget
+
+    execs: list[int] = []
+    lock = threading.Lock()
+
+    def refund(amount=0, **_):
+        with lock:
+            execs.append(1)
+        return {"ok": True}
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="pay.refund",
+            name="r",
+            safety_class=SafetyClass.NETWORK,
+            max_retries=0,
+            reversal=ReversalSpec(
+                reversal_class=ReversalClass.COMPENSABLE,
+                blast_radius=BlastRadius(max_calls_per_run=1),
+            ),
+            metadata={"value_arg": "amount"},
+        ),
+        refund,
+    )
+    store = MutationStore(":memory:")
+    ex = ToolExecutor(
+        registry=reg, policy=ToolPolicy.normal(), reversibility="enforce", mutation_store=store
+    )
+    ctx = RunContext(budget=RunBudget(max_tool_calls=5))
+    start = threading.Barrier(2)
+
+    def worker():
+        start.wait()
+        ex.execute(ctx, "pay.refund", {"amount": 10})
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(execs) == 1  # cap 1 → exactly one execution
+    rows = store.query(run_id=ctx.run_id, tool_id="pay.refund")
+    assert len(rows) == 1  # one committed mutation, no leaked PLANNED reservation
+    assert rows[0].state is not MutationState.PLANNED

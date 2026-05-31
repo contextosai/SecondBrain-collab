@@ -97,6 +97,17 @@ class RunBudget:
             self.tool_calls_used += 1
             return True
 
+    def release_tool_call(self) -> None:
+        """Atomically refund one claimed tool call (floor 0).
+
+        Used by the executor to undo a :meth:`claim_tool_call` when a
+        *pre-execution* gate after the claim denies the call (e.g. sandbox
+        unavailable), so a denied call consumes no budget.
+        """
+        with self._lock:
+            if self.tool_calls_used > 0:
+                self.tool_calls_used -= 1
+
     def add_latency(self, ms: float) -> None:
         """Thread-safely add *ms* to ``latency_ms_used``."""
         with self._lock:

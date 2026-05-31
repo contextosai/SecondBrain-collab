@@ -29,7 +29,6 @@ from brain.kernel.reversibility import (
     NullCapturer,
     PriorValueCapturer,
     bind_mutation_ref,
-    check_blast_radius,
     debit_irreversibility,
 )
 from brain.kernel.metrics import record_tool_call
@@ -266,29 +265,6 @@ class ToolExecutor:
             )
             return result
 
-        # ── 5. Budget gate (read-only) — reject an already-exhausted tool-call
-        # budget *before* any execution-adjacent side effect (prior-value
-        # capture, sandbox spin-up). This does NOT claim — the atomic claim is at
-        # step 7b — so a denied call consumes nothing and triggers no capture.
-        if ctx.budget.remaining_tool_calls() <= 0:
-            result = ToolResult.error(
-                tool_id=tool_id,
-                code=ToolErrorCode.BUDGET_EXCEEDED,
-                message="Tool call budget exhausted for this run.",
-                trace_id=ctx.trace_id,
-                span_id=span_id,
-            )
-            self._emit(
-                ctx,
-                tool_id,
-                args,
-                result,
-                spec=spec,
-                decision=decision,
-                contract_status=contract_status,
-            )
-            return result
-
         captured_prior_value = ""
 
         # ── 6. Pre-hooks ──────────────────────────────────────────────────
@@ -318,17 +294,47 @@ class ToolExecutor:
                 )
                 return result
 
-        # ── 6a. Blast-radius cap (enforce only) — checked AFTER pre-hooks so the
-        # value is read from the *same* args the tool will run with (a hook that
-        # raises `amount` must not slip past a per-run value cap).
-        if self._reversibility == "enforce":
-            blast_reason = check_blast_radius(spec, args, ctx, self._mutation_store)
-            if blast_reason is not None:
+        # ── 6a. Budget claim (ATOMIC) — taken here, after pre-hooks but BEFORE
+        # any execution-adjacent side effect (blast-radius reservation,
+        # prior-value capture, sandbox spin-up). Atomic so a parallel wave can't
+        # let two calls past one slot; the loser returns here having triggered
+        # nothing. Refunded below if a later pre-execution gate denies.
+        if not ctx.budget.claim_tool_call():
+            result = ToolResult.error(
+                tool_id=tool_id,
+                code=ToolErrorCode.BUDGET_EXCEEDED,
+                message="Tool call budget exhausted for this run.",
+                trace_id=ctx.trace_id,
+                span_id=span_id,
+            )
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
+            return result
+
+        # ── 6b. Blast-radius reservation (enforce only) — an ATOMIC
+        # check-and-reserve in the store, so two parallel calls can't both read
+        # "0 prior" and both execute. ``reservation_id``: "" = no caps (nothing
+        # reserved), a real id = reserved (committed on success / released on any
+        # non-committing exit), None = cap exceeded. Reads post-hook args.
+        reservation_id = ""
+        if self._reversibility == "enforce" and self._mutation_store is not None:
+            reservation_id = self._mutation_store.reserve_blast_radius(
+                run_id=ctx.run_id, tool_id=tool_id, args=args, spec=spec
+            )
+            if reservation_id is None:
+                ctx.budget.release_tool_call()
                 latency = (time.perf_counter() - start) * 1000
                 result = ToolResult.error(
                     tool_id=tool_id,
                     code=ToolErrorCode.BUDGET_EXCEEDED,
-                    message=blast_reason,
+                    message=f"blast-radius cap exceeded for {tool_id!r} this run.",
                     latency_ms=latency,
                     trace_id=ctx.trace_id,
                     span_id=span_id,
@@ -344,7 +350,7 @@ class ToolExecutor:
                 )
                 return result
 
-        # ── 6b. Prior-value capture — snapshot the final target, just before the
+        # ── 6c. Prior-value capture — snapshot the final target, just before the
         # mutation. Runs AFTER pre-hooks so it sees the *same* args the tool will
         # execute with (a hook that normalizes/redirects a path must not leave
         # rollback pointing at the pre-hook target).
@@ -357,6 +363,9 @@ class ToolExecutor:
         # ── 7. Sandbox decision ───────────────────────────────────────────
         sandbox_decision = self._resolve_sandbox(spec, ctx)
         if sandbox_decision is _SANDBOX_REQUIRED_UNAVAILABLE:
+            # Pre-execution denial after the claim/reservation — undo both.
+            ctx.budget.release_tool_call()
+            self._release_reservation(reservation_id)
             latency = (time.perf_counter() - start) * 1000
             result = ToolResult.error(
                 tool_id=tool_id,
@@ -366,31 +375,6 @@ class ToolExecutor:
                     f"sandbox is available on this host."
                 ),
                 latency_ms=latency,
-                trace_id=ctx.trace_id,
-                span_id=span_id,
-            )
-            self._emit(
-                ctx,
-                tool_id,
-                args,
-                result,
-                spec=spec,
-                decision=decision,
-                contract_status=contract_status,
-            )
-            return result
-
-        # ── 7b. Budget claim — the atomic claim, immediately before execution.
-        # The read-only gate at step 5 already rejected an exhausted budget
-        # before any side effect; this claim handles the concurrent-exhaustion
-        # race (a parallel wave consuming the last slot in between) and ensures a
-        # real execution consumes exactly one slot. Pre-execution denials never
-        # reach here, so they never consume budget.
-        if not ctx.budget.claim_tool_call():
-            result = ToolResult.error(
-                tool_id=tool_id,
-                code=ToolErrorCode.BUDGET_EXCEEDED,
-                message="Tool call budget exhausted for this run.",
                 trace_id=ctx.trace_id,
                 span_id=span_id,
             )
@@ -427,6 +411,7 @@ class ToolExecutor:
                 latency = (time.perf_counter() - start) * 1000
                 if latency > spec.timeout_ms:
                     ctx.budget.add_latency(latency)
+                    self._release_reservation(reservation_id)
                     result = ToolResult.error(
                         tool_id=tool_id,
                         code=ToolErrorCode.TIMEOUT,
@@ -463,11 +448,13 @@ class ToolExecutor:
                         result = post.after(spec, result, ctx)
                     except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                         pass  # Post-hooks must not break result delivery
-                # --- Reversibility binding ---
+                # --- Reversibility binding (commits the blast-radius reservation) ---
                 if self._reversibility != "off":
                     self._record_reversibility(
-                        ctx, spec, tool_id, args, result, captured_prior_value
+                        ctx, spec, tool_id, args, result, captured_prior_value, reservation_id
                     )
+                else:
+                    self._release_reservation(reservation_id)
                 self._emit(
                     ctx,
                     tool_id,
@@ -482,6 +469,7 @@ class ToolExecutor:
             except _ToolExecutionTimeout as exc:
                 latency = (time.perf_counter() - start) * 1000
                 ctx.budget.add_latency(latency)
+                self._release_reservation(reservation_id)
                 result = ToolResult.error(
                     tool_id=tool_id,
                     code=ToolErrorCode.TIMEOUT,
@@ -516,6 +504,7 @@ class ToolExecutor:
         # All retries exhausted
         latency = (time.perf_counter() - start) * 1000
         ctx.budget.add_latency(latency)
+        self._release_reservation(reservation_id)
         result = ToolResult.error(
             tool_id=tool_id,
             code=ToolErrorCode.UNEXPECTED,
@@ -864,6 +853,19 @@ class ToolExecutor:
     # Reversibility (Survival Layer)
     # -----------------------------------------------------------------------
 
+    def _release_reservation(self, reservation_id: str) -> None:
+        """Free a PLANNED blast-radius reservation (no-op if "" or no store).
+
+        Called on every non-committing exit after a reservation was taken, so a
+        denied / failed / timed-out call never leaves a slot counted against the
+        per-run cap.
+        """
+        if reservation_id and self._mutation_store is not None:
+            try:
+                self._mutation_store.release_reservation(reservation_id)
+            except Exception:  # noqa: BLE001  # silent-ok: best-effort cleanup
+                logger.debug("failed to release reservation %s", reservation_id, exc_info=True)
+
     def _record_reversibility(
         self,
         ctx: RunContext,
@@ -872,13 +874,20 @@ class ToolExecutor:
         args: dict[str, Any],
         result: ToolResult,
         captured_prior_value: str,
+        reservation_id: str = "",
     ) -> None:
         """Bind a MutationRef for a committed call, debit the budget, persist.
 
+        When a blast-radius ``reservation_id`` was taken, the bound mutation
+        reuses that id so :meth:`MutationStore.emit` (INSERT OR REPLACE)
+        *commits* the PLANNED reservation into a real mutation. If the call
+        produced nothing to track, the reservation is released so it doesn't
+        count against the cap.
+
         Fail-soft: a problem here must never break result delivery — the call
         already succeeded. Records the irreversibility escalation signal in the
-        result's provenance-free metadata channel (``result.data`` reserved
-        key) so callers and the event log can see it without a behaviour change.
+        result's reserved ``result.data`` key so callers and the event log can
+        see it without a behaviour change.
         """
         try:
             mutation = bind_mutation_ref(
@@ -888,8 +897,12 @@ class ToolExecutor:
                 result,
                 ctx,
                 prior_value_hash=captured_prior_value,
+                mutation_id=reservation_id or None,
             )
             if mutation is None:
+                # Successful call, nothing to track — don't leave a reservation
+                # counting against the cap.
+                self._release_reservation(reservation_id)
                 return
             result.mutation_refs.append(mutation)
 
@@ -906,9 +919,12 @@ class ToolExecutor:
                 result.data.setdefault("__irreversibility_escalate__", True)
 
             if self._mutation_store is not None:
+                # When mutation_id == reservation_id this overwrites the PLANNED
+                # reservation row (commit); otherwise it's a fresh record.
                 self._mutation_store.emit(mutation, run_id=ctx.run_id)
         except Exception:  # noqa: BLE001  # silent-ok: reversibility must not break delivery
             logger.debug("reversibility binding failed for %s", tool_id, exc_info=True)
+            self._release_reservation(reservation_id)
 
     # -----------------------------------------------------------------------
     # Observability
