@@ -23,6 +23,7 @@ your indexes, your decisions, your traces.
 | **Operate local agents** — model fit and isolation | [Reference → Local Agent Stack](reference/local-agent-stack.md) |
 | **Improve it** with replayable evidence | [User Guides → Improvement Loop](user-guides/improvement-loop/overview.md) |
 | **Understand it** — design rationale | [Explanation → Architecture](explanation/architecture.md) |
+| **Recover from bad actions** — reversibility, compensation, autonomy, audit | [Explanation → Survival Layer](explanation/survival-layer.md) |
 | **Contribute** to the repo | [Contributor → Quickstart](contributor/quickstart.md) |
 
 ## Layout

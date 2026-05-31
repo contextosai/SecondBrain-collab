@@ -144,6 +144,7 @@ nav:
       - Embeddings & Retrieval: explanation/embeddings.md
       - Context Pack: explanation/context-pack.md
       - Policy and Approvals: explanation/policy-and-approvals.md
+      - Survival Layer (Reversibility & Recovery): explanation/survival-layer.md
       - Adapters and Tools: explanation/adapters-and-tools.md
       - Prompt Caching: explanation/prompt-caching.md
       - Observability: explanation/observability.md
