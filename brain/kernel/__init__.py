@@ -504,6 +504,12 @@ from .compensation import (
     DispatchOutcome,
     verdict_for,
 )
+from .context_sources import (
+    AccessMode,
+    ContextSource,
+    ContextSourceRegistry,
+    Sensitivity,
+)
 from .harness_audit import (
     AuditReport,
     ControlStatus,
@@ -619,6 +625,11 @@ __all__ = [
     "AuditReport",
     "ControlStatus",
     "Outcome",
+    # Context source registry (Wave 5E follow-on)
+    "ContextSourceRegistry",
+    "ContextSource",
+    "Sensitivity",
+    "AccessMode",
     # Trajectory evals (Wave 5E follow-on)
     "ExpectedTrajectory",
     "ToolStep",

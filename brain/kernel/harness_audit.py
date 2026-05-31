@@ -237,10 +237,11 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Context source registry",
         _O.CONTEXT_AWARE,
         _S.P1,
-        _probe_partial(
-            "brain.context_packs.schema_v2",
-            "ContextPackV2",
-            note="pack declares sources; no standalone freshness/TTL registry",
+        _probe_present(
+            "brain.kernel.context_sources",
+            "ContextSourceRegistry",
+            "ContextSource",
+            "Sensitivity",
         ),
     ),
     ControlSpec(
