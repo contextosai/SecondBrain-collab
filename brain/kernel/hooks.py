@@ -47,22 +47,27 @@ class PreToolHook(Protocol):
     ``before()`` is for validation + arg transformation only; it must be
     side-effect-free with respect to shared *admission state* (counters, quotas).
 
-    Optional reserve/commit/release contract for stateful admission hooks (e.g. a
-    rate limiter). Such a hook implements two extra methods:
+    Optional check/commit/rollback contract for stateful admission hooks (e.g. a
+    rate limiter). The executor runs a tool in two phases — pure denial checks,
+    then atomic reservations + heavy setup — and such a hook participates in
+    both:
 
-    * ``commit(spec, args, ctx) -> None`` — take the atomic admission reservation.
-      The executor calls this only AFTER every pre-execution denial gate has
-      passed, i.e. when the call is certain to execute. Raise to deny (surfaced
-      as ``PERMISSION_DENIED``). Reserving here rather than in ``before()`` is
-      what keeps a call that cancels mid-pipeline from leaking quota *or* — taken
-      in ``before()``, the reservation would be visible to a concurrent call
-      during the cancellable window — blocking a valid concurrent call.
-    * ``rollback(spec, args, ctx) -> None`` — release a reservation taken in
-      ``commit()`` if a *later* hook's ``commit()`` denies the same call.
+    * ``check(spec, args, ctx) -> None`` — Phase 1, read-only. Raise to deny if
+      already at capacity. Must NOT mutate shared state: a deterministic denial
+      is reported here, before any reservation or sandbox setup, so a doomed
+      call holds nothing and never blocks a concurrent valid call.
+    * ``commit(spec, args, ctx) -> None`` — Phase 2, the atomic reservation,
+      taken only once every denial gate has passed (the call is certain to
+      execute). Re-checks atomically and raises only on a concurrent race. Must
+      be a fast, non-blocking op (it runs while the budget claim + blast
+      reservation are held).
+    * ``rollback(spec, args, ctx) -> None`` — release a ``commit()`` reservation
+      if a *later* hook's ``commit()`` (or sandbox setup) denies the same call.
 
     Pure validators / loggers implement only ``before()``; the executor skips the
     optional methods when absent. Together this upholds *a call that does not
-    execute produces no admission side effect*.
+    execute produces no admission side effect and blocks no concurrent valid
+    call*.
     """
 
     def before(
@@ -121,14 +126,27 @@ class RateLimitHook:
         self._lock = threading.Lock()
 
     def before(self, spec: ToolSpec, args: dict[str, Any], ctx: RunContext) -> None:
-        # Admission is reserved in commit(), not here — before() is side-effect-
-        # free so a call that cancels later in the pipeline never holds a slot a
-        # concurrent valid call needs.
+        # Admission is decided in check()/commit(), not here — before() is
+        # side-effect-free so a call that cancels later in the pipeline never
+        # holds a slot a concurrent valid call needs.
         return None
 
+    def check(self, spec: ToolSpec, args: dict[str, Any], ctx: RunContext) -> None:
+        # Read-only admission test (Phase 1). Raise if already at capacity so an
+        # over-limit call is denied BEFORE any reservation or sandbox setup, and
+        # without mutating the counter (it leaves nothing for a concurrent call
+        # to trip over). Does NOT increment — that is commit()'s job.
+        with self._lock:
+            count = self._counts.get(spec.tool_id, 0)
+            limit = self._limits.get(spec.tool_id, self._limits.get("*", 0))
+            if limit and count >= limit:
+                raise RuntimeError(f"Rate limit exceeded for tool {spec.tool_id} ({count}/{limit})")
+
     def commit(self, spec: ToolSpec, args: dict[str, Any], ctx: RunContext) -> None:
-        # Atomic check-and-reserve, taken only once the call is certain to execute
-        # (every pre-execution denial gate has passed). Raise to deny.
+        # Atomic check-and-reserve (Phase 2), taken only once the call is certain
+        # to execute. check() already rejected the deterministic over-limit case;
+        # the re-check here loses only on a genuine concurrent race. Fast atomic
+        # op — never blocks. Raise to deny.
         with self._lock:
             count = self._counts.get(spec.tool_id, 0)
             limit = self._limits.get(spec.tool_id, self._limits.get("*", 0))

@@ -68,6 +68,20 @@ def test_rate_limit_hook_before_is_side_effect_free():
     assert hook._counts.get("test.tool", 0) == 0
 
 
+def test_rate_limit_hook_check_is_read_only():
+    """check() raises at capacity but never increments — it is the read-only
+    Phase-1 admission test, distinct from the reserving commit()."""
+    hook = RateLimitHook({"test.tool": 1})
+    spec = _make_spec("test.tool")
+    ctx = _make_ctx()
+    hook.check(spec, {}, ctx)  # room: no raise
+    hook.check(spec, {}, ctx)  # still room — check did not increment
+    assert hook._counts.get("test.tool", 0) == 0
+    hook.commit(spec, {}, ctx)  # reserve the one slot
+    with pytest.raises(RuntimeError, match="Rate limit exceeded"):
+        hook.check(spec, {}, ctx)  # now check denies (read-only)
+
+
 def test_rate_limit_hook_allows_calls_below_limit():
     """RateLimitHook.commit() does not raise when under the limit."""
     hook = RateLimitHook({"test.tool": 3})

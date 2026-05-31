@@ -450,10 +450,10 @@ def test_pre_hook_cancel_leaves_no_rate_limit_side_effect():
 
 
 def test_sandbox_unavailable_leaves_no_rate_limit_side_effect():
-    """Regression: a required-but-unavailable sandbox denies before the commit
-    phase, so a RateLimitHook reserves nothing for that non-executing call —
-    the no-side-effect guarantee holds across every denial path, not just
-    pre-hook cancel."""
+    """Regression: a required-but-unavailable sandbox (Phase 2, after commit)
+    rolls back the RateLimitHook reservation, so the non-executing call leaves no
+    rate-limit side effect — the guarantee holds across every denial path, not
+    just pre-hook cancel."""
     from brain.kernel.hook_registry import HookRegistry
     from brain.kernel.hooks import RateLimitHook
     from brain.kernel.sandbox import SandboxablePreference, SandboxUnavailable
@@ -482,8 +482,175 @@ def test_sandbox_unavailable_leaves_no_rate_limit_side_effect():
     result = ex.execute(ctx, "vault.read", {"path": "x"})
     assert result.success is False
     assert result.error_code is ToolErrorCode.UNAVAILABLE
-    assert rate_hook._counts.get("vault.read", 0) == 0  # nothing reserved
+    assert rate_hook._counts.get("vault.read", 0) == 0  # commit rolled back
     assert ctx.budget.tool_calls_used == 0  # budget refunded
+
+
+def test_rate_limited_call_does_not_invoke_sandbox():
+    """Regression (P2): a rate-limit denial is decided at the Phase-1 check, so a
+    sandbox_preference=REQUIRE tool that is already at its rate limit is denied
+    WITHOUT invoking the (heavy) sandbox factory."""
+    from brain.kernel.hook_registry import HookRegistry
+    from brain.kernel.hooks import RateLimitHook
+    from brain.kernel.sandbox import SandboxablePreference
+
+    sandbox_invoked: list[int] = []
+    executed: list[int] = []
+
+    def factory(*_a, **_k):
+        sandbox_invoked.append(1)
+        raise AssertionError("sandbox factory must not run for a rate-limited call")
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="vault.read",
+            name="r",
+            safety_class=SafetyClass.READ_ONLY,
+            sandbox_preference=SandboxablePreference.REQUIRE,
+            max_retries=0,
+        ),
+        lambda **_: (executed.append(1), {"ok": True})[1],
+    )
+    rate_hook = RateLimitHook({"vault.read": 1})
+    rate_hook._counts["vault.read"] = 1  # already at capacity
+    hooks = HookRegistry(install_defaults=False)
+    hooks.register("*", rate_hook, kind="pre")
+    ex = ToolExecutor(reg, ToolPolicy.normal(), hook_registry=hooks, sandbox_factory=factory)
+    ctx = RunContext.create(budget=RunBudget(max_tool_calls=5))
+
+    result = ex.execute(ctx, "vault.read", {"path": "x"})
+    assert result.success is False
+    assert "Rate limit exceeded" in result.error_message
+    assert sandbox_invoked == []  # P2: factory never ran
+    assert executed == []
+    assert ctx.budget.tool_calls_used == 0  # no budget consumed
+
+
+def test_rate_limited_call_reserves_no_blast_slot():
+    """Regression (P1): a call denied at the Phase-1 rate-limit check reserves no
+    blast-radius slot, so it cannot block a concurrent valid call via the cap —
+    the visible PLANNED reservation is taken only in Phase 2, after the check."""
+    from brain.kernel.contracts import BlastRadius, ReversalClass, ReversalSpec
+    from brain.kernel.hook_registry import HookRegistry
+    from brain.kernel.hooks import RateLimitHook
+    from brain.kernel.reversibility import MutationStore
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="net.ping",
+            name="ping",
+            safety_class=SafetyClass.NETWORK,
+            max_retries=0,
+            reversal=ReversalSpec(
+                reversal_class=ReversalClass.REVERSIBLE,
+                blast_radius=BlastRadius(max_calls_per_run=1),
+            ),
+        ),
+        lambda **_: {"ok": True},
+    )
+    store = MutationStore(":memory:")
+    rate_hook = RateLimitHook({"net.ping": 1})
+    rate_hook._counts["net.ping"] = 1  # at capacity
+    hooks = HookRegistry(install_defaults=False)
+    hooks.register("*", rate_hook, kind="pre")
+    ex = ToolExecutor(
+        reg,
+        ToolPolicy.normal(),
+        hook_registry=hooks,
+        reversibility="enforce",
+        mutation_store=store,
+    )
+    ctx = RunContext.create(budget=RunBudget(max_tool_calls=5))
+
+    denied = ex.execute(ctx, "net.ping", {})
+    assert denied.success is False
+    assert "Rate limit exceeded" in denied.error_message
+    # The denied call reserved NO blast slot — nothing for a concurrent valid
+    # call to be blocked by.
+    assert store.query(run_id=ctx.run_id, tool_id="net.ping") == []
+    assert ctx.budget.tool_calls_used == 0
+
+    # With rate-limit room, the next call reserves the slot and executes.
+    rate_hook._counts["net.ping"] = 0
+    ok = ex.execute(ctx, "net.ping", {})
+    assert ok.success is True
+    assert len(store.query(run_id=ctx.run_id, tool_id="net.ping")) == 1
+
+
+def test_doomed_call_does_not_block_concurrent_valid_call_via_blast():
+    """Regression (P1, concurrent): a call that cancels in a Phase-1 pre-hook
+    holds no blast reservation, so a concurrent valid call on the same
+    blast-capped tool still gets the one slot. A parks in the cancelling hook
+    while B races all the way through."""
+    import threading
+
+    from brain.kernel.contracts import BlastRadius, ReversalClass, ReversalSpec
+    from brain.kernel.hook_registry import HookRegistry
+    from brain.kernel.reversibility import MutationStore
+
+    a_in_hook = threading.Event()
+    b_done = threading.Event()
+    execs: list[int] = []
+
+    def runner(**_):
+        execs.append(1)
+        return {"ok": True}
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="net.ping",
+            name="ping",
+            safety_class=SafetyClass.NETWORK,
+            max_retries=0,
+            reversal=ReversalSpec(
+                reversal_class=ReversalClass.REVERSIBLE,
+                blast_radius=BlastRadius(max_calls_per_run=1),
+            ),
+        ),
+        runner,
+    )
+
+    class _ParkThenCancelIfBad:
+        def before(self, spec, args, ctx):
+            if args.get("tag") == "bad":
+                a_in_hook.set()
+                b_done.wait(timeout=5)
+                raise RuntimeError("blocked: bad")
+            return None
+
+    store = MutationStore(":memory:")
+    hooks = HookRegistry(install_defaults=False)
+    hooks.register("*", _ParkThenCancelIfBad(), kind="pre")
+    ex = ToolExecutor(
+        reg,
+        ToolPolicy.normal(),
+        hook_registry=hooks,
+        reversibility="enforce",
+        mutation_store=store,
+    )
+
+    results: dict[str, object] = {}
+
+    def run(name: str, tag: str):
+        ctx = RunContext.create(budget=RunBudget(max_tool_calls=5))
+        results[name] = ex.execute(ctx, "net.ping", {"tag": tag})
+
+    ta = threading.Thread(target=run, args=("A", "bad"))
+    tb = threading.Thread(target=run, args=("B", "ok"))
+    ta.start()
+    assert a_in_hook.wait(timeout=5)  # A parked in Phase 1, holding no reservation
+    tb.start()
+    tb.join()  # B races through the only blast slot while A is pending
+    b_done.set()
+    ta.join()
+
+    assert results["B"].success is True  # not blocked by A's (absent) reservation
+    assert execs == [1]
+    assert results["A"].success is False
+    assert results["A"].error_code is ToolErrorCode.PERMISSION_DENIED
 
 
 def test_pending_rate_limit_reservation_does_not_block_concurrent_valid_call():
