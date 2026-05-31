@@ -59,10 +59,12 @@ class PreToolHook(Protocol):
     * ``commit(spec, args, ctx) -> None`` — Phase 2, the atomic reservation,
       taken only once every denial gate has passed (the call is certain to
       execute). Re-checks atomically and raises only on a concurrent race. Must
-      be a fast, non-blocking op (it runs while the budget claim + blast
-      reservation are held).
+      be a fast, non-blocking op. It runs after sandbox resolution and before the
+      blast-radius reserve, so the only thing held while it runs is the budget
+      claim.
     * ``rollback(spec, args, ctx) -> None`` — release a ``commit()`` reservation
-      if a *later* hook's ``commit()`` (or sandbox setup) denies the same call.
+      if, later in the same call, a subsequent hook's ``commit()`` denies it or
+      the blast-radius reserve loses its concurrent race.
 
     Pure validators / loggers implement only ``before()``; the executor skips the
     optional methods when absent. Together this upholds *a call that does not

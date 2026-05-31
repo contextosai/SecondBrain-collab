@@ -1080,10 +1080,10 @@ class ToolExecutor:
         Part of the pre-hook check/commit/release contract (see
         :class:`~brain.kernel.hooks.PreToolHook`). When several stateful hooks
         commit in the step-11 loop and a *later* one's ``commit()`` denies the
-        call — or the step-12 sandbox resolution denies — the ones that already
-        committed must release their reservations so a call that never executes
-        leaves no admission side effect — upholding *a call that does not execute
-        produces no side effects*.
+        call — or the step-12 blast-radius reserve loses its race — the ones that
+        already committed must release their reservations so a call that never
+        executes leaves no admission side effect — upholding *a call that does not
+        execute produces no side effects*.
 
         A hook opts in by implementing ``rollback(spec, args, ctx)``; hooks
         without it (pure validators, loggers, or admission hooks that did not
