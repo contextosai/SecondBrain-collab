@@ -209,6 +209,12 @@ class RecoveryLoop:
             disposition = "reversed"
         elif outcome.kind == "reversal_refused":
             disposition = "refused"
+        elif outcome.kind == "escalated":
+            # The dispatcher couldn't determine the outcome (e.g. a concurrent
+            # reversal still in flight past the wait). That is an escalation, NOT
+            # a failed reversal — record it as such so the audit doesn't claim a
+            # reversal failed when it may yet succeed.
+            disposition = "escalated"
         else:
             disposition = "failed"
 
@@ -218,7 +224,7 @@ class RecoveryLoop:
             assumption_ref=assumption_ref,
             reason=reason,
             reversed_ok=(disposition == "reversed"),
-            escalated=False,
+            escalated=(disposition == "escalated"),
             detail=outcome.detail,
         )
         return RecoveryOutcome(

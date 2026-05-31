@@ -266,6 +266,29 @@ class ToolExecutor:
             )
             return result
 
+        # ── 5. Budget gate (read-only) — reject an already-exhausted tool-call
+        # budget *before* any execution-adjacent side effect (prior-value
+        # capture, sandbox spin-up). This does NOT claim — the atomic claim is at
+        # step 7b — so a denied call consumes nothing and triggers no capture.
+        if ctx.budget.remaining_tool_calls() <= 0:
+            result = ToolResult.error(
+                tool_id=tool_id,
+                code=ToolErrorCode.BUDGET_EXCEEDED,
+                message="Tool call budget exhausted for this run.",
+                trace_id=ctx.trace_id,
+                span_id=span_id,
+            )
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
+            return result
+
         captured_prior_value = ""
 
         # ── 6. Pre-hooks ──────────────────────────────────────────────────
@@ -357,10 +380,12 @@ class ToolExecutor:
             )
             return result
 
-        # ── 7b. Budget check — atomic claim immediately before execution, so
-        # pre-execution denials (pre-hook cancel, blast-radius, sandbox
-        # unavailable) never consume a tool-call slot. Thread-safe under
-        # parallel waves.
+        # ── 7b. Budget claim — the atomic claim, immediately before execution.
+        # The read-only gate at step 5 already rejected an exhausted budget
+        # before any side effect; this claim handles the concurrent-exhaustion
+        # race (a parallel wave consuming the last slot in between) and ensures a
+        # real execution consumes exactly one slot. Pre-execution denials never
+        # reach here, so they never consume budget.
         if not ctx.budget.claim_tool_call():
             result = ToolResult.error(
                 tool_id=tool_id,

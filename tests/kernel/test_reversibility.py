@@ -20,6 +20,7 @@ from brain.kernel.contracts import (
     ReversalClass,
     ReversalSpec,
     SafetyClass,
+    ToolErrorCode,
     ToolResult,
     ToolSpec,
 )
@@ -551,3 +552,69 @@ def test_successful_call_consumes_budget_once():
     ctx = RunContext(budget=RunBudget(max_tool_calls=5))
     assert ex.execute(ctx, "vault.read", {}).success is True
     assert ctx.budget.tool_calls_used == 1
+
+
+def test_exhausted_budget_skips_prior_value_capture():
+    """Regression: an already-exhausted tool-call budget must be rejected before
+    the prior-value capturer runs (capture can write checkpoint state)."""
+    from brain.kernel.run_context import RunBudget
+
+    captured: list[tuple] = []
+
+    class _RecordingCapturer:
+        def capture(self, tool_id, args):
+            captured.append((tool_id, dict(args)))
+            return "fcp_x"
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="vault.write", name="w", safety_class=SafetyClass.LOCAL_WRITE, max_retries=0
+        ),
+        lambda path="", **k: {"written": path},
+    )
+    ex = ToolExecutor(
+        registry=reg,
+        policy=ToolPolicy.normal(),
+        reversibility="observe",
+        mutation_store=MutationStore(":memory:"),
+        prior_value_capturer=_RecordingCapturer(),
+    )
+    ctx = RunContext(budget=RunBudget(max_tool_calls=0))
+    result = ex.execute(ctx, "vault.write", {"path": "/p.md"})
+    assert result.success is False
+    assert result.error_code is ToolErrorCode.BUDGET_EXCEEDED
+    assert captured == []  # capturer must NOT have run
+
+
+def test_exhausted_budget_skips_sandbox_resolution():
+    """Regression: an exhausted budget must be rejected before the sandbox
+    factory is invoked (sandbox spin-up is an execution-adjacent side effect)."""
+    from brain.kernel.run_context import RunBudget
+    from brain.kernel.sandbox import SandboxablePreference
+
+    invoked: list[int] = []
+
+    def _recording_factory(*_a, **_k):
+        invoked.append(1)
+        raise AssertionError("sandbox factory must not run on budget denial")
+
+    reg = ToolRegistry()
+    # READ_ONLY passes policy in NORMAL mode; sandbox_preference=REQUIRE forces
+    # sandbox resolution (step 7), which the step-5 budget gate must preempt.
+    reg.register(
+        ToolSpec(
+            tool_id="x.run",
+            name="run",
+            safety_class=SafetyClass.READ_ONLY,
+            sandbox_preference=SandboxablePreference.REQUIRE,
+            max_retries=0,
+        ),
+        lambda **_: {"ok": True},
+    )
+    ex = ToolExecutor(registry=reg, policy=ToolPolicy.normal(), sandbox_factory=_recording_factory)
+    ctx = RunContext(budget=RunBudget(max_tool_calls=0))
+    result = ex.execute(ctx, "x.run", {})
+    assert result.success is False
+    assert result.error_code is ToolErrorCode.BUDGET_EXCEEDED
+    assert invoked == []

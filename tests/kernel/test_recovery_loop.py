@@ -262,3 +262,34 @@ def test_registry_resolver_reads_spec_mode():
 def test_registry_resolver_unknown_tool_defaults_human():
     resolver = registry_approval_resolver(ToolRegistry())
     assert resolver(_ref("c1", ["a"])) is RecoveryApprovalMode.HUMAN
+
+
+def test_dispatcher_escalated_maps_to_escalation_not_failed():
+    """Regression: a dispatcher 'escalated' outcome (e.g. concurrent reversal
+    still in flight) must record an escalation, not a failed reversal."""
+    from brain.kernel.compensation import CompensationAction, DispatchOutcome
+    from brain.kernel.error_classifier import ErrorKind
+
+    class _StubDispatcher:
+        def issue_reversal(self, ctx, *, call_id, reversal_executor):
+            return DispatchOutcome(
+                kind="escalated",
+                verdict=ErrorKind.UNKNOWN,
+                action=CompensationAction.ISSUE_REVERSAL,
+                mutation_id="m",
+                detail="concurrent reversal still in flight",
+            )
+
+    store = MutationStore(":memory:")
+    store.emit(_ref("c1", ["a"]), run_id="run_x")
+    ds = _CaptureStore()
+    loop = RecoveryLoop(
+        mutation_store=store,
+        dispatcher=_StubDispatcher(),
+        reversal_runner=lambda m: True,
+        approval_resolver=lambda m: RecoveryApprovalMode.AUTO,
+        decision_store=ds,
+    )
+    outs = loop.handle(run_id="run_x", assumption_ref="a")
+    assert outs[0].disposition == "escalated"
+    assert ds.records[-1].decision_key == "kernel.recovery.escalation"
