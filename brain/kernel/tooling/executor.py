@@ -1,15 +1,26 @@
 """ToolExecutor — governed, traced, retrying tool execution.
 
-The ToolExecutor is the kernel's single choke-point for tool calls.
-Every call goes through:
-  1. Registry lookup (spec must exist)
-  2. Policy evaluation (deny / require-approval / allow)
-  3. Availability and callable checks
-  4. Budget check (remaining tool calls in RunContext)
-  5. Execution (callable from registry, with timeout + retry)
-  6. Emit structured log / trace
-  7. Update RunContext accumulators
-  8. Return ToolResult
+The ToolExecutor is the kernel's single choke-point for tool calls. The pipeline
+upholds one invariant: **a call that does not execute produces no side effects.**
+Pure denial gates run first; the atomic budget claim is taken before any
+side-effecting step; every later pre-execution denial refunds it; and the
+costliest side effect (prior-value capture) runs last, after the final gate.
+
+  1. Registry lookup (spec must exist)              — pure
+  2. Contract / policy evaluation                   — pure
+  3. Availability and callable checks               — pure
+  4. (locate callable)                              — pure
+  5. Budget claim (ATOMIC)                          — exhausted ⇒ nothing runs
+  6. Pre-hooks (may mutate args/counters)           — cancel ⇒ refund budget
+  6a. Blast-radius reservation (enforce)            — denied ⇒ refund budget
+  6b. Sandbox resolution                            — unavailable ⇒ refund + release
+  6c. Prior-value capture                           — only for calls that will run
+  8. Execute (with timeout + retry); commit/release the reservation on the result
+  9. Emit structured log / trace; return ToolResult
+
+Note: pre-hooks must run before the blast-radius check (the cap reads the *final*
+post-hook args), so a call denied by blast-radius/sandbox will have run its
+pre-hooks. Budget exhaustion, however, is gated before pre-hooks.
 """
 
 from __future__ import annotations
