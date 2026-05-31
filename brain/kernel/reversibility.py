@@ -220,9 +220,17 @@ def check_blast_radius(
 ) -> str | None:
     """Return a denial reason if this call would exceed a per-run cap, else None.
 
-    Counts prior committed mutations for ``(run_id, tool_id)`` in *store* and
+    Counts prior *committed* mutations for ``(run_id, tool_id)`` in *store* and
     sums their values; enforces ``ReversalSpec.blast_radius``. Cheap and
-    side-effect-free — called at claim time, before execution.
+    side-effect-free — the read-only Phase-1 check, before any reservation.
+
+    PLANNED rows are excluded: a PLANNED row is a *provisional* hold taken by a
+    concurrent in-flight call (see :meth:`MutationStore.reserve_blast_radius`)
+    that releases on any non-commit, so it may never become real cap usage.
+    Counting it here would let a doomed call's pending reservation deny a valid
+    concurrent call. The atomic :meth:`MutationStore.reserve_blast_radius` (which
+    *does* count PLANNED rows under its lock) is the authority for pending
+    reservations and concurrent races.
     """
     radius = spec.resolved_reversal().blast_radius
     if radius.max_calls_per_run is None and radius.max_value_per_run is None:
@@ -230,7 +238,11 @@ def check_blast_radius(
     if store is None:
         return None
 
-    prior = store.query(run_id=ctx.run_id, tool_id=spec.tool_id)
+    prior = [
+        m
+        for m in store.query(run_id=ctx.run_id, tool_id=spec.tool_id)
+        if m.state is not MutationState.PLANNED
+    ]
     if radius.max_calls_per_run is not None and len(prior) >= radius.max_calls_per_run:
         return (
             f"blast-radius: {spec.tool_id} already ran {len(prior)} time(s) this run "

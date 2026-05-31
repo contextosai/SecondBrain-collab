@@ -653,6 +653,79 @@ def test_doomed_call_does_not_block_concurrent_valid_call_via_blast():
     assert results["A"].error_code is ToolErrorCode.PERMISSION_DENIED
 
 
+def test_doomed_sandbox_call_holds_no_blast_reservation_while_pending():
+    """Regression (P1): a call parked in the required-sandbox factory (which will
+    fail) must hold NO blast reservation while pending — the blast reserve is the
+    LAST Phase-2 step (after sandbox), so a doomed call holds nothing a concurrent
+    valid call could be blocked by, and the Phase-1 read check never sees a stray
+    PLANNED row. Pre-fix, the reserve ran before the factory and a PLANNED row
+    would exist here."""
+    import threading
+
+    from brain.kernel.contracts import BlastRadius, ReversalClass, ReversalSpec
+    from brain.kernel.reversibility import MutationState, MutationStore
+    from brain.kernel.sandbox import SandboxablePreference, SandboxUnavailable
+
+    in_factory = threading.Event()
+    release = threading.Event()
+
+    def factory(*_a, **_k):
+        in_factory.set()
+        release.wait(timeout=5)
+        raise SandboxUnavailable("no platform sandbox")
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="net.ping",
+            name="ping",
+            safety_class=SafetyClass.NETWORK,
+            sandbox_preference=SandboxablePreference.REQUIRE,
+            max_retries=0,
+            reversal=ReversalSpec(
+                reversal_class=ReversalClass.REVERSIBLE,
+                blast_radius=BlastRadius(max_calls_per_run=1),
+            ),
+        ),
+        lambda **_: {"ok": True},
+    )
+    store = MutationStore(":memory:")
+    ex = ToolExecutor(
+        reg,
+        ToolPolicy.normal(),
+        reversibility="enforce",
+        mutation_store=store,
+        sandbox_factory=factory,
+    )
+
+    box: dict[str, object] = {}
+
+    def run():
+        ctx = RunContext.create(budget=RunBudget(max_tool_calls=5))
+        box["run_id"] = ctx.run_id
+        box["result"] = ex.execute(ctx, "net.ping", {})
+
+    t = threading.Thread(target=run)
+    t.start()
+    assert in_factory.wait(timeout=5)  # A is parked inside the sandbox factory
+
+    # While A is parked (and doomed), it holds NO blast reservation.
+    run_id = box["run_id"]
+    planned = [
+        m
+        for m in store.query(run_id=run_id, tool_id="net.ping")
+        if m.state is MutationState.PLANNED
+    ]
+    assert planned == []
+
+    release.set()
+    t.join()
+    assert box["result"].success is False
+    assert box["result"].error_code is ToolErrorCode.UNAVAILABLE
+    # Nothing committed either — the cap stays fully free.
+    assert store.query(run_id=run_id, tool_id="net.ping") == []
+
+
 def test_pending_rate_limit_reservation_does_not_block_concurrent_valid_call():
     """Regression (the decisive case): a call that reserves rate-limit quota and
     then cancels later in the pipeline must NOT block a concurrent valid call.

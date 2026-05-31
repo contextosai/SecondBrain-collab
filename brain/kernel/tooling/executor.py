@@ -18,9 +18,9 @@ reservation, runs heavy setup, or blocks a concurrent valid call:
   Phase 2 — atomic reservations + heavy setup (the call will execute modulo an
   atomic-race loss; each reservation releases on a later failure):
     9.  Budget claim (ATOMIC)                        — lost race ⇒ deny
-    10. Blast-radius RESERVE (enforce, ATOMIC)       — lost race ⇒ refund
-    11. Pre-hook commit() (ATOMIC admission reserve) — lost race ⇒ refund + release + rollback
-    12. Sandbox resolution                          — unavailable ⇒ refund + release + rollback
+    10. Sandbox resolution (heavy factory)           — unavailable ⇒ refund (no reservation held)
+    11. Pre-hook commit() (ATOMIC admission reserve) — lost race ⇒ refund + rollback
+    12. Blast-radius RESERVE (enforce, ATOMIC)       — lost race ⇒ refund + rollback
     13. Prior-value capture                         — only for calls that will run
     8'. Execute (timeout + retry); commit/release the reservation on the result
     9'. Emit structured log / trace; return ToolResult
@@ -30,17 +30,23 @@ its own (exhausted budget, unavailable tool, cancelled pre-hook, rate limit at
 capacity, blast cap already reached) is evaluated in Phase 1 using only
 read-only/pure operations — so a doomed call neither reserves a blast slot, nor
 spins up a sandbox, nor increments a rate-limit counter, and therefore cannot
-block a concurrent valid call. Phase 2 then takes the atomic reservations and
-runs the heavy setup; the only denials left there are concurrent-race losses,
-each of which refunds/releases what it took. ``before()`` must precede the
-blast-radius check because the cap reads the final post-hook args; a stateful
-admission hook splits into ``check()`` (Phase 1, read-only, may deny at
-capacity) and ``commit()`` (Phase 2, fast atomic reserve) with ``rollback`` as
-the release. The one documented residual concerns the *budget* claim alone:
-because it guards the heavy setup it is held from step 9 across sandbox/capture,
-so a Phase-2 denial refunds it but a concurrent call racing that window may see
-a transient BUDGET_EXCEEDED — the irreducible cost of keeping sandbox/capture
-off the budget-race loser's path.
+block a concurrent valid call. The Phase-1 blast check counts only *committed*
+cap usage (it ignores another in-flight call's provisional PLANNED reservation,
+which may never commit). Phase 2 then takes the atomic reservations and runs the
+heavy setup; the only denials left there are concurrent-race losses, each of
+which refunds/releases what it took. Reservation ORDER in Phase 2 matters: the
+sandbox factory runs first (right after the budget claim) and the admission
+commit + blast reserve are taken LAST, immediately before capture/execute — so
+no blast/admission reservation is ever held across the (heavy, can-fail) sandbox
+factory, where a doomed call could otherwise block a concurrent valid one.
+``before()`` must precede the blast check because the cap reads the final
+post-hook args; a stateful admission hook splits into ``check()`` (Phase 1,
+read-only, may deny at capacity) and ``commit()`` (Phase 2, fast atomic reserve)
+with ``rollback`` as the release. The one documented residual concerns the
+*budget* claim alone: because it guards the heavy setup it is held from step 9
+across sandbox/capture, so a Phase-2 denial refunds it but a concurrent call
+racing that window may see a transient BUDGET_EXCEEDED — the irreducible cost of
+keeping sandbox/capture off the budget-race loser's path.
 """
 
 from __future__ import annotations
@@ -427,8 +433,9 @@ class ToolExecutor:
                 return result
 
         # ── 8. Blast-radius read-only check — a deterministic over-cap (enough
-        # already committed this run) denies here, holding nothing, before the
-        # atomic reserve at step 10.
+        # already *committed* this run; check_blast_radius ignores another call's
+        # provisional PLANNED holds) denies here, holding nothing, before the
+        # atomic reserve at step 12.
         if self._reversibility == "enforce" and self._mutation_store is not None:
             blast_denial = check_blast_radius(spec, args, ctx, self._mutation_store)
             if blast_denial is not None:
@@ -473,82 +480,14 @@ class ToolExecutor:
             )
             return result
 
-        # ── 10. Blast-radius RESERVE (enforce only) — ATOMIC check-and-reserve
-        # on the finalized args; "" = no caps, an id = reserved, None = lost the
-        # concurrent race (the deterministic over-cap was already rejected at
-        # step 8). A race loss refunds the budget claim.
-        if self._reversibility == "enforce" and self._mutation_store is not None:
-            reservation_id = self._mutation_store.reserve_blast_radius(
-                run_id=ctx.run_id, tool_id=tool_id, args=args, spec=spec
-            )
-            if reservation_id is None:
-                ctx.budget.release_tool_call()
-                latency = (time.perf_counter() - start) * 1000
-                result = ToolResult.error(
-                    tool_id=tool_id,
-                    code=ToolErrorCode.BUDGET_EXCEEDED,
-                    message=f"blast-radius cap exceeded for {tool_id!r} this run.",
-                    latency_ms=latency,
-                    trace_id=ctx.trace_id,
-                    span_id=span_id,
-                )
-                self._emit(
-                    ctx,
-                    tool_id,
-                    args,
-                    result,
-                    spec=spec,
-                    decision=decision,
-                    contract_status=contract_status,
-                )
-                return result
-
-        # ── 11. Pre-hook commit() — ATOMIC admission reserve. Step 7 already
-        # rejected deterministic over-limit calls, so this only loses on a
-        # genuine concurrent race; a loss refunds the budget claim, releases the
-        # blast reservation, and rolls back any earlier commit() in this call.
-        # Runs before sandbox so a race-denied call still spins up no sandbox.
-        committed_hooks: list[Any] = []
-        for pre in ran_pre_hooks:
-            commit = getattr(pre, "commit", None)
-            if commit is None:
-                continue
-            try:
-                commit(spec, args, ctx)
-                committed_hooks.append(pre)
-            except Exception as hook_exc:  # noqa: BLE001
-                self._rollback_pre_hooks(committed_hooks, spec, args, ctx)
-                ctx.budget.release_tool_call()
-                self._release_reservation(reservation_id)
-                latency = (time.perf_counter() - start) * 1000
-                result = ToolResult.error(
-                    tool_id=tool_id,
-                    code=ToolErrorCode.PERMISSION_DENIED,
-                    message=f"Pre-hook admission denied: {hook_exc}",
-                    latency_ms=latency,
-                    trace_id=ctx.trace_id,
-                    span_id=span_id,
-                )
-                self._emit(
-                    ctx,
-                    tool_id,
-                    args,
-                    result,
-                    spec=spec,
-                    decision=decision,
-                    contract_status=contract_status,
-                )
-                return result
-
-        # ── 12. Sandbox resolution — heavy setup (factory invocation), so it
-        # runs only after every denial check and reservation has passed. A
-        # required-but-unavailable sandbox refunds the claim, releases the blast
-        # reservation, and rolls back the admission commits.
+        # ── 10. Sandbox resolution — heavy setup (factory invocation). Runs
+        # right after the budget claim (so a budget-race loser never spins one
+        # up) but BEFORE any blast/admission reservation, so a required-but-
+        # unavailable sandbox — or a slow factory — holds no reservation a
+        # concurrent valid call needs; it only refunds the budget claim.
         sandbox_decision = self._resolve_sandbox(spec, ctx)
         if sandbox_decision is _SANDBOX_REQUIRED_UNAVAILABLE:
-            self._rollback_pre_hooks(committed_hooks, spec, args, ctx)
             ctx.budget.release_tool_call()
-            self._release_reservation(reservation_id)
             latency = (time.perf_counter() - start) * 1000
             result = ToolResult.error(
                 tool_id=tool_id,
@@ -571,6 +510,77 @@ class ToolExecutor:
                 contract_status=contract_status,
             )
             return result
+
+        # ── 11. Pre-hook commit() — ATOMIC admission reserve. Step 7 already
+        # rejected deterministic over-limit calls, so this only loses on a
+        # genuine concurrent race; a loss refunds the budget claim and rolls back
+        # any earlier commit() in this call. Taken AFTER sandbox so no admission
+        # reservation is held across the (heavy, can-fail) sandbox factory.
+        committed_hooks: list[Any] = []
+        for pre in ran_pre_hooks:
+            commit = getattr(pre, "commit", None)
+            if commit is None:
+                continue
+            try:
+                commit(spec, args, ctx)
+                committed_hooks.append(pre)
+            except Exception as hook_exc:  # noqa: BLE001
+                self._rollback_pre_hooks(committed_hooks, spec, args, ctx)
+                ctx.budget.release_tool_call()
+                latency = (time.perf_counter() - start) * 1000
+                result = ToolResult.error(
+                    tool_id=tool_id,
+                    code=ToolErrorCode.PERMISSION_DENIED,
+                    message=f"Pre-hook admission denied: {hook_exc}",
+                    latency_ms=latency,
+                    trace_id=ctx.trace_id,
+                    span_id=span_id,
+                )
+                self._emit(
+                    ctx,
+                    tool_id,
+                    args,
+                    result,
+                    spec=spec,
+                    decision=decision,
+                    contract_status=contract_status,
+                )
+                return result
+
+        # ── 12. Blast-radius RESERVE (enforce only) — the LAST reservation,
+        # right before capture/execute, so the visible PLANNED row is held only
+        # across the execution it accounts for — never across the sandbox factory
+        # or any still-can-deny step (which would let a doomed call block a
+        # concurrent valid one). ATOMIC check-and-reserve on the finalized args;
+        # "" = no caps, an id = reserved, None = lost the concurrent race (the
+        # deterministic over-cap was already rejected at step 8). A race loss
+        # refunds the budget claim and rolls back the admission commits.
+        if self._reversibility == "enforce" and self._mutation_store is not None:
+            reservation_id = self._mutation_store.reserve_blast_radius(
+                run_id=ctx.run_id, tool_id=tool_id, args=args, spec=spec
+            )
+            if reservation_id is None:
+                self._rollback_pre_hooks(committed_hooks, spec, args, ctx)
+                ctx.budget.release_tool_call()
+                latency = (time.perf_counter() - start) * 1000
+                result = ToolResult.error(
+                    tool_id=tool_id,
+                    code=ToolErrorCode.BUDGET_EXCEEDED,
+                    message=f"blast-radius cap exceeded for {tool_id!r} this run.",
+                    latency_ms=latency,
+                    trace_id=ctx.trace_id,
+                    span_id=span_id,
+                )
+                self._emit(
+                    ctx,
+                    tool_id,
+                    args,
+                    result,
+                    spec=spec,
+                    decision=decision,
+                    contract_status=contract_status,
+                )
+                return result
 
         # ── 6c. Prior-value capture — last; snapshot the final target just
         # before the mutation (post-hook args, so a path-redirecting hook can't

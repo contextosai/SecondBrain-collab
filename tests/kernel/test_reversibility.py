@@ -831,3 +831,33 @@ def test_blast_radius_caps_reversible_specs_with_no_handle():
     assert "blast-radius" in second.error_message
     rows = store.query(run_id=ctx.run_id, tool_id="net.ping")
     assert len(rows) == 1  # one cap-accounting row remained
+
+
+def test_check_blast_radius_ignores_planned_reservations():
+    """Regression: a provisional PLANNED reservation (held by a concurrent
+    in-flight call that may never commit) must NOT count toward the read-only
+    Phase-1 cap check — only committed usage does. Otherwise a doomed call's
+    pending reservation would deny a valid concurrent call. The atomic
+    reserve_blast_radius is the authority for pending reservations + races."""
+    spec = ToolSpec(
+        tool_id="net.ping",
+        name="ping",
+        safety_class=SafetyClass.NETWORK,
+        reversal=ReversalSpec(
+            reversal_class=ReversalClass.REVERSIBLE,
+            blast_radius=BlastRadius(max_calls_per_run=1),
+        ),
+    )
+    store = MutationStore(":memory:")
+    ctx = RunContext()
+
+    # A concurrent call holds a PLANNED reservation for the only slot.
+    rid = store.reserve_blast_radius(run_id=ctx.run_id, tool_id="net.ping", args={}, spec=spec)
+    assert rid  # reserved (non-empty id)
+
+    # The read-only check IGNORES that provisional hold — the cap is not yet used.
+    assert check_blast_radius(spec, {}, ctx, store) is None
+
+    # Once that reservation COMMITS, it is real usage and the check denies.
+    store.transition(rid, MutationState.COMMITTED)
+    assert check_blast_radius(spec, {}, ctx, store) is not None
