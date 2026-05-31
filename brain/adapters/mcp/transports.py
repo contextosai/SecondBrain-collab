@@ -74,6 +74,10 @@ def _get_http_client(base_url: str) -> Any:
             limits=httpx.Limits(max_keepalive_connections=5, max_connections=10),
             follow_redirects=True,
         )
+        # Egress for MCP (and every other httpx client) is enforced by the
+        # transport-universal guard installed at governance startup
+        # (brain.kernel.network_policy.install_httpx_egress_guard) — no per-client
+        # hook needed. See harness-audit #20.
         _HTTP_CLIENTS[base_url] = client
     except ImportError:
         logger.warning("mcp.http: httpx unavailable, falling back to urllib")

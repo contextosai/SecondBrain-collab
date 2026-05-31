@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1248.
+Total commands documented: 1257.
 
 ## Command families
 
@@ -79,6 +79,7 @@ Total commands documented: 1248.
 - [`sb gateway`](#sb-gateway)
 - [`sb gcal`](#sb-gcal)
 - [`sb gmail`](#sb-gmail)
+- [`sb governance`](#sb-governance)
 - [`sb graph`](#sb-graph)
 - [`sb grounded`](#sb-grounded)
 - [`sb habits`](#sb-habits)
@@ -5438,6 +5439,60 @@ List recent Gmail messages.
 ### `sb gmail profile`
 
 Show the authenticated Gmail account profile.
+
+
+## `sb governance`
+
+Inspect and operate the live agent governance gate.
+
+### `sb governance charter`
+
+Print the versioned charter (allowed / denied intents).
+
+### `sb governance killswitch`
+
+Break-glass kill switch (durable across processes).
+
+### `sb governance killswitch engage`
+
+Stop a scope now. ``*`` halts the whole agent.
+
+**Arguments:**
+
+- `scope`
+
+**Flags:**
+
+- `--reason` — Why the switch is engaged
+
+### `sb governance killswitch list`
+
+List engaged kill-switch scopes.
+
+### `sb governance killswitch release`
+
+Disengage the kill switch for a scope.
+
+**Arguments:**
+
+- `scope`
+
+### `sb governance release`
+
+Print the pinned release tuple (prompt / model / policy / tools / memory).
+
+### `sb governance retention`
+
+Purge events / chat messages older than the retention window (control #14).
+
+**Flags:**
+
+- `--days` — Override policies.log_retention_days for this run
+- `--apply` — Actually delete (default is a dry-run preview)
+
+### `sb governance status`
+
+Show the governing charter, enforcement mode, and engaged kill-switch scopes.
 
 
 ## `sb graph`

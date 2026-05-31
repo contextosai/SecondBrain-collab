@@ -71,10 +71,10 @@ class SourceFetcher:
     @staticmethod
     def _fetch_rss(url: str) -> list[SourceItem]:
         """Parse an RSS/Atom feed and return SourceItems."""
-        import urllib.request
+        from brain.kernel.network_policy import guarded_urlopen
 
         try:
-            with urllib.request.urlopen(url, timeout=15) as resp:
+            with guarded_urlopen(url, timeout=15) as resp:
                 xml_bytes = resp.read()
         except Exception:
             return []
@@ -128,9 +128,11 @@ class SourceFetcher:
         """Fetch a single web page and extract text."""
         import urllib.request
 
+        from brain.kernel.network_policy import guarded_urlopen
+
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "SecondBrain/1.0"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
+            with guarded_urlopen(req, timeout=15) as resp:
                 html = resp.read().decode("utf-8", errors="replace")
         except Exception:
             return []

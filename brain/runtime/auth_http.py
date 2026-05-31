@@ -181,7 +181,9 @@ def http_request(
     data = payload.encode("utf-8") if isinstance(payload, str) else payload
     req = urlrequest.Request(url, data=data, headers=merged_headers, method=method.upper())
     try:
-        with urlrequest.urlopen(req, timeout=timeout_s) as response:
+        from brain.kernel.network_policy import guarded_urlopen
+
+        with guarded_urlopen(req, timeout=timeout_s) as response:
             raw = response.read(MAX_RESPONSE_BYTES)
             text = raw.decode("utf-8", errors="replace")
             content_type = response.headers.get("Content-Type", "")
@@ -214,8 +216,10 @@ def http_request(
 def load_openapi_spec(spec_path_or_url: str) -> dict[str, Any]:
     """Load an OpenAPI document from a local path or URL."""
     if spec_path_or_url.startswith("http://") or spec_path_or_url.startswith("https://"):
+        from brain.kernel.network_policy import guarded_urlopen
+
         req = urlrequest.Request(spec_path_or_url, method="GET")
-        with urlrequest.urlopen(req, timeout=20) as response:
+        with guarded_urlopen(req, timeout=20) as response:
             raw = response.read(MAX_RESPONSE_BYTES).decode("utf-8", errors="replace")
     else:
         raw = Path(spec_path_or_url).read_text(encoding="utf-8")

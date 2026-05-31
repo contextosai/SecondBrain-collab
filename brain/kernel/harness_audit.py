@@ -13,9 +13,15 @@ marketing. It is deterministic (pure import/attribute checks, no network, no
 run state) so ``sb harness audit`` gives the same answer every time and can gate
 CI.
 
-Probes intentionally check *capability presence*, not per-run evidence: "does
-this runtime have a Tool Gateway?" not "did run X go through it". Per-run
-conformance is the job of trace review; this is the structural audit.
+Two probe classes. ``_probe_present`` checks *capability presence* (is the
+subsystem importable?). ``_probe_wired`` goes further — learning from the
+external ContextOS harness-audit skill's "no artifact, no pass" rule — and only
+passes a control when its primitive is **referenced by the live GovernanceGate
+and that gate is constructed at a live entry point**. A capability that exists
+in the kernel but is never wired into the agent the user actually hits scores
+PARTIAL, not PASS. That is the exact "built but bypassed" gap a presence-only
+probe misses. Per-run conformance is still the job of trace review; this is the
+structural + wiring audit.
 """
 
 from __future__ import annotations
@@ -23,6 +29,7 @@ from __future__ import annotations
 import importlib
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 from typing import Callable
 
 __all__ = [
@@ -110,6 +117,55 @@ def _probe_absent(note: str) -> Callable[[], tuple[ControlStatus, str]]:
 
     def _p() -> tuple[ControlStatus, str]:
         return ControlStatus.FAIL, note
+
+    return _p
+
+
+# ---------------------------------------------------------------------------
+# Wiring probes — "built ≠ enforced". A capability that is importable but never
+# wired into the live agent path is the exact gap the external harness-audit
+# skill flags: no artifact on the live boundary, no pass. These probes downgrade
+# such controls to PARTIAL until the primitive is referenced by the live
+# GovernanceGate *and* that gate is constructed at a live entry point.
+# ---------------------------------------------------------------------------
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+_LIVE_GATE_MODULE = "brain/agent/governance.py"
+_LIVE_ENTRY_POINTS = ("brain/serve/chat_runtime.py", "brain/cli/chat.py")
+
+
+def _file_contains(rel_path: str, token: str) -> bool:
+    try:
+        p = _REPO_ROOT / rel_path
+        return p.exists() and token in p.read_text(encoding="utf-8")
+    except Exception:  # noqa: BLE001 — absence is the signal
+        return False
+
+
+def _gate_is_live() -> bool:
+    """True if the GovernanceGate is actually constructed at a live entry point."""
+    return any(_file_contains(ep, "get_shared_gate") for ep in _LIVE_ENTRY_POINTS) or any(
+        _file_contains(ep, "build_governance_gate") for ep in _LIVE_ENTRY_POINTS
+    )
+
+
+def _probe_wired(
+    module: str,
+    *symbols: str,
+    gate_token: str,
+    note: str = "importable in the kernel but not enforced on the live agent path",
+) -> Callable[[], tuple[ControlStatus, str]]:
+    """PASS only when the capability is importable AND referenced by the live gate
+    AND the gate is constructed at a live entry point; PARTIAL when present but not
+    wired; FAIL when absent. This is the self-audit's no-artifact-no-pass rule."""
+
+    def _p() -> tuple[ControlStatus, str]:
+        ok, evidence = _present(module, *symbols)
+        if not ok:
+            return ControlStatus.FAIL, evidence
+        if _file_contains(_LIVE_GATE_MODULE, gate_token) and _gate_is_live():
+            return ControlStatus.PASS, f"{evidence} — enforced via live GovernanceGate"
+        return ControlStatus.PARTIAL, f"{evidence} — {note}"
 
     return _p
 
@@ -237,11 +293,12 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Context source registry",
         _O.CONTEXT_AWARE,
         _S.P1,
-        _probe_present(
+        _probe_wired(
             "brain.kernel.context_sources",
             "ContextSourceRegistry",
             "ContextSource",
             "Sensitivity",
+            gate_token="filter_eligible_facts",
         ),
     ),
     ControlSpec(
@@ -270,10 +327,11 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Memory read policy",
         _O.CONTEXT_AWARE,
         _S.P1,
-        _probe_present(
+        _probe_wired(
             "brain.kernel.memory_read_policy",
             "MemoryReadPolicy",
             "MemoryReadLog",
+            gate_token="check_memory_read",
         ),
     ),
     ControlSpec(
@@ -300,18 +358,19 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Policy engine",
         _O.POLICY_GOVERNED,
         _S.P0,
-        _probe_present("brain.kernel.execpolicy", "ExecPolicy"),
+        _probe_wired("brain.kernel.tooling.permissions", "ToolPolicy", gate_token="ToolPolicy"),
     ),
     ControlSpec(
         13,
         "Data classification",
         _O.POLICY_GOVERNED,
         _S.P1,
-        _probe_present(
+        _probe_wired(
             "brain.kernel.data_classification",
             "classify_text",
             "DataLabel",
             "Sensitivity",
+            gate_token="classify_text",
         ),
     ),
     ControlSpec(
@@ -319,7 +378,7 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Privacy controls",
         _O.POLICY_GOVERNED,
         _S.P1,
-        _probe_present("brain.kernel.secret_redactor", "SecretRedactor"),
+        _probe_wired("brain.kernel.secret_redactor", "SecretRedactor", gate_token="redact_logs"),
     ),
     # --- Tool-controlled ---
     ControlSpec(
@@ -327,17 +386,19 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Agent charter",
         _O.TOOL_CONTROLLED,
         _S.P1,
-        _probe_present(
-            "brain.kernel.agent_charter",
-            "AgentCharter",
-        ),
+        _probe_wired("brain.kernel.agent_charter", "AgentCharter", gate_token="AgentCharter"),
     ),
     ControlSpec(
         2,
         "Autonomy boundary",
         _O.TOOL_CONTROLLED,
         _S.P0,
-        _probe_present("brain.kernel.autonomy", "AutonomyMode", "compute_autonomy"),
+        _probe_wired(
+            "brain.kernel.autonomy",
+            "AutonomyMode",
+            "compute_autonomy",
+            gate_token="compute_autonomy",
+        ),
     ),
     ControlSpec(
         3,
@@ -379,7 +440,7 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Identity and authorization",
         _O.TOOL_CONTROLLED,
         _S.P0,
-        _probe_present("brain.agent_identity", "RunIdentity"),
+        _probe_wired("brain.agent_identity", "RunIdentity", gate_token="_mint_claim"),
     ),
     ControlSpec(
         19,
@@ -393,21 +454,30 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Network and sandbox controls",
         _O.TOOL_CONTROLLED,
         _S.P0,
-        _probe_present("brain.kernel.sandbox", "Sandbox"),
+        _probe_wired(
+            "brain.kernel.network_policy",
+            "install_httpx_egress_guard",
+            "assert_url_allowed",
+            gate_token="install_httpx_egress_guard",
+        ),
     ),
     ControlSpec(
         21,
         "Human approval",
         _O.TOOL_CONTROLLED,
         _S.P0,
-        _probe_present("brain.kernel.approvals", "ApprovalRegistry"),
+        _probe_wired("brain.kernel.approvals", "ApprovalRegistry", gate_token="record_approval"),
     ),
     ControlSpec(
         22,
         "Escalation path",
         _O.TOOL_CONTROLLED,
         _S.P1,
-        _probe_present("brain.kernel.compensation", "CompensationDispatcher"),
+        _probe_wired(
+            "brain.kernel.compensation",
+            "CompensationDispatcher",
+            gate_token="_bhava_escalation",
+        ),
     ),
     # --- Validated ---
     ControlSpec(

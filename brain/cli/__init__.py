@@ -59,6 +59,7 @@ from brain.cli import agents as _agents
 from brain.cli import antahkarana_cmd as _antahkarana_cmd
 from brain.cli import apple_cmd as _apple_cmd
 from brain.cli import approvals_cmd as _approvals_cmd
+from brain.cli import governance_cmd as _governance_cmd
 from brain.cli import asana_cmd as _asana_cmd
 from brain.cli import ask as _ask
 from brain.cli import autodata_cmd as _autodata_cmd
@@ -631,6 +632,7 @@ _quality.register(app)
 _quota_cmd.register(app)
 _policy_cmd.register(policy_app)
 _approvals_cmd.register(app)
+_governance_cmd.register(app)
 _profile_cmd.register(app)
 _proactivity_cmd.register(app)
 _habits_cmd.register(app)

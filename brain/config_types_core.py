@@ -429,6 +429,71 @@ class PolicySettings(BaseModel):
     )
     rules: list[PolicyRuleSettings] = Field(default_factory=list)
     redact_logs: bool = Field(
-        default=False,
+        default=True,
         description="Redact PII (emails, phones, SSNs, API keys) from event log entries",
+    )
+    governance_enabled: bool = Field(
+        default=True,
+        description=(
+            "Wire the live-path GovernanceGate (charter, tool policy, autonomy, "
+            "data classification, kill switch, memory-read, Antahkarana ethics) "
+            "into the chat agent harness"
+        ),
+    )
+    governance_enforce: bool = Field(
+        default=True,
+        description=(
+            "When True, governance gates actively block/escalate; when False they "
+            "run in shadow mode (decisions recorded, never blocking)"
+        ),
+    )
+    antahkarana_live: bool = Field(
+        default=True,
+        description=(
+            "Run the Antahkarana stack (Viveka ethics + Bhava-monitor escalation + "
+            "Karma feedback) inline on the live chat path"
+        ),
+    )
+    log_retention_days: int = Field(
+        default=0,
+        description=(
+            "Delete events and chat messages older than this many days when "
+            "`sb governance retention --apply` runs. 0 disables retention (keep all)."
+        ),
+    )
+    egress_allowlist: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Hostnames a network tool may reach. Combined with egress_default_deny "
+            "this is the egress allowlist enforced at the HTTP-client layer."
+        ),
+    )
+    egress_default_deny: bool = Field(
+        default=False,
+        description=(
+            "When True, network egress is denied unless the host matches "
+            "egress_allowlist — enforced at the HTTP client (not just arg inspection). "
+            "Recommended True for multi-user/production deployments."
+        ),
+    )
+    principal_roles: dict[str, str] = Field(
+        default_factory=dict,
+        description=(
+            "Map of principal id (user id / email) → governance role "
+            "(owner | member | guest). Drives per-principal identity scopes and the "
+            "retrieval sensitivity ceiling. Principals not listed use "
+            "default_principal_role."
+        ),
+    )
+    default_principal_role: str = Field(
+        default="owner",
+        description=(
+            "Role for principals not in principal_roles. 'owner' (single-user) grants "
+            "the full toolset + CONFIDENTIAL clearance; set to 'guest' for multi-user "
+            "deployments so unknown principals are read-only + PUBLIC."
+        ),
+    )
+    identity_ttl_s: int = Field(
+        default=3600,
+        description="Lifetime (seconds) of a minted run-identity claim before re-mint.",
     )

@@ -91,3 +91,40 @@ def test_to_dict_is_json_safe():
     assert data["total"] == 40
     assert len(data["controls"]) == 40
     assert {o["outcome"] for o in data["outcomes"]} == {o.value for o in Outcome}
+
+
+def test_probe_wired_passes_when_referenced_in_live_gate():
+    """A wired control passes only because its primitive is referenced by the
+    live GovernanceGate AND the gate is constructed at a live entry point."""
+    from brain.kernel.harness_audit import _gate_is_live, _probe_wired
+
+    assert _gate_is_live() is True  # gate constructed in chat_runtime / cli.chat
+    status, evidence = _probe_wired(
+        "brain.kernel.agent_charter", "AgentCharter", gate_token="AgentCharter"
+    )()
+    assert status is ControlStatus.PASS
+    assert "live GovernanceGate" in evidence
+
+
+def test_probe_wired_partial_when_built_but_not_wired():
+    """The key upgrade: a real, importable capability that is NOT referenced by
+    the live gate scores PARTIAL — the 'built but bypassed' gap a presence-only
+    probe would wrongly pass."""
+    from brain.kernel.harness_audit import _probe_wired
+
+    status, evidence = _probe_wired(
+        "brain.kernel.agent_charter",
+        "AgentCharter",
+        gate_token="a_symbol_not_in_the_live_gate_xyz",
+    )()
+    assert status is ControlStatus.PARTIAL
+    assert "not enforced on the live agent path" in evidence
+
+
+def test_probe_wired_fails_when_absent():
+    from brain.kernel.harness_audit import _probe_wired
+
+    status, _ = _probe_wired(
+        "brain.kernel.agent_charter", "NoSuchSymbol", gate_token="AgentCharter"
+    )()
+    assert status is ControlStatus.FAIL

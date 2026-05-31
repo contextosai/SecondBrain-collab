@@ -53,6 +53,8 @@ def _make_spawn_fn() -> Callable[..., Any]:
                 file_hash_store=get_file_hash_store(),
             )
 
+            from brain.agent.governance import subagent_gate
+
             def harness_factory(cfg: SubAgentConfig) -> AgentHarness:
                 return AgentHarness(
                     provider=provider,
@@ -63,6 +65,7 @@ def _make_spawn_fn() -> Callable[..., Any]:
                     trace_state_dir=settings.paths.state_dir,
                     trace_surface="spawn_tool_subagent",
                     trace_runner_kind="agentic",
+                    governance=subagent_gate(settings, "subagent"),
                 )
 
             registry_inst = SubAgentRegistry(max_concurrent=3)

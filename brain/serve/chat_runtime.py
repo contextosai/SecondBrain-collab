@@ -1065,6 +1065,26 @@ def _link_project_session_if_needed(
     )
 
 
+def _governance_gate_for(
+    settings: Any, *, provider: str, model: str, tools: Any, actor_id: str = "local_owner"
+) -> "Any | None":
+    """The live GovernanceGate bound to the request's principal, or None if disabled.
+
+    Shares one process-cached base gate (Antahkarana stack, kill switch, charter)
+    and binds it to the turn's principal so identity scopes (#18) and the retrieval
+    sensitivity ceiling (#5) reflect that user's role."""
+    from brain.agent.governance import get_shared_gate
+
+    base = get_shared_gate(
+        settings, agent_name="chat_agent", provider=provider, model=model, tools=tools
+    )
+    if base is None:
+        return None
+    roles = dict(getattr(settings.policies, "principal_roles", {}) or {})
+    role = roles.get(actor_id, getattr(settings.policies, "default_principal_role", "owner"))
+    return base.for_principal(actor_id, role)
+
+
 def build_chat_harness(
     services: ServeServices,
     req: ChatSendRequest,
@@ -1148,6 +1168,9 @@ def build_chat_harness(
         system_prompt=system_prompt,
         stream=stream,
         redact_logs=settings.policies.redact_logs,
+        governance=_governance_gate_for(
+            settings, provider=req.provider, model=model_name, tools=tools, actor_id=actor_id
+        ),
     )
     top_k = int(effective["top_k"] if effective["top_k"] is not None else profile.top_k)
     return harness, session_store, model_name, profile_name, max(1, top_k)

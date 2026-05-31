@@ -31,6 +31,7 @@ from brain.prompts.hashing import stable_render_hash
 
 if TYPE_CHECKING:
     from brain.agent.callbacks import AgentCallbacks
+    from brain.agent.governance import GovernanceGate
     from brain.agent.harness import TurnResult
     from brain.decisions.store import RuntimeDecisionStore
     from brain.intelligence import AutonomousResearchLearner
@@ -64,6 +65,7 @@ class TurnFinalizer:
         prompt_version: str,
         prompt_tags: frozenset[str],
         redact_logs: bool = False,
+        governance: "GovernanceGate | None" = None,
     ) -> None:
         self._event_log = event_log
         self._callbacks = callbacks
@@ -75,6 +77,7 @@ class TurnFinalizer:
         self._prompt_version = prompt_version
         self._prompt_tags = prompt_tags
         self._redact_logs = redact_logs
+        self._governance = governance
 
     # ------------------------------------------------------------------ #
     # Public API
@@ -113,6 +116,8 @@ class TurnFinalizer:
         degradation_reason: str = "",
         responding_provider: str = "",
         provider_failures: "list[dict[str, str]] | None" = None,
+        intent_id: str = "chat.general",
+        run_id: str = "",
     ) -> "TurnResult":
         """Execute all terminal side effects and return a ``TurnResult``.
 
@@ -124,6 +129,44 @@ class TurnFinalizer:
         text = final_text
         if show_citations:
             text = _append_citations(text, local_citations, web_citations)
+
+        # ---- Governance output gate (Viveka ethics + Bhava-monitor handoff) ----
+        # Online validation before the answer leaves the harness (#28); a Bhava
+        # human-handoff recommendation appends an escalation disclosure (#22).
+        if self._governance is not None and text:
+            try:
+                out = self._governance.check_output(
+                    text,
+                    session_id=session_id,
+                    intent_id=intent_id,
+                    citation_count=len(local_citations or []) + len(web_citations or []),
+                )
+                if not out.allowed:
+                    text = out.text
+                    terminal_reason = "governance_block"
+                    self._event_log.log_event(
+                        event_type="governance.output_block",
+                        actor="governance",
+                        session_id=session_id,
+                        outputs={
+                            "reason": out.reason,
+                            "policy_decision_id": out.policy_decision_id,
+                        },
+                        status="blocked",
+                    )
+                elif out.escalate:
+                    if out.disclosure:
+                        text = f"{text}\n\n_{out.disclosure}_"
+                    terminal_reason = "escalated"
+                    self._event_log.log_event(
+                        event_type="governance.escalation",
+                        actor="governance",
+                        session_id=session_id,
+                        outputs={"reason": out.reason},
+                        status="escalated",
+                    )
+            except Exception:
+                logger.debug("governance output gate failed (fail-open)", exc_info=True)
 
         if input_tokens or output_tokens or cache_read_tokens or cache_creation_tokens:
             usage_payload = {
@@ -199,6 +242,40 @@ class TurnFinalizer:
                 elapsed_ms=elapsed_ms,
                 turn_number=turn_number,
             )
+
+        # ---- Business measurement (#39) + correlation (#3/#31) ----
+        # One durable outcome row per turn, joinable by run_id (trace_id) and tagged
+        # with intent_id + release fingerprint so success/cost compare across releases.
+        try:
+            release_fp = (
+                self._governance.release_fingerprint() if self._governance is not None else ""
+            )
+            success = terminal_reason in {"end_turn"} and bool(text)
+            deflected = terminal_reason != "escalated"
+            grounded = bool(local_citations or web_citations)  # grounding signal (#7)
+            self._event_log.log_event(
+                event_type="business.outcome",
+                actor="agent",
+                session_id=session_id,
+                trace_id=run_id or None,
+                outputs={
+                    "success": success,
+                    "deflected": deflected,
+                    "grounded": grounded,
+                    "terminal_reason": terminal_reason,
+                    "input_tokens": int(input_tokens or 0),
+                    "output_tokens": int(output_tokens or 0),
+                    "cost_usd": round(float(cost_usd or 0.0), 8),
+                },
+                metadata={
+                    "intent_id": intent_id,
+                    "run_id": run_id,
+                    "release_fingerprint": release_fp,
+                },
+                latency_ms=int(elapsed_ms or 0),
+            )
+        except Exception:
+            logger.debug("failed to emit business.outcome event", exc_info=True)
 
         self._callbacks.on_turn_end(session_id)
 

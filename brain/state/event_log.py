@@ -459,6 +459,27 @@ class EventLog:
             ).fetchall()
             return [dict(row) for row in rows]
 
+    def purge_older_than(self, days: int) -> dict[str, int]:
+        """Delete events and chat messages older than *days*; return rows removed.
+
+        The deletion path for harness-audit control #14 (retention / purpose
+        limitation). ``days <= 0`` is a no-op (retention disabled). Timestamps are
+        ISO-8601, so a lexicographic ``<`` compares correctly.
+        """
+        if days <= 0:
+            return {"events": 0, "chat_messages": 0}
+        from datetime import timedelta
+
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=int(days))).isoformat()
+        removed: dict[str, int] = {}
+        with get_connection(self.db_path) as conn:
+            removed["events"] = conn.execute("DELETE FROM events WHERE ts < ?", (cutoff,)).rowcount
+            removed["chat_messages"] = conn.execute(
+                "DELETE FROM chat_messages WHERE created_at < ?", (cutoff,)
+            ).rowcount
+            conn.commit()
+        return removed
+
     def log_event(
         self,
         event_type: str,

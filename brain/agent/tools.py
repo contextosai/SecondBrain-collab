@@ -1447,6 +1447,15 @@ class AgentToolRegistry:
 
         previous_run_context = getattr(self._active_run_context, "value", None)
         self._active_run_context.value = run_context
+        # Attribute any outbound egress this tool makes to the tool name in the
+        # network audit log (harness-audit #20/#30).
+        try:
+            from brain.kernel.network_policy import reset_active_tool, set_active_tool
+
+            _egress_token = set_active_tool(name)
+        except Exception:
+            reset_active_tool = None  # type: ignore[assignment]
+            _egress_token = None
         try:
             raw = self.tools[name].fn(arguments)
         except Exception as exc:  # silent-ok: fail-soft, surface via metric/log elsewhere
@@ -1464,6 +1473,8 @@ class AgentToolRegistry:
             )
         finally:
             self._active_run_context.value = previous_run_context
+            if reset_active_tool is not None and _egress_token is not None:
+                reset_active_tool(_egress_token)
 
         result = self._contract_from_raw_result(
             tool_name=name,
@@ -1733,6 +1744,20 @@ class AgentToolRegistry:
         if name in self._mcp_alias_metadata:
             return not bool(self._mcp_alias_metadata[name].get("read_only"))
         return self._tool_surface_kind(name, arguments) == "write"
+
+    # -- public accessors for the governance gate --------------------------
+
+    def safety_class_label(self, name: str, arguments: dict[str, Any] | None = None) -> str:
+        """Public alias for the resolved safety-class label of a tool call.
+
+        Used by the harness governance gate so it classifies risk with the same
+        source of truth the write-confirmation gate uses (no duplicate logic).
+        """
+        return self._get_tool_safety_class(name, arguments)
+
+    def is_write_call(self, name: str, arguments: dict[str, Any]) -> bool:
+        """Public alias for :meth:`_is_write_call`."""
+        return self._is_write_call(name, arguments)
 
     def _describe_capability(self, name: str) -> Any:
         spec = self.tools.get(name) or self._deferred_tools.get(name)

@@ -128,6 +128,11 @@ class TurnRuntimeState:
     permission_denials: list[str] = field(default_factory=list)
     """Tool names that were denied by the user (plan mode) or a pre-hook this turn."""
 
+    # ----- Governance decisions (one per gated tool call this turn) --------
+    governance_decisions: list[dict[str, Any]] = field(default_factory=list)
+    """Per-tool governance verdicts: tool, allowed, requires_confirmation,
+    autonomy_mode, policy_decision_id, data_label."""
+
     # ----- Late-write gate ----------------------------------------------------
     _writes_open: bool = field(default=True, init=False, repr=False)
     _writes_lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)

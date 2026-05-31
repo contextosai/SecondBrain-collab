@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from brain.a2a.models import A2AMessage, A2AProtocolMessage
+from brain.agent.governance import subagent_gate as _subagent_gate
 from brain.agent.harness import AgentHarness
 from brain.agent.prompts import PromptBuilder, PromptMode
 from brain.agent.tools import AgentToolRegistry
@@ -110,6 +111,7 @@ class LocalA2AAgentExecutor:
             trace_state_dir=self._settings.paths.state_dir,
             trace_surface="agent_builder",
             trace_runner_kind="agentic",
+            governance=_subagent_gate(self._settings, "agent_builder"),
         )
 
         turn = harness.run_turn(

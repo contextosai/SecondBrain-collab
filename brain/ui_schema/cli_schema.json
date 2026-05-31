@@ -133,6 +133,7 @@
         "gateway",
         "gcal",
         "gmail",
+        "governance",
         "graph",
         "grounded",
         "habits",
@@ -25505,6 +25506,201 @@
         "profile"
       ],
       "path_str": "sb gmail profile",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Inspect and operate the live agent governance gate.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "governance"
+      ],
+      "path_str": "sb governance",
+      "subcommands": [
+        "charter",
+        "killswitch",
+        "release",
+        "retention",
+        "status"
+      ]
+    },
+    {
+      "arguments": [],
+      "description": "Print the versioned charter (allowed / denied intents).",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "governance",
+        "charter"
+      ],
+      "path_str": "sb governance charter",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Break-glass kill switch (durable across processes).",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "governance",
+        "killswitch"
+      ],
+      "path_str": "sb governance killswitch",
+      "subcommands": [
+        "engage",
+        "list",
+        "release"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "default": "*",
+          "name": "scope",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "description": "Stop a scope now. ``*`` halts the whole agent.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--reason"
+          ],
+          "help": "Why the switch is engaged",
+          "name": "reason",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "governance",
+        "killswitch",
+        "engage"
+      ],
+      "path_str": "sb governance killswitch engage",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "List engaged kill-switch scopes.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "governance",
+        "killswitch",
+        "list"
+      ],
+      "path_str": "sb governance killswitch list",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "default": "*",
+          "name": "scope",
+          "required": false,
+          "type": "text"
+        }
+      ],
+      "description": "Disengage the kill switch for a scope.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "governance",
+        "killswitch",
+        "release"
+      ],
+      "path_str": "sb governance killswitch release",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Print the pinned release tuple (prompt / model / policy / tools / memory).",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "governance",
+        "release"
+      ],
+      "path_str": "sb governance release",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Purge events / chat messages older than the retention window (control #14).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--days"
+          ],
+          "help": "Override policies.log_retention_days for this run",
+          "name": "days",
+          "required": false,
+          "type": "integer"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--apply"
+          ],
+          "help": "Actually delete (default is a dry-run preview)",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "apply",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "governance",
+        "retention"
+      ],
+      "path_str": "sb governance retention",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Show the governing charter, enforcement mode, and engaged kill-switch scopes.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "governance",
+        "status"
+      ],
+      "path_str": "sb governance status",
       "subcommands": []
     },
     {
@@ -61810,8 +62006,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1065,
-    "groups": 186,
-    "total": 1251
+    "commands": 1072,
+    "groups": 188,
+    "total": 1260
   }
 }

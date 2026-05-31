@@ -47,9 +47,43 @@ __all__ = [
     "reset_active_tool",
     "reset_default_network_policy_filter",
     "set_active_tool",
+    "set_egress_allowlist",
+    "egress_allowlist",
+    "assert_url_allowed",
+    "guarded_urlopen",
+    "install_httpx_egress_guard",
 ]
 
 _LOG = logging.getLogger("brain.kernel.network_policy")
+
+# Process-global egress allowlist (set by the governance gate from settings).
+# Consulted by _fallback_check_network so the process-wide NetworkPolicyFilter
+# enforces deny-by-default egress at the HTTP-client layer (harness-audit #20).
+_EGRESS_ALLOWLIST: frozenset[str] = frozenset()
+_EGRESS_DEFAULT_DENY: bool = False
+
+
+def set_egress_allowlist(hosts: object, *, default_deny: bool = False) -> None:
+    """Set the process egress allowlist + deny-by-default flag, then reset the
+    default filter so the new policy takes effect immediately."""
+    global _EGRESS_ALLOWLIST, _EGRESS_DEFAULT_DENY
+    try:
+        _EGRESS_ALLOWLIST = frozenset(str(h).lower() for h in (hosts or []) if str(h).strip())
+    except TypeError:
+        _EGRESS_ALLOWLIST = frozenset()
+    _EGRESS_DEFAULT_DENY = bool(default_deny)
+    reset_default_network_policy_filter()
+
+
+def egress_allowlist() -> tuple[str, ...]:
+    return tuple(sorted(_EGRESS_ALLOWLIST))
+
+
+def _egress_host_allowed(host: str) -> bool:
+    h = (host or "").strip().lower().split(":")[0]
+    if not h:
+        return True
+    return any(h == a or h.endswith("." + a) for a in _EGRESS_ALLOWLIST)
 
 
 # ---------------------------------------------------------------------------
@@ -189,6 +223,15 @@ def _fallback_check_network(host: str, protocol: str) -> dict[str, Any]:
             "decision": "forbidden",
             "matched_rules": ("fallback:rfc1918",),
             "justification": f"host {h!r} sits in RFC 1918 private space",
+            "heuristic_applied": True,
+        }
+    # Egress allowlist (deny-by-default) — harness-audit #20. Active when an
+    # allowlist is set or deny-by-default is on; an unlisted host is forbidden.
+    if (_EGRESS_DEFAULT_DENY or _EGRESS_ALLOWLIST) and not _egress_host_allowed(h):
+        return {
+            "decision": "forbidden",
+            "matched_rules": ("egress:not_allowlisted",),
+            "justification": f"host {h!r} is not on the egress allowlist",
             "heuristic_applied": True,
         }
     return {
@@ -442,14 +485,62 @@ _DEFAULT_FILTER: NetworkPolicyFilter | None = None
 _DEFAULT_FILTER_LOCK = threading.Lock()
 
 
+# Cloud-metadata / IMDS endpoints — pure SSRF targets with no legitimate agent
+# use. Blocked ALWAYS, regardless of ExecPolicy or allowlist config, because a
+# prompt-injected fetch of these is the classic credential-theft vector.
+_IMDS_HOSTS: frozenset[str] = frozenset(
+    {
+        "169.254.169.254",  # AWS / Azure / GCP IMDS
+        "metadata.google.internal",
+        "metadata.goog",
+        "100.100.100.200",  # Alibaba Cloud
+        "fd00:ec2::254",  # AWS IMDSv2 IPv6
+    }
+)
+
+
+def _egress_aware_check(host: str, protocol: str) -> dict[str, Any]:
+    """The universal egress decision (harness-audit #20). Order matters:
+
+    1. IMDS / cloud-metadata hosts are forbidden ALWAYS (SSRF hard stop).
+    2. When an allowlist / deny-by-default is configured, an unlisted host is
+       forbidden (covers localhost / RFC-1918 / arbitrary exfil in locked-down
+       mode) — this wins over ExecPolicy's default-allow.
+    3. Otherwise fall through to ExecPolicy / the built-in loopback fallback.
+
+    Installed as the default filter's check fn unconditionally so IMDS protection
+    and the audit trail apply to every outbound call, not only when an allowlist
+    is set."""
+    h = (host or "").strip().lower().split(":")[0]
+    if h in _IMDS_HOSTS:
+        return {
+            "decision": "forbidden",
+            "matched_rules": ("ssrf:cloud_metadata",),
+            "justification": f"cloud-metadata host {h!r} blocked (SSRF hard stop)",
+            "heuristic_applied": True,
+        }
+    if (_EGRESS_DEFAULT_DENY or _EGRESS_ALLOWLIST) and not _egress_host_allowed(h):
+        return {
+            "decision": "forbidden",
+            "matched_rules": ("egress:not_allowlisted",),
+            "justification": f"host {h!r} is not on the egress allowlist",
+            "heuristic_applied": True,
+        }
+    return _resolve_policy_check_fn()(host, protocol)
+
+
 def get_default_network_policy_filter() -> NetworkPolicyFilter:
-    """Return the process-wide default filter (created on first call)."""
+    """Return the process-wide default filter (created on first call).
+
+    Always uses :func:`_egress_aware_check` so IMDS/SSRF protection and the audit
+    trail apply universally; the allowlist / deny-by-default add the locked-down
+    enforcement on top (harness-audit #20)."""
 
     global _DEFAULT_FILTER
     if _DEFAULT_FILTER is None:
         with _DEFAULT_FILTER_LOCK:
             if _DEFAULT_FILTER is None:
-                _DEFAULT_FILTER = NetworkPolicyFilter()
+                _DEFAULT_FILTER = NetworkPolicyFilter(policy_check_fn=_egress_aware_check)
     return _DEFAULT_FILTER
 
 
@@ -459,3 +550,103 @@ def reset_default_network_policy_filter() -> None:
     global _DEFAULT_FILTER
     with _DEFAULT_FILTER_LOCK:
         _DEFAULT_FILTER = None
+
+
+# ---------------------------------------------------------------------------
+# Egress chokepoint — every outbound HTTP call in the agent routes through here
+# ---------------------------------------------------------------------------
+
+
+def assert_url_allowed(url: str, *, method: str = "GET") -> None:
+    """Check *url* against the process egress policy; raise if forbidden.
+
+    The single chokepoint for outbound HTTP (harness-audit #20). Blocks
+    loopback / RFC-1918 / cloud-metadata (SSRF) hosts always, the egress
+    allowlist when configured, and audits every call — regardless of which
+    HTTP client the tool uses. Tools that go through ``httpx`` use the request
+    hook instead; raw ``urllib`` / SDK callers call this first."""
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url if "://" in str(url) else f"//{url}", scheme="https")
+    host = parsed.hostname or ""
+    protocol = parsed.scheme or "https"
+    record = get_default_network_policy_filter().check(host=host, protocol=protocol, method=method)
+    if record.blocked:
+        raise NetworkPolicyError(
+            f"network policy forbids {protocol}://{host} "
+            f"(matched: {', '.join(record.matched_rules) or 'no-rule'})"
+        )
+
+
+def guarded_urlopen(req: Any, *, timeout: float = 30.0, opener: Any | None = None) -> Any:
+    """``urllib.request.urlopen`` wrapper that enforces the egress policy first.
+
+    Drop-in for ``urlrequest.urlopen(req, timeout=...)`` at every raw-urllib egress
+    site, so those paths get the same SSRF/allowlist/audit guarantees as httpx."""
+    import urllib.request as _u
+
+    url = getattr(req, "full_url", None) or (req if isinstance(req, str) else str(req))
+    method = req.get_method() if hasattr(req, "get_method") else "GET"
+    assert_url_allowed(url, method=method)
+    return (opener or _u).urlopen(req, timeout=timeout)
+
+
+# ---------------------------------------------------------------------------
+# Transport-universal httpx guard
+# ---------------------------------------------------------------------------
+
+_HTTPX_GUARD_INSTALLED = False
+
+
+def install_httpx_egress_guard() -> bool:
+    """Make egress enforcement transport-universal for **every** httpx client.
+
+    Patches ``httpx.HTTPTransport.handle_request`` and
+    ``httpx.AsyncHTTPTransport.handle_async_request`` so any httpx client — MCP,
+    connectors (asana/notion/github/…), or a future tool's own ``httpx.Client`` —
+    is checked, with no per-client opt-in (harness-audit #20).
+
+    Enforcement is **scoped to an active tool context** (:func:`active_tool`): a
+    tool's outbound call is gated, but the harness's own LLM-provider / telemetry
+    httpx calls (made outside any tool) are not — so deny-by-default never breaks
+    the agent's own model traffic. Idempotent; returns True if installed/active."""
+    global _HTTPX_GUARD_INSTALLED
+    if _HTTPX_GUARD_INSTALLED:
+        return True
+    try:
+        import httpx
+    except Exception:
+        return False
+
+    def _enforce(request: Any) -> None:
+        # Only gate egress that a tool initiated; leave provider/telemetry traffic.
+        if active_tool() is None:
+            return
+        try:
+            url = str(getattr(request, "url", ""))
+            method = getattr(request, "method", "GET") or "GET"
+        except Exception:
+            return
+        assert_url_allowed(url, method=method)
+
+    _sync_orig = httpx.HTTPTransport.handle_request
+
+    def _sync_guarded(self: Any, request: Any) -> Any:
+        _enforce(request)
+        return _sync_orig(self, request)
+
+    httpx.HTTPTransport.handle_request = _sync_guarded  # type: ignore[method-assign]
+
+    try:
+        _async_orig = httpx.AsyncHTTPTransport.handle_async_request
+
+        async def _async_guarded(self: Any, request: Any) -> Any:
+            _enforce(request)
+            return await _async_orig(self, request)
+
+        httpx.AsyncHTTPTransport.handle_async_request = _async_guarded  # type: ignore[method-assign]
+    except Exception:
+        pass
+
+    _HTTPX_GUARD_INSTALLED = True
+    return True

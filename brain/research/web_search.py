@@ -67,8 +67,10 @@ class DuckDuckGoBackend:
         params = urllib.parse.urlencode({"q": query, "kl": "us-en"})
         url = f"https://html.duckduckgo.com/html/?{params}"
         try:
+            from brain.kernel.network_policy import guarded_urlopen
+
             req = urllib.request.Request(url, headers={"User-Agent": self.user_agent})
-            with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+            with guarded_urlopen(req, timeout=self.timeout_s) as resp:
                 body = resp.read().decode("utf-8", errors="replace")
         except Exception as exc:  # network / parse / blocked
             logger.warning("duckduckgo search failed for %r: %s", query, exc)

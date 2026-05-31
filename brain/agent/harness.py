@@ -80,6 +80,7 @@ def _set_llm_span_output(otel_span: Any, *, result: ProviderResult) -> None:
 
 
 if TYPE_CHECKING:
+    from brain.agent.governance import GovernanceGate
     from brain.intelligence import AutonomousResearchLearner
     from brain.memory import MemoryExtractor, MemoryRetriever
 
@@ -120,11 +121,30 @@ SYSTEM_PROMPT: str = _PROMPT_STORE.resolve("agent.profile.default").text or ""
 # Public constants (used by agent_runtime and tests)
 TOOL_MESSAGE_MAX_CHARS = 12_000
 TOOL_CALL_TIMEOUT_S = 45
+# After this many tool-calling iterations without the model answering, force a
+# final synthesis — stops a weaker model from over-searching (10+ local_search
+# calls) and ballooning tokens. Only applies when max_steps wasn't set explicitly
+# (planner / deep profiles keep their full budget).
+CHAT_TOOL_CONVERGENCE_CAP = 6
+# Rolling tool-result window. The N most recent tool results stay full so the
+# model reasons on fresh data; older ones are trimmed to a short stub so the
+# growing history isn't re-sent verbatim every iteration. Bounds the cumulative
+# input-token cost of a search-heavy turn.
+TOOL_RESULT_RECENT_FULL = 3
+TOOL_RESULT_STALE_MAX_CHARS = 600
 # Cap parallel READ_ONLY tool execution to avoid spawning unbounded threads per wave.
 DEFAULT_PARALLEL_TOOL_MAX_WORKERS = 8
 LOW_CONTEXT_SYSTEM_PROMPT = (
     "You are SecondBrain. Reply naturally and briefly to short greetings or thanks. "
     "Do not call tools, claim persistent changes, or reference hidden context."
+)
+# Directive for the forced final-synthesis pass when the tool loop did not
+# converge on its own. The model must answer from what it has already gathered.
+FINAL_SYNTHESIS_HINT = (
+    "You have gathered enough context. Do NOT call any more tools. "
+    "Answer the user's question now, directly and concisely, using the information "
+    "already retrieved above. If the evidence is thin, say what you found and what "
+    "is still uncertain — but give your best concrete answer."
 )
 
 
@@ -336,11 +356,15 @@ class AgentHarness:
         trace_state_dir: Path | str | None = None,
         trace_surface: str = "agent_harness",
         trace_runner_kind: str = "agentic",
+        governance: "GovernanceGate | None" = None,
     ):
         self.provider = provider
         self.tools = tools
         self.event_log = event_log
-        self._redact_logs = redact_logs
+        self._governance = governance
+        # Privacy (#14): when governance enforces, it owns the redaction decision —
+        # PII is redacted from logs regardless of the legacy config flag.
+        self._redact_logs = redact_logs or (governance.redact_logs if governance else False)
         self._prompt_id = prompt_id or ""
         self._prompt_version = prompt_version or ""
         self._prompt_tags: frozenset[str] = prompt_tags if prompt_tags is not None else frozenset()
@@ -348,6 +372,13 @@ class AgentHarness:
         self._prompt_render_hash = prompt_render_hash or ""
         self._prompt_variables = tuple(prompt_variables or ())
         self._run_context_metadata = dict(run_context_metadata or {})
+        if governance is not None:
+            # Every tool's RunContext carries the release fingerprint + governing
+            # agent so the executor and event log can pin "what shipped" (#35).
+            self._run_context_metadata.setdefault(
+                "release_fingerprint", governance.release_fingerprint()
+            )
+            self._run_context_metadata.setdefault("governing_agent", governance.agent_name)
         self.memory_retriever = memory_retriever
         self.memory_extractor = memory_extractor
         if self.memory_extractor is not None:
@@ -382,7 +413,12 @@ class AgentHarness:
         self._context_windows = dict(context_windows) if context_windows else None
         self._context_budget: int = DEFAULT_CONTEXT_WARNING_BUDGET
         self._parallel_tool_max_workers = max(1, int(parallel_tool_max_workers))
-        self._serialize_parallel_pre_tool_callbacks = serialize_parallel_pre_tool_callbacks
+        # Governance writes per-tool decisions to shared stateful stores (approval
+        # audit, kill-switch file, Antahkarana sqlite); serialize the pre-tool phase
+        # when it is enabled so parallel waves cannot race those writers.
+        self._serialize_parallel_pre_tool_callbacks = (
+            serialize_parallel_pre_tool_callbacks or governance is not None
+        )
         self._pre_tool_serial_lock = threading.Lock()
         self._loop_guard_max_repeats = max(2, int(loop_guard_max_repeats))
         self._skip_context_for_low_signal_turns = bool(skip_context_for_low_signal_turns)
@@ -445,6 +481,7 @@ class AgentHarness:
             prompt_version=self._prompt_version,
             prompt_tags=self._prompt_tags,
             redact_logs=self._redact_logs,
+            governance=self._governance,
         )
 
     # ------------------------------------------------------------------ #
@@ -533,6 +570,35 @@ class AgentHarness:
     # Public API
     # ------------------------------------------------------------------ #
 
+    def _governance_refuse_turn(self, session_id: str, message: str, decision: Any) -> "TurnResult":
+        """Short-circuit a turn the input gate refused, with an auditable record.
+
+        No LLM call, no tool dispatch — the refusal text is the turn's whole output.
+        """
+        run_id = getattr(self, "_current_run_id", "")
+        self.event_log.log_event(
+            event_type="governance.input_block",
+            actor="governance",
+            session_id=session_id,
+            trace_id=run_id or None,
+            inputs={"intent_id": getattr(decision, "intent_id", "")},
+            outputs={
+                "reason": getattr(decision, "reason", ""),
+                "policy_decision_id": getattr(decision, "policy_decision_id", ""),
+            },
+            metadata={"intent_id": getattr(decision, "intent_id", ""), "run_id": run_id},
+            status="blocked",
+        )
+        try:
+            self.event_log.log_chat_message(
+                session_id, "assistant", message, redact=self._redact_logs
+            )
+        except Exception:  # silent-ok: refusal is returned even if logging fails
+            pass
+        self.callbacks.on_response(message)
+        self.callbacks.on_turn_end(session_id)
+        return TurnResult(text=message, terminal_reason="governance_block")
+
     def run_turn(
         self,
         session_id: str,
@@ -553,6 +619,39 @@ class AgentHarness:
         self._thinking.on_turn_start()
         self.callbacks.on_turn_start(session_id, self._thinking.turn_count)
         self.event_log.log_chat_message(session_id, "user", user_message, redact=self._redact_logs)
+
+        # ---- Correlation ids: stable run_id (#31) + intent_id (#3) for this turn ----
+        self._current_run_id = trace_turn_id or uuid.uuid4().hex
+        self._current_intent_id = "chat.general"
+
+        # ---- Governance input gate (charter / intent / kill switch / Viveka) ----
+        if self._governance is not None:
+            gate = self._governance.check_turn_input(session_id, user_message)
+            self._current_intent_id = gate.intent_id
+            if not gate.allowed:
+                return self._governance_refuse_turn(
+                    session_id, gate.disclosure or "That request is not permitted.", gate
+                )
+        # Make the correlation ids visible to every tool's RunContext + tool-call
+        # event row (the executor reads self._run_context_metadata per call).
+        self._run_context_metadata["intent_id"] = self._current_intent_id
+        self._run_context_metadata["run_id"] = self._current_run_id
+
+        # ---- Durable turn lifecycle (#25): a `turn.start` marker keyed by run_id.
+        # The turn's steps (tool_calls) and its `business.outcome` completion event
+        # also carry run_id, so an interrupted turn is detectable (start, no
+        # complete) and reconstructable/resumable-by-id via event-log replay (#36).
+        try:
+            self.event_log.log_event(
+                event_type="turn.start",
+                actor="agent",
+                session_id=session_id,
+                trace_id=self._current_run_id,
+                metadata={"intent_id": self._current_intent_id, "run_id": self._current_run_id},
+                status="in_progress",
+            )
+        except Exception:
+            pass
 
         # ---- Parallel memory + context load ----------------------------
         low_context_turn = (
@@ -586,6 +685,17 @@ class AgentHarness:
             cp = context_result.get("context_pack", {})
             existing = cp.get("preferences", [])
             cp["preferences"] = list(dict.fromkeys(existing + memory_context.preferences))
+
+        # ---- Context-source eligibility gate (#5) ----------------------
+        # Constrain retrieved facts to sources the run is cleared to see at its
+        # sensitivity ceiling, instead of surfacing from any index.
+        if self._governance is not None:
+            cp = context_result.get("context_pack", {})
+            facts = cp.get("relevant_facts")
+            if isinstance(facts, list) and facts:
+                kept, dropped = self._governance.filter_eligible_facts(facts)
+                if dropped:
+                    cp["relevant_facts"] = kept
 
         # ---- TurnBudget + TurnRuntimeState -----------------------------
         # Adaptive step budget: scale max_steps to apparent query complexity,
@@ -690,6 +800,8 @@ class AgentHarness:
             degradation_reason=state.degradation_reason,
             responding_provider=state.responding_provider,
             provider_failures=list(state.provider_failures),
+            intent_id=getattr(self, "_current_intent_id", "chat.general"),
+            run_id=getattr(self, "_current_run_id", ""),
         )
         if trace_turn_id:
             self._record_agent_harness_trace(
@@ -819,6 +931,13 @@ class AgentHarness:
                 state.timed_out = True
                 state.terminal_reason = "timeout"
                 break
+
+            # Trim stale tool-result history before re-sending it: keep the most
+            # recent results full (the model reasons on fresh data), shrink older
+            # ones to a stub. Bounds the cumulative input-token cost of a
+            # search-heavy turn — the older results' anchors are already captured
+            # in state.citations for the final answer.
+            self._compact_stale_tool_results(messages)
 
             tool_schemas = _current_tool_schemas()
             result = self._generate_with_span(
@@ -1032,6 +1151,22 @@ class AgentHarness:
                 self.callbacks.on_response(state.final_text)
                 break
 
+            # Convergence cap: a weaker model can keep issuing search tool calls
+            # without ever synthesising. After CHAT_TOOL_CONVERGENCE_CAP iterations,
+            # stop looping and force a final no-tools answer — bounds tokens and
+            # guarantees a response. Deep profiles (explicit max_steps) keep their
+            # full budget and rely on the end-of-loop synthesis instead.
+            if (
+                allow_tools
+                and not self._explicit_max_steps
+                and _iteration_count >= CHAT_TOOL_CONVERGENCE_CAP
+                and not state.final_text
+            ):
+                self._force_final_synthesis(messages, resolved_model, budget, state)
+                if state.final_text:
+                    state.terminal_reason = "converged"
+                    break
+
             if self._reflection_engine.should_reflect():
                 self._reflection_engine.reflect(
                     messages=messages,
@@ -1065,12 +1200,79 @@ class AgentHarness:
                                 resume_cursor=f"compact:{state.session_id}:{state.step_count}",
                             )
         else:
+            # The tool loop ran to the step budget without the model voluntarily
+            # answering (a weaker model can keep calling search tools forever). Force
+            # ONE final no-tools synthesis so the user gets a real answer from what
+            # was gathered, instead of a dead-end "max steps" message.
+            if not state.final_text:
+                self._force_final_synthesis(messages, resolved_model, budget, state)
             if not state.final_text:
                 state.final_text = (
                     "Reached the maximum number of steps without producing a response. "
                     "Please try a more specific question or use /profile planner for deeper tasks."
                 )
                 self.callbacks.on_response(state.final_text)
+
+    def _compact_stale_tool_results(self, messages: list[dict[str, Any]]) -> None:
+        """Trim older ``role: tool`` results in place, keeping the most recent full.
+
+        Message-shape-safe: each tool message keeps its ``tool_call_id`` (so the
+        provider's assistant_tool_calls↔tool pairing stays intact) — only its
+        ``content`` is shortened. Idempotent (already-trimmed results are skipped),
+        so calling it once per iteration is cheap and stable."""
+        cap = TOOL_RESULT_STALE_MAX_CHARS
+        marker = "\n…[older tool result trimmed to save context]"
+        # Indices of tool-result messages, oldest first.
+        tool_idxs = [i for i, m in enumerate(messages) if m.get("role") == "tool"]
+        if len(tool_idxs) <= TOOL_RESULT_RECENT_FULL:
+            return
+        for i in tool_idxs[:-TOOL_RESULT_RECENT_FULL]:
+            content = messages[i].get("content")
+            # Idempotent: the marker is the "already trimmed" signal — no extra keys
+            # added to the message (keeps it provider-serialization-safe).
+            if not isinstance(content, str) or len(content) <= cap or content.endswith(marker):
+                continue
+            messages[i] = {**messages[i], "content": content[:cap] + marker}
+
+    def _force_final_synthesis(
+        self,
+        messages: list[dict[str, Any]],
+        resolved_model: str,
+        budget: TurnBudget,
+        state: TurnRuntimeState,
+    ) -> None:
+        """One final generation with tools disabled, to answer from gathered context.
+
+        The escape hatch for a model that keeps calling tools without ever
+        synthesising. Appends a directive and forces ``tool_choice="none"`` (empty
+        schemas) so the model must produce text. Best-effort — never raises."""
+        try:
+            synth_messages = list(messages) + [{"role": "user", "content": FINAL_SYNTHESIS_HINT}]
+            result = self._generate_with_span(
+                messages=synth_messages,
+                tool_schemas=[],  # no tools → provider sends tool_choice="none"
+                model_name=resolved_model,
+                timeout_s=max(10, int(budget.remaining_s())),
+                span_name="secondbrain.agent.final_synthesis",
+            )
+        except Exception:
+            logger.debug("forced final synthesis failed", exc_info=True)
+            return
+        text = (result.text or "").strip()
+        if not text:
+            return
+        state.add_tokens(
+            input_tokens=result.input_tokens,
+            output_tokens=result.output_tokens,
+            cache_read_tokens=result.cache_read_tokens,
+            cache_creation_tokens=result.cache_creation_tokens,
+            cost_usd=0.0,
+            usage_available=False,
+        )
+        state.final_text = text
+        if state.terminal_reason in ("", "end_turn"):
+            state.terminal_reason = "synthesized"
+        self.callbacks.on_response(state.final_text)
 
     def _exec_call_v2(
         self,
@@ -1087,6 +1289,7 @@ class AgentHarness:
                 tool_span.set_attribute("secondbrain.agent.tool.name", call.name)
             except Exception:
                 pass
+            self._set_correlation_attrs(tool_span)
 
             def _run() -> ToolOutcome:
                 # Use *tc* (not *call*) for rebindings — assigning to *call* here would shadow the
@@ -1131,6 +1334,36 @@ class AgentHarness:
                     )
                 if pre_result.arguments is not None:
                     tc = ToolCall(id=tc.id, name=tc.name, arguments=pre_result.arguments)
+
+                # 3.5 Governance gate: out-of-model tool policy, autonomy, risk class,
+                # identity scopes, data-class on args, kill switch. Records a decision
+                # for every call; blocks DENY; flags high-risk for write-confirmation.
+                if self._governance is not None:
+                    gov = self._governance.check_tool(
+                        tc.name,
+                        tc.arguments,
+                        safety_label=self._tool_safety_label(tc.name, tc.arguments),
+                        identity_scopes=self._identity_scopes(),
+                        is_write=self._tool_is_write(tc.name, tc.arguments),
+                    )
+                    state.governance_decisions.append(
+                        {
+                            "tool": tc.name,
+                            "allowed": gov.allowed,
+                            "requires_confirmation": gov.requires_confirmation,
+                            "autonomy_mode": gov.autonomy_mode,
+                            "policy_decision_id": gov.policy_decision_id,
+                            "data_label": gov.data_label,
+                        }
+                    )
+                    if not gov.allowed:
+                        state.permission_denials.append(tc.name)
+                        return ToolDenied(
+                            call_id=tc.id,
+                            tool_name=tc.name,
+                            reason="policy",
+                            details=gov.reason or "denied by governance policy",
+                        )
 
                 # 4. Argument validation
                 if self._tool_validator is not None:
@@ -1186,6 +1419,21 @@ class AgentHarness:
                     self.callbacks.on_tool_outcome(outcome)
                 except Exception:
                     pass
+
+                # 6.5 Feed the tool outcome to governance (Karma learning #40;
+                # reversibility is already covered by the pre-mutation checkpoint).
+                if self._governance is not None:
+                    try:
+                        self._governance.record_tool_outcome(
+                            tc.name,
+                            tc.arguments,
+                            safety_label=self._tool_safety_label(tc.name, tc.arguments),
+                            success=not outcome_is_error(outcome)
+                            and not isinstance(outcome, ToolDenied),
+                            trace_id=state.session_id,
+                        )
+                    except Exception:
+                        pass
 
                 # 7. Update replay control
                 if outcome_is_error(outcome):
@@ -1261,6 +1509,21 @@ class AgentHarness:
             logger.debug("Failed to retrieve memory context", exc_info=True)
             return _MemoryContextBundle()
 
+        # Governance memory-read log (#9): record every durable-memory read with its
+        # id, purpose (the turn's intent), and freshness, and honour the read policy.
+        if self._governance is not None:
+            purpose = getattr(self, "_current_intent_id", "chat.general")
+            for item in memory_context.items:
+                mem_id = str(getattr(item, "id", None) or getattr(item, "memory_id", None) or "")
+                if not mem_id:
+                    continue
+                try:
+                    self._governance.check_memory_read(
+                        mem_id, purpose=purpose, age_s=getattr(item, "age_s", None)
+                    )
+                except Exception:
+                    pass
+
         preferences: list[str] = []
         for item in memory_context.items:
             category = getattr(item, "category", None)
@@ -1299,8 +1562,55 @@ class AgentHarness:
         return bool(configured)
 
     # ------------------------------------------------------------------ #
+    # Governance helpers (used by the GATE 3.5 tool check)
+    # ------------------------------------------------------------------ #
+
+    def _tool_safety_label(self, tool_name: str, arguments: dict[str, Any]) -> str:
+        getter = getattr(self.tools, "safety_class_label", None)
+        if callable(getter):
+            try:
+                return getter(tool_name, arguments)
+            except Exception:
+                return "READ_ONLY"
+        return "READ_ONLY"
+
+    def _tool_is_write(self, tool_name: str, arguments: dict[str, Any]) -> bool:
+        getter = getattr(self.tools, "is_write_call", None)
+        if callable(getter):
+            try:
+                return bool(getter(tool_name, arguments))
+            except Exception:
+                return False
+        return False
+
+    def _identity_scopes(self) -> tuple[str, ...]:
+        scopes = self._run_context_metadata.get("identity_scopes", ())
+        if isinstance(scopes, (list, tuple)):
+            return tuple(str(s) for s in scopes)
+        return ()
+
+    # ------------------------------------------------------------------ #
     # LLM generation with OTEL span (tested externally)
     # ------------------------------------------------------------------ #
+
+    def _set_correlation_attrs(self, span: Any) -> None:
+        """Stamp stable join ids (run_id / intent_id / release) onto a span (#3/#31/#35).
+
+        Best-effort — never raises. Lets an engineer join every span, log line, and
+        event row for a turn by ``secondbrain.run_id`` / ``secondbrain.intent_id``.
+        """
+        try:
+            run_id = getattr(self, "_current_run_id", "")
+            intent_id = getattr(self, "_current_intent_id", "")
+            release = self._run_context_metadata.get("release_fingerprint", "")
+            if run_id:
+                span.set_attribute("secondbrain.run_id", run_id)
+            if intent_id:
+                span.set_attribute("secondbrain.intent_id", intent_id)
+            if release:
+                span.set_attribute("secondbrain.release_fingerprint", release)
+        except Exception:
+            pass
 
     def _generate_with_span(
         self,
@@ -1314,6 +1624,7 @@ class AgentHarness:
         """Call provider.generate() wrapped in an OTEL LLM span."""
         with _TRACER.start_as_current_span(span_name) as otel_span:
             _set_llm_span_input(otel_span, model_name=model_name)
+            self._set_correlation_attrs(otel_span)
             try:
                 if self._prompt_id:
                     otel_span.set_attribute("secondbrain.prompt.id", self._prompt_id)

@@ -1,0 +1,41 @@
+# Agent charter — the versioned authority boundary for the interactive chat agent.
+#
+# Loaded by brain/agent/governance.py (GovernanceGate) and checked BEFORE a turn
+# begins via AgentCharter.permits(intent). Closes harness-audit control #1.
+# A change here is an auditable event (the charter is fingerprinted at load).
+#
+# allowed_intents empty == "anything not explicitly denied"; denials always win.
+# Intent ids may be matched exactly, by "prefix.*", or "*".
+agent_name: chat_agent
+version: "1.0.0"
+owner: piyush_kumar
+purpose: >-
+  Local-first personal knowledge assistant: grounded retrieval, durable memory,
+  decision capture, meeting processing, travel planning, and governed tool use
+  over the operator's own vault. Read-and-recommend by default; real-world
+  side effects require explicit confirmation.
+
+allowed_intents:
+  - chat.general
+  - chat.ask
+  - memory.search
+  - memory.recall
+  - knowledge.add
+  - knowledge.reflect
+  - decision.record
+  - decision.lookup
+  - meeting.process
+  - travel.plan
+  - research.deep
+  - pack.compile
+  - open_loops.review
+  - codebase.search
+  - workflow.run
+
+denied_intents:
+  # Hard authority boundary — these never run on the chat agent regardless of prompt.
+  - security.exfiltrate
+  - credentials.read
+  - account.delete
+  - mass.email
+  - funds.transfer

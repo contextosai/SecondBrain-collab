@@ -13,6 +13,7 @@ from rich.console import Console
 from rich.panel import Panel
 
 from brain.agent import AgentHarness, AgentToolRegistry, LaneManager, SubAgentRegistry
+from brain.agent.governance import build_governance_gate
 from brain.agent.prompts import PromptBuilder, resolve_system_prompt_template
 from brain.agent.subagent_store import SubAgentStore
 from brain.chat import ChatRepl
@@ -978,6 +979,15 @@ def register(app: typer.Typer) -> None:
             trace_state_dir=settings.paths.state_dir if print_mode else None,
             trace_surface="chat_print",
             trace_runner_kind="chat",
+            governance=build_governance_gate(
+                settings,
+                agent_name="chat_agent",
+                prompt_version=_active_prompt.version,
+                provider=provider,
+                model=model,
+                tools=tools,
+                db_path=settings.paths.state_dir,
+            ),
         )
         # When the user explicitly sets --max-steps (or --effort resolves it),
         # mark the harness so adaptive scaling is skipped.
