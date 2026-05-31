@@ -377,9 +377,16 @@ class CompensationDispatcher:
         # in-flight / failed / expired) mutation is a no-op that NEVER runs the
         # executor again, so a double dispatch can't double-compensate.
         if mutation.state not in (MutationState.COMMITTED, MutationState.REVERSAL_AVAILABLE):
-            already_compensated = mutation.state is MutationState.COMPENSATED
+            # Done or in-flight (a concurrent dispatch is mid-compensation) → an
+            # idempotent success no-op; only a recorded COMPENSATION_FAILED (or an
+            # otherwise un-actionable state) reports failure. Either way the
+            # executor is never re-run.
+            done_or_in_flight = mutation.state in (
+                MutationState.COMPENSATED,
+                MutationState.COMPENSATING,
+            )
             return DispatchOutcome(
-                kind="reversed" if already_compensated else "failed",
+                kind="reversed" if done_or_in_flight else "failed",
                 verdict=ErrorKind.UNKNOWN,
                 action=CompensationAction.ISSUE_REVERSAL,
                 mutation_id=mutation.mutation_id,
@@ -395,9 +402,25 @@ class CompensationDispatcher:
                 detail="reversal token present but no executor supplied",
             )
 
+        # Concurrency guard: atomically claim the mutation with a compare-and-set
+        # (COMMITTED/REVERSAL_AVAILABLE → COMPENSATING). Of two concurrent
+        # dispatches exactly one wins the claim and runs the executor; the loser
+        # gets a no-op. The earlier state check above is only a sequential
+        # fast-path — this CAS is what makes "compensate exactly once" hold under
+        # concurrency. (When no store is wired there is nothing to race on.)
         store = self.mutation_store
-        if store is not None:
-            store.transition(mutation.mutation_id, MutationState.COMPENSATING)
+        if store is not None and not store.compare_and_set_state(
+            mutation.mutation_id,
+            (MutationState.COMMITTED, MutationState.REVERSAL_AVAILABLE),
+            MutationState.COMPENSATING,
+        ):
+            return DispatchOutcome(
+                kind="reversed",
+                verdict=ErrorKind.UNKNOWN,
+                action=CompensationAction.ISSUE_REVERSAL,
+                mutation_id=mutation.mutation_id,
+                detail="concurrent dispatch already claimed this reversal; executor not re-run",
+            )
         try:
             ok = bool(reversal_executor(mutation))
         except Exception as exc:  # noqa: BLE001  # surface as a failed compensation

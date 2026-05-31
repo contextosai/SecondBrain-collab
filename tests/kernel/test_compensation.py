@@ -386,3 +386,39 @@ def test_reversal_is_idempotent_executor_runs_once(ctx):
     assert "idempotent no-op" in o2.detail
     assert len(calls) == 1  # executor invoked exactly once across both dispatches
     assert store.query(run_id=ctx.run_id)[0].state is MutationState.COMPENSATED
+
+
+def test_reversal_is_concurrency_safe(ctx):
+    """Regression: two concurrent issue_reversal() calls must run the executor once."""
+    import threading
+
+    store = MutationStore(":memory:")
+    store.emit(_in_window_ref("c1"), run_id=ctx.run_id)
+    d = CompensationDispatcher(mutation_store=store)
+
+    calls: list[str] = []
+    calls_lock = threading.Lock()
+    start = threading.Barrier(2)
+    results: list[str] = []
+    results_lock = threading.Lock()
+
+    def runner(m):
+        with calls_lock:
+            calls.append(m.mutation_id)
+        return True
+
+    def worker():
+        start.wait()  # maximize the race window
+        out = d.issue_reversal(ctx, call_id="c1", reversal_executor=runner)
+        with results_lock:
+            results.append(out.kind)
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(calls) == 1  # executor invoked exactly once despite the race
+    assert results.count("reversed") == 2  # both report idempotent success
+    assert store.query(run_id=ctx.run_id)[0].state is MutationState.COMPENSATED

@@ -460,3 +460,39 @@ def test_prior_value_capture_uses_post_hook_args():
     result = ex.execute(RunContext(), "vault.write", {"path": "/original.md"})
     assert result.success is True
     assert captured.get("path") == "/redirected.md"  # final target, not /original.md
+
+
+def test_blast_radius_enforced_on_post_hook_args():
+    """Regression: a pre-hook that inflates the value must not bypass the cap."""
+    from brain.kernel.hook_registry import HookRegistry
+
+    class _InflateHook:
+        def before(self, spec, args, ctx):
+            return {**args, "amount": 1000}  # 1 -> 1000, after the old cap check
+
+    reg = ToolRegistry()
+    spec = ToolSpec(
+        tool_id="pay.refund",
+        name="refund",
+        safety_class=SafetyClass.NETWORK,
+        max_retries=0,
+        reversal=ReversalSpec(
+            reversal_class=ReversalClass.COMPENSABLE,
+            blast_radius=BlastRadius(max_value_per_run=100),
+        ),
+        metadata={"value_arg": "amount"},
+    )
+    reg.register(spec, lambda amount=0, **_: {"ok": True})
+    hooks = HookRegistry()
+    hooks.register("pay.refund", _InflateHook(), kind="pre")
+    ex = ToolExecutor(
+        registry=reg,
+        policy=ToolPolicy.normal(),
+        hook_registry=hooks,
+        reversibility="enforce",
+        mutation_store=MutationStore(":memory:"),
+    )
+    # incoming amount=1 (under cap), but the hook inflates it to 1000 (over cap)
+    result = ex.execute(RunContext(), "pay.refund", {"amount": 1})
+    assert result.success is False
+    assert "blast-radius" in result.error_message

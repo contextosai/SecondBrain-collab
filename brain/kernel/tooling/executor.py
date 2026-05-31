@@ -266,28 +266,6 @@ class ToolExecutor:
             )
             return result
 
-        # ── 4b. Blast-radius cap (enforce only) ──────────────────
-        if self._reversibility == "enforce":
-            blast_reason = check_blast_radius(spec, args, ctx, self._mutation_store)
-            if blast_reason is not None:
-                result = ToolResult.error(
-                    tool_id=tool_id,
-                    code=ToolErrorCode.BUDGET_EXCEEDED,
-                    message=blast_reason,
-                    trace_id=ctx.trace_id,
-                    span_id=span_id,
-                )
-                self._emit(
-                    ctx,
-                    tool_id,
-                    args,
-                    result,
-                    spec=spec,
-                    decision=decision,
-                    contract_status=contract_status,
-                )
-                return result
-
         # ── 5. Budget check — atomic claim (thread-safe under parallel waves) ─
         if not ctx.budget.claim_tool_call():
             result = ToolResult.error(
@@ -322,6 +300,32 @@ class ToolExecutor:
                     tool_id=tool_id,
                     code=ToolErrorCode.PERMISSION_DENIED,
                     message=f"Pre-hook cancelled execution: {hook_exc}",
+                    latency_ms=latency,
+                    trace_id=ctx.trace_id,
+                    span_id=span_id,
+                )
+                self._emit(
+                    ctx,
+                    tool_id,
+                    args,
+                    result,
+                    spec=spec,
+                    decision=decision,
+                    contract_status=contract_status,
+                )
+                return result
+
+        # ── 6a. Blast-radius cap (enforce only) — checked AFTER pre-hooks so the
+        # value is read from the *same* args the tool will run with (a hook that
+        # raises `amount` must not slip past a per-run value cap).
+        if self._reversibility == "enforce":
+            blast_reason = check_blast_radius(spec, args, ctx, self._mutation_store)
+            if blast_reason is not None:
+                latency = (time.perf_counter() - start) * 1000
+                result = ToolResult.error(
+                    tool_id=tool_id,
+                    code=ToolErrorCode.BUDGET_EXCEEDED,
+                    message=blast_reason,
                     latency_ms=latency,
                     trace_id=ctx.trace_id,
                     span_id=span_id,

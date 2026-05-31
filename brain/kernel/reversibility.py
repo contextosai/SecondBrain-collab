@@ -373,6 +373,44 @@ class MutationStore:
             finally:
                 self._close(conn)
 
+    def compare_and_set_state(
+        self,
+        mutation_id: str,
+        expected: tuple[MutationState, ...],
+        new_state: MutationState,
+    ) -> bool:
+        """Atomically flip state to *new_state* iff it is currently in *expected*.
+
+        The single conditional ``UPDATE ... WHERE state IN (...)`` under the
+        store lock is a true compare-and-set: of two concurrent callers, exactly
+        one sees ``rowcount == 1`` and wins the claim; the other sees ``0``.
+        This is what makes reversal "compensate exactly once" hold under
+        concurrency, not just sequentially.
+        """
+        expected_vals = [s.value for s in expected]
+        placeholders = ",".join("?" for _ in expected_vals)
+        with self._lock:
+            conn = self._conn()
+            try:
+                row = conn.execute(
+                    "SELECT ref_json FROM mutations WHERE mutation_id = ?",
+                    (mutation_id,),
+                ).fetchone()
+                if row is None:
+                    return False
+                ref = MutationRef.model_validate_json(row["ref_json"])
+                ref.state = new_state
+                cur = conn.execute(
+                    f"UPDATE mutations SET state = ?, ref_json = ? "
+                    f"WHERE mutation_id = ? AND state IN ({placeholders})",
+                    (new_state.value, ref.model_dump_json(), mutation_id, *expected_vals),
+                )
+                won = cur.rowcount == 1
+                conn.commit()
+                return won
+            finally:
+                self._close(conn)
+
     # -- read ----------------------------------------------------------------
 
     def query(
