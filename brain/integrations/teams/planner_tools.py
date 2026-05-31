@@ -186,13 +186,7 @@ def planner_tool_specs(
             ),
             logged(
                 "teams.planner.task.create",
-                lambda plan_id,
-                bucket_id,
-                title,
-                due_date_time="",
-                start_date_time="",
-                assignee_user_ids=None,
-                **_: (  # noqa: E501
+                lambda plan_id, bucket_id, title, due_date_time="", start_date_time="", assignee_user_ids=None, **_: (  # noqa: E501
                     connector.create_planner_task(
                         plan_id=plan_id,
                         bucket_id=bucket_id,
@@ -281,16 +275,7 @@ def planner_tool_specs(
             ),
             logged(
                 "teams.planner.task.update",
-                lambda task_id,
-                etag="",
-                title=None,
-                bucket_id=None,
-                due_date_time=None,
-                start_date_time=None,
-                percent_complete=None,
-                priority=None,
-                assignee_user_ids=None,
-                **_: (  # noqa: E501
+                lambda task_id, etag="", title=None, bucket_id=None, due_date_time=None, start_date_time=None, percent_complete=None, priority=None, assignee_user_ids=None, **_: (  # noqa: E501
                     connector.update_planner_task(
                         task_id=task_id,
                         etag=etag,
@@ -402,14 +387,7 @@ def planner_tool_specs(
             ),
             logged(
                 "teams.planner.task.details.update",
-                lambda task_id,
-                etag="",
-                description=None,
-                preview_type=None,
-                checklist_items=None,
-                checklist=None,
-                references=None,
-                **_: (  # noqa: E501
+                lambda task_id, etag="", description=None, preview_type=None, checklist_items=None, checklist=None, references=None, **_: (  # noqa: E501
                     connector.update_planner_task_details(
                         task_id=task_id,
                         etag=etag,
