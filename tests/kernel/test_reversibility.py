@@ -727,3 +727,107 @@ def test_parallel_blast_radius_cap_enforced():
     rows = store.query(run_id=ctx.run_id, tool_id="pay.refund")
     assert len(rows) == 1  # one committed mutation, no leaked PLANNED reservation
     assert rows[0].state is not MutationState.PLANNED
+
+
+def test_exhausted_budget_skips_pre_hooks():
+    """Regression: an exhausted tool-call budget must reject before pre-hooks
+    run (hooks aren't pure — e.g. RateLimitHook mutates counters)."""
+    from brain.kernel.hook_registry import HookRegistry
+    from brain.kernel.run_context import RunBudget
+
+    ran: list[int] = []
+
+    class _RecordingHook:
+        def before(self, spec, args, ctx):
+            ran.append(1)
+            return None
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(tool_id="vault.read", name="r", safety_class=SafetyClass.READ_ONLY),
+        lambda **_: {"ok": True},
+    )
+    hooks = HookRegistry()
+    hooks.register("vault.read", _RecordingHook(), kind="pre")
+    ex = ToolExecutor(registry=reg, policy=ToolPolicy.normal(), hook_registry=hooks)
+    ctx = RunContext(budget=RunBudget(max_tool_calls=0))
+    result = ex.execute(ctx, "vault.read", {})
+    assert result.success is False
+    assert result.error_code is ToolErrorCode.BUDGET_EXCEEDED
+    assert ran == []  # pre-hook must NOT have run
+
+
+def test_required_sandbox_unavailable_skips_prior_value_capture():
+    """Regression: a required-but-unavailable sandbox must deny before the
+    prior-value capturer runs (capture writes checkpoint state)."""
+    from brain.kernel.run_context import RunBudget
+    from brain.kernel.sandbox import SandboxablePreference, SandboxUnavailable
+
+    captured: list[int] = []
+
+    class _Cap:
+        def capture(self, tool_id, args):
+            captured.append(1)
+            return "fcp"
+
+    def _factory(*_a, **_k):
+        raise SandboxUnavailable("no platform sandbox")
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="vault.write",
+            name="w",
+            safety_class=SafetyClass.LOCAL_WRITE,  # requires_prior_value_capture
+            sandbox_preference=SandboxablePreference.REQUIRE,
+            max_retries=0,
+        ),
+        lambda **_: {"ok": True},
+    )
+    ex = ToolExecutor(
+        registry=reg,
+        policy=ToolPolicy.normal(),
+        reversibility="observe",
+        mutation_store=MutationStore(":memory:"),
+        prior_value_capturer=_Cap(),
+        sandbox_factory=_factory,
+    )
+    ctx = RunContext(budget=RunBudget(max_tool_calls=5))
+    result = ex.execute(ctx, "vault.write", {"path": "/p.md"})
+    assert result.success is False
+    assert result.error_code is ToolErrorCode.UNAVAILABLE
+    assert captured == []  # capturer must NOT have run
+    assert ctx.budget.tool_calls_used == 0  # budget refunded
+
+
+def test_blast_radius_caps_reversible_specs_with_no_handle():
+    """Regression: a successful capped call that binds no MutationRef (REVERSIBLE
+    with no inverse/prior) must still count toward the cap."""
+    from brain.kernel.run_context import RunBudget
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="net.ping",
+            name="ping",
+            safety_class=SafetyClass.NETWORK,
+            max_retries=0,
+            reversal=ReversalSpec(
+                reversal_class=ReversalClass.REVERSIBLE,  # binds no MutationRef
+                blast_radius=BlastRadius(max_calls_per_run=1),
+            ),
+        ),
+        lambda **_: {"ok": True},
+    )
+    store = MutationStore(":memory:")
+    ex = ToolExecutor(
+        registry=reg, policy=ToolPolicy.normal(), reversibility="enforce", mutation_store=store
+    )
+    ctx = RunContext(budget=RunBudget(max_tool_calls=5))
+    first = ex.execute(ctx, "net.ping", {})
+    second = ex.execute(ctx, "net.ping", {})
+    assert first.success is True
+    assert second.success is False  # cap of 1 sticks despite no bound MutationRef
+    assert "blast-radius" in second.error_message
+    rows = store.query(run_id=ctx.run_id, tool_id="net.ping")
+    assert len(rows) == 1  # one cap-accounting row remained

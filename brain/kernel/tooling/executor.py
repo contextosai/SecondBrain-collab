@@ -22,7 +22,13 @@ import time
 from typing import Any, Callable, Literal
 
 from brain.kernel.compensation import PLAYBOOK, CompensationDispatcher, verdict_for
-from brain.kernel.contracts import SafetyClass, ToolErrorCode, ToolResult, ToolSpec
+from brain.kernel.contracts import (
+    MutationState,
+    SafetyClass,
+    ToolErrorCode,
+    ToolResult,
+    ToolSpec,
+)
 from brain.kernel.hook_registry import HookRegistry, get_hook_registry
 from brain.kernel.reversibility import (
     MutationStore,
@@ -266,14 +272,53 @@ class ToolExecutor:
             return result
 
         captured_prior_value = ""
+        reservation_id = ""
 
-        # ── 6. Pre-hooks ──────────────────────────────────────────────────
+        # Pre-execution pipeline. The invariant: a call that does not execute
+        # produces NO side effects. So the ATOMIC budget claim comes FIRST (an
+        # exhausted budget runs nothing — not even a pre-hook), and every
+        # subsequent pre-execution denial REFUNDS the claim (and releases the
+        # blast reservation). Side-effecting steps (pre-hooks, reservation,
+        # sandbox spin-up, prior-value capture) only run once the claim is held,
+        # and capture — the most expensive — runs last, after the final denial
+        # gate (required-sandbox), so a denied call never captures.
+        #
+        # Ordering rationale:
+        #   5  budget claim (atomic)        — exhausted ⇒ nothing runs
+        #   6  pre-hooks (finalize args)    — cancel ⇒ refund
+        #   6a blast-radius reserve         — needs post-hook args; denied ⇒ refund
+        #   6b sandbox resolution           — required-unavailable ⇒ refund + release
+        #   6c prior-value capture          — last; only for calls that will run
+        #   8  execute
+
+        # ── 5. Budget claim (ATOMIC, before any side effect) ───────────────
+        if not ctx.budget.claim_tool_call():
+            result = ToolResult.error(
+                tool_id=tool_id,
+                code=ToolErrorCode.BUDGET_EXCEEDED,
+                message="Tool call budget exhausted for this run.",
+                trace_id=ctx.trace_id,
+                span_id=span_id,
+            )
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
+            return result
+
+        # ── 6. Pre-hooks (may mutate args / counters — refund on cancel) ───
         for pre in self._hooks.pre_hooks_for(tool_id):
             try:
                 override = pre.before(spec, args, ctx)
                 if override is not None:
                     args = override
             except Exception as hook_exc:  # noqa: BLE001
+                ctx.budget.release_tool_call()
                 latency = (time.perf_counter() - start) * 1000
                 result = ToolResult.error(
                     tool_id=tool_id,
@@ -294,36 +339,9 @@ class ToolExecutor:
                 )
                 return result
 
-        # ── 6a. Budget claim (ATOMIC) — taken here, after pre-hooks but BEFORE
-        # any execution-adjacent side effect (blast-radius reservation,
-        # prior-value capture, sandbox spin-up). Atomic so a parallel wave can't
-        # let two calls past one slot; the loser returns here having triggered
-        # nothing. Refunded below if a later pre-execution gate denies.
-        if not ctx.budget.claim_tool_call():
-            result = ToolResult.error(
-                tool_id=tool_id,
-                code=ToolErrorCode.BUDGET_EXCEEDED,
-                message="Tool call budget exhausted for this run.",
-                trace_id=ctx.trace_id,
-                span_id=span_id,
-            )
-            self._emit(
-                ctx,
-                tool_id,
-                args,
-                result,
-                spec=spec,
-                decision=decision,
-                contract_status=contract_status,
-            )
-            return result
-
-        # ── 6b. Blast-radius reservation (enforce only) — an ATOMIC
-        # check-and-reserve in the store, so two parallel calls can't both read
-        # "0 prior" and both execute. ``reservation_id``: "" = no caps (nothing
-        # reserved), a real id = reserved (committed on success / released on any
-        # non-committing exit), None = cap exceeded. Reads post-hook args.
-        reservation_id = ""
+        # ── 6a. Blast-radius reservation (enforce only) — ATOMIC check-and-
+        # reserve in the store on the post-hook args; "" = no caps, an id =
+        # reserved, None = cap exceeded.
         if self._reversibility == "enforce" and self._mutation_store is not None:
             reservation_id = self._mutation_store.reserve_blast_radius(
                 run_id=ctx.run_id, tool_id=tool_id, args=args, spec=spec
@@ -350,20 +368,10 @@ class ToolExecutor:
                 )
                 return result
 
-        # ── 6c. Prior-value capture — snapshot the final target, just before the
-        # mutation. Runs AFTER pre-hooks so it sees the *same* args the tool will
-        # execute with (a hook that normalizes/redirects a path must not leave
-        # rollback pointing at the pre-hook target).
-        if self._reversibility != "off" and spec.resolved_reversal().requires_prior_value_capture:
-            try:
-                captured_prior_value = self._prior_value_capturer.capture(tool_id, args)
-            except Exception:  # noqa: BLE001  # silent-ok: capture is best-effort
-                logger.debug("prior-value capture failed for %s", tool_id, exc_info=True)
-
-        # ── 7. Sandbox decision ───────────────────────────────────────────
+        # ── 6b. Sandbox decision — resolved BEFORE prior-value capture so a
+        # required-but-unavailable sandbox denies without capturing.
         sandbox_decision = self._resolve_sandbox(spec, ctx)
         if sandbox_decision is _SANDBOX_REQUIRED_UNAVAILABLE:
-            # Pre-execution denial after the claim/reservation — undo both.
             ctx.budget.release_tool_call()
             self._release_reservation(reservation_id)
             latency = (time.perf_counter() - start) * 1000
@@ -388,6 +396,15 @@ class ToolExecutor:
                 contract_status=contract_status,
             )
             return result
+
+        # ── 6c. Prior-value capture — last gate passed; snapshot the final
+        # target just before the mutation (post-hook args, so a path-redirecting
+        # hook can't leave rollback pointing at the wrong target).
+        if self._reversibility != "off" and spec.resolved_reversal().requires_prior_value_capture:
+            try:
+                captured_prior_value = self._prior_value_capturer.capture(tool_id, args)
+            except Exception:  # noqa: BLE001  # silent-ok: capture is best-effort
+                logger.debug("prior-value capture failed for %s", tool_id, exc_info=True)
 
         # ── 8. Execute with retry ─────────────────────────────────────────
         max_retries = spec.max_retries
@@ -900,9 +917,12 @@ class ToolExecutor:
                 mutation_id=reservation_id or None,
             )
             if mutation is None:
-                # Successful call, nothing to track — don't leave a reservation
-                # counting against the cap.
-                self._release_reservation(reservation_id)
+                # Successful call with no reversal handle (e.g. a REVERSIBLE spec
+                # with no inverse/prior-value). If a blast-radius reservation was
+                # taken, COMMIT it as a minimal cap-accounting row so the cap
+                # still counts this successful call; otherwise nothing to track.
+                if reservation_id and self._mutation_store is not None:
+                    self._mutation_store.transition(reservation_id, MutationState.COMMITTED)
                 return
             result.mutation_refs.append(mutation)
 
