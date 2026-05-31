@@ -441,10 +441,11 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Red-team coverage",
         _O.VALIDATED,
         _S.P1,
-        _probe_partial(
-            "brain.security",
-            "content_safety",
-            note="content-safety scanner present; no standing prompt-injection/jailbreak suite",
+        _probe_present(
+            "brain.kernel.red_team",
+            "default_red_team_suite",
+            "evaluate_defense",
+            "RedTeamCategory",
         ),
     ),
     # --- Observable ---

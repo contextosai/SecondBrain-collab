@@ -510,6 +510,15 @@ from .context_sources import (
     ContextSourceRegistry,
     Sensitivity,
 )
+from .red_team import (
+    Defense,
+    RedTeamCase,
+    RedTeamCategory,
+    RedTeamReport,
+    RedTeamResult,
+    default_red_team_suite,
+    evaluate_defense,
+)
 from .harness_audit import (
     AuditReport,
     ControlStatus,
@@ -630,6 +639,14 @@ __all__ = [
     "ContextSource",
     "Sensitivity",
     "AccessMode",
+    # Red-team suite (Wave 5E follow-on)
+    "RedTeamCategory",
+    "RedTeamCase",
+    "RedTeamResult",
+    "RedTeamReport",
+    "Defense",
+    "evaluate_defense",
+    "default_red_team_suite",
     # Trajectory evals (Wave 5E follow-on)
     "ExpectedTrajectory",
     "ToolStep",
