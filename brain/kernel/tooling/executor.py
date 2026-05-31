@@ -18,9 +18,9 @@ refunds it.
   4. Availability check (check_fn)                   — no claim ⇒ holds no slot
   5. Locate callable                                — no claim ⇒ holds no slot
   5b. Budget claim (ATOMIC)                          — lost race ⇒ deny, no hooks
-  6. Pre-hooks (may mutate args/counters)           — cancel ⇒ refund
-  6a. Blast-radius reservation (enforce, ATOMIC)    — denied ⇒ refund
-  6b. Sandbox resolution                            — unavailable ⇒ refund + release
+  6. Pre-hooks (may reserve args/counters)          — cancel ⇒ refund + rollback
+  6a. Blast-radius reservation (enforce, ATOMIC)    — denied ⇒ refund + rollback
+  6b. Sandbox resolution                            — unavailable ⇒ refund + release + rollback
   6c. Prior-value capture                           — only for calls that will run
   8. Execute (with timeout + retry); commit/release the reservation on the result
   9. Emit structured log / trace; return ToolResult
@@ -30,12 +30,16 @@ callable — so an unavailable tool holds no budget slot) but *before* every
 side-effecting step (pre-hooks, blast reserve, sandbox, capture) — so a
 budget-race loser runs none of them, in particular no RateLimitHook counter
 mutation. Pre-hooks must precede the blast-radius check because the cap reads
-the final post-hook args. One documented residual: a post-claim denial
-(pre-hook cancel, blast-cap exceeded, or a ``sandbox_preference=REQUIRE`` tool
-on a host with no sandbox) briefly holds the slot before refunding it, so a
-concurrent valid call racing that exact window may see a transient
-BUDGET_EXCEEDED — this is the irreducible dual of "a side-effecting gate runs
-only for would-execute calls" and is bounded to the refund window.
+the final post-hook args. A stateful pre-hook (one that reserves admission
+state in ``before()``, e.g. RateLimitHook) implements ``rollback`` so that a
+denial *after* it ran — a later pre-hook cancelling, the blast cap exceeded, or
+a required sandbox unavailable — releases its reservation; thus the whole
+pipeline upholds "a call that does not execute produces no side effects."
+One documented residual: a post-claim denial briefly holds the budget slot
+before refunding it, so a concurrent valid call racing that exact window may
+see a transient BUDGET_EXCEEDED — this is the irreducible dual of "a
+side-effecting gate runs only for would-execute calls" and is bounded to the
+refund window.
 """
 
 from __future__ import annotations
@@ -323,6 +327,9 @@ class ToolExecutor:
 
         captured_prior_value = ""
         reservation_id = ""
+        # Pre-hooks that completed before() and may hold a reservation to release
+        # if the call is ultimately denied before execution (see _rollback_pre_hooks).
+        ran_pre_hooks: list[Any] = []
 
         # Pre-execution pipeline. Resource model satisfying every prior finding:
         #   * read-only budget GATE (step 3) → an exhausted budget runs nothing;
@@ -332,13 +339,14 @@ class ToolExecutor:
         #     budget-race loser runs NO pre-hook — no side-effecting hook (e.g.
         #     RateLimitHook counters) and no capture/sandbox fire for a loser;
         #   * every post-claim denial (pre-hook cancel, blast, sandbox) REFUNDS
-        #     the claim (and releases the reservation), so a denied call consumes
-        #     no budget.
+        #     the claim, RELEASES the blast reservation, AND rolls back any
+        #     reservation a *stateful* pre-hook already took (reserve/release —
+        #     so a denied call leaves no hook side effect, e.g. rate-limit quota).
         #
         #   5b budget claim (ATOMIC)       — lost race ⇒ deny (no pre-hooks run)
-        #   6  pre-hooks (finalize args)   — cancel ⇒ refund
-        #   6a blast-radius reserve        — needs post-hook args; denied ⇒ refund
-        #   6b sandbox resolution          — required-unavailable ⇒ refund + release
+        #   6  pre-hooks (finalize args)   — cancel ⇒ refund + rollback ran hooks
+        #   6a blast-radius reserve        — needs post-hook args; denied ⇒ refund + rollback
+        #   6b sandbox resolution          — required-unavailable ⇒ refund + release + rollback
         #   6c prior-value capture         — last; only for calls that will run
         #   8  execute
 
@@ -364,15 +372,20 @@ class ToolExecutor:
             )
             return result
 
-        # ── 6. Pre-hooks (claim held — only would-execute calls reach here;
-        # a cancel refunds the claim).
+        # ── 6. Pre-hooks (claim held — only would-execute calls reach here; a
+        # cancel refunds the claim AND rolls back any earlier hook's reservation,
+        # so a hook that already mutated state — e.g. RateLimitHook's counter —
+        # does not leak quota for a call that never executes).
         for pre in self._hooks.pre_hooks_for(tool_id):
             try:
                 override = pre.before(spec, args, ctx)
                 if override is not None:
                     args = override
+                # Reserved successfully — eligible for rollback on later denial.
+                ran_pre_hooks.append(pre)
             except Exception as hook_exc:  # noqa: BLE001
                 ctx.budget.release_tool_call()
+                self._rollback_pre_hooks(ran_pre_hooks, spec, args, ctx)
                 latency = (time.perf_counter() - start) * 1000
                 result = ToolResult.error(
                     tool_id=tool_id,
@@ -402,6 +415,7 @@ class ToolExecutor:
             )
             if reservation_id is None:
                 ctx.budget.release_tool_call()
+                self._rollback_pre_hooks(ran_pre_hooks, spec, args, ctx)
                 latency = (time.perf_counter() - start) * 1000
                 result = ToolResult.error(
                     tool_id=tool_id,
@@ -428,6 +442,7 @@ class ToolExecutor:
         if sandbox_decision is _SANDBOX_REQUIRED_UNAVAILABLE:
             ctx.budget.release_tool_call()
             self._release_reservation(reservation_id)
+            self._rollback_pre_hooks(ran_pre_hooks, spec, args, ctx)
             latency = (time.perf_counter() - start) * 1000
             result = ToolResult.error(
                 tool_id=tool_id,
@@ -936,6 +951,40 @@ class ToolExecutor:
                 self._mutation_store.release_reservation(reservation_id)
             except Exception:  # noqa: BLE001  # silent-ok: best-effort cleanup
                 logger.debug("failed to release reservation %s", reservation_id, exc_info=True)
+
+    def _rollback_pre_hooks(
+        self,
+        ran_pre_hooks: list[Any],
+        spec: ToolSpec,
+        args: dict[str, Any],
+        ctx: RunContext,
+    ) -> None:
+        """Release reservations taken by stateful pre-hooks for a non-executing call.
+
+        Upholds the pipeline invariant *a call that does not execute produces no
+        side effects*: a pre-hook may mutate admission state in ``before()`` (the
+        canonical case is :class:`~brain.kernel.hooks.RateLimitHook`, which bumps
+        a per-tool counter). When a later step denies the call before it runs
+        (a subsequent pre-hook cancels, the blast-radius cap is exceeded, or a
+        required sandbox is unavailable), those reservations must be undone.
+
+        A pre-hook opts in by implementing ``rollback(spec, args, ctx)`` — the
+        release half of a reserve/commit/release contract; ``before()`` reserves,
+        reaching execution commits implicitly, and this releases. Hooks without
+        the method (pure validators, loggers) are skipped. Only hooks whose
+        ``before()`` *completed* are passed in (a hook that raised owns its own
+        cleanup). Rollback runs in reverse order and is best-effort: a failing
+        rollback is logged, never raised, so cleanup of one hook can't strand
+        another.
+        """
+        for pre in reversed(ran_pre_hooks):
+            rollback = getattr(pre, "rollback", None)
+            if rollback is None:
+                continue
+            try:
+                rollback(spec, args, ctx)
+            except Exception:  # noqa: BLE001  # silent-ok: best-effort cleanup
+                logger.debug("pre-hook rollback failed for %s", type(pre).__name__, exc_info=True)
 
     def _record_reversibility(
         self,

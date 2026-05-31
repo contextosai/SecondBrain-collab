@@ -398,3 +398,87 @@ def test_budget_race_loser_does_not_consume_rate_limit_quota():
     assert blocked.success is False
     assert blocked.error_code is ToolErrorCode.PERMISSION_DENIED
     assert "Rate limit exceeded" in blocked.error_message
+
+
+def test_pre_hook_cancel_rolls_back_earlier_rate_limit_reservation():
+    """Regression: a stateful pre-hook (RateLimitHook) reserves quota in before();
+    when a *later* pre-hook cancels the call, that reservation must be rolled back.
+    A call that never executes must leave no rate-limit side effect."""
+    from brain.kernel.hook_registry import HookRegistry
+    from brain.kernel.hooks import RateLimitHook
+
+    execs: list[int] = []
+
+    def runner(**_):
+        execs.append(1)
+        return {"ok": True}
+
+    reg = ToolRegistry()
+    reg.register(_read_tool(), runner)
+
+    class _CancelIfBad:
+        def before(self, spec, args, ctx):
+            if args.get("path") == "bad":
+                raise RuntimeError("blocked: bad path")
+            return None
+
+    rate_hook = RateLimitHook({"vault.read": 1})
+    hooks = HookRegistry(install_defaults=False)
+    hooks.register("*", rate_hook, kind="pre")  # reserves first
+    hooks.register("*", _CancelIfBad(), kind="pre")  # cancels after
+    ex = ToolExecutor(reg, ToolPolicy.normal(), hook_registry=hooks)
+    ctx = RunContext.create(budget=RunBudget(max_tool_calls=10))
+
+    # Cancelled call: rate-limit reserves quota, then a later hook cancels.
+    denied = ex.execute(ctx, "vault.read", {"path": "bad"})
+    assert denied.success is False
+    assert denied.error_code is ToolErrorCode.PERMISSION_DENIED
+    assert execs == []  # never executed
+    assert rate_hook._counts.get("vault.read", 0) == 0  # reservation rolled back
+    assert ctx.budget.tool_calls_used == 0  # budget refunded
+
+    # Because the cancelled call leaked nothing, a real call still has quota.
+    ok = ex.execute(ctx, "vault.read", {"path": "ok"})
+    assert ok.success is True
+    assert rate_hook._counts["vault.read"] == 1
+
+    # And the limit is still enforced for real executions.
+    blocked = ex.execute(ctx, "vault.read", {"path": "ok"})
+    assert blocked.success is False
+    assert "Rate limit exceeded" in blocked.error_message
+
+
+def test_sandbox_unavailable_rolls_back_rate_limit_reservation():
+    """Regression: the reserve/release model covers every non-execution path, not
+    just pre-hook cancel — a required-but-unavailable sandbox must also roll back
+    a RateLimitHook reservation taken earlier in the pipeline."""
+    from brain.kernel.hook_registry import HookRegistry
+    from brain.kernel.hooks import RateLimitHook
+    from brain.kernel.sandbox import SandboxablePreference, SandboxUnavailable
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(
+            tool_id="vault.read",
+            name="r",
+            safety_class=SafetyClass.READ_ONLY,
+            sandbox_preference=SandboxablePreference.REQUIRE,
+            max_retries=0,
+        ),
+        lambda **_: {"ok": True},
+    )
+
+    def _factory(*_a, **_k):
+        raise SandboxUnavailable("no platform sandbox")
+
+    rate_hook = RateLimitHook({"vault.read": 1})
+    hooks = HookRegistry(install_defaults=False)
+    hooks.register("*", rate_hook, kind="pre")
+    ex = ToolExecutor(reg, ToolPolicy.normal(), hook_registry=hooks, sandbox_factory=_factory)
+    ctx = RunContext.create(budget=RunBudget(max_tool_calls=5))
+
+    result = ex.execute(ctx, "vault.read", {"path": "x"})
+    assert result.success is False
+    assert result.error_code is ToolErrorCode.UNAVAILABLE
+    assert rate_hook._counts.get("vault.read", 0) == 0  # reservation rolled back
+    assert ctx.budget.tool_calls_used == 0  # budget refunded
