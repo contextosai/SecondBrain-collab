@@ -496,3 +496,58 @@ def test_blast_radius_enforced_on_post_hook_args():
     result = ex.execute(RunContext(), "pay.refund", {"amount": 1})
     assert result.success is False
     assert "blast-radius" in result.error_message
+
+
+def test_blast_radius_denial_does_not_consume_budget():
+    """Regression: a pre-execution blast-radius denial must not consume a
+    tool-call budget slot (the callable never runs)."""
+    from brain.kernel.hook_registry import HookRegistry
+    from brain.kernel.run_context import RunBudget
+
+    class _InflateHook:
+        def before(self, spec, args, ctx):
+            return {**args, "amount": 1000}
+
+    reg = ToolRegistry()
+    spec = ToolSpec(
+        tool_id="pay.refund",
+        name="refund",
+        safety_class=SafetyClass.NETWORK,
+        max_retries=0,
+        reversal=ReversalSpec(
+            reversal_class=ReversalClass.COMPENSABLE,
+            blast_radius=BlastRadius(max_value_per_run=100),
+        ),
+        metadata={"value_arg": "amount"},
+    )
+    called: list[int] = []
+    reg.register(spec, lambda amount=0, **_: called.append(1) or {"ok": True})
+    hooks = HookRegistry()
+    hooks.register("pay.refund", _InflateHook(), kind="pre")
+    ex = ToolExecutor(
+        registry=reg,
+        policy=ToolPolicy.normal(),
+        hook_registry=hooks,
+        reversibility="enforce",
+        mutation_store=MutationStore(":memory:"),
+    )
+    ctx = RunContext(budget=RunBudget(max_tool_calls=5))
+    result = ex.execute(ctx, "pay.refund", {"amount": 1})
+    assert result.success is False
+    assert called == []  # callable never ran
+    assert ctx.budget.tool_calls_used == 0  # denial did not consume budget
+
+
+def test_successful_call_consumes_budget_once():
+    """Guard: the moved budget claim still counts a real execution exactly once."""
+    from brain.kernel.run_context import RunBudget
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(tool_id="vault.read", name="read", safety_class=SafetyClass.READ_ONLY),
+        lambda **_: {"ok": True},
+    )
+    ex = ToolExecutor(registry=reg, policy=ToolPolicy.normal())
+    ctx = RunContext(budget=RunBudget(max_tool_calls=5))
+    assert ex.execute(ctx, "vault.read", {}).success is True
+    assert ctx.budget.tool_calls_used == 1

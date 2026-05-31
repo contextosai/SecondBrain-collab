@@ -266,26 +266,6 @@ class ToolExecutor:
             )
             return result
 
-        # ── 5. Budget check — atomic claim (thread-safe under parallel waves) ─
-        if not ctx.budget.claim_tool_call():
-            result = ToolResult.error(
-                tool_id=tool_id,
-                code=ToolErrorCode.BUDGET_EXCEEDED,
-                message="Tool call budget exhausted for this run.",
-                trace_id=ctx.trace_id,
-                span_id=span_id,
-            )
-            self._emit(
-                ctx,
-                tool_id,
-                args,
-                result,
-                spec=spec,
-                decision=decision,
-                contract_status=contract_status,
-            )
-            return result
-
         captured_prior_value = ""
 
         # ── 6. Pre-hooks ──────────────────────────────────────────────────
@@ -363,6 +343,29 @@ class ToolExecutor:
                     f"sandbox is available on this host."
                 ),
                 latency_ms=latency,
+                trace_id=ctx.trace_id,
+                span_id=span_id,
+            )
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
+            return result
+
+        # ── 7b. Budget check — atomic claim immediately before execution, so
+        # pre-execution denials (pre-hook cancel, blast-radius, sandbox
+        # unavailable) never consume a tool-call slot. Thread-safe under
+        # parallel waves.
+        if not ctx.budget.claim_tool_call():
+            result = ToolResult.error(
+                tool_id=tool_id,
+                code=ToolErrorCode.BUDGET_EXCEEDED,
+                message="Tool call budget exhausted for this run.",
                 trace_id=ctx.trace_id,
                 span_id=span_id,
             )

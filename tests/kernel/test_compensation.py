@@ -422,3 +422,41 @@ def test_reversal_is_concurrency_safe(ctx):
     assert len(calls) == 1  # executor invoked exactly once despite the race
     assert results.count("reversed") == 2  # both report idempotent success
     assert store.query(run_id=ctx.run_id)[0].state is MutationState.COMPENSATED
+
+
+def test_concurrent_reversal_failure_reports_no_false_success(ctx):
+    """Regression: when the winning reversal FAILS, a concurrent loser must not
+    report success. Both must reflect the real (failed) outcome, executor once."""
+    import threading
+
+    store = MutationStore(":memory:")
+    store.emit(_in_window_ref("c1"), run_id=ctx.run_id)
+    d = CompensationDispatcher(mutation_store=store)
+
+    calls: list[str] = []
+    calls_lock = threading.Lock()
+    start = threading.Barrier(2)
+    results: list[str] = []
+    results_lock = threading.Lock()
+
+    def failing_runner(m):
+        with calls_lock:
+            calls.append(m.mutation_id)
+        return False  # the reversal genuinely fails
+
+    def worker():
+        start.wait()
+        out = d.issue_reversal(ctx, call_id="c1", reversal_executor=failing_runner)
+        with results_lock:
+            results.append(out.kind)
+
+    threads = [threading.Thread(target=worker) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(calls) == 1  # executor invoked exactly once
+    assert "reversed" not in results  # NO false success
+    assert all(k == "failed" for k in results)  # both reflect the true outcome
+    assert store.query(run_id=ctx.run_id)[0].state is MutationState.COMPENSATION_FAILED

@@ -411,6 +411,19 @@ class MutationStore:
             finally:
                 self._close(conn)
 
+    def state_of(self, mutation_id: str) -> MutationState | None:
+        """Return the current persisted state of *mutation_id* (or None if absent)."""
+        with self._lock:
+            conn = self._conn()
+            try:
+                row = conn.execute(
+                    "SELECT state FROM mutations WHERE mutation_id = ?",
+                    (mutation_id,),
+                ).fetchone()
+            finally:
+                self._close(conn)
+        return MutationState(row["state"]) if row is not None else None
+
     # -- read ----------------------------------------------------------------
 
     def query(

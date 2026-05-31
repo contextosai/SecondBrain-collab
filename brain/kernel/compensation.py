@@ -34,6 +34,7 @@ classifies, maps, and dispatches a *single* failure on request.
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Callable, Literal
@@ -243,6 +244,9 @@ class CompensationDispatcher:
     mutation_store: MutationStore | None = None
     classifier: ErrorClassifier | None = None
     event_log: Any = None
+    # How long a concurrent loser waits for the winning reversal to reach a
+    # terminal state before escalating (seconds). Bounded so it never hangs.
+    reversal_wait_s: float = 2.0
 
     def dispatch(
         self,
@@ -376,21 +380,26 @@ class CompensationDispatcher:
         # are actionable. A re-dispatch of an already-compensated (or
         # in-flight / failed / expired) mutation is a no-op that NEVER runs the
         # executor again, so a double dispatch can't double-compensate.
-        if mutation.state not in (MutationState.COMMITTED, MutationState.REVERSAL_AVAILABLE):
-            # Done or in-flight (a concurrent dispatch is mid-compensation) → an
-            # idempotent success no-op; only a recorded COMPENSATION_FAILED (or an
-            # otherwise un-actionable state) reports failure. Either way the
-            # executor is never re-run.
-            done_or_in_flight = mutation.state in (
-                MutationState.COMPENSATED,
-                MutationState.COMPENSATING,
-            )
+        # Terminal fast-path: a reversal that already finished is an idempotent
+        # no-op reporting its *real* outcome (never the executor re-run). An
+        # in-flight COMPENSATING is NOT terminal — its outcome is unknown, so it
+        # falls through to the CAS below and then waits for the true result
+        # rather than guessing "reversed".
+        if mutation.state in (MutationState.COMPENSATED, MutationState.COMPENSATION_FAILED):
+            return self._terminal_outcome(mutation.mutation_id, mutation.state, source="already")
+        if mutation.state not in (
+            MutationState.COMMITTED,
+            MutationState.REVERSAL_AVAILABLE,
+            MutationState.COMPENSATING,
+        ):
+            # PLANNED / PENDING_COMMIT / REVERSAL_EXPIRED / MANUAL_RESOLUTION —
+            # not reversible from here.
             return DispatchOutcome(
-                kind="reversed" if done_or_in_flight else "failed",
+                kind="reversal_refused",
                 verdict=ErrorKind.UNKNOWN,
                 action=CompensationAction.ISSUE_REVERSAL,
                 mutation_id=mutation.mutation_id,
-                detail=f"already {mutation.state.value}; idempotent no-op (executor not re-run)",
+                detail=f"mutation not reversible in state {mutation.state.value}",
             )
 
         if reversal_executor is None:
@@ -414,13 +423,10 @@ class CompensationDispatcher:
             (MutationState.COMMITTED, MutationState.REVERSAL_AVAILABLE),
             MutationState.COMPENSATING,
         ):
-            return DispatchOutcome(
-                kind="reversed",
-                verdict=ErrorKind.UNKNOWN,
-                action=CompensationAction.ISSUE_REVERSAL,
-                mutation_id=mutation.mutation_id,
-                detail="concurrent dispatch already claimed this reversal; executor not re-run",
-            )
+            # Lost the claim (another dispatch is compensating, or already did).
+            # Do NOT guess success — wait for the winner's real terminal outcome
+            # and report that. Executor is never re-run on this path.
+            return self._await_terminal_outcome(store, mutation.mutation_id)
         try:
             ok = bool(reversal_executor(mutation))
         except Exception as exc:  # noqa: BLE001  # surface as a failed compensation
@@ -441,6 +447,40 @@ class CompensationDispatcher:
             action=CompensationAction.ISSUE_REVERSAL,
             mutation_id=mutation.mutation_id,
             detail="compensated" if ok else "compensation failed",
+        )
+
+    def _terminal_outcome(
+        self, mutation_id: str, state: MutationState, *, source: str
+    ) -> DispatchOutcome:
+        """Map a *terminal* mutation state to its outcome (no executor run)."""
+        reversed_ok = state is MutationState.COMPENSATED
+        return DispatchOutcome(
+            kind="reversed" if reversed_ok else "failed",
+            verdict=ErrorKind.UNKNOWN,
+            action=CompensationAction.ISSUE_REVERSAL,
+            mutation_id=mutation_id,
+            detail=f"{source} {state.value}; idempotent no-op (executor not re-run)",
+        )
+
+    def _await_terminal_outcome(self, store: MutationStore, mutation_id: str) -> DispatchOutcome:
+        """Wait (bounded) for a concurrently-running reversal to finish, then
+        report its *real* terminal outcome — never a premature success.
+
+        On timeout the winner is still in flight; return ``escalated`` (a
+        non-success outcome) rather than guessing.
+        """
+        deadline = time.monotonic() + self.reversal_wait_s
+        while time.monotonic() < deadline:
+            state = store.state_of(mutation_id)
+            if state in (MutationState.COMPENSATED, MutationState.COMPENSATION_FAILED):
+                return self._terminal_outcome(mutation_id, state, source="concurrent dispatch")
+            time.sleep(0.005)
+        return DispatchOutcome(
+            kind="escalated",
+            verdict=ErrorKind.UNKNOWN,
+            action=CompensationAction.ISSUE_REVERSAL,
+            mutation_id=mutation_id,
+            detail="concurrent reversal still in flight after wait; escalated (executor not re-run)",
         )
 
     def _find_in_window_mutation(self, ctx: RunContext, call_id: str) -> MutationRef | None:
