@@ -57,24 +57,47 @@ def test_audit_log_hook_after_returns_result_unchanged():
 # ---------------------------------------------------------------------------
 
 
+def test_rate_limit_hook_before_is_side_effect_free():
+    """RateLimitHook.before() is a no-op — admission is reserved in commit() so a
+    cancelled call holds no slot. before() never counts or raises."""
+    hook = RateLimitHook({"test.tool": 1})
+    spec = _make_spec("test.tool")
+    ctx = _make_ctx()
+    for _ in range(5):
+        assert hook.before(spec, {}, ctx) is None  # never raises, never counts
+    assert hook._counts.get("test.tool", 0) == 0
+
+
 def test_rate_limit_hook_allows_calls_below_limit():
-    """RateLimitHook.before() does not raise when under the limit."""
+    """RateLimitHook.commit() does not raise when under the limit."""
     hook = RateLimitHook({"test.tool": 3})
     spec = _make_spec("test.tool")
     ctx = _make_ctx()
     for _ in range(3):
-        hook.before(spec, {}, ctx)  # should not raise
+        hook.commit(spec, {}, ctx)  # should not raise
 
 
 def test_rate_limit_hook_raises_when_limit_exceeded():
-    """RateLimitHook.before() raises RuntimeError when limit exceeded."""
+    """RateLimitHook.commit() raises RuntimeError when limit exceeded."""
     hook = RateLimitHook({"test.tool": 2})
     spec = _make_spec("test.tool")
     ctx = _make_ctx()
-    hook.before(spec, {}, ctx)
-    hook.before(spec, {}, ctx)
+    hook.commit(spec, {}, ctx)
+    hook.commit(spec, {}, ctx)
     with pytest.raises(RuntimeError, match="Rate limit exceeded"):
-        hook.before(spec, {}, ctx)
+        hook.commit(spec, {}, ctx)
+
+
+def test_rate_limit_hook_rollback_releases_a_committed_slot():
+    """RateLimitHook.rollback() releases a slot taken by commit()."""
+    hook = RateLimitHook({"test.tool": 1})
+    spec = _make_spec("test.tool")
+    ctx = _make_ctx()
+    hook.commit(spec, {}, ctx)
+    with pytest.raises(RuntimeError):
+        hook.commit(spec, {}, ctx)  # at limit
+    hook.rollback(spec, {}, ctx)  # release the committed slot
+    hook.commit(spec, {}, ctx)  # now there is room again
 
 
 def test_rate_limit_hook_global_wildcard():
@@ -82,9 +105,9 @@ def test_rate_limit_hook_global_wildcard():
     hook = RateLimitHook({"*": 1})
     spec = _make_spec("any.tool")
     ctx = _make_ctx()
-    hook.before(spec, {}, ctx)
+    hook.commit(spec, {}, ctx)
     with pytest.raises(RuntimeError):
-        hook.before(spec, {}, ctx)
+        hook.commit(spec, {}, ctx)
 
 
 # ---------------------------------------------------------------------------

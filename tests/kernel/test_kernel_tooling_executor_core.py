@@ -400,10 +400,11 @@ def test_budget_race_loser_does_not_consume_rate_limit_quota():
     assert "Rate limit exceeded" in blocked.error_message
 
 
-def test_pre_hook_cancel_rolls_back_earlier_rate_limit_reservation():
-    """Regression: a stateful pre-hook (RateLimitHook) reserves quota in before();
-    when a *later* pre-hook cancels the call, that reservation must be rolled back.
-    A call that never executes must leave no rate-limit side effect."""
+def test_pre_hook_cancel_leaves_no_rate_limit_side_effect():
+    """Regression: when a later pre-hook cancels the call, a stateful admission
+    hook (RateLimitHook) must leave no side effect — it reserves only at commit
+    (after every denial gate), so a cancelled call never touched its quota, and a
+    subsequent real call still has its slot."""
     from brain.kernel.hook_registry import HookRegistry
     from brain.kernel.hooks import RateLimitHook
 
@@ -448,10 +449,11 @@ def test_pre_hook_cancel_rolls_back_earlier_rate_limit_reservation():
     assert "Rate limit exceeded" in blocked.error_message
 
 
-def test_sandbox_unavailable_rolls_back_rate_limit_reservation():
-    """Regression: the reserve/release model covers every non-execution path, not
-    just pre-hook cancel — a required-but-unavailable sandbox must also roll back
-    a RateLimitHook reservation taken earlier in the pipeline."""
+def test_sandbox_unavailable_leaves_no_rate_limit_side_effect():
+    """Regression: a required-but-unavailable sandbox denies before the commit
+    phase, so a RateLimitHook reserves nothing for that non-executing call —
+    the no-side-effect guarantee holds across every denial path, not just
+    pre-hook cancel."""
     from brain.kernel.hook_registry import HookRegistry
     from brain.kernel.hooks import RateLimitHook
     from brain.kernel.sandbox import SandboxablePreference, SandboxUnavailable
@@ -480,5 +482,68 @@ def test_sandbox_unavailable_rolls_back_rate_limit_reservation():
     result = ex.execute(ctx, "vault.read", {"path": "x"})
     assert result.success is False
     assert result.error_code is ToolErrorCode.UNAVAILABLE
-    assert rate_hook._counts.get("vault.read", 0) == 0  # reservation rolled back
+    assert rate_hook._counts.get("vault.read", 0) == 0  # nothing reserved
     assert ctx.budget.tool_calls_used == 0  # budget refunded
+
+
+def test_pending_rate_limit_reservation_does_not_block_concurrent_valid_call():
+    """Regression (the decisive case): a call that reserves rate-limit quota and
+    then cancels later in the pipeline must NOT block a concurrent valid call.
+
+    Interleaving: call A (path="bad") parks inside a later cancelling pre-hook —
+    holding no admission reservation, since RateLimitHook reserves only at commit
+    — while call B (path="ok") races all the way through. With the old
+    reserve-in-before() model A's pending reservation denied B (1/1); reserving
+    at commit means only B (which actually executes) ever holds the slot."""
+    import threading
+
+    from brain.kernel.hook_registry import HookRegistry
+    from brain.kernel.hooks import RateLimitHook
+
+    a_in_hook = threading.Event()
+    b_done = threading.Event()
+    execs: list[int] = []
+
+    def runner(**_):
+        execs.append(1)
+        return {"ok": True}
+
+    reg = ToolRegistry()
+    reg.register(_read_tool(), runner)
+
+    class _ParkThenCancelIfBad:
+        def before(self, spec, args, ctx):
+            if args.get("path") == "bad":
+                a_in_hook.set()  # A has entered the pre-hook chain
+                b_done.wait(timeout=5)  # hold here until B has finished
+                raise RuntimeError("blocked: bad path")
+            return None
+
+    rate_hook = RateLimitHook({"vault.read": 1})
+    hooks = HookRegistry(install_defaults=False)
+    hooks.register("*", rate_hook, kind="pre")  # admission (reserves at commit)
+    hooks.register("*", _ParkThenCancelIfBad(), kind="pre")  # parks A, then cancels
+    ex = ToolExecutor(reg, ToolPolicy.normal(), hook_registry=hooks)
+
+    results: dict[str, object] = {}
+
+    def run(name: str, path: str):
+        ctx = RunContext.create(budget=RunBudget(max_tool_calls=5))
+        results[name] = ex.execute(ctx, "vault.read", {"path": path})
+
+    ta = threading.Thread(target=run, args=("A", "bad"))
+    tb = threading.Thread(target=run, args=("B", "ok"))
+    ta.start()
+    assert a_in_hook.wait(timeout=5)  # A is parked, pending, in the pre-hook chain
+    tb.start()
+    tb.join()  # B races through to completion while A is pending
+    b_done.set()  # let A's hook raise
+    ta.join()
+
+    # The pending-but-doomed call A must not have blocked the valid call B.
+    assert results["B"].success is True
+    assert execs == [1]  # only B executed
+    assert results["A"].success is False
+    assert results["A"].error_code is ToolErrorCode.PERMISSION_DENIED
+    # A reserved nothing; only B's execution counts against the limit.
+    assert rate_hook._counts["vault.read"] == 1

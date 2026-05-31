@@ -44,14 +44,25 @@ class PreToolHook(Protocol):
     """Called before tool execution. Return None to proceed with original args.
     Return a modified args dict to override. Raise to cancel execution.
 
-    Optional reserve/release contract: a hook that mutates *admission state* in
-    ``before()`` (e.g. a rate-limit counter) may also implement
-    ``rollback(spec, args, ctx) -> None``. ``before()`` reserves; reaching tool
-    execution commits implicitly; and the executor calls ``rollback`` to release
-    the reservation when the call is denied before it executes (a later pre-hook
-    cancels, the blast-radius cap is exceeded, or a required sandbox is
-    unavailable). This upholds the invariant *a call that does not execute
-    produces no side effects*. Pure validators / loggers omit ``rollback``.
+    ``before()`` is for validation + arg transformation only; it must be
+    side-effect-free with respect to shared *admission state* (counters, quotas).
+
+    Optional reserve/commit/release contract for stateful admission hooks (e.g. a
+    rate limiter). Such a hook implements two extra methods:
+
+    * ``commit(spec, args, ctx) -> None`` — take the atomic admission reservation.
+      The executor calls this only AFTER every pre-execution denial gate has
+      passed, i.e. when the call is certain to execute. Raise to deny (surfaced
+      as ``PERMISSION_DENIED``). Reserving here rather than in ``before()`` is
+      what keeps a call that cancels mid-pipeline from leaking quota *or* — taken
+      in ``before()``, the reservation would be visible to a concurrent call
+      during the cancellable window — blocking a valid concurrent call.
+    * ``rollback(spec, args, ctx) -> None`` — release a reservation taken in
+      ``commit()`` if a *later* hook's ``commit()`` denies the same call.
+
+    Pure validators / loggers implement only ``before()``; the executor skips the
+    optional methods when absent. Together this upholds *a call that does not
+    execute produces no admission side effect*.
     """
 
     def before(
@@ -110,18 +121,23 @@ class RateLimitHook:
         self._lock = threading.Lock()
 
     def before(self, spec: ToolSpec, args: dict[str, Any], ctx: RunContext) -> None:
-        # Reserve a slot: check then increment atomically. The executor calls
-        # rollback() to release this if the call is denied before it executes.
+        # Admission is reserved in commit(), not here — before() is side-effect-
+        # free so a call that cancels later in the pipeline never holds a slot a
+        # concurrent valid call needs.
+        return None
+
+    def commit(self, spec: ToolSpec, args: dict[str, Any], ctx: RunContext) -> None:
+        # Atomic check-and-reserve, taken only once the call is certain to execute
+        # (every pre-execution denial gate has passed). Raise to deny.
         with self._lock:
             count = self._counts.get(spec.tool_id, 0)
             limit = self._limits.get(spec.tool_id, self._limits.get("*", 0))
             if limit and count >= limit:
                 raise RuntimeError(f"Rate limit exceeded for tool {spec.tool_id} ({count}/{limit})")
             self._counts[spec.tool_id] = count + 1
-        return None
 
     def rollback(self, spec: ToolSpec, args: dict[str, Any], ctx: RunContext) -> None:
-        """Release the slot reserved in before() for a call that never executed."""
+        """Release a slot reserved in commit() (e.g. a later hook's commit denies)."""
         with self._lock:
             count = self._counts.get(spec.tool_id, 0)
             if count > 0:

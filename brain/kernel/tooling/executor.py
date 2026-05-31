@@ -2,15 +2,15 @@
 
 The ToolExecutor is the kernel's single choke-point for tool calls. The pipeline
 upholds three goals: **the deterministic exhausted-budget case runs nothing
-impure**, **a call that does not execute never permanently consumes budget nor
-blocks a concurrent valid call**, and **no side-effecting pre-hook (e.g.
-RateLimitHook counters) runs for a call that will not execute.** The resource
-model: a non-mutating read-only budget GATE up front; the *pure* denial gates
-(availability, locate-callable) which claim nothing — so an unavailable tool
-never holds a slot a concurrent valid one needs; then the ATOMIC budget claim;
-then everything with a side effect (pre-hooks, blast reserve, sandbox spin-up,
-prior-value capture) runs only behind that claim, and every post-claim denial
-refunds it.
+impure**, **a call that does not execute produces no admission side effect — it
+neither leaks quota nor blocks a concurrent valid call**, and **heavy execution
+setup (sandbox spin-up, prior-value capture) never runs for a budget-race
+loser.** The resource model: a non-mutating read-only budget GATE up front; the
+*pure* denial gates (availability, locate-callable) which claim nothing — so an
+unavailable tool never holds a slot a concurrent valid one needs; then the
+ATOMIC budget claim (it guards the heavy setup, so it must precede it); then
+arg validation/transform; then — only once every denial gate has passed and the
+call is certain to execute — stateful pre-hook admission is committed.
 
   1. Registry lookup (spec must exist)              — pure
   2. Contract / policy evaluation                   — pure
@@ -18,28 +18,28 @@ refunds it.
   4. Availability check (check_fn)                   — no claim ⇒ holds no slot
   5. Locate callable                                — no claim ⇒ holds no slot
   5b. Budget claim (ATOMIC)                          — lost race ⇒ deny, no hooks
-  6. Pre-hooks (may reserve args/counters)          — cancel ⇒ refund + rollback
-  6a. Blast-radius reservation (enforce, ATOMIC)    — denied ⇒ refund + rollback
-  6b. Sandbox resolution                            — unavailable ⇒ refund + release + rollback
+  6. Pre-hooks before() (validate/transform args)   — cancel ⇒ refund
+  6a. Blast-radius reservation (enforce, ATOMIC)    — denied ⇒ refund
+  6b. Sandbox resolution                            — unavailable ⇒ refund + release
+  6b2. Pre-hook commit() (atomic admission reserve) — denied ⇒ refund + release + rollback
   6c. Prior-value capture                           — only for calls that will run
   8. Execute (with timeout + retry); commit/release the reservation on the result
   9. Emit structured log / trace; return ToolResult
 
-The atomic claim sits *after* the pure denial gates (availability, locate-
-callable — so an unavailable tool holds no budget slot) but *before* every
-side-effecting step (pre-hooks, blast reserve, sandbox, capture) — so a
-budget-race loser runs none of them, in particular no RateLimitHook counter
-mutation. Pre-hooks must precede the blast-radius check because the cap reads
-the final post-hook args. A stateful pre-hook (one that reserves admission
-state in ``before()``, e.g. RateLimitHook) implements ``rollback`` so that a
-denial *after* it ran — a later pre-hook cancelling, the blast cap exceeded, or
-a required sandbox unavailable — releases its reservation; thus the whole
-pipeline upholds "a call that does not execute produces no side effects."
-One documented residual: a post-claim denial briefly holds the budget slot
-before refunding it, so a concurrent valid call racing that exact window may
-see a transient BUDGET_EXCEEDED — this is the irreducible dual of "a
-side-effecting gate runs only for would-execute calls" and is bounded to the
-refund window.
+Pre-hook ``before()`` only validates/transforms args (side-effect-free w.r.t.
+shared admission state); it must precede the blast-radius check because the cap
+reads the final post-hook args. A *stateful* admission hook (e.g. RateLimitHook)
+takes its atomic reservation in ``commit()`` at step 6b2 — AFTER every denial
+gate — not in ``before()``. Reserving in ``before()`` would make the reservation
+visible to a concurrent call during the still-cancellable pre-hook/blast/sandbox
+window, so a call that then cancelled would have wrongly blocked a valid
+concurrent call; committing post-gate means a slot is held only by a call that
+will execute. ``rollback`` releases a ``commit()`` reservation if a later hook's
+commit denies the same call. The one documented residual concerns the *budget*
+claim alone: because it guards the heavy setup it is held from step 5b across
+the pipeline, so a denial there refunds it but a concurrent call racing that
+window may see a transient BUDGET_EXCEEDED — the irreducible cost of keeping
+sandbox/capture off the budget-race loser's path.
 """
 
 from __future__ import annotations
@@ -327,26 +327,32 @@ class ToolExecutor:
 
         captured_prior_value = ""
         reservation_id = ""
-        # Pre-hooks that completed before() and may hold a reservation to release
-        # if the call is ultimately denied before execution (see _rollback_pre_hooks).
+        # Pre-hooks whose before() completed — the candidates whose stateful
+        # admission reservation is taken in the commit phase (step 6b2) once the
+        # call is certain to execute.
         ran_pre_hooks: list[Any] = []
 
         # Pre-execution pipeline. Resource model satisfying every prior finding:
         #   * read-only budget GATE (step 3) → an exhausted budget runs nothing;
         #   * availability + callable (steps 4-5) claim NOTHING → an unavailable
         #     tool never holds a slot a concurrent valid tool needs;
-        #   * the ATOMIC budget CLAIM is taken HERE, BEFORE pre-hooks, so a
-        #     budget-race loser runs NO pre-hook — no side-effecting hook (e.g.
-        #     RateLimitHook counters) and no capture/sandbox fire for a loser;
-        #   * every post-claim denial (pre-hook cancel, blast, sandbox) REFUNDS
-        #     the claim, RELEASES the blast reservation, AND rolls back any
-        #     reservation a *stateful* pre-hook already took (reserve/release —
-        #     so a denied call leaves no hook side effect, e.g. rate-limit quota).
+        #   * the ATOMIC budget CLAIM is taken BEFORE pre-hooks, so a budget-race
+        #     loser runs no pre-hook and no capture/sandbox setup;
+        #   * pre-hook before() is validation/transform only — side-effect-free
+        #     w.r.t. shared admission state. A *stateful* admission hook (e.g.
+        #     RateLimitHook) reserves its slot in commit() at step 6b2, AFTER
+        #     every denial gate — so a reservation is taken only by a call that
+        #     WILL execute, and a call that cancels mid-pipeline neither leaks
+        #     quota nor (the key fix) blocks a concurrent valid call;
+        #   * every post-claim denial refunds the claim + releases the blast
+        #     reservation; a commit-phase denial additionally rolls back any
+        #     reservation an earlier commit() already took.
         #
         #   5b budget claim (ATOMIC)       — lost race ⇒ deny (no pre-hooks run)
-        #   6  pre-hooks (finalize args)   — cancel ⇒ refund + rollback ran hooks
-        #   6a blast-radius reserve        — needs post-hook args; denied ⇒ refund + rollback
-        #   6b sandbox resolution          — required-unavailable ⇒ refund + release + rollback
+        #   6  pre-hooks before() (transform/validate) — cancel ⇒ refund
+        #   6a blast-radius reserve        — needs post-hook args; denied ⇒ refund
+        #   6b sandbox resolution          — required-unavailable ⇒ refund + release
+        #   6b2 pre-hook commit() (atomic admission) — denied ⇒ refund + release + rollback
         #   6c prior-value capture         — last; only for calls that will run
         #   8  execute
 
@@ -372,20 +378,19 @@ class ToolExecutor:
             )
             return result
 
-        # ── 6. Pre-hooks (claim held — only would-execute calls reach here; a
-        # cancel refunds the claim AND rolls back any earlier hook's reservation,
-        # so a hook that already mutated state — e.g. RateLimitHook's counter —
-        # does not leak quota for a call that never executes).
+        # ── 6. Pre-hooks before() — validate + transform args only (no shared
+        # admission-state mutation; a stateful hook reserves in commit() at 6b2).
+        # A cancel just refunds the claim — nothing to roll back, because no
+        # admission reservation has been taken yet.
         for pre in self._hooks.pre_hooks_for(tool_id):
             try:
                 override = pre.before(spec, args, ctx)
                 if override is not None:
                     args = override
-                # Reserved successfully — eligible for rollback on later denial.
+                # before() completed — a commit-phase candidate at step 6b2.
                 ran_pre_hooks.append(pre)
             except Exception as hook_exc:  # noqa: BLE001
                 ctx.budget.release_tool_call()
-                self._rollback_pre_hooks(ran_pre_hooks, spec, args, ctx)
                 latency = (time.perf_counter() - start) * 1000
                 result = ToolResult.error(
                     tool_id=tool_id,
@@ -415,7 +420,6 @@ class ToolExecutor:
             )
             if reservation_id is None:
                 ctx.budget.release_tool_call()
-                self._rollback_pre_hooks(ran_pre_hooks, spec, args, ctx)
                 latency = (time.perf_counter() - start) * 1000
                 result = ToolResult.error(
                     tool_id=tool_id,
@@ -442,7 +446,6 @@ class ToolExecutor:
         if sandbox_decision is _SANDBOX_REQUIRED_UNAVAILABLE:
             ctx.budget.release_tool_call()
             self._release_reservation(reservation_id)
-            self._rollback_pre_hooks(ran_pre_hooks, spec, args, ctx)
             latency = (time.perf_counter() - start) * 1000
             result = ToolResult.error(
                 tool_id=tool_id,
@@ -465,6 +468,48 @@ class ToolExecutor:
                 contract_status=contract_status,
             )
             return result
+
+        # ── 6b2. Pre-hook commit — take stateful admission reservations now that
+        # every denial gate has passed and the call is certain to execute. A hook
+        # (e.g. RateLimitHook) does its ATOMIC check-and-reserve here, NOT in
+        # before(): a reservation taken in before() would be visible to a
+        # concurrent call during the (cancellable) pre-hook/blast/sandbox window,
+        # so a call that then cancelled would have wrongly blocked a valid
+        # concurrent call. Committing post-gate means only would-execute calls
+        # ever hold a slot. A commit that denies (over-limit) refunds the budget
+        # claim, releases the blast reservation, and rolls back any reservation an
+        # earlier commit() in this same call already took.
+        committed_hooks: list[Any] = []
+        for pre in ran_pre_hooks:
+            commit = getattr(pre, "commit", None)
+            if commit is None:
+                continue
+            try:
+                commit(spec, args, ctx)
+                committed_hooks.append(pre)
+            except Exception as hook_exc:  # noqa: BLE001
+                self._rollback_pre_hooks(committed_hooks, spec, args, ctx)
+                ctx.budget.release_tool_call()
+                self._release_reservation(reservation_id)
+                latency = (time.perf_counter() - start) * 1000
+                result = ToolResult.error(
+                    tool_id=tool_id,
+                    code=ToolErrorCode.PERMISSION_DENIED,
+                    message=f"Pre-hook admission denied: {hook_exc}",
+                    latency_ms=latency,
+                    trace_id=ctx.trace_id,
+                    span_id=span_id,
+                )
+                self._emit(
+                    ctx,
+                    tool_id,
+                    args,
+                    result,
+                    spec=spec,
+                    decision=decision,
+                    contract_status=contract_status,
+                )
+                return result
 
         # ── 6c. Prior-value capture — last; snapshot the final target just
         # before the mutation (post-hook args, so a path-redirecting hook can't
@@ -954,30 +999,27 @@ class ToolExecutor:
 
     def _rollback_pre_hooks(
         self,
-        ran_pre_hooks: list[Any],
+        committed_hooks: list[Any],
         spec: ToolSpec,
         args: dict[str, Any],
         ctx: RunContext,
     ) -> None:
-        """Release reservations taken by stateful pre-hooks for a non-executing call.
+        """Release admission reservations taken by ``commit()`` for a denied call.
 
-        Upholds the pipeline invariant *a call that does not execute produces no
-        side effects*: a pre-hook may mutate admission state in ``before()`` (the
-        canonical case is :class:`~brain.kernel.hooks.RateLimitHook`, which bumps
-        a per-tool counter). When a later step denies the call before it runs
-        (a subsequent pre-hook cancels, the blast-radius cap is exceeded, or a
-        required sandbox is unavailable), those reservations must be undone.
+        Part of the pre-hook reserve/commit/release contract (see
+        :class:`~brain.kernel.hooks.PreToolHook`). When several stateful hooks
+        commit in the step-6b2 loop and a *later* one's ``commit()`` denies the
+        call, the ones that already committed must release their reservations so a
+        call that never executes leaves no admission side effect — upholding *a
+        call that does not execute produces no side effects*.
 
-        A pre-hook opts in by implementing ``rollback(spec, args, ctx)`` — the
-        release half of a reserve/commit/release contract; ``before()`` reserves,
-        reaching execution commits implicitly, and this releases. Hooks without
-        the method (pure validators, loggers) are skipped. Only hooks whose
-        ``before()`` *completed* are passed in (a hook that raised owns its own
-        cleanup). Rollback runs in reverse order and is best-effort: a failing
-        rollback is logged, never raised, so cleanup of one hook can't strand
-        another.
+        A hook opts in by implementing ``rollback(spec, args, ctx)``; hooks
+        without it (pure validators, loggers, or admission hooks that did not
+        commit) are skipped. Only hooks whose ``commit()`` *succeeded* are passed
+        in. Rollback runs in reverse order and is best-effort: a failing rollback
+        is logged, never raised, so cleanup of one hook can't strand another.
         """
-        for pre in reversed(ran_pre_hooks):
+        for pre in reversed(committed_hooks):
             rollback = getattr(pre, "rollback", None)
             if rollback is None:
                 continue
