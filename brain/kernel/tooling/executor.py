@@ -8,9 +8,9 @@ costliest side effect (prior-value capture) runs last, after the final gate.
 
   1. Registry lookup (spec must exist)              — pure
   2. Contract / policy evaluation                   — pure
-  3. Availability and callable checks               — pure
-  4. (locate callable)                              — pure
-  5. Budget claim (ATOMIC)                          — exhausted ⇒ nothing runs
+  3. Budget claim (ATOMIC)                          — exhausted ⇒ nothing runs
+  4. Availability check (runs check_fn, mutates cache) — impure ⇒ refund on deny
+  5. Locate callable                                — refund if missing
   6. Pre-hooks (may mutate args/counters)           — cancel ⇒ refund budget
   6a. Blast-radius reservation (enforce)            — denied ⇒ refund budget
   6b. Sandbox resolution                            — unavailable ⇒ refund + release
@@ -18,9 +18,10 @@ costliest side effect (prior-value capture) runs last, after the final gate.
   8. Execute (with timeout + retry); commit/release the reservation on the result
   9. Emit structured log / trace; return ToolResult
 
-Note: pre-hooks must run before the blast-radius check (the cap reads the *final*
-post-hook args), so a call denied by blast-radius/sandbox will have run its
-pre-hooks. Budget exhaustion, however, is gated before pre-hooks.
+The claim sits ahead of the availability probe because availability runs
+arbitrary ``check_fn``s and mutates the availability cache — both side effects.
+The only step that runs before a *blast-radius/sandbox* denial is pre-hooks,
+which is irreducible: the blast-radius cap must read the final post-hook args.
 """
 
 from __future__ import annotations
@@ -241,8 +242,33 @@ class ToolExecutor:
             )
             return result
 
-        # ── 3. Availability check ─────────────────────────────────────────
+        # ── 3. Budget claim (ATOMIC) — taken before the first IMPURE step.
+        # Availability probes run arbitrary ``check_fn``s and mutate the
+        # availability cache, so they are side-effecting; the claim precedes them
+        # so an exhausted budget truly runs nothing. Every pre-execution denial
+        # below refunds the claim.
+        if not ctx.budget.claim_tool_call():
+            result = ToolResult.error(
+                tool_id=tool_id,
+                code=ToolErrorCode.BUDGET_EXCEEDED,
+                message="Tool call budget exhausted for this run.",
+                trace_id=ctx.trace_id,
+                span_id=span_id,
+            )
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
+            return result
+
+        # ── 4. Availability check (impure: check_fn + cache) — refund on deny ──
         if not self._registry.is_available(tool_id):
+            ctx.budget.release_tool_call()
             result = ToolResult.error(
                 tool_id=tool_id,
                 code=ToolErrorCode.UNAVAILABLE,
@@ -261,9 +287,10 @@ class ToolExecutor:
             )
             return result
 
-        # ── 4. Locate callable ────────────────────────────────────────────
+        # ── 5. Locate callable — refund on missing ────────────────────────
         fn = override_fn or self._registry.get_callable(tool_id)
         if fn is None:
+            ctx.budget.release_tool_call()
             result = ToolResult.error(
                 tool_id=tool_id,
                 code=ToolErrorCode.NOT_FOUND,
@@ -285,42 +312,18 @@ class ToolExecutor:
         captured_prior_value = ""
         reservation_id = ""
 
-        # Pre-execution pipeline. The invariant: a call that does not execute
-        # produces NO side effects. So the ATOMIC budget claim comes FIRST (an
-        # exhausted budget runs nothing — not even a pre-hook), and every
-        # subsequent pre-execution denial REFUNDS the claim (and releases the
-        # blast reservation). Side-effecting steps (pre-hooks, reservation,
-        # sandbox spin-up, prior-value capture) only run once the claim is held,
-        # and capture — the most expensive — runs last, after the final denial
-        # gate (required-sandbox), so a denied call never captures.
+        # Remaining pre-execution pipeline (budget already claimed at step 3, so
+        # the invariant "a non-executing call produces no side effects" holds —
+        # every denial below refunds the claim and releases the blast
+        # reservation). The costliest side effect, prior-value capture, runs last
+        # after the final denial gate.
         #
-        # Ordering rationale:
-        #   5  budget claim (atomic)        — exhausted ⇒ nothing runs
+        # Ordering after the claim:
         #   6  pre-hooks (finalize args)    — cancel ⇒ refund
         #   6a blast-radius reserve         — needs post-hook args; denied ⇒ refund
         #   6b sandbox resolution           — required-unavailable ⇒ refund + release
         #   6c prior-value capture          — last; only for calls that will run
         #   8  execute
-
-        # ── 5. Budget claim (ATOMIC, before any side effect) ───────────────
-        if not ctx.budget.claim_tool_call():
-            result = ToolResult.error(
-                tool_id=tool_id,
-                code=ToolErrorCode.BUDGET_EXCEEDED,
-                message="Tool call budget exhausted for this run.",
-                trace_id=ctx.trace_id,
-                span_id=span_id,
-            )
-            self._emit(
-                ctx,
-                tool_id,
-                args,
-                result,
-                spec=spec,
-                decision=decision,
-                contract_status=contract_status,
-            )
-            return result
 
         # ── 6. Pre-hooks (may mutate args / counters — refund on cancel) ───
         for pre in self._hooks.pre_hooks_for(tool_id):

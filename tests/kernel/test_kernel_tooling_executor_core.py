@@ -238,3 +238,37 @@ def test_executor_trace_ids_attached(registry: ToolRegistry, ctx: RunContext):
     result = executor.execute(ctx, "vault.read", {"path": "f"})
     assert result.trace_id == ctx.trace_id
     assert result.span_id != ""
+
+
+def test_exhausted_budget_skips_availability_probe():
+    """Regression: an exhausted budget must reject before the availability
+    check_fn runs (probes are impure — they run arbitrary fns + mutate a cache)."""
+    probed: list[int] = []
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(tool_id="vault.read", name="r", safety_class=SafetyClass.READ_ONLY),
+        lambda **_: {"ok": True},
+        check_fn=lambda: probed.append(1) or True,
+    )
+    ex = ToolExecutor(registry=reg, policy=ToolPolicy.normal())
+    ctx = RunContext.create(budget=RunBudget(max_tool_calls=0))
+    result = ex.execute(ctx, "vault.read", {})
+    assert result.success is False
+    assert result.error_code is ToolErrorCode.BUDGET_EXCEEDED
+    assert probed == []  # availability check_fn must NOT run
+
+
+def test_unavailable_tool_refunds_budget_claim():
+    """Regression: the claim is taken before availability, so an unavailable tool
+    must refund it (a denied call consumes no budget)."""
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(tool_id="vault.read", name="r", safety_class=SafetyClass.READ_ONLY),
+        lambda **_: {"ok": True},
+        check_fn=lambda: False,  # not available
+    )
+    ex = ToolExecutor(registry=reg, policy=ToolPolicy.normal())
+    ctx = RunContext.create(budget=RunBudget(max_tool_calls=2))
+    result = ex.execute(ctx, "vault.read", {})
+    assert result.error_code is ToolErrorCode.UNAVAILABLE
+    assert ctx.budget.tool_calls_used == 0  # claim refunded
