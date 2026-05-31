@@ -1,4 +1,4 @@
-"""Typed-verdict compensation dispatch for tool-action failures (Wave 5B-1).
+"""Typed-verdict compensation dispatch for tool-action failures (Survival Layer).
 
 The error classifier (:mod:`brain.kernel.error_classifier`) answers *what
 failed* — a typed :class:`ErrorKind`. This module answers *what to do about
@@ -21,7 +21,7 @@ The two-layer shape mirrors the ContextOS "Failure Playbooks" design:
   which returns a typed decision rather than sleeping itself).
 
 The crucial safety property is the **reversal-token guard**: a reversal never
-fires without a paired token. In SecondBrain the token *is* Wave 5A's
+fires without a paired token. In SecondBrain the token *is* the reversibility layer's
 :class:`~brain.kernel.contracts.MutationRef`, recorded in the
 :class:`~brain.kernel.reversibility.MutationStore`. No MutationRef ⇒ no
 reversal, ever.

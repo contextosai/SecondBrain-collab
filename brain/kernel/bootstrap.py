@@ -72,7 +72,7 @@ class KernelBootstrap:
     ledger: Any = None
     graph_store: AgentGraphStore | None = None
 
-    # Wave 5A — reversibility wiring. Populated by ``create(enable_reversibility=True)``.
+    # Reversibility wiring. Populated by ``create(enable_reversibility=True)``.
     # ``KernelBootstrap`` does not itself build a ToolExecutor; it *owns* these
     # objects and hands them to executor-construction sites via
     # :meth:`tool_executor_kwargs`. All ``None``/"off" by default = no change.
@@ -199,7 +199,7 @@ class KernelBootstrap:
                 else:
                     raise
 
-        # Wave 5A — optional reversibility wiring. Builds the mutation ledger
+        # Optional reversibility wiring. Builds the mutation ledger
         # and a checkpoint-backed prior-value capturer; exposed to executor
         # construction sites via :meth:`tool_executor_kwargs`. Errors downgrade
         # to a warning (tracking disabled) so the bootstrap stays usable.

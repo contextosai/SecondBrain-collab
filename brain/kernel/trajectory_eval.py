@@ -1,4 +1,4 @@
-"""Trajectory evaluation — grade the path, not just the answer (Wave 5E follow-on).
+"""Trajectory evaluation — grade the path, not just the answer (Survival Layer).
 
 A scorecard over final output (:mod:`brain.kernel.eval`) tells you *whether* an
 agent landed the right answer; it can't tell you *how*. A run that returns the

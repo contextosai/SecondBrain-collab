@@ -1,4 +1,4 @@
-"""Self-grading harness audit (Wave 5E).
+"""Self-grading harness audit (Survival Layer).
 
 The ContextOS "Agent Harness Audit" grades a runtime against eight evidence-
 backed outcomes decomposed into forty runtime controls. This module makes

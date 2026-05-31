@@ -355,10 +355,10 @@ _stable_contract_value = stable_contract_value
 
 
 # ---------------------------------------------------------------------------
-# Reversibility contracts (Wave 5A)
+# Reversibility contracts
 # ---------------------------------------------------------------------------
 #
-# Prevention (Wave 4: ExecPolicy / sandbox / approvals) shrinks the *chance*
+# Prevention (the ExecPolicy / sandbox / approvals layer) shrinks the *chance*
 # of a bad action. Reversibility bounds its *cost* once committed:
 #
 #     expected_harm ≈ P(unintended) × blast_radius × recovery_cost
@@ -368,7 +368,7 @@ _stable_contract_value = stable_contract_value
 # typed :class:`MutationRef` — an executable recovery pointer, not a log
 # breadcrumb — whose reversal args are captured *now* rather than
 # reconstructed later. The actual compensation *execution* (Recovery Loop)
-# is intentionally NOT here; it lands in Wave 5B. This module only declares,
+# is intentionally NOT here; it lands in the Recovery Loop. This module only declares,
 # binds, and accounts.
 
 
@@ -395,8 +395,8 @@ class RecoveryApprovalMode(str, Enum):
 class MutationState(str, Enum):
     """Lifecycle of a single committed mutation.
 
-    Wave 5A *sets* these states (PLANNED → COMMITTED → REVERSAL_AVAILABLE /
-    REVERSAL_EXPIRED); the Recovery Loop in Wave 5B *drives* the rest
+    This layer *sets* these states (PLANNED → COMMITTED → REVERSAL_AVAILABLE /
+    REVERSAL_EXPIRED); the Recovery Loop *drives* the rest
     (COMPENSATING → COMPENSATED / COMPENSATION_FAILED / MANUAL_RESOLUTION).
     """
 
@@ -415,7 +415,7 @@ class BlastRadius(BaseModel):
     """Per-run caps that bound damage *before* recovery even runs.
 
     ``None`` on any limit means "unbounded on that axis". Enforced by the
-    ToolExecutor at claim time (Wave 5A, ``reversibility="enforce"``).
+    ToolExecutor at claim time (``reversibility="enforce"``).
     """
 
     max_calls_per_run: int | None = None
@@ -427,7 +427,7 @@ class BlastRadius(BaseModel):
 class ReversalVerification(BaseModel):
     """How a reversal confirms success — by *observation*, not by ``200 OK``.
 
-    Consumed by the Wave 5B Recovery Loop; declared here so a tool author
+    Consumed by the Recovery Loop; declared here so a tool author
     states the success contract alongside the reversal itself.
     """
 
@@ -503,7 +503,7 @@ class ToolSpec(BaseModel):
     # legacy/new ToolSpecs remains predictable when the safety class flips.
     capabilities: ToolCapabilities | None = None
 
-    # Wave 5A — how this tool's side-effect can be undone. ``None`` means
+    # How this tool's side-effect can be undone. ``None`` means
     # "derive from ``safety_class``"; resolve via :meth:`resolved_reversal`.
     # Like ``capabilities``, kept out of the v1 contract fingerprint.
     reversal: ReversalSpec | None = None
@@ -676,7 +676,7 @@ class ToolResult(BaseModel):
     # Provenance
     provenance: ToolProvenance = Field(default_factory=ToolProvenance)
 
-    # Reversibility (Wave 5A) — typed recovery pointers bound at commit time
+    # Reversibility (Survival Layer) — typed recovery pointers bound at commit time
     # by the ToolExecutor when reversibility tracking is enabled. Empty for
     # read-only / reversible-no-op tools and whenever tracking is off.
     mutation_refs: list[MutationRef] = Field(default_factory=list)

@@ -596,7 +596,7 @@ __all__ = [
     "AgentCapabilities",
     "ToolCapabilities",
     "infer_capabilities_from_name",
-    # Reversibility (Wave 5A)
+    # Reversibility (Survival Layer)
     "ReversalClass",
     "ReversalSpec",
     "ReversalVerification",
@@ -610,18 +610,18 @@ __all__ = [
     "bind_mutation_ref",
     "debit_irreversibility",
     "check_blast_radius",
-    # Compensation dispatch (Wave 5B)
+    # Compensation dispatch (Survival Layer)
     "CompensationAction",
     "CompensationDispatcher",
     "DispatchOutcome",
     "PLAYBOOK",
     "verdict_for",
-    # Recovery loop (Wave 5B-2)
+    # Recovery loop (Survival Layer)
     "RecoveryLoop",
     "RecoveryOutcome",
     "registry_approval_resolver",
     "AssumptionInvalidated",
-    # Earned autonomy (Wave 5C)
+    # Earned autonomy (Survival Layer)
     "AutonomyMode",
     "AutonomySignals",
     "AutonomyCaps",
@@ -631,22 +631,22 @@ __all__ = [
     "compute_autonomy",
     "degrade",
     "reversibility_score",
-    # Tokenomics (Wave 5D)
+    # Tokenomics (Survival Layer)
     "CostBreakdown",
     "OutcomeRecord",
     "TokenomicsLedger",
     "TokenomicsReport",
-    # Harness audit (Wave 5E)
+    # Harness audit (Survival Layer)
     "run_harness_audit",
     "AuditReport",
     "ControlStatus",
     "Outcome",
-    # Context source registry (Wave 5E follow-on)
+    # Context source registry (Survival Layer)
     "ContextSourceRegistry",
     "ContextSource",
     "Sensitivity",
     "AccessMode",
-    # Red-team suite (Wave 5E follow-on)
+    # Red-team suite (Survival Layer)
     "RedTeamCategory",
     "RedTeamCase",
     "RedTeamResult",
@@ -654,13 +654,13 @@ __all__ = [
     "Defense",
     "evaluate_defense",
     "default_red_team_suite",
-    # Replay packets (Wave 5E follow-on)
+    # Replay packets (Survival Layer)
     "ReplayPacket",
     "PinnedToolProvider",
     "ReplayVerification",
     "capture_replay_packet",
     "verify_replay",
-    # Trajectory evals (Wave 5E follow-on)
+    # Trajectory evals (Survival Layer)
     "ExpectedTrajectory",
     "ToolStep",
     "ActualStep",

@@ -65,7 +65,7 @@ class ErrorKind(str, Enum):
     CONTENT_FILTER = "content_filter"
     BUDGET_EXHAUSTED = "budget_exhausted"
     REFUSAL = "refusal"
-    # Wave 5B — tool-result failure kinds. These don't arise from provider
+    # Tool-result failure kinds. These don't arise from provider
     # SDK exceptions but from *tool* outcomes; the typed-verdict compensation
     # dispatcher (brain.kernel.compensation) keys off them so each gets a
     # failure-specific next action instead of a blind retry.

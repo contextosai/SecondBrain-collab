@@ -1,4 +1,4 @@
-"""Cost-per-trusted-outcome accounting (Wave 5D).
+"""Cost-per-trusted-outcome accounting (Survival Layer).
 
 "Cost per token is the AI-factory metric; cost per *trusted outcome* is the
 enterprise metric." SecondBrain already tracks raw token cost

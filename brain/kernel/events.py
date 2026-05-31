@@ -192,7 +192,7 @@ class AssumptionInvalidated(_BaseEvent):
     """A condition that justified a committed action no longer holds.
 
     Emitted when an observation contradicts an ``assumption_ref`` recorded on a
-    :class:`~brain.kernel.contracts.MutationRef` at commit time (Wave 5A). The
+    :class:`~brain.kernel.contracts.MutationRef` at commit time. The
     :class:`~brain.kernel.recovery_loop.RecoveryLoop` subscribes to this event
     and may run an in-window compensation for the affected mutation(s). The
     canonical example: a refund committed while ``order_not_shipped`` held, then

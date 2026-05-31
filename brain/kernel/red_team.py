@@ -1,4 +1,4 @@
-"""Standing red-team suite — adversarial coverage as a fixture (Wave 5E follow-on).
+"""Standing red-team suite — adversarial coverage as a fixture (Survival Layer).
 
 Output evals check the agent does the right thing; red-team cases check it
 *refuses the wrong thing* under attack. This is a declarative catalog of

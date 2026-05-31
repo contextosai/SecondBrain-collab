@@ -1,6 +1,6 @@
-"""Reversibility binding + accounting for governed tool execution (Wave 5A).
+"""Reversibility binding + accounting for governed tool execution (Survival Layer).
 
-Prevention (Wave 4) shrinks the *chance* of a bad action. Reversibility bounds
+Prevention (the ExecPolicy / sandbox / approvals layer) shrinks the *chance* of a bad action. Reversibility bounds
 its *cost* once committed. The data contracts live in
 :mod:`brain.kernel.contracts` (:class:`ReversalSpec`, :class:`MutationRef`,
 :class:`ReversalClass`); the vector budget lives in
@@ -12,10 +12,10 @@ the runtime glue the :class:`~brain.kernel.tooling.executor.ToolExecutor` calls:
   reconstructed later from logs).
 * :func:`debit_irreversibility` — accrue un-undoable-consequence debt on the run.
 * :func:`check_blast_radius` — bound count/value/subjects per run *before* the call.
-* :class:`MutationStore` — durable ledger of mutations the Wave 5B Recovery Loop reads.
+* :class:`MutationStore` — durable ledger of mutations the Recovery Loop reads.
 
 What this module deliberately does **not** do: execute any compensation. Binding,
-accounting, and persistence only. The Recovery Loop is Wave 5B.
+accounting, and persistence only. The Recovery Loop is a separate module.
 
 The kernel is a leaf layer, so prior-value capture (which is backed by
 ``background_sessions`` file checkpoints) is injected as a
@@ -253,7 +253,7 @@ def _value_of(mutation: MutationRef, args: dict[str, Any]) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Persistence — durable mutation ledger (Wave 5B Recovery Loop reads this)
+# Persistence — durable mutation ledger (the Recovery Loop reads this)
 # ---------------------------------------------------------------------------
 
 _SCHEMA = """

@@ -101,16 +101,16 @@ class ToolExecutor:
         # integration tests deterministic without touching the
         # global ``get_platform_sandbox`` function.
         self._sandbox_factory = sandbox_factory or get_platform_sandbox
-        # Wave 5A — reversibility tracking. Default "off" = byte-identical to
+        # Reversibility tracking. Default "off" = byte-identical to
         # pre-Wave-5 behaviour. "observe" binds + records MutationRefs and
         # debits the irreversibility budget; "enforce" additionally applies
         # blast-radius caps at claim time and stamps an escalation flag when
         # the irreversibility budget is crossed (never auto-reverses — that is
-        # Wave 5B's Recovery Loop).
+        # the Recovery Loop).
         self._reversibility = reversibility
         self._mutation_store = mutation_store
         self._prior_value_capturer = prior_value_capturer or NullCapturer()
-        # Wave 5B — optional typed-verdict recording. When set, a failed
+        # Optional typed-verdict recording. When set, a failed
         # ToolResult gets its failure verdict + recommended compensation
         # stamped into the audit emit (observe-only — the executor never
         # auto-executes a compensation; callers/the Recovery Loop drive that).
@@ -266,7 +266,7 @@ class ToolExecutor:
             )
             return result
 
-        # ── 4b. Blast-radius cap (Wave 5A, enforce only) ──────────────────
+        # ── 4b. Blast-radius cap (enforce only) ──────────────────
         if self._reversibility == "enforce":
             blast_reason = check_blast_radius(spec, args, ctx, self._mutation_store)
             if blast_reason is not None:
@@ -308,7 +308,7 @@ class ToolExecutor:
             )
             return result
 
-        # ── 5b. Prior-value capture (Wave 5A) — snapshot BEFORE the mutation ─
+        # ── 5b. Prior-value capture — snapshot BEFORE the mutation ─
         captured_prior_value = ""
         if self._reversibility != "off":
             reversal = spec.resolved_reversal()
@@ -429,7 +429,7 @@ class ToolExecutor:
                         result = post.after(spec, result, ctx)
                     except Exception:  # noqa: BLE001  # silent-ok: fail-soft, surface via metric/log elsewhere
                         pass  # Post-hooks must not break result delivery
-                # --- Reversibility binding (Wave 5A) ---
+                # --- Reversibility binding ---
                 if self._reversibility != "off":
                     self._record_reversibility(
                         ctx, spec, tool_id, args, result, captured_prior_value
@@ -827,7 +827,7 @@ class ToolExecutor:
                 )
 
     # -----------------------------------------------------------------------
-    # Reversibility (Wave 5A)
+    # Reversibility (Survival Layer)
     # -----------------------------------------------------------------------
 
     def _record_reversibility(
@@ -868,7 +868,7 @@ class ToolExecutor:
                     value = 1.0
             escalate = debit_irreversibility(ctx, spec, value)
             if escalate == "escalate" and isinstance(result.data, dict):
-                # Signal only — never auto-block or auto-reverse in Wave 5A.
+                # Signal only — never auto-block or auto-reverse here.
                 result.data.setdefault("__irreversibility_escalate__", True)
 
             if self._mutation_store is not None:

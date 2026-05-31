@@ -1,4 +1,4 @@
-"""Earned autonomy budget (Wave 5C).
+"""Earned autonomy budget (Survival Layer).
 
 Autonomy is not a switch — it is a budget an agent *earns* for a specific task,
 user, and context, and *loses* when evidence says it should. This module turns
@@ -15,7 +15,7 @@ the ContextOS "Autonomy Budget" design into deterministic, testable code:
   violation drops a rung; a failed replay or a cluster of operator corrections
   *freezes* promotion until the state is explicitly reconsidered.
 
-Reversibility (Wave 5A) is one of the eight signals — :func:`reversibility_score`
+Reversibility is one of the eight signals — :func:`reversibility_score`
 maps a :class:`~brain.kernel.contracts.ReversalClass` to its weight, so an
 easily-undone action earns more autonomy than an irreversible one. That is the
 concrete tie from the reversibility tracks into how much an agent may do.

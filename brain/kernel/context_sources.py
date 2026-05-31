@@ -1,4 +1,4 @@
-"""Context source registry — owner, freshness, sensitivity, access mode (Wave 5E follow-on).
+"""Context source registry — owner, freshness, sensitivity, access mode (Survival Layer).
 
 The context compiler (`brain/context_packs/`) decides *what a run sees*; this
 registry is the source-of-truth for *what each source is*: who owns it, how

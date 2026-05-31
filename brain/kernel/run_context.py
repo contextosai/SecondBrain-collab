@@ -150,7 +150,7 @@ class RunBudget:
 
 
 # ---------------------------------------------------------------------------
-# Irreversibility budget (Wave 5A)
+# Irreversibility budget
 # ---------------------------------------------------------------------------
 
 # Per-dimension weighting of a committed action's "un-undoable" cost. A
@@ -274,7 +274,7 @@ class RunContext:
     # Budget
     budget: RunBudget = field(default_factory=RunBudget)
 
-    # Wave 5A — vector budget on un-undoable consequence (money/comms/
+    # Vector budget on un-undoable consequence (money/comms/
     # commitments/exposure/regulatory). Unbounded by default; the
     # ToolExecutor debits it per committed mutation when reversibility
     # tracking is enabled.

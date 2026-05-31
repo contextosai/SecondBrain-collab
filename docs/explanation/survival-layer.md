@@ -1,4 +1,4 @@
-# The Survival Layer (Wave 5)
+# The Survival Layer
 
 ## Purpose
 
@@ -76,7 +76,7 @@ Reversible actions accrue no debt, compensable ones a fraction (`0.1×`),
 irreversible ones full value (`1.0×`). Crossing a ceiling **escalates** (asks for
 human judgment) — it does not hard-deny.
 
-> Wave 5A binds, accounts, and persists. It deliberately **executes no
+> The reversibility layer binds, accounts, and persists. It deliberately **executes no
 > compensation** — that is the Recovery Loop, below.
 
 ---
@@ -146,7 +146,7 @@ never auto-run (the default resolver returns `HUMAN`). Every recovery emits a
 ### The reversal-token guard
 
 Both paths route reversals through one guard: **a reversal never fires without a
-paired token.** In SecondBrain the token *is* the Wave 5A `MutationRef`. No
+paired token.** In SecondBrain the token *is* the reversibility layer's `MutationRef`. No
 in-window `MutationRef` for the call → `reversal_refused`, always.
 
 ---
@@ -176,7 +176,7 @@ Signals: five **earn** autonomy (evidence/policy/eval `0.20` each,
 tool-reliability/reversibility `0.15` each), two **spend** it (task-risk,
 user-impact `−0.10`). The **lowest cap wins**, so a clean eval record can't buy
 past a policy ceiling. `reversibility_score(ReversalClass)` (`1.0 / 0.5 / 0.0`)
-is the concrete tie from Wave 5A — an easily-undone action earns more authority.
+is the concrete tie from the reversibility layer — an easily-undone action earns more authority.
 
 Autonomy also **degrades automatically**. `degrade()` drops a rung on a policy
 violation (and floors to `READ` on a safety violation); `AutonomyState` *freezes*
@@ -275,7 +275,7 @@ declare (ReversalSpec on ToolSpec)
   → prove the harness is wired + the path was right (Harness Audit + Trajectory Evals)
 ```
 
-Every piece is additive and opt-in. The bright lines are deliberate: Wave 5A
+Every piece is additive and opt-in. The bright lines are deliberate: the reversibility layer
 never executes a compensation; the dispatcher never reverses without a token; the
 Recovery Loop never auto-reverses a non-`AUTO` action; the audit never claims a
 control it can't probe.

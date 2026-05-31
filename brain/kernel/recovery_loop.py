@@ -1,4 +1,4 @@
-"""Post-hoc Recovery Loop for invalidated assumptions (Wave 5B-2).
+"""Post-hoc Recovery Loop for invalidated assumptions (Survival Layer).
 
 Track A binds a typed :class:`~brain.kernel.contracts.MutationRef` at commit,
 recording the ``assumption_refs`` that justified the action. Track B-1 built the

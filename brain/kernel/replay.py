@@ -1,4 +1,4 @@
-"""Replay packets — reproduce a run without live effects (Wave 5E follow-on).
+"""Replay packets — reproduce a run without live effects (Survival Layer).
 
 "Replay is the real audit log." A trace tells you what happened; a replay packet
 lets you *re-run it deterministically* — same inputs, same recorded tool outputs,

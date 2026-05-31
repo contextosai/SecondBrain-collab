@@ -75,7 +75,7 @@ class CheckpointPriorValueCapturer:
     Implements the kernel's structural ``capture(tool_id, args) -> str``
     protocol by snapshotting any path-like arguments *before* a reversible
     LOCAL_WRITE mutation runs, returning the durable ``checkpoint_id`` as the
-    recovery handle (Wave 5B rewinds via ``FileCheckpointManager.rewind``).
+    recovery handle (the recovery loop rewinds via ``FileCheckpointManager.rewind``).
     Returns ``""`` when no path-like argument is present — never raises, so a
     miss degrades to "no prior value captured" rather than breaking the call.
     """

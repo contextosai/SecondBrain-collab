@@ -89,7 +89,7 @@ class RuntimeDecisionRecord(BaseModel):
     rationale: dict[str, Any] = Field(default_factory=dict)
     evidence_refs: list[str] = Field(default_factory=list)
 
-    # --- Reversibility linkage (Wave 5A) ---
+    # --- Reversibility linkage (Survival Layer) ---
     # When a decision *reverses* a prior action these bind the causal chain so
     # the audit story shows the action and its undoing as one narrative. All
     # default-empty, so non-reversal records are unaffected.
