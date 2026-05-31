@@ -226,9 +226,12 @@ sb harness audit --fail-under 0.8   # CI gate; exits 2 on a P0 blocker, 1 below 
 ```
 
 It is deterministic (pure import/attribute checks — same answer every run), so it
-can gate CI. The current self-grade is **90% (32 pass / 8 partial / 0 fail), no
-P0 blockers** — the three follow-on modules below (context-source registry,
-red-team suite, replay packets) closed the remaining structural gaps.
+can gate CI. The current self-grade is **100% (40 pass / 0 partial / 0 fail), no
+P0 blockers** — every one of the eight outcomes is fully wired. The follow-on
+modules below (context-source registry, red-team suite, replay packets) plus the
+governance/measurement modules (agent charter, memory-read policy, data
+classification, durable execution, release tuple, incident response,
+contradiction ledger, business metrics) closed the last structural gaps.
 
 ### Trajectory evals (`trajectory_eval.py`)
 
@@ -296,6 +299,14 @@ control it can't probe.
 | Context source registry | `brain/kernel/context_sources.py` (owner / sensitivity / access mode / TTL) |
 | Red-team coverage | `brain/kernel/red_team.py` (injection / tool-abuse / leakage / jailbreak fixture + checker) |
 | Replay packets | `brain/kernel/replay.py` (pinned inputs/outputs/versions; reproduce with no live effects) |
+| Agent charter | `brain/kernel/agent_charter.py` (purpose/owner/allowed+denied intents; deny-wins `permits`) |
+| Memory read policy | `brain/kernel/memory_read_policy.py` (consent + freshness gate + query log) |
+| Data classification | `brain/kernel/data_classification.py` (content → `Sensitivity` via PII/payment/regulatory detectors) |
+| Durable execution | `brain/kernel/durable_execution.py` (`WorkflowJournal` step checkpoints + resume) |
+| Release tuple | `brain/kernel/release_tuple.py` (prompt/model/policy/tools/context/eval/memory pin + diff) |
+| Incident response | `brain/kernel/incident_response.py` (severity matrix runbook + scoped `KillSwitch`) |
+| Contradiction ledger | `brain/kernel/contradiction_ledger.py` (conflict records + recency supersession) |
+| Business metrics | `brain/kernel/business_metrics.py` (success/conversion/deflection/CSAT/revenue by intent+version) |
 | CLI | `sb harness audit`; `sb agent eval` (trajectory block) |
 
 All symbols are re-exported from `brain.kernel`. See

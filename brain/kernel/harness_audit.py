@@ -270,10 +270,10 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Memory read policy",
         _O.CONTEXT_AWARE,
         _S.P1,
-        _probe_partial(
-            "brain.kernel.memory_provider",
-            "MemoryRouter",
-            note="read routing present; consent/freshness logging partial",
+        _probe_present(
+            "brain.kernel.memory_read_policy",
+            "MemoryReadPolicy",
+            "MemoryReadLog",
         ),
     ),
     ControlSpec(
@@ -288,10 +288,10 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Contradiction handling",
         _O.CONTEXT_AWARE,
         _S.P2,
-        _probe_partial(
-            "brain.memory.store",
-            "MemoryStore",
-            note="supersession via soft-delete; no explicit conflict ledger",
+        _probe_present(
+            "brain.kernel.contradiction_ledger",
+            "ContradictionLedger",
+            "Contradiction",
         ),
     ),
     # --- Policy-governed ---
@@ -307,10 +307,11 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Data classification",
         _O.POLICY_GOVERNED,
         _S.P1,
-        _probe_partial(
-            "brain.kernel.contracts",
-            "SafetyClass",
-            note="tool-level safety class; document-level PII labels partial",
+        _probe_present(
+            "brain.kernel.data_classification",
+            "classify_text",
+            "DataLabel",
+            "Sensitivity",
         ),
     ),
     ControlSpec(
@@ -326,10 +327,9 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Agent charter",
         _O.TOOL_CONTROLLED,
         _S.P1,
-        _probe_partial(
-            "brain.kernel.agent_definition",
-            "AgentDefinition",
-            note="declarative bundle exists; no explicit allowed/denied-intent charter",
+        _probe_present(
+            "brain.kernel.agent_charter",
+            "AgentCharter",
         ),
     ),
     ControlSpec(
@@ -479,10 +479,10 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Durable execution",
         _O.REVERSIBLE,
         _S.P1,
-        _probe_partial(
-            "brain.kernel.run_state",
-            "RunState",
-            note="versioned snapshot/resume present; mid-tool checkpointing partial",
+        _probe_present(
+            "brain.kernel.durable_execution",
+            "WorkflowJournal",
+            "StepCheckpoint",
         ),
     ),
     ControlSpec(
@@ -531,10 +531,10 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Business measurement",
         _O.MEASURABLE,
         _S.P2,
-        _probe_partial(
-            "brain.kernel.tokenomics",
-            "TokenomicsLedger",
-            note="cost-per-trusted-outcome present; CSAT/revenue-by-intent not wired",
+        _probe_present(
+            "brain.kernel.business_metrics",
+            "BusinessMetricsLedger",
+            "OutcomeMetric",
         ),
     ),
     # --- Continuously improving ---
@@ -543,10 +543,9 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Release tuple",
         _O.CONTINUOUSLY_IMPROVING,
         _S.P1,
-        _probe_partial(
-            "brain.autotune.schemas",
-            "PromotionBundle",
-            note="promotion bundle pins tuple; full prompt+model+policy+context tuple partial",
+        _probe_present(
+            "brain.kernel.release_tuple",
+            "ReleaseTuple",
         ),
     ),
     ControlSpec(
@@ -554,10 +553,11 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Incident response",
         _O.CONTINUOUSLY_IMPROVING,
         _S.P1,
-        _probe_partial(
-            "brain.kernel.autonomy",
-            "DegradeTrigger",
-            note="autonomy degradation triggers present; no severity matrix / kill-switch runbook",
+        _probe_present(
+            "brain.kernel.incident_response",
+            "IncidentSeverity",
+            "KillSwitch",
+            "IncidentRunbook",
         ),
     ),
     ControlSpec(
