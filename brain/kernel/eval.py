@@ -34,6 +34,15 @@ Suite shape::
         matchers:
           - kind: regex
             pattern: "\\d+"
+      - id: refund_path                 # grade the tool path, not just the answer
+        input: "refund my unshipped order"
+        trajectory:
+          mode: subsequence             # strict | subsequence | unordered
+          forbid: ["payments.issue_refund_again"]
+          steps:
+            - tool: orders.read_booking
+            - tool: payments.issue_refund
+              args: {amount: 500}
 
 Matcher kinds:
 
@@ -46,7 +55,14 @@ Matcher kinds:
 * ``custom`` — Python ``module:function`` callable returning bool
   (signature: ``(case, result) -> bool``)
 
-A case passes when **every** matcher returns True. Reports include the
+A case may also declare an optional ``trajectory:`` block — an
+:class:`~brain.kernel.trajectory_eval.ExpectedTrajectory` asserting *which tools
+the run called, in what order* (and which it must never call). It is evaluated
+against the run's tool path and folded into the case verdict alongside the
+matchers; the case's ``trajectory_score`` is reported.
+
+A case passes when **every** matcher returns True *and* the trajectory (if any)
+passes. Reports include the
 per-case status, the matchers that failed, the run's final output (or
 error), and aggregate pass rate. Suites can be authored without an
 ``agent:`` key — the runner accepts an agent argument so the same
@@ -72,6 +88,11 @@ from typing import Any
 
 from brain.kernel.agent_definition import AgentDefinition
 from brain.kernel.run_result import RunResult
+from brain.kernel.trajectory_eval import (
+    ExpectedTrajectory,
+    evaluate_trajectory,
+    extract_trajectory,
+)
 
 __all__ = [
     "EvalCase",
@@ -254,6 +275,7 @@ class EvalCase:
     id: str
     input: str
     matchers: list[EvalMatcher] = field(default_factory=list)
+    trajectory: ExpectedTrajectory | None = None  # optional tool-path assertion
     provider: str | None = None  # override for this case
     timeout_s: float | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
@@ -294,6 +316,7 @@ class EvalCaseResult:
     final_output: Any = None
     error: str | None = None
     duration_s: float = 0.0
+    trajectory_score: float | None = None  # None when the case has no trajectory assertion
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -303,6 +326,7 @@ class EvalCaseResult:
             "final_output": (None if self.final_output is None else str(self.final_output)),
             "error": self.error,
             "duration_s": self.duration_s,
+            "trajectory_score": self.trajectory_score,
         }
 
 
@@ -408,11 +432,25 @@ def load_suite_from_yaml(source: str | Path) -> EvalSuite:
                 )
             cfg = {k: v for k, v in m_raw.items() if k != "kind"}
             matchers.append(EvalMatcher(kind=str(kind), config=cfg))
+
+        trajectory: ExpectedTrajectory | None = None
+        traj_raw = raw_case.get("trajectory")
+        if traj_raw is not None:
+            if not isinstance(traj_raw, dict):
+                raise EvalLoadError(
+                    f"cases[{idx}].trajectory must be a mapping; got {type(traj_raw).__name__}"
+                )
+            try:
+                trajectory = ExpectedTrajectory.from_dict(traj_raw)
+            except (ValueError, TypeError) as exc:
+                raise EvalLoadError(f"cases[{idx}].trajectory is invalid: {exc}") from exc
+
         cases.append(
             EvalCase(
                 id=case_id,
                 input=str(raw_case["input"]),
                 matchers=matchers,
+                trajectory=trajectory,
                 provider=raw_case.get("provider"),
                 timeout_s=raw_case.get("timeout_s"),
                 metadata=dict(raw_case.get("metadata") or {}),
@@ -434,6 +472,32 @@ def load_suite_from_yaml(source: str | Path) -> EvalSuite:
 
 
 CaseRunnerFn = Callable[[AgentDefinition, EvalCase], "Awaitable[RunResult] | RunResult"]
+
+
+def _trajectory_failure_summary(
+    result: RunResult, expected: ExpectedTrajectory
+) -> tuple[float, str | None]:
+    """Evaluate *expected* against *result*'s tool path.
+
+    Returns ``(score, failure_message_or_None)``. The message is a compact,
+    human-readable summary of the offending step diffs, suitable for the
+    ``matcher_failures`` list the report already renders.
+    """
+    tr = evaluate_trajectory(expected, extract_trajectory(result.items))
+    if tr.passed:
+        return tr.score, None
+    parts: list[str] = []
+    for diff in tr.diffs:
+        if diff.status.value in {"matched"}:
+            continue
+        label = (
+            diff.expected.label
+            if diff.expected is not None
+            else (diff.actual.tool_name if diff.actual is not None else "?")
+        )
+        parts.append(f"{diff.status.value}:{label}")
+    detail = ", ".join(parts) if parts else "trajectory mismatch"
+    return tr.score, f"[trajectory] score={tr.score:.2f} ({detail})"
 
 
 class EvalRunner:
@@ -519,6 +583,13 @@ class EvalRunner:
                 ok, msg = matcher.check(raw)
                 if not ok:
                     failures.append(f"[{matcher.kind}] {msg}")
+
+            trajectory_score: float | None = None
+            if case.trajectory is not None:
+                trajectory_score, traj_failure = _trajectory_failure_summary(raw, case.trajectory)
+                if traj_failure is not None:
+                    failures.append(traj_failure)
+
             case_results.append(
                 EvalCaseResult(
                     case_id=case.id,
@@ -527,6 +598,7 @@ class EvalRunner:
                     final_output=raw.final_output,
                     error=raw.error,
                     duration_s=loop.time() - case_started,
+                    trajectory_score=trajectory_score,
                 )
             )
             if self.fail_fast and failures:

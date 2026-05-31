@@ -413,3 +413,140 @@ def test_report_to_dict_round_trips():
     assert payload["passed"] == 1
     assert payload["pass_rate"] == 1.0
     assert payload["cases"][0]["case_id"] == "c1"
+
+
+# ---------------------------------------------------------------------------
+# Trajectory evals wired into the suite (Wave 5E follow-on)
+# ---------------------------------------------------------------------------
+
+
+def _tool_items(*calls):
+    """Build paired ToolCallItem/ToolOutputItem from (tool, args, success) tuples."""
+    from brain.kernel.items import ToolCallItem, ToolOutputItem
+
+    items = []
+    for i, spec in enumerate(calls):
+        tool, args, success = (spec + ({}, True))[:3] if len(spec) < 3 else spec
+        cid = f"c{i}"
+        items.append(
+            ToolCallItem(agent_name="a", tool_name=tool, arguments=dict(args), call_id=cid)
+        )
+        items.append(ToolOutputItem(agent_name="a", tool_name=tool, success=success, call_id=cid))
+    return items
+
+
+def test_load_suite_parses_trajectory_block():
+    text = textwrap.dedent(
+        """
+        cases:
+          - id: refund
+            input: refund it
+            trajectory:
+              mode: subsequence
+              forbid: [pay.refund_again]
+              steps:
+                - tool: orders.read
+                - tool: pay.refund
+                  args: {amount: 500}
+        """
+    )
+    suite = load_suite_from_yaml(text)
+    traj = suite.cases[0].trajectory
+    assert traj is not None
+    assert traj.mode.value == "subsequence"
+    assert traj.forbid == ["pay.refund_again"]
+    assert traj.steps[1].args_subset == {"amount": 500}
+
+
+def test_load_suite_rejects_non_mapping_trajectory():
+    text = "cases:\n  - id: c\n    input: x\n    trajectory: [1, 2]\n"
+    with pytest.raises(EvalLoadError):
+        load_suite_from_yaml(text)
+
+
+def _trajectory_suite():
+    from brain.kernel.trajectory_eval import ExpectedTrajectory, ToolStep
+
+    return EvalSuite(
+        cases=[
+            EvalCase(
+                id="refund",
+                input="refund it",
+                trajectory=ExpectedTrajectory(
+                    steps=[ToolStep(tool="orders.read"), ToolStep(tool="pay.refund")],
+                    forbid=["pay.refund_again"],
+                ),
+            )
+        ]
+    )
+
+
+@pytest.mark.asyncio
+async def test_trajectory_pass_sets_score_and_passes():
+    suite = _trajectory_suite()
+
+    async def case_runner(agent, case):
+        return RunResult(final_output="done", items=_tool_items(("orders.read",), ("pay.refund",)))
+
+    report = await EvalRunner(AgentDefinition(name="t"), case_runner).run(suite)
+    assert report.cases[0].passed is True
+    assert report.cases[0].trajectory_score == 1.0
+
+
+@pytest.mark.asyncio
+async def test_trajectory_failure_fails_case_with_message():
+    suite = _trajectory_suite()
+
+    async def case_runner(agent, case):
+        # skips orders.read AND calls the forbidden double-refund
+        return RunResult(
+            final_output="done",
+            items=_tool_items(("pay.refund",), ("pay.refund_again",)),
+        )
+
+    report = await EvalRunner(AgentDefinition(name="t"), case_runner).run(suite)
+    c = report.cases[0]
+    assert c.passed is False
+    assert c.trajectory_score is not None and c.trajectory_score < 1.0
+    assert any(f.startswith("[trajectory]") for f in c.matcher_failures)
+    assert "trajectory_score" in c.to_dict()
+
+
+@pytest.mark.asyncio
+async def test_matcher_and_trajectory_both_enforced():
+    """A case passes only when matchers AND trajectory pass."""
+    from brain.kernel.trajectory_eval import ExpectedTrajectory, ToolStep
+
+    suite = EvalSuite(
+        cases=[
+            EvalCase(
+                id="both",
+                input="x",
+                matchers=[EvalMatcher(kind="contains", config={"text": "done"})],
+                trajectory=ExpectedTrajectory(steps=[ToolStep(tool="orders.read")]),
+            )
+        ]
+    )
+
+    async def good(agent, case):
+        return RunResult(final_output="done", items=_tool_items(("orders.read",)))
+
+    async def matcher_fails(agent, case):
+        return RunResult(final_output="nope", items=_tool_items(("orders.read",)))
+
+    assert (await EvalRunner(AgentDefinition(name="t"), good).run(suite)).cases[0].passed is True
+    bad = (await EvalRunner(AgentDefinition(name="t"), matcher_fails).run(suite)).cases[0]
+    assert bad.passed is False
+    assert bad.trajectory_score == 1.0  # trajectory was fine; the matcher failed
+
+
+@pytest.mark.asyncio
+async def test_no_trajectory_block_leaves_score_none():
+    suite = EvalSuite(cases=[EvalCase(id="c", input="x")])
+
+    async def case_runner(agent, case):
+        return RunResult(final_output="anything")
+
+    report = await EvalRunner(AgentDefinition(name="t"), case_runner).run(suite)
+    assert report.cases[0].passed is True
+    assert report.cases[0].trajectory_score is None
