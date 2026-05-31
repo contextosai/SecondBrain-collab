@@ -490,10 +490,11 @@ CONTROLS: tuple[ControlSpec, ...] = (
         "Replayability",
         _O.REVERSIBLE,
         _S.P1,
-        _probe_partial(
-            "brain.kernel.reversibility",
-            "MutationStore",
-            note="mutation ledger + decision replay field; no byte-for-byte ReplayPacket yet",
+        _probe_present(
+            "brain.kernel.replay",
+            "ReplayPacket",
+            "capture_replay_packet",
+            "verify_replay",
         ),
     ),
     ControlSpec(

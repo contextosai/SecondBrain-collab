@@ -519,6 +519,13 @@ from .red_team import (
     default_red_team_suite,
     evaluate_defense,
 )
+from .replay import (
+    PinnedToolProvider,
+    ReplayPacket,
+    ReplayVerification,
+    capture_replay_packet,
+    verify_replay,
+)
 from .harness_audit import (
     AuditReport,
     ControlStatus,
@@ -647,6 +654,12 @@ __all__ = [
     "Defense",
     "evaluate_defense",
     "default_red_team_suite",
+    # Replay packets (Wave 5E follow-on)
+    "ReplayPacket",
+    "PinnedToolProvider",
+    "ReplayVerification",
+    "capture_replay_packet",
+    "verify_replay",
     # Trajectory evals (Wave 5E follow-on)
     "ExpectedTrajectory",
     "ToolStep",
