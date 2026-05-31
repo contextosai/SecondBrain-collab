@@ -226,8 +226,9 @@ sb harness audit --fail-under 0.8   # CI gate; exits 2 on a P0 blocker, 1 below 
 ```
 
 It is deterministic (pure import/attribute checks — same answer every run), so it
-can gate CI. The current self-grade is **86% (29 pass / 11 partial / 0 fail), no
-P0 blockers**.
+can gate CI. The current self-grade is **90% (32 pass / 8 partial / 0 fail), no
+P0 blockers** — the three follow-on modules below (context-source registry,
+red-team suite, replay packets) closed the remaining structural gaps.
 
 ### Trajectory evals (`trajectory_eval.py`)
 
@@ -292,6 +293,9 @@ control it can't probe.
 | Earned autonomy | `brain/kernel/autonomy.py` |
 | Tokenomics | `brain/kernel/tokenomics.py` |
 | Audit + trajectory | `brain/kernel/harness_audit.py`; `brain/kernel/trajectory_eval.py` |
+| Context source registry | `brain/kernel/context_sources.py` (owner / sensitivity / access mode / TTL) |
+| Red-team coverage | `brain/kernel/red_team.py` (injection / tool-abuse / leakage / jailbreak fixture + checker) |
+| Replay packets | `brain/kernel/replay.py` (pinned inputs/outputs/versions; reproduce with no live effects) |
 | CLI | `sb harness audit`; `sb agent eval` (trajectory block) |
 
 All symbols are re-exported from `brain.kernel`. See
