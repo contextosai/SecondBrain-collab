@@ -259,8 +259,8 @@ def test_exhausted_budget_skips_availability_probe():
 
 
 def test_unavailable_tool_refunds_budget_claim():
-    """Regression: the claim is taken before availability, so an unavailable tool
-    must refund it (a denied call consumes no budget)."""
+    """Regression: availability is a *pure* gate ahead of the atomic claim, so an
+    unavailable tool returns before claiming — it consumes no budget."""
     reg = ToolRegistry()
     reg.register(
         ToolSpec(tool_id="vault.read", name="r", safety_class=SafetyClass.READ_ONLY),
@@ -328,3 +328,73 @@ def test_unavailable_tool_does_not_block_concurrent_valid_tool():
         ToolErrorCode.UNAVAILABLE,
         ToolErrorCode.BUDGET_EXCEEDED,
     )
+
+
+def test_budget_race_loser_does_not_consume_rate_limit_quota():
+    """Regression: the atomic budget claim precedes the pre-hook loop, so a
+    concurrent budget-race *loser* runs no side-effecting pre-hook. With
+    max_tool_calls=1 and a RateLimitHook(limit=2), two racing vault.read calls
+    must spend only ONE unit of rate-limit quota (the executor's) — leaving a
+    later fresh-budget call free to run, not wrongly denied 2/2 by quota the
+    loser should never have spent."""
+    import threading
+
+    from brain.kernel.hook_registry import HookRegistry
+    from brain.kernel.hooks import RateLimitHook
+
+    execs: list[int] = []
+    exec_lock = threading.Lock()
+
+    def runner(**_):
+        with exec_lock:
+            execs.append(1)
+        return {"ok": True}
+
+    reg = ToolRegistry()
+    reg.register(_read_tool(), runner)
+
+    rate_hook = RateLimitHook({"vault.read": 2})
+    hooks = HookRegistry(install_defaults=False)
+    hooks.register("*", rate_hook, kind="pre")
+    ex = ToolExecutor(reg, ToolPolicy.normal(), hook_registry=hooks)
+
+    # Two concurrent calls share one budget slot.
+    ctx = RunContext.create(budget=RunBudget(max_tool_calls=1))
+    results: dict[int, object] = {}
+    start = threading.Barrier(2)
+
+    def worker(i):
+        start.wait()
+        results[i] = ex.execute(ctx, "vault.read", {"path": "n.md"})
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in (0, 1)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    # Exactly one executed; the other lost the budget race and was denied.
+    assert len(execs) == 1
+    successes = [r for r in results.values() if r.success]
+    denied = [r for r in results.values() if not r.success]
+    assert len(successes) == 1
+    assert len(denied) == 1
+    assert denied[0].error_code is ToolErrorCode.BUDGET_EXCEEDED
+
+    # Headline: the budget loser consumed NO rate-limit quota — only the one
+    # call that actually executed did. (Pre-claim, this asserted 2.)
+    assert rate_hook._counts["vault.read"] == 1
+
+    # Impact: a later fresh-budget call still runs (count 1 -> 2) instead of
+    # being wrongly denied by quota the loser leaked.
+    ctx2 = RunContext.create(budget=RunBudget(max_tool_calls=1))
+    again = ex.execute(ctx2, "vault.read", {"path": "n.md"})
+    assert again.success is True
+    assert rate_hook._counts["vault.read"] == 2
+
+    # The limit is still enforced for *real* executions: the next one is denied.
+    ctx3 = RunContext.create(budget=RunBudget(max_tool_calls=1))
+    blocked = ex.execute(ctx3, "vault.read", {"path": "n.md"})
+    assert blocked.success is False
+    assert blocked.error_code is ToolErrorCode.PERMISSION_DENIED
+    assert "Rate limit exceeded" in blocked.error_message
