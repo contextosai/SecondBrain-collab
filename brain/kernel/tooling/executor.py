@@ -1,27 +1,35 @@
 """ToolExecutor — governed, traced, retrying tool execution.
 
 The ToolExecutor is the kernel's single choke-point for tool calls. The pipeline
-upholds one invariant: **a call that does not execute produces no side effects.**
-Pure denial gates run first; the atomic budget claim is taken before any
-side-effecting step; every later pre-execution denial refunds it; and the
-costliest side effect (prior-value capture) runs last, after the final gate.
+upholds two goals: **the deterministic exhausted-budget case runs nothing
+impure**, and **a call that does not execute never permanently consumes budget
+nor blocks a concurrent valid call.** It uses a two-resource model: a
+non-mutating read-only budget GATE up front, then the cheap denial gates
+(availability, pre-hooks, blast reserve) which claim nothing, then the ATOMIC
+budget claim taken only just before the heavy execution-setup (sandbox spin-up,
+prior-value capture) — which therefore never run for a budget-race loser.
 
   1. Registry lookup (spec must exist)              — pure
   2. Contract / policy evaluation                   — pure
-  3. Budget claim (ATOMIC)                          — exhausted ⇒ nothing runs
-  4. Availability check (runs check_fn, mutates cache) — impure ⇒ refund on deny
-  5. Locate callable                                — refund if missing
-  6. Pre-hooks (may mutate args/counters)           — cancel ⇒ refund budget
-  6a. Blast-radius reservation (enforce)            — denied ⇒ refund budget
-  6b. Sandbox resolution                            — unavailable ⇒ refund + release
-  6c. Prior-value capture                           — only for calls that will run
+  3. Budget gate (READ-ONLY)                         — exhausted ⇒ nothing runs
+  4. Availability check (check_fn)                   — no claim ⇒ holds no slot
+  5. Locate callable                                — no claim
+  6. Pre-hooks (may mutate args/counters)           — no claim
+  6a. Blast-radius reservation (enforce, ATOMIC)    — denied ⇒ no slot held
+  6b. Budget claim (ATOMIC)                          — lost race ⇒ release reservation
+  6c. Sandbox resolution                            — unavailable ⇒ refund + release
+  6d. Prior-value capture                           — only for calls that will run
   8. Execute (with timeout + retry); commit/release the reservation on the result
   9. Emit structured log / trace; return ToolResult
 
-The claim sits ahead of the availability probe because availability runs
-arbitrary ``check_fn``s and mutates the availability cache — both side effects.
-The only step that runs before a *blast-radius/sandbox* denial is pre-hooks,
-which is irreducible: the blast-radius cap must read the final post-hook args.
+The atomic claim sits *after* the cheap denial gates (so an unavailable / blast-
+denied call holds no budget slot) but *before* the heavy execution-setup (so
+sandbox spin-up and prior-value capture never run for a budget-race loser).
+Two documented residuals: (a) a concurrent budget-race *loser* among valid
+available tools may run the cheap probes + pre-hooks before failing the claim;
+(b) a ``sandbox_preference=REQUIRE`` tool on a host with no sandbox (a static
+condition) briefly holds then refunds the claim. Pre-hooks must precede the
+blast-radius check because the cap reads the final post-hook args.
 """
 
 from __future__ import annotations
@@ -242,12 +250,11 @@ class ToolExecutor:
             )
             return result
 
-        # ── 3. Budget claim (ATOMIC) — taken before the first IMPURE step.
-        # Availability probes run arbitrary ``check_fn``s and mutate the
-        # availability cache, so they are side-effecting; the claim precedes them
-        # so an exhausted budget truly runs nothing. Every pre-execution denial
-        # below refunds the claim.
-        if not ctx.budget.claim_tool_call():
+        # ── 3. Budget gate (READ-ONLY) — reject an already-exhausted tool-call
+        # budget before any side effect. Non-mutating, so it never holds a slot;
+        # the *atomic* claim is at 6b. This stops the deterministic
+        # exhausted-budget case (max reached) from running anything impure.
+        if ctx.budget.remaining_tool_calls() <= 0:
             result = ToolResult.error(
                 tool_id=tool_id,
                 code=ToolErrorCode.BUDGET_EXCEEDED,
@@ -266,9 +273,9 @@ class ToolExecutor:
             )
             return result
 
-        # ── 4. Availability check (impure: check_fn + cache) — refund on deny ──
+        # ── 4. Availability check — runs WITHOUT claiming budget, so an
+        # unavailable tool never holds a slot a concurrent valid tool needs.
         if not self._registry.is_available(tool_id):
-            ctx.budget.release_tool_call()
             result = ToolResult.error(
                 tool_id=tool_id,
                 code=ToolErrorCode.UNAVAILABLE,
@@ -287,10 +294,9 @@ class ToolExecutor:
             )
             return result
 
-        # ── 5. Locate callable — refund on missing ────────────────────────
+        # ── 5. Locate callable (no budget claimed yet) ────────────────────
         fn = override_fn or self._registry.get_callable(tool_id)
         if fn is None:
-            ctx.budget.release_tool_call()
             result = ToolResult.error(
                 tool_id=tool_id,
                 code=ToolErrorCode.NOT_FOUND,
@@ -312,27 +318,35 @@ class ToolExecutor:
         captured_prior_value = ""
         reservation_id = ""
 
-        # Remaining pre-execution pipeline (budget already claimed at step 3, so
-        # the invariant "a non-executing call produces no side effects" holds —
-        # every denial below refunds the claim and releases the blast
-        # reservation). The costliest side effect, prior-value capture, runs last
-        # after the final denial gate.
+        # Pre-execution pipeline — a two-resource model so no *non-executing*
+        # call blocks a concurrent valid one:
+        #   * the read-only budget GATE (step 3) stops exhausted runs cheaply;
+        #   * the cheap denial gates (availability, pre-hooks, blast reserve) run
+        #     WITHOUT claiming budget — a denial here holds no slot;
+        #   * the ATOMIC budget CLAIM (6b) is taken only once the call is past
+        #     every cheap gate, immediately before the heavy execution-setup
+        #     (sandbox spin-up, prior-value capture). So capture/sandbox never run
+        #     for a budget-race loser, and the claim is held for the shortest
+        #     window. (Residual, documented in the header: a concurrent
+        #     budget-race *loser* among valid available tools may run the cheap
+        #     probes + pre-hooks before failing the claim; and a required-sandbox-
+        #     unavailable denial — a static host condition — briefly holds then
+        #     refunds the claim.)
         #
-        # Ordering after the claim:
-        #   6  pre-hooks (finalize args)    — cancel ⇒ refund
-        #   6a blast-radius reserve         — needs post-hook args; denied ⇒ refund
-        #   6b sandbox resolution           — required-unavailable ⇒ refund + release
-        #   6c prior-value capture          — last; only for calls that will run
+        #   6  pre-hooks (finalize args)   — cancel ⇒ deny (no slot held)
+        #   6a blast-radius reserve        — needs post-hook args; denied ⇒ deny
+        #   6b budget claim (ATOMIC)       — lost race ⇒ release reservation, deny
+        #   6c sandbox resolution          — required-unavailable ⇒ refund + release
+        #   6d prior-value capture         — last; only for calls that will run
         #   8  execute
 
-        # ── 6. Pre-hooks (may mutate args / counters — refund on cancel) ───
+        # ── 6. Pre-hooks (no budget claimed yet — a cancel holds no slot) ──
         for pre in self._hooks.pre_hooks_for(tool_id):
             try:
                 override = pre.before(spec, args, ctx)
                 if override is not None:
                     args = override
             except Exception as hook_exc:  # noqa: BLE001
-                ctx.budget.release_tool_call()
                 latency = (time.perf_counter() - start) * 1000
                 result = ToolResult.error(
                     tool_id=tool_id,
@@ -354,14 +368,13 @@ class ToolExecutor:
                 return result
 
         # ── 6a. Blast-radius reservation (enforce only) — ATOMIC check-and-
-        # reserve in the store on the post-hook args; "" = no caps, an id =
-        # reserved, None = cap exceeded.
+        # reserve on post-hook args, BEFORE the budget claim so a cap denial
+        # holds no budget slot. "" = no caps, an id = reserved, None = exceeded.
         if self._reversibility == "enforce" and self._mutation_store is not None:
             reservation_id = self._mutation_store.reserve_blast_radius(
                 run_id=ctx.run_id, tool_id=tool_id, args=args, spec=spec
             )
             if reservation_id is None:
-                ctx.budget.release_tool_call()
                 latency = (time.perf_counter() - start) * 1000
                 result = ToolResult.error(
                     tool_id=tool_id,
@@ -382,8 +395,31 @@ class ToolExecutor:
                 )
                 return result
 
-        # ── 6b. Sandbox decision — resolved BEFORE prior-value capture so a
-        # required-but-unavailable sandbox denies without capturing.
+        # ── 6b. Budget claim (ATOMIC) — only now, just before the heavy
+        # execution-setup. A lost race releases the blast reservation; sandbox /
+        # capture below run only for the claim winner.
+        if not ctx.budget.claim_tool_call():
+            self._release_reservation(reservation_id)
+            result = ToolResult.error(
+                tool_id=tool_id,
+                code=ToolErrorCode.BUDGET_EXCEEDED,
+                message="Tool call budget exhausted for this run.",
+                trace_id=ctx.trace_id,
+                span_id=span_id,
+            )
+            self._emit(
+                ctx,
+                tool_id,
+                args,
+                result,
+                spec=spec,
+                decision=decision,
+                contract_status=contract_status,
+            )
+            return result
+
+        # ── 6c. Sandbox decision — after the claim (factory spin-up must not run
+        # for a budget-race loser); required-but-unavailable refunds + releases.
         sandbox_decision = self._resolve_sandbox(spec, ctx)
         if sandbox_decision is _SANDBOX_REQUIRED_UNAVAILABLE:
             ctx.budget.release_tool_call()
@@ -411,9 +447,9 @@ class ToolExecutor:
             )
             return result
 
-        # ── 6c. Prior-value capture — last gate passed; snapshot the final
-        # target just before the mutation (post-hook args, so a path-redirecting
-        # hook can't leave rollback pointing at the wrong target).
+        # ── 6d. Prior-value capture — last; snapshot the final target just
+        # before the mutation (post-hook args, so a path-redirecting hook can't
+        # leave rollback pointing at the wrong target).
         if self._reversibility != "off" and spec.resolved_reversal().requires_prior_value_capture:
             try:
                 captured_prior_value = self._prior_value_capturer.capture(tool_id, args)

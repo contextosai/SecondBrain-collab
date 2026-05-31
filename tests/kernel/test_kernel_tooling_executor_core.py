@@ -272,3 +272,59 @@ def test_unavailable_tool_refunds_budget_claim():
     result = ex.execute(ctx, "vault.read", {})
     assert result.error_code is ToolErrorCode.UNAVAILABLE
     assert ctx.budget.tool_calls_used == 0  # claim refunded
+
+
+def test_unavailable_tool_does_not_block_concurrent_valid_tool():
+    """Regression: under max_tool_calls=1, an unavailable tool must not hold the
+    only slot — a concurrent valid tool must still execute."""
+    import threading
+
+    execs: list[str] = []
+    exec_lock = threading.Lock()
+
+    def runner(**_):
+        with exec_lock:
+            execs.append(1)
+        return {"ok": True}
+
+    reg = ToolRegistry()
+    reg.register(
+        ToolSpec(tool_id="api.down", name="down", safety_class=SafetyClass.READ_ONLY),
+        runner,
+        check_fn=lambda: False,  # unavailable
+    )
+    reg.register(
+        ToolSpec(tool_id="api.up", name="up", safety_class=SafetyClass.READ_ONLY),
+        runner,
+        check_fn=lambda: True,  # available
+    )
+    ex = ToolExecutor(registry=reg, policy=ToolPolicy.normal())
+    ctx = RunContext.create(budget=RunBudget(max_tool_calls=1))
+
+    results: dict[str, object] = {}
+    start = threading.Barrier(2)
+
+    def worker(tool_id):
+        start.wait()
+        results[tool_id] = ex.execute(ctx, tool_id, {})
+
+    threads = [threading.Thread(target=worker, args=(t,)) for t in ("api.down", "api.up")]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    # The valid tool ALWAYS gets the one slot (it is the only claimer — the
+    # unavailable tool never claims), regardless of interleaving. That is the
+    # invariant: a non-executing call must not block a concurrent valid one.
+    assert results["api.up"].success is True
+    assert len(execs) == 1
+    # The unavailable tool did not execute. Its exact code is interleaving-
+    # dependent: UNAVAILABLE if it probed before the slot was taken, else
+    # BUDGET_EXCEEDED (the read-only gate precedes the availability probe and
+    # fires once api.up holds the only slot). Either way it did not run.
+    assert results["api.down"].success is False
+    assert results["api.down"].error_code in (
+        ToolErrorCode.UNAVAILABLE,
+        ToolErrorCode.BUDGET_EXCEEDED,
+    )
