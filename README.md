@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/contextosai/SecondBrain-collab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/contextosai/SecondBrain-collab/actions/workflows/ci.yml?query=branch%3Amain)
 [![Docs](https://github.com/contextosai/SecondBrain-collab/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/contextosai/SecondBrain-collab/actions/workflows/docs.yml?query=branch%3Amain)
-[![PyPI](https://img.shields.io/pypi/v/secondbrain.svg)](https://pypi.org/project/secondbrain/)
-[![Python](https://img.shields.io/pypi/pyversions/secondbrain.svg)](https://pypi.org/project/secondbrain/)
+[![PyPI](https://img.shields.io/pypi/v/secondbrain-os.svg)](https://pypi.org/project/secondbrain-os/)
+[![Python](https://img.shields.io/pypi/pyversions/secondbrain-os.svg)](https://pypi.org/project/secondbrain-os/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)

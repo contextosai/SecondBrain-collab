@@ -39,7 +39,11 @@ jobs:
         run: python -m build --outdir dist
 
       - name: Release SDK catalog/package artifact smoke
-        run: SB_PACKAGE_ARTIFACTS_DIR=dist python -m pytest -q tests/infra/test_package_data.py -n 0
+        # Use an absolute artifacts dir and -m "" so the slow/integration-marked
+        # artifact + wheel-import smoke tests actually run (they are deselected by
+        # the default marker filter, and the wheel-import subprocess resolves the
+        # wheel relative to a temp cwd — a relative dir silently no-ops/falls back).
+        run: SB_PACKAGE_ARTIFACTS_DIR="$GITHUB_WORKSPACE/dist" python -m pytest -q -m "" tests/infra/test_package_data.py -n 0
 
   build-and-publish:
     needs: release-sdk-catalog-package-guardrails

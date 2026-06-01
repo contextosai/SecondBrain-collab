@@ -29,6 +29,52 @@ up with the implementation.
 
 ---
 
+## [0.5.0] — 2026-05-31
+
+### Packaging — `secondbrain-os` on PyPI, slim by default
+
+SecondBrain is now publishable as the **`secondbrain-os`** distribution
+(`pip install secondbrain-os`). The bare `secondbrain` name is taken on PyPI by
+an unrelated project, so the public install name is `secondbrain-os`; the import
+package is unchanged (`from brain.sdk import SecondBrain`).
+
+The base install is now the **light SDK + CLI + serving spine**. The heavy
+local-first runtime pieces moved behind opt-in extras so `pip install
+secondbrain-os` no longer pulls torch, gRPC, onnxruntime, and office-doc parsers
+by default. `pip install "secondbrain-os[all]"` reproduces the previous
+all-in-one install.
+
+#### Changed — dependency layout
+
+- **Base dependencies trimmed** from 37 to 25. The base install keeps the
+  SecondBrain client, CLI (`sb`), MCP/agent-SDK plumbing, FastAPI serving spine,
+  Markdown/PDF/HTML ingest, observability, and secrets.
+- **New `[local]` extra** — the default local memory engine: `lancedb`,
+  `pyarrow`, and the `sentence-transformers` embedder/reranker. Install this (or
+  `[all]`) to run the full offline retrieval stack. The SDK still imports and can
+  drive a remote SecondBrain server without it.
+- **New extras** — `[adk]` (`google-adk`, `google-genai`), `[documents]`
+  (`python-pptx`, `python-docx`, `ebooklib`, `openpyxl`), `[ollama]`,
+  `[telegram]`, plus an aggregate **`[all]`** extra.
+- `chromadb` moved from a base dependency to the existing `[chroma]` extra
+  (LanceDB has been the default backend; the Chroma backend already guards its
+  import and falls back to in-memory).
+
+#### Added — PyPI metadata + typing
+
+- Filled in `pyproject.toml` project metadata: `description`, `readme`,
+  `authors`, `keywords`, trove `classifiers`, and `[project.urls]` so the PyPI
+  page renders.
+- Shipped `py.typed` markers for `brain.sdk` and `brain.agent_sdk` and the
+  `Typing :: Typed` classifier so the public SDK is type-checkable by consumers.
+- Version lookup in `brain/__init__.py` now resolves the `secondbrain-os`
+  distribution name.
+
+No runtime behavior changed; this release is packaging only. `requirements.txt`
+tracks the slim base install and stays in sync with `[project.dependencies]`.
+
+---
+
 ## [0.4.0] — 2026-05-08
 
 ### Memory API v1 — AI you can audit
