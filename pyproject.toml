@@ -56,6 +56,10 @@ dependencies = [
   "python-frontmatter>=1.1.0",
   "beautifulsoup4>=4.14.3",
   "lxml>=6.1.0",
+  # Wiki/knowledge-graph engine in the base serving spine (brain.wiki).
+  "networkx>=3.4.2",
+  # Numeric core for audio DSP in the eagerly-imported voice/capture modules.
+  "numpy>=2.4.4",
   "prompt-toolkit>=3.0.52",
   "openai>=2.36.0",
   # Observability — OpenTelemetry + OpenInference semantic conventions

@@ -6,19 +6,24 @@ import threading
 import time
 from types import SimpleNamespace
 
-import grpc
 import pytest
-from google.protobuf import json_format
-from google.protobuf.struct_pb2 import Struct
 
-from brain.a2a import A2ABus, A2AListTasksRequest, create_a2a_grpc_server
-from brain.a2a.grpc_server import A2AGrpcGateway
-from brain.a2a.live_events import A2ALiveEventBroker
-from brain.a2a.models import A2APart, A2AProtocolMessage, A2ASendMessageRequest
-from brain.agent_identity import LocalIdentityKeyStore, Scope, user_principal
-from brain.agent_builder.models import AgentManifest, CapabilitiesSpec
-from brain.agent_builder.registry import AgentRegistry
-from brain.serve import create_serve_app
+# grpcio + protobuf back the optional gRPC A2A transport and ship only
+# transitively (no base/extra pin). Skip the whole module when they are absent
+# so the default non-integration tier collects cleanly on a slim install.
+grpc = pytest.importorskip("grpc")
+
+from google.protobuf import json_format  # noqa: E402
+from google.protobuf.struct_pb2 import Struct  # noqa: E402
+
+from brain.a2a import A2ABus, A2AListTasksRequest, create_a2a_grpc_server  # noqa: E402
+from brain.a2a.grpc_server import A2AGrpcGateway  # noqa: E402
+from brain.a2a.live_events import A2ALiveEventBroker  # noqa: E402
+from brain.a2a.models import A2APart, A2AProtocolMessage, A2ASendMessageRequest  # noqa: E402
+from brain.agent_identity import LocalIdentityKeyStore, Scope, user_principal  # noqa: E402
+from brain.agent_builder.models import AgentManifest, CapabilitiesSpec  # noqa: E402
+from brain.agent_builder.registry import AgentRegistry  # noqa: E402
+from brain.serve import create_serve_app  # noqa: E402
 
 pytestmark = [pytest.mark.integration]
 

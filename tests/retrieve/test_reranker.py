@@ -2,6 +2,8 @@
 
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 import brain.retrieve.reranker as reranker_module
 from brain.retrieve.hybrid import SearchResult
 from brain.retrieve.reranker import CrossEncoderReranker
@@ -98,6 +100,9 @@ class TestCrossEncoderLocalFirst:
     SB_ALLOW_EMBEDDING_DOWNLOAD opts in, matching the embedding backend."""
 
     def _patch_cross_encoder(self, monkeypatch):
+        # CrossEncoder ships with sentence-transformers (the [local] extra);
+        # skip these local-first assertions when it is not installed.
+        pytest.importorskip("sentence_transformers")
         calls: list[tuple[str, dict]] = []
 
         class _FakeCrossEncoder:

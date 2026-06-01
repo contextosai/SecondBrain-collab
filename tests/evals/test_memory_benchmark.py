@@ -272,6 +272,7 @@ def test_public_adapters_load_official_dataset_shapes(tmp_path) -> None:
 
 
 def test_generic_adapter_loads_huggingface_parquet_qa_shapes(tmp_path) -> None:
+    pytest.importorskip("pyarrow")  # pyarrow ships with the [local] extra
     import pyarrow as pa
     import pyarrow.parquet as pq
 

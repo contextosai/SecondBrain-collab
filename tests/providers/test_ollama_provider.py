@@ -12,7 +12,12 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from brain.providers.ollama import (
+# The ollama package backs this provider and is an opt-in extra ([ollama]); the
+# offline tests patch ollama.Client, which still requires the module to import.
+# Skip the whole file when it is absent so the slim install collects cleanly.
+pytest.importorskip("ollama")
+
+from brain.providers.ollama import (  # noqa: E402
     DEFAULT_OLLAMA_HOST,
     DEFAULT_OLLAMA_MODEL,
     DEFAULT_OLLAMA_TIMEOUT,

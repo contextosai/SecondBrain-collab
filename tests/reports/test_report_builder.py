@@ -216,11 +216,13 @@ class TestHTMLRenderer:
 
 class TestDocxRenderer:
     def test_docx_is_bytes(self, simple_report: Report) -> None:
+        pytest.importorskip("docx")  # python-docx ships with the [documents] extra
         data = render_docx(simple_report)
         assert isinstance(data, bytes)
         assert len(data) > 100
 
     def test_docx_valid_zip(self, simple_report: Report) -> None:
+        pytest.importorskip("docx")  # python-docx ships with the [documents] extra
         import zipfile
 
         data = render_docx(simple_report)
@@ -249,6 +251,7 @@ class TestExport:
         assert "<html" in out.read_text()
 
     def test_export_docx(self, simple_report: Report, tmp_path: Path) -> None:
+        pytest.importorskip("docx")  # python-docx ships with the [documents] extra
         out = tmp_path / "report.docx"
         export(simple_report, out, format="docx")
         assert out.exists()

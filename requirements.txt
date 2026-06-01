@@ -24,6 +24,12 @@ python-frontmatter>=1.1.0
 beautifulsoup4>=4.14.3
 lxml>=6.1.0
 
+# ── Knowledge graph (base serving spine: brain.wiki) ────────────────
+networkx>=3.4.2
+
+# ── Numeric core (audio DSP in eager voice/capture modules) ─────────
+numpy>=2.4.4
+
 # ── Interactive REPL ────────────────────────────────────────────────
 prompt-toolkit>=3.0.52
 

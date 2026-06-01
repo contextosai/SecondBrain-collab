@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from brain.cli import app
 from tests.memory.helpers import runner
 
@@ -17,6 +19,9 @@ def _load_json_from_stdout(stdout: str) -> dict:
 
 
 def test_pack_includes_active_memory_preferences(test_env):
+    # `pack` drives the local embedding/retrieval stack (sentence-transformers,
+    # the [local] extra); skip when it is not installed on a slim base.
+    pytest.importorskip("sentence_transformers")
     vault = test_env["vault"]
     (vault / "note.md").write_text("Travel planning note.", encoding="utf-8")
 
