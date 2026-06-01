@@ -50,6 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       id-token: write  # for trusted publishing (OIDC)
+      contents: read   # restore checkout access (a permissions block defaults all unlisted scopes to none)
 
     steps:
       - uses: actions/checkout@v6
