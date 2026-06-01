@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 PERSONAL_LIVE_TOOL_NAMES = {
@@ -198,3 +199,88 @@ def _truncate_text(value: Any, limit: int) -> str:
     if len(raw) <= limit:
         return raw
     return raw[: max(0, limit - 3)] + "..."
+
+
+_COMPRESS_ENV = "SB_COMPRESS_TOOL_OUTPUT"
+
+
+def tool_output_compression_enabled() -> bool:
+    """True when content-aware tool-output compression is opted in via env.
+
+    Default OFF: an oversized tool result falls back to the existing
+    opaque-artifact-reference path, so the live agent path is byte-identical
+    unless an operator sets ``SB_COMPRESS_TOOL_OUTPUT=1``.
+    """
+    return os.getenv(_COMPRESS_ENV, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def build_reversible_tool_output_compactor() -> Any | None:
+    """Build the reversible tool-output pre-compaction strategy, or ``None``.
+
+    Returns a :class:`~brain.kernel.compaction.CompressToolOutputsStrategy` when
+    ``SB_COMPRESS_TOOL_OUTPUT`` is opted in, else ``None`` (so the live harness
+    short-circuits with zero behavior change). ``protect_recent`` mirrors the
+    configured ``context.preserve_recent`` so the active tail is never touched.
+    """
+    if not tool_output_compression_enabled():
+        return None
+    from brain.kernel.compaction import CompressToolOutputsStrategy
+
+    try:
+        from brain.config import get_settings
+
+        preserve = int(get_settings().context.preserve_recent)
+    except Exception:  # pragma: no cover - defensive: fall back to a safe default
+        preserve = 4
+    return CompressToolOutputsStrategy(protect_recent=preserve)
+
+
+def build_compressed_tool_output(
+    serialized: str,
+    *,
+    artifact_id: str | None,
+    max_inline_chars: int,
+    query: str = "",
+) -> dict[str, Any] | None:
+    """Return an inline, readable, reversible digest of an oversized tool result.
+
+    When an output exceeds the inline budget the executor would otherwise hand
+    the model an *opaque artifact id* to chase through a retrieval tool. With
+    compression enabled we instead route the serialized payload through the
+    kernel's content-aware compressor and return a digest that keeps the
+    high-signal rows inline, alongside both retrieval paths (an embedded
+    ``<<restore:HASH>>`` marker and the durable ``artifact_id``).
+
+    Returns ``None`` — leaving the caller on its existing artifact path —
+    when compression is disabled, didn't change the payload, or didn't get it
+    under ``max_inline_chars``.
+    """
+    if not tool_output_compression_enabled():
+        return None
+    # Imported lazily: the kernel compression subpackage is pure-Python and
+    # cheap, but keeping the import local means a stripped build that never
+    # enables the flag never pays for it.
+    from brain.kernel.compression import compress_content
+
+    result = compress_content(serialized, query=query)
+    if not result.changed or len(result.compressed) > max_inline_chars:
+        return None
+
+    out: dict[str, Any] = {
+        "_compressed_tool_output": True,
+        "strategy": result.strategy,
+        "content_type": result.content_type.value,
+        "tokens_before": result.tokens_before,
+        "tokens_after": result.tokens_after,
+        "tokens_saved": result.tokens_saved,
+        "summary": result.compressed,
+        "note": (
+            "High-signal digest of a large tool result. The full payload is "
+            "available via the embedded <<restore:...>> marker or artifact_id."
+        ),
+    }
+    if result.restore_hash:
+        out["restore_hash"] = result.restore_hash
+    if artifact_id:
+        out["artifact_id"] = artifact_id
+    return out

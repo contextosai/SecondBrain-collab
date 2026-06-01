@@ -437,6 +437,14 @@ class AgentHarness:
         )
         self._auto_compact = auto_compact
         self._compactor = ContextCompactor() if auto_compact else None
+        # Opt-in reversible pre-pass (SB_COMPRESS_TOOL_OUTPUT). When set, large
+        # tool outputs are content-compressed in place — reversibly, with
+        # <<restore:HASH>> markers — before the lossy summarize path runs, often
+        # clearing the budget without dropping any turns. Default off → None, so
+        # the live compaction behavior is byte-identical unless opted in.
+        from brain.agent.tool_payloads import build_reversible_tool_output_compactor
+
+        self._reversible_compactor = build_reversible_tool_output_compactor()
 
         # ---- Collaborators -----------------------------------------------
         self._artifact_store: ArtifactStore = get_global_artifact_store()
@@ -1181,8 +1189,21 @@ class AgentHarness:
                 warning = self._context_warning_tracker.check(current_tokens, self._context_budget)
                 if warning is not None:
                     self.callbacks.on_context_warning(warning)
+                    # Reversible pre-pass first: shrink large tool outputs in
+                    # place (no turns dropped). If it clears the budget, the
+                    # lossy summarize below never runs.
+                    if self._reversible_compactor is not None:
+                        pre = self._reversible_compactor.compact(messages)
+                        if pre.tokens_after < pre.tokens_before:
+                            messages[:] = pre.messages
+                            self._context_warning_tracker.reset()
+                            current_tokens = estimate_messages_tokens(messages)
+                            warning = self._context_warning_tracker.check(
+                                current_tokens, self._context_budget
+                            )
                     if (
-                        self._auto_compact
+                        warning is not None
+                        and self._auto_compact
                         and self._compactor is not None
                         and warning.level == "critical"
                     ):

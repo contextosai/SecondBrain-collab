@@ -81,6 +81,7 @@ from brain.cli import code as _code
 from brain.cli import codebase_cmd as _codebase_cmd
 from brain.cli import commitments as _commitments
 from brain.cli import company_brain as _company_brain
+from brain.cli import compress_cmd as _compress_cmd
 from brain.cli import concierge_cmd as _concierge_cmd
 from brain.cli import config_cmd as _config_cmd
 from brain.cli import connectors as _connectors
@@ -633,6 +634,7 @@ _quota_cmd.register(app)
 _policy_cmd.register(policy_app)
 _approvals_cmd.register(app)
 _governance_cmd.register(app)
+_compress_cmd.register(app)
 _profile_cmd.register(app)
 _proactivity_cmd.register(app)
 _habits_cmd.register(app)

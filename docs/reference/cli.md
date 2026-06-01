@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1257.
+Total commands documented: 1261.
 
 ## Command families
 
@@ -49,6 +49,7 @@ Total commands documented: 1257.
 - [`sb codex`](#sb-codex)
 - [`sb commitments`](#sb-commitments)
 - [`sb company-brain`](#sb-company-brain)
+- [`sb compress`](#sb-compress)
 - [`sb concierge`](#sb-concierge)
 - [`sb config`](#sb-config)
 - [`sb connectors`](#sb-connectors)
@@ -3754,6 +3755,41 @@ Remove a workspace from the registry (storage stays unless --delete-storage).
 **Flags:**
 
 - `--delete-storage` — Also remove the workspace's storage directory on disk.
+
+
+## `sb compress`
+
+Content-aware, reversible compression of large payloads.
+
+### `sb compress restore`
+
+Resolve a restore marker/hash to its original payload (same process only).
+
+**Arguments:**
+
+- `marker_or_hash` (required)
+
+### `sb compress run`
+
+Compress SOURCE and print the digest plus token savings.
+
+**Arguments:**
+
+- `source` (required)
+
+**Flags:**
+
+- `--query, -q` — Active intent — biases toward relevant rows.
+- `--stats` — Print savings only, not the digest.
+- `--json` — Emit a machine-readable JSON report.
+
+### `sb compress stats`
+
+Show process-wide compression savings per strategy.
+
+**Flags:**
+
+- `--json` — Emit a machine-readable JSON report.
 
 
 ## `sb concierge`

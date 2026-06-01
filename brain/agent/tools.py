@@ -500,6 +500,17 @@ class AgentToolRegistry:
 
             register_notion_tools(self)
 
+        # Compression digest retrieval — surfaced only when tool-output
+        # compression is opted in (SB_COMPRESS_TOOL_OUTPUT), so the default
+        # prompt surface is unchanged. Closes the reversibility loop: lets the
+        # model expand a `<<restore:HASH>>` digest marker back to the original.
+        from brain.agent.tool_payloads import tool_output_compression_enabled
+
+        if tool_output_compression_enabled():
+            from brain.agent.toolsets.compression import register_compression_tools
+
+            register_compression_tools(self)
+
         # Sub-agent tools (only registered if registry is available)
         if self._subagent_registry is not None:
             profile_names = sorted(self._agent_profiles.keys())

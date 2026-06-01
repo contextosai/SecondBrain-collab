@@ -103,6 +103,7 @@
         "codex",
         "commitments",
         "company-brain",
+        "compress",
         "concierge",
         "config",
         "connectors",
@@ -17684,6 +17685,130 @@
         "remove"
       ],
       "path_str": "sb company-brain workspaces remove",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Content-aware, reversible compression of large payloads.",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "compress"
+      ],
+      "path_str": "sb compress",
+      "subcommands": [
+        "restore",
+        "run",
+        "stats"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "marker_or_hash",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Resolve a restore marker/hash to its original payload (same process only).\n\nThe reversible store is in-process and TTL-bounded \u2014 restore works within a\nrunning ``sb serve`` / chat session, not across separate CLI invocations.",
+      "effect": "side_effecting",
+      "flags": [],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "compress",
+        "restore"
+      ],
+      "path_str": "sb compress restore",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "source",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Compress SOURCE and print the digest plus token savings.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": "",
+          "flags": [
+            "--query",
+            "-q"
+          ],
+          "help": "Active intent \u2014 biases toward relevant rows.",
+          "name": "query",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--stats"
+          ],
+          "help": "Print savings only, not the digest.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "stats",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit a machine-readable JSON report.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "compress",
+        "run"
+      ],
+      "path_str": "sb compress run",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Show process-wide compression savings per strategy.\n\nTallies fresh compression attempts since process start (cache hits and\nbelow-threshold skips are not counted). In a one-shot CLI run this reflects\nonly this invocation; inside a running ``sb serve`` / chat session it\naccumulates across the session.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit a machine-readable JSON report.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "compress",
+        "stats"
+      ],
+      "path_str": "sb compress stats",
       "subcommands": []
     },
     {
@@ -62006,8 +62131,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1072,
-    "groups": 188,
-    "total": 1260
+    "commands": 1075,
+    "groups": 189,
+    "total": 1264
   }
 }

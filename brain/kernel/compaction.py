@@ -40,6 +40,7 @@ __all__ = [
     "CompactTrigger",
     "Compactor",
     "CompactionDecision",
+    "CompressToolOutputsStrategy",
     "STRUCTURED_SUMMARY_PREFIX",
     "Summarizer",
     "SummarizeStrategy",
@@ -306,6 +307,171 @@ class SummarizeStrategy:
             summary_text=summary_text,
             notes=list(ctx.notes),
         )
+
+
+class CompressToolOutputsStrategy:
+    """Reversibly compress large tool-output payloads in place. No LLM, no drops.
+
+    Where :class:`SummarizeStrategy` is *lossy and irreversible* (it deletes
+    older turns and replaces them with an LLM synthesis), this strategy is
+    *deterministic and reversible*: it routes each oversized tool result through
+    the content-aware compressor, leaving a high-signal digest with a
+    ``<<restore:HASH>>`` marker the agent can expand later. Message count is
+    unchanged — only the bulk inside tool outputs shrinks.
+
+    It is the right *first* move on context overflow: a lot of overflow is just
+    a few enormous tool dumps, and compressing them reversibly often clears the
+    budget without paying the accuracy and irreversibility cost of summarisation.
+    Pass ``then`` to chain a fallback (e.g. a :class:`SummarizeStrategy`) that
+    runs only if compression alone didn't get under ``max_tokens``.
+
+    Notes on measurement: the kernel's default token estimate ignores the
+    ``output`` field of tool-result messages, so this strategy measures
+    before/after by serialising whole messages — the honest cost of what the
+    provider actually receives.
+    """
+
+    name = "compress_tool_outputs"
+
+    # Roles whose payload is a tool result we may compress.
+    _TOOL_ROLES = frozenset({"tool", "tool_result"})
+
+    def __init__(
+        self,
+        *,
+        protect_recent: int = 2,
+        query: str = "",
+        max_tokens: int | None = None,
+        then: CompactStrategy | None = None,
+        router: Any | None = None,
+    ) -> None:
+        if protect_recent < 0:
+            raise ValueError("protect_recent must be >= 0")
+        self._protect_recent = int(protect_recent)
+        self._query = query
+        self._max_tokens = max_tokens
+        self._then = then
+        self._router = router
+
+    def _get_router(self) -> Any:
+        if self._router is None:
+            # Lazy: keeps this module import-cheap and avoids a hard dependency
+            # on the compression subpackage for callers that never use it.
+            from brain.kernel.compression import ContentCompressionRouter
+
+            self._router = ContentCompressionRouter()
+        return self._router
+
+    def compact(self, messages: list[ChatMessage]) -> CompactionDecision:
+        import copy
+
+        before = _estimate_serialized_tokens(messages)
+        work = copy.deepcopy(messages)
+        router = self._get_router()
+
+        protect_from = len(work) - self._protect_recent if self._protect_recent else len(work)
+        compressed_count = 0
+        notes: list[str] = []
+        for idx, msg in enumerate(work):
+            if idx >= protect_from:
+                break
+            if self._compress_message(msg, router):
+                compressed_count += 1
+
+        after = _estimate_serialized_tokens(work)
+        if compressed_count:
+            notes.append(f"compressed {compressed_count} tool output(s)")
+
+        decision = CompactionDecision(
+            messages=work,
+            tokens_before=before,
+            tokens_after=after,
+            kept_recent=len(work),
+            strategy=self.name,
+            summary_text="",
+            notes=notes,
+        )
+
+        # Chain a fallback only if compression alone left us over budget.
+        if self._then is not None and self._max_tokens is not None and after > self._max_tokens:
+            inner = self._then.compact(work)
+            inner.tokens_before = before  # report savings against the true start
+            inner.strategy = f"{self.name}+{inner.strategy}"
+            inner.notes = [*notes, *inner.notes]
+            return inner
+        return decision
+
+    def _compress_message(self, msg: ChatMessage, router: Any) -> bool:
+        """Compress a single message's tool payload(s) in place. Returns True if
+        anything was compressed."""
+        role = str(msg.get("role", ""))
+        changed = False
+
+        # OpenAI-style tool message + kernel/Anthropic string content.
+        if role in self._TOOL_ROLES and isinstance(msg.get("content"), str):
+            new = self._compress_text(msg["content"], router)
+            if new is not None:
+                msg["content"] = new
+                changed = True
+
+        # Kernel ToolOutputItem flatten: payload lives under "output".
+        if role == "tool_result" and "output" in msg:
+            new = self._compress_payload(msg["output"], router)
+            if new is not None:
+                msg["output"] = new
+                changed = True
+
+        # Anthropic-style: content is a list of blocks; compress tool_result blocks.
+        content = msg.get("content")
+        if isinstance(content, list):
+            for block in content:
+                if (
+                    isinstance(block, dict)
+                    and block.get("type") == "tool_result"
+                    and isinstance(block.get("content"), str)
+                ):
+                    new = self._compress_text(block["content"], router)
+                    if new is not None:
+                        block["content"] = new
+                        changed = True
+        return changed
+
+    def _compress_text(self, text: str, router: Any) -> str | None:
+        result = router.compress(text, query=self._query)
+        return result.compressed if result.changed else None
+
+    def _compress_payload(self, payload: Any, router: Any) -> Any | None:
+        """Compress a structured tool-result payload. Strings compress directly;
+        anything else is serialised to JSON first. Returns the replacement value
+        (a digest string) or ``None`` if no worthwhile compression."""
+        import json
+
+        if isinstance(payload, str):
+            return self._compress_text(payload, router)
+        try:
+            serialized = json.dumps(payload, ensure_ascii=False, default=str)
+        except (TypeError, ValueError):
+            return None
+        return self._compress_text(serialized, router)
+
+
+def _estimate_serialized_tokens(messages: list[ChatMessage]) -> int:
+    """Char/4 token estimate over fully-serialised messages.
+
+    Unlike :func:`estimate_messages_tokens`, this counts the ``output`` field of
+    tool-result messages — the bulk this strategy targets — so before/after
+    numbers reflect the real provider payload.
+    """
+    import json
+
+    total = 0
+    for msg in messages:
+        try:
+            body = json.dumps(msg, ensure_ascii=True, default=str)
+        except (TypeError, ValueError):
+            body = str(msg)
+        total += max(1, (len(body) + 8) // 4)
+    return total
 
 
 # ---------------------------------------------------------------------------

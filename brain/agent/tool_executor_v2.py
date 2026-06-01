@@ -33,7 +33,7 @@ import time
 from typing import Any
 
 from brain.agent.artifact_store import ArtifactStore
-from brain.agent.tool_payloads import model_facing_tool_output
+from brain.agent.tool_payloads import build_compressed_tool_output, model_facing_tool_output
 from brain.agent.tool_outcomes import (
     ToolArtifactReference,
     ToolDenied,
@@ -336,6 +336,23 @@ class BoundedToolExecutor:
                 _serialize_output(result),
                 tool_name=call.name,
             )
+            # Opt-in: hand the model an inline, readable, reversible digest
+            # instead of an opaque artifact id it has to chase through a
+            # retrieval tool. Default off → existing artifact behavior.
+            compressed = build_compressed_tool_output(
+                serialized,
+                artifact_id=ref.artifact_id,
+                max_inline_chars=_MAX_INLINE_CHARS,
+            )
+            if compressed is not None:
+                outcome = ToolExecutionResult(
+                    call_id=call.id,
+                    tool_name=call.name,
+                    output=compressed,
+                    elapsed_ms=elapsed_ms,
+                )
+                self._middleware.after_tool_call(middleware_context, outcome)
+                return outcome
             outcome = ToolArtifactReference(
                 call_id=call.id,
                 tool_name=call.name,
