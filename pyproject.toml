@@ -172,6 +172,9 @@ dev = [
   "pytest-xdist>=3.8.0",
   "pytest-timeout>=2.4.0",
   "ruff>=0.15.12",
+  # Packaging guardrail tests import setuptools directly; it is no longer
+  # bundled in Python 3.12+ venvs, so pin it for the test environment.
+  "setuptools>=82.0.1",
 ]
 
 [project.scripts]
