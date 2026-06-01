@@ -50,6 +50,7 @@ EXPECTED_RUNTIME_ASSETS = [
     "contracts/snapshot/v2/snapshot.schema.json",
 ]
 STATIC_REF_RE = re.compile(r"""(?:src|href)=["'](/[^"']+)["']""")
+MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]+\]\(([^)]+)\)")
 
 
 def _pyproject() -> dict:
@@ -180,6 +181,39 @@ def test_package_discovery_excludes_generated_output_and_includes_contracts() ->
     assert "contracts" in packages
     assert "brain.out" not in packages
     assert not any(package.startswith("brain.out.") for package in packages)
+
+
+def test_pypi_metadata_points_at_public_docs_and_dedicated_readme() -> None:
+    project = _pyproject()["project"]
+
+    assert project["readme"] == {
+        "file": "README.pypi.md",
+        "content-type": "text/markdown",
+    }
+    assert project["license"] == "MIT"
+    assert project["license-files"] == ["LICENSE"]
+    assert project["urls"] == {
+        "Homepage": "https://sb.chat/",
+        "Documentation": "https://sb.chat/",
+        "Quickstart": "https://sb.chat/tutorials/quickstart/",
+        "Memory API": "https://sb.chat/reference/memory-api/",
+    }
+
+
+def test_pypi_readme_uses_absolute_markdown_links() -> None:
+    readme = _pyproject()["project"]["readme"]
+    readme_path = ROOT / readme["file"]
+    text = readme_path.read_text(encoding="utf-8")
+
+    relative_targets = []
+    for match in MARKDOWN_LINK_RE.finditer(text):
+        target = match.group(1).strip().split(maxsplit=1)[0]
+        if not target.startswith(("https://", "http://", "mailto:", "#")):
+            relative_targets.append(target)
+
+    assert relative_targets == []
+    assert "media/" not in text
+    assert "github.com/contextosai/SecondBrain" not in text
 
 
 def test_package_data_includes_runtime_assets_needed_after_install() -> None:

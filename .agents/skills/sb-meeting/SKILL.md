@@ -3,7 +3,7 @@ name: sb-meeting
 description: Process a meeting transcript to extract action items (with owners and due dates), risks, follow-up questions, and a concise summary. Optionally record decisions and ingest the output into the vault.
 disable-model-invocation: true
 allowed-tools: Bash(.venv/bin/sb meeting *) Bash(.venv/bin/sb ingest *) Bash(.venv/bin/sb decisions *)
-argument-hint: [--text "<transcript>" | --file <path>] [--title "<title>"]
+argument-hint: '[--text "<transcript>" | --file <path>] [--title "<title>"]'
 ---
 
 # Meeting Copilot

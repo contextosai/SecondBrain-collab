@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "secondbrain-os"
-version = "0.5.0"
+version = "0.5.1"
 description = "Local-first agent runtime and SDK for grounded retrieval, durable memory, governed tools, and auditable agent workflows."
-readme = "README.md"
+readme = { file = "README.pypi.md", content-type = "text/markdown" }
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.14"
@@ -78,11 +78,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/contextosai/SecondBrain"
-Repository = "https://github.com/contextosai/SecondBrain"
-Documentation = "https://github.com/contextosai/SecondBrain/tree/main/docs"
-Changelog = "https://github.com/contextosai/SecondBrain/blob/main/CHANGELOG.md"
-Issues = "https://github.com/contextosai/SecondBrain/issues"
+Homepage = "https://sb.chat/"
+Documentation = "https://sb.chat/"
+Quickstart = "https://sb.chat/tutorials/quickstart/"
+"Memory API" = "https://sb.chat/reference/memory-api/"
 
 [project.optional-dependencies]
 # Local memory engine — the default LanceDB vector backend plus the bundled
