@@ -63,6 +63,7 @@ from brain.cli import governance_cmd as _governance_cmd
 from brain.cli import asana_cmd as _asana_cmd
 from brain.cli import ask as _ask
 from brain.cli import autodata_cmd as _autodata_cmd
+from brain.cli import sql_cmd as _sql_cmd
 from brain.cli import session_log_cmd as _session_log_cmd
 from brain.cli import autogenesis_cmd as _autogenesis_cmd
 from brain.cli import automations as _automations
@@ -342,6 +343,9 @@ grounded_app = typer.Typer(
 autodata_app = typer.Typer(
     help="AutoData — agentic self-instruct that creates high-quality QA datasets from grounded sources."  # noqa: E501
 )
+sql_app = typer.Typer(
+    help="SQL runner — safety-guarded read-only execution against SQLite domain DBs (AST verify + timeout)."  # noqa: E501
+)
 autotune_app = typer.Typer(
     help="Constrained autotuning for prompts, retrieval, routers, and planners."
 )
@@ -436,6 +440,7 @@ app.add_typer(notifications_app, name="notifications")
 app.add_typer(daemon_app, name="daemon")
 app.add_typer(grounded_app, name="grounded")
 app.add_typer(autodata_app, name="autodata")
+app.add_typer(sql_app, name="sql")
 app.add_typer(autotune_app, name="autotune")
 app.add_typer(providers_app, name="providers")
 app.add_typer(bench_app, name="bench")
@@ -605,6 +610,7 @@ from brain.cli import questions_cmd as _questions_cmd  # noqa: E402
 _questions_cmd.register(questions_app)
 _grounded_cmd.register(grounded_app)
 _autodata_cmd.register(autodata_app)
+_sql_cmd.register(sql_app)
 _autotune_cli.register(autotune_app)
 _providers_cmd.register(providers_app)
 _bench_cmd.register(bench_app)

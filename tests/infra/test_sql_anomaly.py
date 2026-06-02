@@ -82,6 +82,31 @@ def test_extract_primary_table_returns_none_without_from() -> None:
     assert extract_primary_table("DROP TABLE orders") is None
 
 
+def test_extract_primary_table_prefers_outer_from_over_cte_body() -> None:
+    """A CTE alias is what the user references; ``emps`` is hidden internal state.
+
+    The previous regex matched the first ``from`` anywhere in the string,
+    which made column-recovery introspect the wrong table.
+    """
+    sql = "WITH staff AS (SELECT * FROM emps) SELECT * FROM staff WHERE x = 1"
+    assert extract_primary_table(sql) == "staff"
+
+
+def test_extract_primary_table_ignores_subquery_in_where() -> None:
+    sql = "SELECT * FROM orders WHERE user_id IN (SELECT id FROM users)"
+    assert extract_primary_table(sql) == "orders"
+
+
+def test_extract_primary_table_strips_schema_qualifier() -> None:
+    """``PRAGMA table_info(name)`` does not accept ``db.table``; the
+    qualifier must be dropped so the recovery loop's introspection works."""
+    assert extract_primary_table("SELECT * FROM runtime_db.events") == "events"
+
+
+def test_extract_primary_table_ignores_string_literal_from() -> None:
+    assert extract_primary_table("SELECT * FROM 'from sneaky'") is None
+
+
 def test_closest_column_returns_best_match() -> None:
     assert closest_column("usre_id", ["user_id", "order_id", "amount"]) == "user_id"
 

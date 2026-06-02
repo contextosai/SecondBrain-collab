@@ -234,6 +234,7 @@
         "slack",
         "snapshot",
         "social",
+        "sql",
         "stack",
         "status",
         "superpowers",
@@ -52447,6 +52448,98 @@
     },
     {
       "arguments": [],
+      "description": "SQL runner \u2014 safety-guarded read-only execution against SQLite domain DBs (AST verify + timeout).",
+      "effect": "read_only",
+      "flags": [],
+      "hidden": false,
+      "kind": "group",
+      "path": [
+        "sb",
+        "sql"
+      ],
+      "path_str": "sb sql",
+      "subcommands": [
+        "run"
+      ]
+    },
+    {
+      "arguments": [
+        {
+          "name": "query",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "Run a read-only SQL query through the safety-guarded executor.",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": null,
+          "flags": [
+            "--db"
+          ],
+          "help": "SQLite file. Defaults to Settings.paths.db_path (multi-domain attach mode).",
+          "name": "db",
+          "required": false,
+          "type": "path"
+        },
+        {
+          "default": 30.0,
+          "flags": [
+            "--timeout"
+          ],
+          "help": "Wall-clock deadline in seconds; the query is aborted past this.",
+          "name": "timeout",
+          "required": false,
+          "type": "float range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--no-recover"
+          ],
+          "help": "Disable the 3-attempt anomaly-recovery loop; return the first error verbatim.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "no_recover",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 50,
+          "flags": [
+            "--limit-rows"
+          ],
+          "help": "Maximum rows to render in table mode; ignored when --json is set.",
+          "name": "limit_rows",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "Emit the full ExecutionGuard result as JSON to stdout.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "sql",
+        "run"
+      ],
+      "path_str": "sb sql run",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
       "description": "Optional integration stack health checks.",
       "effect": "read_only",
       "flags": [],
@@ -62131,8 +62224,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1075,
-    "groups": 189,
-    "total": 1264
+    "commands": 1076,
+    "groups": 190,
+    "total": 1266
   }
 }

@@ -13,14 +13,12 @@ manager that yields a :class:`sqlite3.Connection` which either:
 
 from __future__ import annotations
 
-import re
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
 from brain.db.topology import DB_FILENAMES, TABLES_BY_DB, StateDatabase
-
-_TABLE_JOIN_PATTERN = re.compile(r"\b(?:from|join)\s+([a-zA-Z_][a-zA-Z0-9_\.]*)", re.IGNORECASE)
+from brain.kernel.sql_safety import extract_table_refs
 
 _DOMAIN_SCHEMAS: dict[StateDatabase, str] = {
     StateDatabase.RUNTIME: "runtime_db",
@@ -36,13 +34,16 @@ def normalize_table_name(name: str) -> str:
 
 
 def extract_tables(sql: str | None) -> list[str]:
+    """Return unqualified table names referenced by FROM/JOIN clauses.
+
+    Backed by :func:`brain.kernel.sql_safety.extract_table_refs`, which walks
+    a :mod:`sqlparse` token tree and excludes CTE aliases and string literals
+    that the previous regex used to false-match (``FROM 'from sneaky'`` no
+    longer registers as a table).
+    """
     if not sql:
         return []
-    return [
-        normalize_table_name(match.group(1))
-        for match in _TABLE_JOIN_PATTERN.finditer(sql)
-        if match.group(1)
-    ]
+    return [normalize_table_name(ref.qualified) for ref in extract_table_refs(sql)]
 
 
 def table_to_db() -> dict[str, StateDatabase]:

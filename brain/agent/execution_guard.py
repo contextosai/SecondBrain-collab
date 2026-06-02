@@ -23,6 +23,14 @@ from brain.agent.sql_introspection import (
 )
 from brain.config import Settings, get_settings
 from brain.kernel import RunContext
+from brain.kernel.sql_safety import (
+    QueryTimedOut,
+    extract_sql_shape,
+    is_read_only_sql,
+    query_deadline,
+)
+
+DEFAULT_QUERY_TIMEOUT_S = 30.0
 
 
 class ExecutionGuard:
@@ -44,6 +52,7 @@ class ExecutionGuard:
         db_path: Path | None = None,
         detect_and_recover: bool = True,
         run_ctx: RunContext | None = None,
+        timeout_s: float | None = None,
     ) -> dict[str, Any]:
         if run_ctx is not None and not run_ctx.budget.claim_tool_call():
             return {"status": "error", "error": "Budget exceeded", "error_code": "budget_exceeded"}
@@ -51,14 +60,26 @@ class ExecutionGuard:
         if not query:
             return {"status": "error", "error": "SQL query is empty", "error_code": "invalid_sql"}
 
+        verdict = is_read_only_sql(query)
+        if not verdict.safe:
+            return {
+                "status": "error",
+                "error": f"SQL rejected: {verdict.reason}",
+                "error_code": "unsafe_sql" if verdict.verifiable else "unverifiable_sql",
+                "sql": query,
+            }
+
         resolved_db_path = (Path(db_path) if db_path else self.db_path).resolve()
         current_sql = query
         corrections: list[dict[str, Any]] = []
         assumptions: list[str] = []
+        effective_timeout = timeout_s if timeout_s is not None else DEFAULT_QUERY_TIMEOUT_S
 
         for attempt in range(1, 4):
             try:
-                columns, rows = self._run_sql(resolved_db_path, current_sql)
+                columns, rows = self._run_sql(
+                    resolved_db_path, current_sql, timeout_s=effective_timeout
+                )
                 anomalies = detect_anomalies(current_sql, columns, rows)
                 if detect_and_recover and anomalies:
                     recovered_sql = recover_from_anomalies(current_sql, anomalies)
@@ -87,6 +108,22 @@ class ExecutionGuard:
                     "anomalies": [anomaly_payload(item) for item in anomalies],
                     "corrections": corrections,
                     "assumptions": assumptions,
+                    "sql_shape": extract_sql_shape(current_sql).to_dict(),
+                }
+            except QueryTimedOut as exc:
+                # Timeouts are not the kind of failure anomaly recovery can
+                # fix — the SQL is structurally valid but expensive. Surface
+                # immediately so the caller can tighten the query, not loop
+                # rewriting it.
+                self._persist_corrections(corrections)
+                return {
+                    "status": "error",
+                    "error": str(exc),
+                    "error_code": "query_timeout",
+                    "sql": current_sql,
+                    "elapsed_s": round(exc.elapsed_s, 3),
+                    "limit_s": exc.limit_s,
+                    "corrections": corrections,
                 }
             except sqlite3.Error as exc:
                 error_text = str(exc)
@@ -165,16 +202,23 @@ class ExecutionGuard:
     def store_correction_memory(self, *, content: str) -> bool:
         return store_correction(self.db_path, content=content)
 
-    def _run_sql(self, db_path: Path, sql: str) -> tuple[list[str], list[dict[str, Any]]]:
+    def _run_sql(
+        self,
+        db_path: Path,
+        sql: str,
+        *,
+        timeout_s: float = DEFAULT_QUERY_TIMEOUT_S,
+    ) -> tuple[list[str], list[dict[str, Any]]]:
         with open_query_connection(db_path, sql=sql) as conn:
             conn.row_factory = sqlite3.Row
             conn.execute("PRAGMA query_only = ON")
-            cursor = conn.execute(sql)
-            rows: list[sqlite3.Row]
-            if cursor.description is None:
-                return [], []
-            rows = cursor.fetchmany(5000)
-            columns = [str(col[0]) for col in cursor.description]
+            with query_deadline(conn, timeout_s):
+                cursor = conn.execute(sql)
+                rows: list[sqlite3.Row]
+                if cursor.description is None:
+                    return [], []
+                rows = cursor.fetchmany(5000)
+                columns = [str(col[0]) for col in cursor.description]
         return columns, [dict(row) for row in rows]
 
     def _persist_corrections(self, corrections: list[dict[str, Any]]) -> None:

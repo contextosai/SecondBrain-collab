@@ -31,6 +31,25 @@ def test_extract_tables_handles_empty_input() -> None:
     assert extract_tables("") == []
 
 
+def test_extract_tables_ignores_cte_aliases() -> None:
+    """A CTE alias is not a real table; the previous regex tagged it as one."""
+    sql = "WITH staff AS (SELECT * FROM employees) SELECT * FROM staff JOIN dept ON 1=1"
+    result = sorted(extract_tables(sql))
+    assert "staff" not in result
+    assert "dept" in result
+    assert "employees" in result
+
+
+def test_extract_tables_ignores_string_literal_after_from() -> None:
+    """``FROM 'from sneaky'`` is a literal value, not a table reference."""
+    assert extract_tables("SELECT * FROM 'from sneaky'") == []
+
+
+def test_extract_tables_walks_subqueries() -> None:
+    sql = "SELECT * FROM events WHERE id IN (SELECT user_id FROM users)"
+    assert sorted(extract_tables(sql)) == ["events", "users"]
+
+
 def test_table_to_db_excludes_antahkarana() -> None:
     mapping = table_to_db()
     assert StateDatabase.ANTAHKARANA not in mapping.values()

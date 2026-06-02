@@ -24,9 +24,9 @@ from statistics import median
 from typing import Any
 
 from brain.agent.sql_connection import open_query_connection
+from brain.kernel.sql_safety import primary_table_name
 
 _LIMIT_PATTERN = re.compile(r"\blimit\s+\d+", re.IGNORECASE)
-_TABLE_FROM_PATTERN = re.compile(r"\bfrom\s+([a-zA-Z_][a-zA-Z0-9_\.]*)", re.IGNORECASE)
 _NO_SUCH_COLUMN_PATTERN = re.compile(r"no such column:\s*([a-zA-Z_][a-zA-Z0-9_]*)", re.IGNORECASE)
 
 
@@ -110,10 +110,15 @@ def anomaly_payload(anomaly: GuardAnomaly) -> dict[str, Any]:
 
 
 def extract_primary_table(sql: str) -> str | None:
-    match = _TABLE_FROM_PATTERN.search(sql)
-    if not match:
-        return None
-    return match.group(1)
+    """Return the unqualified name of the outer FROM target, if any.
+
+    Backed by :func:`brain.kernel.sql_safety.primary_table_name`: walks the
+    statement's top-level tokens, skipping CTE definitions and subqueries, so
+    ``WITH staff AS (SELECT * FROM emps) SELECT * FROM staff`` returns
+    ``staff`` (the user-facing alias the column-recovery loop wants to
+    introspect), not ``emps``.
+    """
+    return primary_table_name(sql)
 
 
 def closest_column(value: str, options: list[str]) -> str | None:
