@@ -191,6 +191,7 @@ def main() -> None:
         "secondbrain_decision_extract(text)   — extract decisions",
         "secondbrain_meeting_extract(transcript, title) — meeting copilot",
         "secondbrain_grounded_answer(question) — evidence-chain QA",
+        "secondbrain_memory_feedback(memory_id|query, helpful) — rate a memory's usefulness",  # noqa: E501
     ]
 
     header_bits: list[str] = [f"Vault: {stats['md_files']} markdown files"]

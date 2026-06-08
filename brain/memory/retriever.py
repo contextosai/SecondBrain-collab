@@ -13,9 +13,16 @@ from brain.memory.models import (
     LongTermMemory,
     MemoryContext,
     MemorySearchResult,
+    RecallManifest,
+    RecallManifestEntry,
     SourceEvidenceSearchResult,
     SourceEvidenceUnit,
     WorkingMemoryItem,
+    compute_recall_metrics,
+    freshness_fraction,
+    normalize_situation,
+    situation_match,
+    ttl_for_domain,
 )
 from brain.memory.policy import MemoryPolicy
 from brain.memory.scoring import rrf_fuse
@@ -33,6 +40,28 @@ from .retriever_common import (
 from .retriever_scoring import MemoryRetrieverScoringMixin
 from .semantic_index import MemorySemanticIndex, SourceEvidenceSemanticIndex
 from .source_evidence_retriever import SourceEvidenceRetriever
+
+# Weight for the trust-feedback term in ranking. The term is centred on the
+# neutral prior (mem.trust_score - 0.5), so an unrated memory contributes 0 and
+# ranks exactly as before feedback existed. A fully-trusted memory gains at most
+# +_TRUST_WEIGHT/2 and a fully-distrusted one loses the same — enough to break
+# ties and gradually surface useful memories without overriding relevance.
+_TRUST_WEIGHT = 0.20
+
+# Weight for the situation-match term. Centred on the neutral 0.5 (see
+# situation_match), so a situation-free retrieval or an unsituated memory
+# contributes 0 and ranks as before. A perfectly-matched situation gains
+# +_SITUATION_WEIGHT/2 and a conflicting one loses the same — a strong signal
+# (the article's core claim: situation should reshape recall) without overriding
+# raw relevance.
+_SITUATION_WEIGHT = 0.25
+
+# Penalty weight for domain-aware freshness — the soft half of the article's
+# "freshness(age, domain_ttl)". Applies ONLY to volatile-domain memories (those
+# with a domain TTL): the penalty grows from 0 (fresh) to _FRESHNESS_WEIGHT (at
+# TTL), so they fade in ranking as they approach hard expiry. Stable domains have
+# no TTL → zero penalty → ranking unchanged.
+_FRESHNESS_WEIGHT = 0.15
 
 __all__ = [
     "MemoryRetrievalMode",
@@ -234,6 +263,7 @@ class MemoryRetriever(MemoryRetrieverScoringMixin):
         use_cache: bool = True,
         metadata_filter: dict[str, Any] | None = None,
         memory_scope_ids: set[str] | None = None,
+        situation: dict[str, Any] | None = None,
     ) -> MemoryContext:
         """Retrieve and format memory context for LLM injection.
 
@@ -253,8 +283,13 @@ class MemoryRetriever(MemoryRetrieverScoringMixin):
                         Optional exact set of long-term memory ids that may be
                         returned. This is the fastest hard-scope path when the
                         caller already knows the allowed ids.
+            situation:  Optional current-situation facets (purpose, domain,
+                        risk_class, operating_window). Memories are ranked higher
+                        when their situation_index agrees and lower when it
+                        conflicts; omitting it leaves ranking unchanged.
         """
         memory_scope = set(memory_scope_ids or set())
+        current_situation = normalize_situation(situation)
         # --- Per-turn cache check ---
         cache_query = query
         if metadata_filter:
@@ -266,6 +301,11 @@ class MemoryRetriever(MemoryRetrieverScoringMixin):
                 f"{cache_query}\n@memory_scope:{len(memory_scope)}:"
                 f"{self._memory_scope_cache_digest(memory_scope)}"
             )
+        if current_situation:
+            situation_key = ",".join(
+                f"{facet}={current_situation[facet]}" for facet in sorted(current_situation)
+            )
+            cache_query = f"{cache_query}\n@situation:{situation_key}"
         cache_key = _TurnCache.make_key(session_id, mode, cache_query)
         if use_cache:
             cached = self._turn_cache.get(cache_key)
@@ -376,12 +416,24 @@ class MemoryRetriever(MemoryRetrieverScoringMixin):
             ]
         else:
             candidate_memories = self.store.ltm_get_many(candidate_id_list)
+        # Recall-manifest buckets — record *why* each considered candidate was
+        # admitted or withheld, so the retrieval is auditable (see RecallManifest).
+        manifest_excluded: list[RecallManifestEntry] = []
+        manifest_retired: list[RecallManifestEntry] = []
         for mem in candidate_memories:
             if not self.policy.include_status(mem.status):
+                manifest_excluded.append(
+                    RecallManifestEntry(memory_id=mem.memory_id, reason=f"status:{mem.status}")
+                )
                 continue
             if not self._is_live(mem):
+                reason = "forgotten" if mem.is_forgotten else "expired"
+                manifest_retired.append(RecallManifestEntry(memory_id=mem.memory_id, reason=reason))
                 continue
             if not self._matches_metadata_filter(mem, metadata_filter):
+                manifest_excluded.append(
+                    RecallManifestEntry(memory_id=mem.memory_id, reason="metadata_filter")
+                )
                 continue
             memories.append(mem)
 
@@ -413,6 +465,22 @@ class MemoryRetriever(MemoryRetrieverScoringMixin):
             contradiction_penalty = self._contradiction_penalty(mem)
             contradiction_count = self._contradiction_count(mem)
             effective_confidence = effective_memory_confidence(mem, now=now)
+            # Trust feedback: centred on the neutral prior so unrated memories
+            # contribute exactly 0 (see _TRUST_WEIGHT).
+            trust_score = mem.trust_score
+            trust_adjustment = round(_TRUST_WEIGHT * (trust_score - 0.5), 6)
+            # Situation match: centred on neutral 0.5 so a situation-free retrieval
+            # or unsituated memory contributes 0 (see _SITUATION_WEIGHT).
+            sit_match = situation_match(mem.situation_index, current_situation)
+            situation_adjustment = round(_SITUATION_WEIGHT * (sit_match - 0.5), 6)
+            # Domain-aware freshness: volatile-domain memories fade as they age
+            # toward their TTL; non-volatile domains have no TTL → zero penalty.
+            domain = mem.situation_index.get("domain") or mem.category
+            domain_ttl = ttl_for_domain(domain)
+            created = _parse_iso(mem.created_at)
+            age_seconds = (now - created).total_seconds() if created else 0.0
+            freshness = freshness_fraction(age_seconds, domain_ttl)
+            freshness_penalty = round(_FRESHNESS_WEIGHT * freshness, 6)
 
             if is_keyword_search:
                 w_sem, w_fts = 0.20, 0.42
@@ -429,8 +497,11 @@ class MemoryRetriever(MemoryRetrieverScoringMixin):
                     + access_frequency * 0.06
                     + overlap * 0.10
                     + effective_confidence * 0.05
+                    + trust_adjustment
+                    + situation_adjustment
                     + pinned_boost
                     - contradiction_penalty
+                    - freshness_penalty
                 ),
                 6,
             )
@@ -451,6 +522,12 @@ class MemoryRetriever(MemoryRetrieverScoringMixin):
                         "contradiction_penalty": contradiction_penalty,
                         "contradiction_count": float(contradiction_count),
                         "effective_confidence": effective_confidence,
+                        "trust_score": trust_score,
+                        "trust_adjustment": trust_adjustment,
+                        "situation_match": sit_match,
+                        "situation_adjustment": situation_adjustment,
+                        "domain_freshness": round(1.0 - freshness, 6),
+                        "freshness_penalty": freshness_penalty,
                         "graph_reason": graph_reasons.get(mem.memory_id, ""),
                         "is_static": mem.is_static,
                         "final": score,
@@ -467,11 +544,25 @@ class MemoryRetriever(MemoryRetrieverScoringMixin):
         debug_rows: list[dict[str, Any]] = []
         used_tokens = 0
 
-        for _, mem, component in scored[: max(1, int(top_k) * 3)]:
+        manifest_included: list[RecallManifestEntry] = []
+        for row_score, mem, component in scored[: max(1, int(top_k) * 3)]:
+            if len(selected) >= max(1, int(top_k)):
+                # Considered and live, but the top-k slot is already full.
+                manifest_excluded.append(
+                    RecallManifestEntry(
+                        memory_id=mem.memory_id, reason="below_top_k", score=row_score
+                    )
+                )
+                continue
             suffix = " (pinned)" if mem.pinned else ""
             line = f"- [{mem.category}] {mem.content}{suffix}"
             line_tokens = _estimate_tokens(line)
             if used_tokens + line_tokens > self.token_budget:
+                manifest_excluded.append(
+                    RecallManifestEntry(
+                        memory_id=mem.memory_id, reason="token_budget", score=row_score
+                    )
+                )
                 continue
             if mem.is_static:
                 static_lines.append(line)
@@ -493,9 +584,24 @@ class MemoryRetriever(MemoryRetrieverScoringMixin):
                     "governance": rationale,
                 }
             )
+            manifest_included.append(
+                RecallManifestEntry(
+                    memory_id=mem.memory_id,
+                    reason=rationale["why_used"] or "ranked",
+                    score=row_score,
+                )
+            )
             used_tokens += line_tokens
-            if len(selected) >= max(1, int(top_k)):
-                break
+
+        # Any scored candidate past the top-k*3 inspection window that we never
+        # examined is also withheld for ranking reasons — record it as below_top_k.
+        examined = {row[1].memory_id for row in scored[: max(1, int(top_k) * 3)]}
+        for row_score, mem, _component in scored:
+            if mem.memory_id in examined:
+                continue
+            manifest_excluded.append(
+                RecallManifestEntry(memory_id=mem.memory_id, reason="below_top_k", score=row_score)
+            )
 
         # --- Deduplication across static/dynamic/working ---
         working = self.store.wm_list(session_id)
@@ -562,12 +668,30 @@ class MemoryRetriever(MemoryRetrieverScoringMixin):
 
         formatted = "\n".join(lines).strip()
 
+        manifest = RecallManifest(
+            run_id=str(session_id or ""),
+            included=manifest_included,
+            excluded=manifest_excluded,
+            retired=manifest_retired,
+        )
+        # Recall-quality metrics from this recall's included components + manifest
+        # counts (mean trust, stale-read / contradiction rate, situation fit).
+        metrics = compute_recall_metrics(
+            debug_rows,
+            excluded_count=len(manifest_excluded),
+            retired_count=len(manifest_retired),
+        )
+
         result = MemoryContext(
             items=context_items,
             formatted_text=formatted,
             token_estimate=used_tokens,
+            manifest=manifest,
+            metrics=metrics,
             debug={
                 "scored": debug_rows,
+                "manifest": manifest.to_dict(),
+                "metrics": metrics.to_dict(),
                 "candidate_count": len(scored),
                 "selected_count": len(selected),
                 "source_evidence": [row.to_dict() for row in evidence_rows],

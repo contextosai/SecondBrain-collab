@@ -4,7 +4,7 @@
 
 Regenerate with `sb docs cli-reference --write` (or `make docs-reference`).
 
-Total commands documented: 1261.
+Total commands documented: 1266.
 
 ## Command families
 
@@ -180,6 +180,7 @@ Total commands documented: 1261.
 - [`sb slack`](#sb-slack)
 - [`sb snapshot`](#sb-snapshot)
 - [`sb social`](#sb-social)
+- [`sb sql`](#sb-sql)
 - [`sb stack`](#sb-stack)
 - [`sb status`](#sb-status)
 - [`sb superpowers`](#sb-superpowers)
@@ -7411,6 +7412,7 @@ Persistent memory subsystem operations.
 - `--confidence`
 - `--provenance`
 - `--evidence`
+- `--situation` — Situation facet key=value (repeatable), e.g. --situation operating_window=incident.
 - `--json`
 
 ### `sb memory approve`
@@ -7421,6 +7423,16 @@ Persistent memory subsystem operations.
 
 **Flags:**
 
+- `--json`
+
+### `sb memory backfill-situations`
+
+Populate missing situation_index on existing memories (deterministic, idempotent).
+
+**Flags:**
+
+- `--dry-run`
+- `--enrich` — Also merge newly-inferable facets into already-situated memories.
 - `--json`
 
 ### `sb memory benchmark`
@@ -7507,6 +7519,9 @@ Run a memory benchmark in an isolated temp memory store.
 - `--session-id`
 - `--top-k`
 - `--debug`
+- `--manifest` — Show the recall manifest: which memories were included, excluded, or retired.
+- `--situation` — Current-situation facet key=value (repeatable) to rank situation-aware memory.
+- `--metrics` — Show recall-quality metrics (mean trust, stale-read / contradiction rate, fit).
 - `--json`
 
 ### `sb memory decay`
@@ -7628,6 +7643,26 @@ Source evidence recall index operations.
 - `--include-working`
 - `--include-episodes`
 - `--limit`
+- `--json`
+
+### `sb memory feedback`
+
+**Arguments:**
+
+- `memory_id` (required)
+
+**Flags:**
+
+- `--helpful, --unhelpful` — Mark the memory helpful (default) or unhelpful; adjusts its trust score.
+- `--count` — Number of votes to record.
+- `--json`
+
+### `sb memory health`
+
+Store-level recall-health metrics: trust, stale reads, contradictions, hygiene.
+
+**Flags:**
+
 - `--json`
 
 ### `sb memory import`
@@ -11026,6 +11061,27 @@ Show one local X draft.
 **Flags:**
 
 - `--json` — Output JSON
+
+
+## `sb sql`
+
+SQL runner — safety-guarded read-only execution against SQLite domain DBs (AST verify + timeout).
+
+### `sb sql run`
+
+Run a read-only SQL query through the safety-guarded executor.
+
+**Arguments:**
+
+- `query` (required)
+
+**Flags:**
+
+- `--db` — SQLite file. Defaults to Settings.paths.db_path (multi-domain attach mode).
+- `--timeout` — Wall-clock deadline in seconds; the query is aborted past this.
+- `--no-recover` — Disable the 3-attempt anomaly-recovery loop; return the first error verbatim.
+- `--limit-rows` — Maximum rows to render in table mode; ignored when --json is set.
+- `--json` — Emit the full ExecutionGuard result as JSON to stdout.
 
 
 ## `sb stack`

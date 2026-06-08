@@ -12,7 +12,13 @@ from brain.config import get_settings
 from brain.eval.prompt_runtime import generate_with_prompt
 from brain.memory.embeddings import cosine_similarity
 from brain.memory.json_repair import parse_lenient_json_array
-from brain.memory.models import Episode, EpisodicEvent, LongTermMemory, MemoryLink
+from brain.memory.models import (
+    Episode,
+    EpisodicEvent,
+    LongTermMemory,
+    MemoryLink,
+    infer_situation_index,
+)
 from brain.memory.policy import MemoryPolicy
 from brain.memory.store import MemoryStore, content_hash
 from brain.prompts import PromptStore
@@ -95,6 +101,25 @@ class DedupMergeReport:
             "evaluated_pairs": self.evaluated_pairs,
             "merged_count": len(self.merges),
             "merges": list(self.merges),
+        }
+
+
+@dataclass(frozen=True)
+class SituationBackfillReport:
+    dry_run: bool
+    enrich: bool
+    scanned: int = 0
+    skipped: int = 0
+    updated: list[dict[str, Any]] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "dry_run": self.dry_run,
+            "enrich": self.enrich,
+            "scanned": self.scanned,
+            "skipped": self.skipped,
+            "updated_count": len(self.updated),
+            "updated": list(self.updated),
         }
 
 
@@ -454,6 +479,51 @@ class MemoryConsolidator:
             older_than_days=older,
             decayed=decayed,
             pruned=pruned,
+        )
+
+    def backfill_situation_index(
+        self, *, dry_run: bool = False, enrich: bool = False
+    ) -> SituationBackfillReport:
+        """Populate missing situation_index on existing memories.
+
+        Uses the same deterministic capture-time inference (domain = category,
+        operating_window from content). Closes the gap for memories created before
+        situation-aware memory existed. Idempotent and never overwrites an existing
+        facet value:
+
+        - default: only fills memories whose situation_index is empty.
+        - ``enrich``: also merges newly-inferable facets into already-situated
+          memories, keeping their existing facet values.
+        """
+        memories: list[LongTermMemory] = []
+        for status in ("active", "pending"):
+            memories.extend(self.store.ltm_list(status=status, limit=1_000_000))
+
+        scanned = 0
+        skipped = 0
+        updated: list[dict[str, Any]] = []
+        for mem in memories:
+            scanned += 1
+            proposed = infer_situation_index(
+                category=mem.category, entities=mem.entities, content=mem.content
+            )
+            current = dict(mem.situation_index)
+            if current and not enrich:
+                skipped += 1
+                continue
+            # Merge proposed under current so existing facet values always win.
+            merged = {**proposed, **current}
+            if merged == current:
+                skipped += 1
+                continue
+            updated.append({"memory_id": mem.memory_id, "situation_index": merged})
+            if not dry_run:
+                self.store.ltm_edit(
+                    mem.memory_id, _action="backfill_situation", situation_index=merged
+                )
+
+        return SituationBackfillReport(
+            dry_run=dry_run, enrich=enrich, scanned=scanned, skipped=skipped, updated=updated
         )
 
     def dedup_merge_similar(self, *, dry_run: bool = False) -> DedupMergeReport:

@@ -1520,11 +1520,19 @@ class AgentHarness:
     ) -> _MemoryContextBundle:
         if self.memory_retriever is None:
             return _MemoryContextBundle()
+        # Situation-aware recall: derive the current operating window (incident /
+        # offboarding / audit) from the turn deterministically, so situated
+        # memories are ranked for the situation. Ordinary turns yield no situation
+        # → neutral ranking (no behaviour change).
+        from brain.memory.models import infer_situation_from_text
+
+        situation = infer_situation_from_text(user_message) or None
         try:
             memory_context = self.memory_retriever.retrieve_for_context(
                 user_message,
                 session_id=session_id,
                 top_k=12,
+                situation=situation,
             )
         except Exception:
             logger.debug("Failed to retrieve memory context", exc_info=True)

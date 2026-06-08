@@ -260,6 +260,86 @@ def secondbrain_forget(
         return f"[secondbrain_forget error] {exc}"
 
 
+@mcp.tool(annotations=_annotations(_CAPS_VAULT_WRITE, title="SecondBrain Memory Feedback"))
+def secondbrain_memory_feedback(
+    memory_id: str = "",
+    query: str = "",
+    helpful: bool = True,
+) -> str:
+    """Record helpful/unhelpful feedback on a durable long-term memory.
+
+    Closes the memory trust loop: a memory judged helpful or unhelpful accrues a
+    signal that shifts its rank in future retrievals (the same mechanism as the
+    ``sb memory feedback`` CLI). Call this in the turn where you relied on — or
+    had to reject — a stored memory, so memory quality improves over time
+    instead of drifting silently.
+
+    Provide either ``memory_id`` (exact) or ``query`` (resolves to the
+    best-matching *active* memory via full-text search — useful when you only
+    know the memory's topic, not its id). ``helpful`` defaults to True; pass
+    False when the memory was wrong, outdated, or irrelevant.
+    """
+    try:
+        from brain.runtime.service_factory import (
+            ensure_runtime_initialized,
+            get_memory_store,
+        )
+
+        ensure_runtime_initialized()
+        store = get_memory_store()
+        if store is None:
+            return "[secondbrain_memory_feedback error] memory store unavailable"
+
+        target_id = memory_id.strip()
+        resolved_from_query = False
+        if not target_id:
+            q = query.strip()
+            if not q:
+                return "[secondbrain_memory_feedback error] either memory_id or query is required"
+            matches = store.ltm_search_fts(q, top_k=1, status="active")
+            if not matches:
+                return f"[secondbrain_memory_feedback error] no active memory matched query: {q!r}"
+            target_id = matches[0].memory_id
+            resolved_from_query = True
+
+        updated = store.ltm_record_feedback(target_id, helpful=bool(helpful))
+        label = "helpful" if helpful else "unhelpful"
+        auto_retired = bool(updated.status == "deprecated" and updated.metadata.get("auto_retired"))
+        preview = _safe_chunk(updated.content.strip())[:160]
+        lines = [
+            f"## Memory feedback recorded ({label})",
+            f"`{updated.memory_id}` — trust **{updated.trust_score:.2f}** "
+            f"(helpful={updated.helpful_count}, unhelpful={updated.unhelpful_count})",
+            f"> {preview}",
+        ]
+        if auto_retired:
+            lines.append(
+                "\n⚠ **Auto-retired** after repeated corrections — no longer recall-eligible."
+            )
+        lines += [
+            "",
+            "```json",
+            json.dumps(
+                {
+                    "memory_id": updated.memory_id,
+                    "helpful": bool(helpful),
+                    "helpful_count": updated.helpful_count,
+                    "unhelpful_count": updated.unhelpful_count,
+                    "trust_score": round(updated.trust_score, 6),
+                    "resolved_from_query": resolved_from_query,
+                    "auto_retired": auto_retired,
+                },
+                indent=2,
+            ),
+            "```",
+        ]
+        return "\n".join(lines)
+    except ValueError as exc:
+        return f"[secondbrain_memory_feedback error] {exc}"
+    except Exception as exc:
+        return f"[secondbrain_memory_feedback error] {exc}"
+
+
 @mcp.tool(annotations=_annotations(_CAPS_VAULT_READ, title="SecondBrain Pack"))
 def secondbrain_pack(intent: str) -> str:
     """Generate a ContextPack for a given intent.

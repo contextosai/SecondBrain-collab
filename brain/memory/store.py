@@ -7,7 +7,7 @@ import json
 import re
 import sqlite3
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -25,6 +25,10 @@ from brain.memory.models import (
     SourceEvidenceSearchResult,
     SourceEvidenceUnit,
     WorkingMemoryItem,
+    compute_trust_score,
+    infer_situation_index,
+    should_retire_for_corrections,
+    ttl_for_domain,
 )
 from brain.memory.scoring import adaptive_lexical_score
 from brain.state.db import get_connection
@@ -172,8 +176,8 @@ def _ee_from_row(row: sqlite3.Row) -> EpisodicEvent:
 # Canonical column list for all LTM SELECT queries — update here when schema changes.
 _LTM_SELECT_COLS = """
     memory_id, status, category, content, content_hash,
-    importance, access_count, pinned, source_type,
-    source_episode_ids_json, entities_json, metadata_json,
+    importance, access_count, helpful_count, unhelpful_count, pinned, source_type,
+    source_episode_ids_json, entities_json, metadata_json, situation_index_json,
     created_at, updated_at, last_accessed_at,
     is_static, is_forgotten, forget_after, forget_reason,
     parent_memory_id, root_memory_id, is_latest
@@ -190,11 +194,20 @@ def _ltm_from_row(row: sqlite3.Row) -> LongTermMemory:
         content_hash=str(row["content_hash"]),
         importance=float(row["importance"]),
         access_count=int(row["access_count"]),
+        # Feedback counters added in migration 008 — fall back gracefully on older DBs
+        helpful_count=int(row["helpful_count"] or 0) if "helpful_count" in keys else 0,
+        unhelpful_count=int(row["unhelpful_count"] or 0) if "unhelpful_count" in keys else 0,
         pinned=bool(int(row["pinned"])),
         source_type=str(row["source_type"]),
         source_episode_ids=[str(v) for v in _json_loads_list(row["source_episode_ids_json"])],
         entities=[str(v) for v in _json_loads_list(row["entities_json"])],
         metadata=_json_loads_dict(row["metadata_json"]),
+        # situation_index added in migration 009 — graceful fallback on older DBs
+        situation_index={
+            str(k): str(v) for k, v in _json_loads_dict(row["situation_index_json"]).items()
+        }
+        if "situation_index_json" in keys
+        else {},
         created_at=row["created_at"],
         updated_at=row["updated_at"],
         last_accessed_at=row["last_accessed_at"],
@@ -713,7 +726,26 @@ class MemoryStore:
             if existing is not None:
                 return existing
 
-        mem = replace(mem, memory_id=memory_id, content_hash=normalized_hash)
+        # Populate a deterministic baseline situation_index when the caller did
+        # not supply one, so new memories become situation-aware automatically.
+        situation_index = dict(mem.situation_index) or infer_situation_index(
+            category=mem.category, entities=mem.entities, content=mem.content
+        )
+        # Domain-specific freshness: volatile domains (incident, break_glass, …)
+        # auto-expire so stale state cannot dominate recall. Only fills
+        # forget_after when the caller left it unset and the domain has a TTL.
+        forget_after = mem.forget_after
+        if forget_after is None:
+            ttl = ttl_for_domain(situation_index.get("domain") or mem.category)
+            if ttl is not None:
+                forget_after = (datetime.now(timezone.utc) + timedelta(seconds=ttl)).isoformat()
+        mem = replace(
+            mem,
+            memory_id=memory_id,
+            content_hash=normalized_hash,
+            situation_index=situation_index,
+            forget_after=forget_after,
+        )
         metadata = normalize_memory_metadata(mem)
 
         try:
@@ -722,13 +754,15 @@ class MemoryStore:
                     """
                     INSERT INTO long_term_memories (
                         memory_id, status, category, content, content_hash,
-                        importance, access_count, pinned, source_type,
+                        importance, access_count, helpful_count, unhelpful_count,
+                        pinned, source_type,
                         source_episode_ids_json, entities_json, metadata_json,
+                        situation_index_json,
                         created_at, updated_at, last_accessed_at,
                         is_static, is_forgotten, forget_after, forget_reason,
                         parent_memory_id, root_memory_id, is_latest
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         memory_id,
@@ -738,11 +772,14 @@ class MemoryStore:
                         normalized_hash,
                         float(mem.importance),
                         int(mem.access_count),
+                        int(mem.helpful_count),
+                        int(mem.unhelpful_count),
                         1 if mem.pinned else 0,
                         mem.source_type,
                         _json_dumps(mem.source_episode_ids),
                         _json_dumps(mem.entities),
                         _json_dumps(metadata),
+                        _json_dumps(mem.situation_index),
                         mem.created_at or now,
                         now,
                         mem.last_accessed_at,
@@ -876,11 +913,14 @@ class MemoryStore:
             "content",
             "importance",
             "access_count",
+            "helpful_count",
+            "unhelpful_count",
             "pinned",
             "source_type",
             "source_episode_ids",
             "entities",
             "metadata",
+            "situation_index",
             "last_accessed_at",
             "is_static",
             "is_forgotten",
@@ -910,6 +950,8 @@ class MemoryStore:
             "content_hash",
             "importance",
             "access_count",
+            "helpful_count",
+            "unhelpful_count",
             "source_type",
             "last_accessed_at",
             "forget_after",
@@ -936,6 +978,11 @@ class MemoryStore:
         if "metadata" in updates:
             sets.append("metadata_json = ?")
             params.append(_json_dumps(dict(updates["metadata"])))
+        if "situation_index" in updates:
+            sets.append("situation_index_json = ?")
+            params.append(
+                _json_dumps({str(k): str(v) for k, v in dict(updates["situation_index"]).items()})
+            )
 
         sets.append("updated_at = ?")
         params.append(now)
@@ -989,6 +1036,136 @@ class MemoryStore:
             raise ValueError(f"Long-term memory not found: {memory_id}")
         updated_importance = min(1.0, max(0.0, current.importance + float(amount)))
         return self.ltm_edit(memory_id, _action="reinforce", importance=updated_importance)
+
+    def ltm_record_feedback(
+        self, memory_id: str, *, helpful: bool, count: int = 1
+    ) -> LongTermMemory:
+        """Record helpful/unhelpful feedback on a memory, closing the trust loop.
+
+        Increments ``helpful_count`` or ``unhelpful_count`` by ``count`` (>=1).
+        The derived ``trust_score`` (see :func:`compute_trust_score`) then shifts
+        the memory's rank in future retrievals. Mutation is audited like any edit.
+        """
+        current = self.ltm_get(memory_id)
+        if current is None:
+            raise ValueError(f"Long-term memory not found: {memory_id}")
+        step = max(1, int(count))
+        if helpful:
+            patch = {"helpful_count": int(current.helpful_count) + step}
+            action = "feedback_helpful"
+        else:
+            patch = {"unhelpful_count": int(current.unhelpful_count) + step}
+            action = "feedback_unhelpful"
+        updated = self.ltm_edit(memory_id, _action=action, **patch)
+
+        # Correction-driven retirement: a corrected vote that pushes a memory past
+        # the conservative trust floor makes it recall-ineligible (reversible,
+        # audited) rather than leaving harmful-but-slightly-downranked memory live.
+        if not helpful and should_retire_for_corrections(
+            status=updated.status,
+            pinned=updated.pinned,
+            is_static=updated.is_static,
+            helpful_count=updated.helpful_count,
+            unhelpful_count=updated.unhelpful_count,
+        ):
+            return self._ltm_retire_for_corrections(updated)
+        return updated
+
+    def _ltm_retire_for_corrections(self, mem: LongTermMemory) -> LongTermMemory:
+        """Deprecate a memory that accumulated disqualifying corrections.
+
+        Uses the reversible ``deprecated`` lifecycle state (revive via
+        :meth:`ltm_approve`) and stamps structured retirement provenance so the
+        action is distinguishable from a manual deprecation and shows up in audits.
+        """
+        metadata = dict(mem.metadata)
+        metadata["auto_retired"] = True
+        metadata["retirement_trigger"] = "corrections"
+        metadata["retired_at"] = _utc_now()
+        metadata["retirement_reason"] = (
+            f"auto-retired: trust {mem.trust_score:.2f} after "
+            f"{mem.unhelpful_count} corrections / {mem.helpful_count} confirmations"
+        )
+        return self.ltm_edit(
+            mem.memory_id,
+            _action="auto_retire_corrections",
+            status="deprecated",
+            metadata=metadata,
+        )
+
+    def health_report(self) -> dict[str, Any]:
+        """Store-level recall-health snapshot — the article's monitoring signals.
+
+        Aggregates the durable memory store into the metrics the ContextOS article
+        wants monitored: trust, stale reads, open contradictions, plus situation
+        coverage and retirement/expiry hygiene. Computed over the *recallable*
+        (live, active) set; reversible/retired memories are reported separately.
+        Deterministic, read-only, no hot-path cost (operator-invoked).
+        """
+        now = datetime.now(timezone.utc)
+
+        def _expired(forget_after: str | None) -> bool:
+            if not forget_after:
+                return False
+            try:
+                expiry = datetime.fromisoformat(str(forget_after).replace("Z", "+00:00"))
+            except ValueError:
+                return False
+            if expiry.tzinfo is None:
+                expiry = expiry.replace(tzinfo=timezone.utc)
+            return now >= expiry
+
+        live: list[LongTermMemory] = []
+        forgotten = 0
+        stale_uncleaned = 0
+        for mem in self.ltm_list(status="active", limit=1_000_000):
+            if mem.is_forgotten:
+                forgotten += 1
+                continue
+            if _expired(mem.forget_after):
+                stale_uncleaned += 1  # past TTL but not yet swept (filtered at read)
+                continue
+            live.append(mem)
+
+        deprecated = self.ltm_list(status="deprecated", limit=1_000_000)
+        auto_retired = sum(1 for m in deprecated if m.metadata.get("auto_retired"))
+        pending = len(self.ltm_list(status="pending", limit=1_000_000))
+
+        n = len(live)
+        trusts = [compute_trust_score(m.helpful_count, m.unhelpful_count) for m in live]
+        low_trust = sum(1 for t in trusts if t < 0.5)
+        situated = sum(1 for m in live if m.situation_index)
+        pinned = sum(1 for m in live if m.pinned)
+        static = sum(1 for m in live if m.is_static)
+
+        live_ids = {m.memory_id for m in live}
+        contradicted: set[str] = set()
+        for link in self.link_list(link_type="contradicts"):
+            if link.from_id in live_ids:
+                contradicted.add(link.from_id)
+            if link.to_id in live_ids:
+                contradicted.add(link.to_id)
+
+        def _rate(numerator: int) -> float:
+            return round(numerator / n, 6) if n else 0.0
+
+        return {
+            "active": n,
+            "pending": pending,
+            "deprecated": len(deprecated),
+            "auto_retired": auto_retired,
+            "forgotten": forgotten,
+            "stale_uncleaned": stale_uncleaned,
+            "pinned": pinned,
+            "static": static,
+            "mean_trust": round(sum(trusts) / n, 6) if n else 0.0,
+            "low_trust": low_trust,
+            "stale_read_rate": _rate(low_trust),
+            "open_contradictions": len(contradicted),
+            "contradiction_rate": _rate(len(contradicted)),
+            "situated": situated,
+            "situation_coverage": _rate(situated),
+        }
 
     def ltm_deprecate(self, memory_id: str, reason: str) -> LongTermMemory:
         current = self.ltm_get(memory_id)

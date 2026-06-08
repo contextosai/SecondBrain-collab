@@ -46,6 +46,23 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _parse_situation(pairs: list[str]) -> dict[str, str]:
+    """Parse repeated ``key=value`` situation facets into a dict.
+
+    Used by ``--situation purpose=audit --situation operating_window=incident``.
+    """
+    out: dict[str, str] = {}
+    for pair in pairs or []:
+        if "=" not in pair:
+            raise typer.BadParameter(f"situation facet must be key=value, got: {pair!r}")
+        key, _, value = pair.partition("=")
+        key = key.strip()
+        value = value.strip()
+        if key and value:
+            out[key] = value
+    return out
+
+
 def _as_bool(value: Any) -> bool:
     if isinstance(value, bool):
         return value
@@ -835,10 +852,30 @@ def register(memory_app: typer.Typer) -> None:
         session_id: str = typer.Option(..., "--session-id"),
         top_k: int = typer.Option(12, "--top-k", min=1, max=200),
         debug: bool = typer.Option(False, "--debug"),
+        manifest: bool = typer.Option(
+            False,
+            "--manifest",
+            help="Show the recall manifest: which memories were included, excluded, or retired.",
+        ),
+        situation: list[str] = typer.Option(
+            [],
+            "--situation",
+            help="Current-situation facet key=value (repeatable) to rank situation-aware memory.",
+        ),
+        metrics: bool = typer.Option(
+            False,
+            "--metrics",
+            help="Show recall-quality metrics (mean trust, stale-read / contradiction rate, fit).",
+        ),
         json_out: bool = typer.Option(False, "--json"),
     ) -> None:
         _, retriever, _ = _build_components()
-        context = retriever.retrieve_for_context(query, session_id=session_id, top_k=top_k)
+        context = retriever.retrieve_for_context(
+            query,
+            session_id=session_id,
+            top_k=top_k,
+            situation=_parse_situation(situation) or None,
+        )
         payload = {
             "session_id": session_id,
             "query": query,
@@ -851,8 +888,77 @@ def register(memory_app: typer.Typer) -> None:
             console.print(context.formatted_text)
         else:
             console.print("[dim]No memory context available for query.[/dim]")
+        if manifest and context.manifest is not None:
+            man = context.manifest
+            counts = man.counts
+            table = Table(
+                title=(
+                    f"Recall manifest — included {counts['included']}, "
+                    f"excluded {counts['excluded']}, retired {counts['retired']}"
+                )
+            )
+            table.add_column("Bucket", style="cyan")
+            table.add_column("Memory", style="white")
+            table.add_column("Score", style="yellow")
+            table.add_column("Reason", style="magenta")
+            for bucket, entries in (
+                ("included", man.included),
+                ("excluded", man.excluded),
+                ("retired", man.retired),
+            ):
+                for entry in entries:
+                    score = f"{entry.score:.3f}" if entry.score is not None else "—"
+                    table.add_row(bucket, entry.memory_id, score, entry.reason)
+            console.print(table)
+        if metrics and context.metrics is not None:
+            m = context.metrics
+            mtable = Table(title="Recall metrics")
+            mtable.add_column("Metric", style="cyan")
+            mtable.add_column("Value", style="yellow")
+            mtable.add_row(
+                "included / excluded / retired", f"{m.included} / {m.excluded} / {m.retired}"
+            )
+            mtable.add_row("mean trust", f"{m.mean_trust:.2f}")
+            mtable.add_row("stale-read rate", f"{m.stale_read_rate:.0%}")
+            mtable.add_row("contradiction rate", f"{m.contradiction_rate:.0%}")
+            mtable.add_row("situation fit", f"{m.situation_fit:.2f}")
+            console.print(mtable)
         if debug:
             console.print(json.dumps(context.debug, indent=2))
+
+    @memory_app.command("health")
+    def memory_health(
+        json_out: bool = typer.Option(False, "--json"),
+    ) -> None:
+        """Store-level recall-health metrics: trust, stale reads, contradictions, hygiene."""
+        store, _, _ = _build_components()
+        report = store.health_report()
+        if json_out:
+            typer.echo(json.dumps(report, indent=2))
+            return
+        table = Table(title="Memory health")
+        table.add_column("Metric", style="cyan")
+        table.add_column("Value", style="yellow")
+        table.add_row("active (recallable)", str(report["active"]))
+        table.add_row("pending / deprecated", f"{report['pending']} / {report['deprecated']}")
+        table.add_row("auto-retired (corrections)", str(report["auto_retired"]))
+        table.add_row(
+            "forgotten / stale-uncleaned", f"{report['forgotten']} / {report['stale_uncleaned']}"
+        )  # noqa: E501
+        table.add_row("pinned / static", f"{report['pinned']} / {report['static']}")
+        table.add_row("mean trust", f"{report['mean_trust']:.2f}")
+        table.add_row(
+            "low-trust (stale-read rate)",
+            f"{report['low_trust']} ({report['stale_read_rate']:.0%})",
+        )  # noqa: E501
+        table.add_row(
+            "open contradictions (rate)",
+            f"{report['open_contradictions']} ({report['contradiction_rate']:.0%})",
+        )  # noqa: E501
+        table.add_row(
+            "situation coverage", f"{report['situated']} ({report['situation_coverage']:.0%})"
+        )  # noqa: E501
+        console.print(table)
 
     @memory_app.command("show")
     def memory_show(
@@ -887,6 +993,11 @@ def register(memory_app: typer.Typer) -> None:
         confidence: float = typer.Option(0.9, "--confidence", min=0.0, max=1.0),
         provenance: list[str] = typer.Option([], "--provenance"),
         evidence: list[str] = typer.Option([], "--evidence"),
+        situation: list[str] = typer.Option(
+            [],
+            "--situation",
+            help="Situation facet key=value (repeatable), e.g. --situation operating_window=incident.",  # noqa: E501
+        ),
         json_out: bool = typer.Option(False, "--json"),
     ) -> None:
         store, _, _ = _build_components()
@@ -912,6 +1023,7 @@ def register(memory_app: typer.Typer) -> None:
                     "provenance": list(provenance),
                     "evidence": list(evidence),
                 },
+                situation_index=_parse_situation(situation),
             ),
             dedup=True,
         )
@@ -1049,6 +1161,38 @@ def register(memory_app: typer.Typer) -> None:
             typer.echo(json.dumps(row.to_dict(), indent=2))
             return
         console.print(f"[green]Approved memory:[/green] {memory_id}")
+
+    @memory_app.command("feedback")
+    def memory_feedback(
+        memory_id: str = typer.Argument(...),
+        helpful: bool = typer.Option(
+            True,
+            "--helpful/--unhelpful",
+            help="Mark the memory helpful (default) or unhelpful; adjusts its trust score.",
+        ),
+        count: int = typer.Option(1, "--count", min=1, help="Number of votes to record."),
+        json_out: bool = typer.Option(False, "--json"),
+    ) -> None:
+        store, _, _ = _build_components()
+        try:
+            row = store.ltm_record_feedback(memory_id, helpful=helpful, count=count)
+        except ValueError as exc:
+            console.print(f"[red]{exc}[/red]")
+            raise typer.Exit(1)
+        if json_out:
+            typer.echo(json.dumps(row.to_dict(), indent=2))
+            return
+        label = "helpful" if helpful else "unhelpful"
+        console.print(
+            f"[green]Recorded {label} feedback:[/green] {memory_id} "
+            f"(helpful={row.helpful_count} unhelpful={row.unhelpful_count} "
+            f"trust={row.trust_score:.2f})"
+        )
+        if row.status == "deprecated" and row.metadata.get("auto_retired"):
+            console.print(
+                f"[yellow]⚠ Auto-retired (repeated corrections).[/yellow] "
+                f"No longer recall-eligible; revive with `sb memory approve {memory_id}`."
+            )
 
     @memory_app.command("promote")
     def memory_promote(
@@ -1437,6 +1581,29 @@ def register(memory_app: typer.Typer) -> None:
         console.print(
             f"[green]{prefix}:[/green] merged={len(report.merges)} "
             f"evaluated_pairs={report.evaluated_pairs} threshold={report.threshold:.2f}"
+        )
+
+    @memory_app.command("backfill-situations")
+    def memory_backfill_situations(
+        dry_run: bool = typer.Option(False, "--dry-run"),
+        enrich: bool = typer.Option(
+            False,
+            "--enrich",
+            help="Also merge newly-inferable facets into already-situated memories.",
+        ),
+        json_out: bool = typer.Option(False, "--json"),
+    ) -> None:
+        """Populate missing situation_index on existing memories (deterministic, idempotent)."""
+        _, _, consolidator = _build_components()
+        report = consolidator.backfill_situation_index(dry_run=dry_run, enrich=enrich)
+        payload = report.to_dict()
+        if json_out:
+            typer.echo(json.dumps(payload, indent=2))
+            return
+        prefix = "Situation backfill preview" if dry_run else "Situation backfill complete"
+        console.print(
+            f"[green]{prefix}:[/green] scanned={report.scanned} "
+            f"updated={len(report.updated)} skipped={report.skipped}"
         )
 
     @memory_app.command("export")

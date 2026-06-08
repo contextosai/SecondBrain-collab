@@ -35251,6 +35251,7 @@
       "subcommands": [
         "add",
         "approve",
+        "backfill-situations",
         "benchmark",
         "consolidate",
         "context",
@@ -35263,6 +35264,8 @@
         "events",
         "evidence",
         "export",
+        "feedback",
+        "health",
         "import",
         "list",
         "maintenance",
@@ -35382,6 +35385,17 @@
           "type": "text"
         },
         {
+          "default": [],
+          "flags": [
+            "--situation"
+          ],
+          "help": "Situation facet key=value (repeatable), e.g. --situation operating_window=incident.",
+          "multiple": true,
+          "name": "situation",
+          "required": false,
+          "type": "text"
+        },
+        {
           "default": false,
           "flags": [
             "--json"
@@ -35436,6 +35450,58 @@
         "approve"
       ],
       "path_str": "sb memory approve",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Populate missing situation_index on existing memories (deterministic, idempotent).",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--dry-run"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "dry_run",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--enrich"
+          ],
+          "help": "Also merge newly-inferable facets into already-situated memories.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "enrich",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "memory",
+        "backfill-situations"
+      ],
+      "path_str": "sb memory backfill-situations",
       "subcommands": []
     },
     {
@@ -35888,6 +35954,41 @@
           "is_bool_flag": true,
           "is_flag": true,
           "name": "debug",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--manifest"
+          ],
+          "help": "Show the recall manifest: which memories were included, excluded, or retired.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "manifest",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": [],
+          "flags": [
+            "--situation"
+          ],
+          "help": "Current-situation facet key=value (repeatable) to rank situation-aware memory.",
+          "multiple": true,
+          "name": "situation",
+          "required": false,
+          "type": "text"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--metrics"
+          ],
+          "help": "Show recall-quality metrics (mean trust, stale-read / contradiction rate, fit).",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "metrics",
           "required": false,
           "type": "boolean"
         },
@@ -36576,6 +36677,91 @@
         "export"
       ],
       "path_str": "sb memory export",
+      "subcommands": []
+    },
+    {
+      "arguments": [
+        {
+          "name": "memory_id",
+          "required": true,
+          "type": "text"
+        }
+      ],
+      "description": "",
+      "effect": "side_effecting",
+      "flags": [
+        {
+          "default": true,
+          "flags": [
+            "--helpful",
+            "--unhelpful"
+          ],
+          "help": "Mark the memory helpful (default) or unhelpful; adjusts its trust score.",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "helpful",
+          "required": false,
+          "type": "boolean"
+        },
+        {
+          "default": 1,
+          "flags": [
+            "--count"
+          ],
+          "help": "Number of votes to record.",
+          "name": "count",
+          "required": false,
+          "type": "integer range"
+        },
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "memory",
+        "feedback"
+      ],
+      "path_str": "sb memory feedback",
+      "subcommands": []
+    },
+    {
+      "arguments": [],
+      "description": "Store-level recall-health metrics: trust, stale reads, contradictions, hygiene.",
+      "effect": "read_only",
+      "flags": [
+        {
+          "default": false,
+          "flags": [
+            "--json"
+          ],
+          "help": "",
+          "is_bool_flag": true,
+          "is_flag": true,
+          "name": "json_out",
+          "required": false,
+          "type": "boolean"
+        }
+      ],
+      "hidden": false,
+      "kind": "command",
+      "path": [
+        "sb",
+        "memory",
+        "health"
+      ],
+      "path_str": "sb memory health",
       "subcommands": []
     },
     {
@@ -62224,8 +62410,8 @@
   "root_command": "sb",
   "schema_version": 2,
   "stats": {
-    "commands": 1076,
+    "commands": 1079,
     "groups": 190,
-    "total": 1266
+    "total": 1269
   }
 }
