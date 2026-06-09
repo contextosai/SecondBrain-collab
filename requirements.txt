@@ -49,3 +49,6 @@ python-json-logger>=4.1.0
 keyring>=25.7.0
 mcp>=1.27.1
 claude-agent-sdk>=0.1.80
+
+# ── SQL safety (data-agent read-only execution path) ────────────────
+sqlparse>=0.5.0

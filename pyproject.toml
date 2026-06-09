@@ -75,6 +75,9 @@ dependencies = [
   "prometheus-fastapi-instrumentator>=7.1.0",
   # Structured logging — JSON formatter for trace_id-correlated production logs
   "python-json-logger>=4.1.0",
+  # AST-based SQL safety primitive for the data-agent read-only execution path
+  # (brain.kernel.sql_safety), imported eagerly on the base CLI load path.
+  "sqlparse>=0.5.0",
 ]
 
 [project.urls]
