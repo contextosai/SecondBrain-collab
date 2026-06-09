@@ -103,7 +103,7 @@ def test_resolve_model_sonnet():
 
 def test_resolve_model_opus():
     """resolve_model('opus') resolves to the current strongest Claude default."""
-    assert resolve_model("opus") == "claude-opus-4-7"
+    assert resolve_model("opus") == "claude-opus-4-8"
 
 
 def test_resolve_model_flash_starts_with_gemini():

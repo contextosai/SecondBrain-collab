@@ -290,7 +290,15 @@ def test_breakpoints_stay_within_anthropic_limit():
 
 
 def test_prompt_caching_beta_preserved_with_thinking():
-    """Thinking must not clobber the prompt-caching beta header."""
+    """Thinking must not clobber the prompt-caching beta header.
+
+    The current default model uses adaptive thinking, which enables
+    interleaved thinking automatically (no beta header) — so only the
+    prompt-caching beta is asserted there. Older ``enabled``-thinking models
+    still carry the explicit interleaved-thinking beta; both paths must keep
+    prompt-caching.
+    """
+    # Adaptive default model: prompt-caching survives, no interleaved beta.
     fake, _, headers = _capture_payload()
     with patch("urllib.request.urlopen", fake):
         _provider().generate(
@@ -298,10 +306,22 @@ def test_prompt_caching_beta_preserved_with_thinking():
             tools=[],
             thinking_budget_tokens=4000,
         )
-
     header = headers[0].get("anthropic-beta", "")
     assert "prompt-caching" in header
-    assert "interleaved-thinking" in header
+
+    # Legacy enabled-thinking model carries both betas.
+    fake2, _, headers2 = _capture_payload()
+    legacy = AnthropicMessagesProvider(model="claude-opus-4-1")
+    legacy.api_key = "sk-test"
+    with patch("urllib.request.urlopen", fake2):
+        legacy.generate(
+            messages=[{"role": "user", "content": "think"}],
+            tools=[],
+            thinking_budget_tokens=4000,
+        )
+    header2 = headers2[0].get("anthropic-beta", "")
+    assert "prompt-caching" in header2
+    assert "interleaved-thinking" in header2
 
 
 def test_prompt_caching_beta_set_without_thinking():

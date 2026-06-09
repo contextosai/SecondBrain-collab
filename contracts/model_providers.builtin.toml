@@ -27,21 +27,37 @@ env_key = "ANTHROPIC_API_KEY"
 env_key_instructions = "Get a key at https://console.anthropic.com/settings/keys"
 wire_api = "messages"
 auth_kind = "api_key"
-default_model = "claude-opus-4-7"
+default_model = "claude-opus-4-8"
 
 [provider.anthropic.retry]
 request_max_retries = 4
 stream_max_retries = 4
 stream_idle_timeout_ms = 300_000
 
-[provider.anthropic.models.claude-opus-4-7]
+[provider.anthropic.models.claude-opus-4-8]
 family = "opus"
 max_context_window = 1_000_000
-max_output_tokens = 32_000
+max_output_tokens = 128_000
 cost_per_1m_input_tokens = 5.0
 cost_per_1m_cached_input_tokens = 0.5
 cost_per_1m_output_tokens = 25.0
-aliases = ["opus", "claude-opus-4-7[1m]"]
+aliases = ["opus", "claude-opus-4-8[1m]"]
+
+[provider.anthropic.models.claude-opus-4-8.capabilities]
+vision = true
+thinking = true
+prompt_caching = true
+structured_output = true
+parallel_tool_use = true
+
+[provider.anthropic.models.claude-opus-4-7]
+family = "opus"
+max_context_window = 1_000_000
+max_output_tokens = 128_000
+cost_per_1m_input_tokens = 5.0
+cost_per_1m_cached_input_tokens = 0.5
+cost_per_1m_output_tokens = 25.0
+aliases = ["claude-opus-4-7[1m]"]
 
 [provider.anthropic.models.claude-opus-4-7.capabilities]
 vision = true
@@ -52,7 +68,7 @@ parallel_tool_use = true
 
 [provider.anthropic.models.claude-sonnet-4-6]
 family = "sonnet"
-max_context_window = 200_000
+max_context_window = 1_000_000
 max_output_tokens = 8_192
 cost_per_1m_input_tokens = 3.0
 cost_per_1m_cached_input_tokens = 0.30

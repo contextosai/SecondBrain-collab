@@ -208,7 +208,11 @@ def _limits_for_model(spec: ProviderSpec, model: str | None) -> dict[str, Any]:
     model_id = (model or "").lower()
     if "gpt-5.5" in model_id:
         return {"input_tokens": 1050000}
-    if "claude-opus-4-7" in model_id or "claude-sonnet-4-6" in model_id:
+    if (
+        "claude-opus-4-8" in model_id
+        or "claude-opus-4-7" in model_id
+        or "claude-sonnet-4-6" in model_id
+    ):
         return {"input_tokens": 1000000}
     if "gpt-oss-120b" in model_id:
         return {"input_tokens": 131072}

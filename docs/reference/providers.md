@@ -8,9 +8,9 @@ Each provider here is a registered backend the runtime can route to. See [How-to
 
 | Name | Family | Default model | API key env | Model env | Discovery | Self-model |
 | --- | --- | --- | --- | --- | --- | --- |
-| `anthropic` | `anthropic` | `claude-opus-4-7` | `ANTHROPIC_API_KEY` | `SB_ANTHROPIC_MODEL` | yes | no |
+| `anthropic` | `anthropic` | `claude-opus-4-8` | `ANTHROPIC_API_KEY` | `SB_ANTHROPIC_MODEL` | yes | no |
 | `azure` | `azure_openai` | — | `AZURE_API_KEY` | `SB_AZURE_MODEL` | yes | yes |
-| `bedrock` | `bedrock` | `anthropic.claude-opus-4-7` | — | `SB_BEDROCK_MODEL` | no | yes |
+| `bedrock` | `bedrock` | `anthropic.claude-opus-4-8` | — | `SB_BEDROCK_MODEL` | no | yes |
 | `cerebras` | `openai_compatible` | `gpt-oss-120b` | `CEREBRAS_API_KEY` | `SB_CEREBRAS_MODEL` | yes | yes |
 | `cohere` | `cohere` | `command-a-03-2025` | `COHERE_API_KEY` | `SB_COHERE_MODEL` | yes | yes |
 | `fireworks` | `openai_compatible` | `accounts/fireworks/models/gpt-oss-120b` | `FIREWORKS_API_KEY` | `SB_FIREWORKS_MODEL` | yes | yes |

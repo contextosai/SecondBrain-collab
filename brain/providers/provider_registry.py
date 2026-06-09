@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 DEFAULT_OPENAI_MODEL = "gpt-5.5"
-DEFAULT_ANTHROPIC_MODEL = "claude-opus-4-7"
+DEFAULT_ANTHROPIC_MODEL = "claude-opus-4-8"
 DEFAULT_GEMINI_MODEL = "gemini-3.1-pro-preview"
-DEFAULT_BEDROCK_MODEL = "anthropic.claude-opus-4-7"
+DEFAULT_BEDROCK_MODEL = "anthropic.claude-opus-4-8"
 DEFAULT_CEREBRAS_MODEL = "gpt-oss-120b"
 DEFAULT_COHERE_MODEL = "command-a-03-2025"
 DEFAULT_FIREWORKS_MODEL = "accounts/fireworks/models/gpt-oss-120b"

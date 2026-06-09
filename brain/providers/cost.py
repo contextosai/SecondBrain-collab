@@ -45,6 +45,7 @@ MODEL_PRICING: dict[str, PricingEntry] = {
     "gpt-4.1-nano": PricingEntry(0.10, 0.40, 0.025, 0.0),
     "gpt-4.1": PricingEntry(2.0, 8.0, 0.50, 0.0),
     # Anthropic Claude 4.x — 5m cache write = 1.25x input, 1h = 2x input
+    "claude-opus-4-8": PricingEntry(5.0, 25.0, 0.50, 6.25, 10.0),
     "claude-opus-4-7": PricingEntry(5.0, 25.0, 0.50, 6.25, 10.0),
     "claude-opus-4-6": PricingEntry(15.0, 75.0, 1.50, 18.75, 30.0),
     "claude-sonnet-4-6": PricingEntry(3.0, 15.0, 0.30, 3.75, 6.0),

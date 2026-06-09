@@ -14,7 +14,12 @@ from brain.errors import ProviderError, ProviderUnavailableError, RateLimitError
 
 from .base import LLMProvider, ProviderResult, StreamEvent, ToolCall
 from .cost import estimate_cost_usd
+from .model_catalog import AnthropicRequestProfile, request_profile
 from .provider_registry import DEFAULT_ANTHROPIC_MODEL
+
+_VALID_EFFORT = frozenset({"low", "medium", "high", "xhigh", "max"})
+# Anthropic enforces a 20,000-token floor on task budgets.
+_MIN_TASK_BUDGET_TOKENS = 20_000
 
 logger = logging.getLogger(__name__)
 
@@ -72,24 +77,137 @@ class AnthropicMessagesProvider(LLMProvider):
             name = str(tool.get("name", "")).strip()
             if not name:
                 continue
-            resolved.append(
-                {
-                    "name": name,
-                    "description": str(tool.get("description", "")),
-                    "input_schema": tool.get("parameters") or {"type": "object", "properties": {}},
-                }
-            )
+            entry: dict[str, Any] = {
+                "name": name,
+                "description": str(tool.get("description", "")),
+                "input_schema": tool.get("parameters") or {"type": "object", "properties": {}},
+            }
+            # Forward opt-in constrained decoding when the tool requested it.
+            if tool.get("strict"):
+                entry["strict"] = True
+            resolved.append(entry)
         if resolved:
             # Cache breakpoint on the last tool caches the entire tools prefix
             # (tools sit before system+messages, so this cache covers all tool defs).
             resolved[-1]["cache_control"] = AnthropicMessagesProvider._cache_control(cache_ttl)
         return resolved
 
+    def _apply_sampling_params(
+        self,
+        payload: dict[str, Any],
+        kwargs: dict[str, Any],
+        profile: AnthropicRequestProfile,
+    ) -> None:
+        """Add temperature/top_p/top_k only when the model accepts them.
+
+        Opus 4.7/4.8 removed sampling params and 400 if they're sent, so we
+        silently drop them there (logged at debug). Older models keep the
+        previous pass-through behaviour.
+        """
+        if not profile.accepts_sampling_params:
+            dropped = [k for k in ("temperature", "top_p", "top_k") if kwargs.get(k) is not None]
+            if dropped:
+                logger.debug(
+                    "anthropic: dropping sampling params %s (not accepted by %s)",
+                    dropped,
+                    self.model,
+                )
+            return
+        for key in ("temperature", "top_p", "top_k"):
+            if key in kwargs and kwargs[key] is not None:
+                payload[key] = kwargs[key]
+
+    def _apply_effort(
+        self,
+        payload: dict[str, Any],
+        kwargs: dict[str, Any],
+        profile: AnthropicRequestProfile,
+    ) -> None:
+        """Thread ``effort`` into ``output_config`` for models that support it.
+
+        Omitted ⇒ provider default (``high``). ``max`` downgrades to ``high``
+        on non-Opus-tier models that don't support it.
+        """
+        raw = kwargs.get("effort")
+        if raw is None or not profile.supports_effort:
+            return
+        effort = str(raw).strip().lower()
+        if effort not in _VALID_EFFORT:
+            logger.debug("anthropic: ignoring unknown effort %r for %s", raw, self.model)
+            return
+        if effort == "max" and not profile.supports_effort_max:
+            effort = "high"
+        output_config = payload.setdefault("output_config", {})
+        output_config["effort"] = effort
+
+    def _apply_task_budget(
+        self,
+        payload: dict[str, Any],
+        kwargs: dict[str, Any],
+        profile: AnthropicRequestProfile,
+    ) -> None:
+        """Set ``output_config.task_budget`` for models that support it.
+
+        ``task_budget`` is the total token allowance the model *sees* and
+        self-moderates against over a full agentic loop (distinct from
+        ``max_tokens``, the enforced per-response ceiling the model is unaware
+        of). Accepts an int (total tokens). Anthropic enforces a 20,000-token
+        floor, so smaller values are clamped up rather than rejected.
+        """
+        raw = kwargs.get("task_budget")
+        if raw is None or not profile.supports_task_budget:
+            return
+        try:
+            total = int(raw)
+        except (TypeError, ValueError):
+            logger.debug("anthropic: ignoring non-int task_budget %r for %s", raw, self.model)
+            return
+        if total <= 0:
+            return
+        if total < _MIN_TASK_BUDGET_TOKENS:
+            logger.debug(
+                "anthropic: clamping task_budget %d up to the %d minimum for %s",
+                total,
+                _MIN_TASK_BUDGET_TOKENS,
+                self.model,
+            )
+            total = _MIN_TASK_BUDGET_TOKENS
+        output_config = payload.setdefault("output_config", {})
+        output_config["task_budget"] = {"type": "tokens", "total": total}
+
+    def _apply_thinking(
+        self,
+        payload: dict[str, Any],
+        thinking_budget_tokens: int,
+        profile: AnthropicRequestProfile,
+        betas: list[str],
+    ) -> None:
+        """Attach the thinking config in the shape the model expects.
+
+        Adaptive models (Opus/Sonnet 4.6+) get ``{"type": "adaptive"}`` —
+        ``budget_tokens`` was removed there and would 400. ``display`` is
+        restored to ``"summarized"`` on models that omit reasoning text by
+        default (Opus 4.7/4.8) so visible reasoning survives. Adaptive mode
+        enables interleaved thinking automatically, so the legacy beta header
+        is only added on the older ``enabled`` path.
+        """
+        if not profile.supports_thinking or thinking_budget_tokens <= 0:
+            return
+        if profile.thinking_mode == "adaptive":
+            block: dict[str, Any] = {"type": "adaptive"}
+            if profile.thinking_display_default_omitted:
+                block["display"] = "summarized"
+            payload["thinking"] = block
+        else:
+            payload["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget_tokens}
+            betas.append("interleaved-thinking-2025-05-14")
+
     @staticmethod
     def _to_anthropic_messages(
         messages: list[dict[str, Any]],
         *,
         cache_ttl: str = "5m",
+        midconv_supported: bool = False,
     ) -> tuple[list[dict[str, Any]] | None, list[dict[str, Any]]]:
         """Convert internal messages to Anthropic format.
 
@@ -104,6 +222,15 @@ class AnthropicMessagesProvider(LLMProvider):
         per-turn metadata (today's date, session id, retrieved context) should
         mark only the static portion as stable. If no message is marked, the
         last system block carries the breakpoint as a fallback.
+
+        A system message flagged ``mid_conversation=True`` is the operator
+        channel (beta ``mid-conversation-system-2026-04-07``): when
+        *midconv_supported* and it follows at least one prior message, it is
+        emitted as a ``{"role": "system"}`` entry *inside* ``messages[]`` so it
+        sits after the cached conversation prefix instead of in front of it.
+        When the model doesn't support it (or it would be ``messages[0]``), it
+        falls back to a top-level system block — the historical behaviour — so
+        the request never 400s.
         """
         system_blocks: list[dict[str, Any]] = []
         last_stable_idx: int | None = None
@@ -113,10 +240,17 @@ class AnthropicMessagesProvider(LLMProvider):
             role = msg.get("role")
             if role == "system":
                 text = str(msg.get("content", "")).strip()
-                if text:
-                    system_blocks.append({"type": "text", "text": text})
-                    if msg.get("cache_stable"):
-                        last_stable_idx = len(system_blocks) - 1
+                if not text:
+                    continue
+                # Operator channel: only route into messages[] when the model
+                # supports it AND there's a prior message to follow (the API
+                # rejects a system message at messages[0]).
+                if msg.get("mid_conversation") and midconv_supported and converted:
+                    converted.append({"role": "system", "content": text})
+                    continue
+                system_blocks.append({"type": "text", "text": text})
+                if msg.get("cache_stable"):
+                    last_stable_idx = len(system_blocks) - 1
                 continue
 
             if role == "user":
@@ -267,8 +401,11 @@ class AnthropicMessagesProvider(LLMProvider):
             )
         self._ensure_api_key()
 
+        profile = request_profile(self.model)
         system_blocks, converted_messages = self._to_anthropic_messages(
-            messages, cache_ttl=self.cache_ttl
+            messages,
+            cache_ttl=self.cache_ttl,
+            midconv_supported=profile.supports_midconversation_system,
         )
 
         # Per-call kwargs (typically from `AgentDefinition.model_settings`)
@@ -283,13 +420,11 @@ class AnthropicMessagesProvider(LLMProvider):
             "max_tokens": effective_max_tokens,
             "messages": converted_messages,
         }
-        for opt_key, payload_key in (
-            ("temperature", "temperature"),
-            ("top_p", "top_p"),
-            ("top_k", "top_k"),
-        ):
-            if opt_key in kwargs and kwargs[opt_key] is not None:
-                payload[payload_key] = kwargs[opt_key]
+        # Sampling params are model-gated (Opus 4.7/4.8 reject them); effort and
+        # task_budget are threaded into output_config for models that support them.
+        self._apply_sampling_params(payload, kwargs, profile)
+        self._apply_effort(payload, kwargs, profile)
+        self._apply_task_budget(payload, kwargs, profile)
         stop = kwargs.get("stop")
         if stop is not None:
             payload["stop_sequences"] = list(stop) if not isinstance(stop, str) else [stop]
@@ -302,11 +437,20 @@ class AnthropicMessagesProvider(LLMProvider):
         resolved_tools = self._to_tools(tools, cache_ttl=self.cache_ttl)
         if response_schema is not None:
             output_tool_name = "__structured_output__"
-            output_tool = {
+            output_tool: dict[str, Any] = {
                 "name": output_tool_name,
                 "description": "Produce a structured JSON response conforming to the required schema.",  # noqa: E501
                 "input_schema": response_schema,
             }
+            # Constrain decoding only when the schema is already strict-shaped
+            # (top-level ``additionalProperties: false``). Setting strict on an
+            # arbitrary schema with unsupported constraints (minLength, etc.)
+            # would 400, so we honour it conservatively.
+            if (
+                isinstance(response_schema, dict)
+                and response_schema.get("additionalProperties") is False
+            ):
+                output_tool["strict"] = True
             resolved_tools = [output_tool] + resolved_tools
             payload["tools"] = resolved_tools
             payload["tool_choice"] = {"type": "tool", "name": output_tool_name}
@@ -324,11 +468,15 @@ class AnthropicMessagesProvider(LLMProvider):
         # cache_control. The extended-cache-ttl beta is required for 1h
         # cache writes.
         betas = ["prompt-caching-2024-07-31"]
-        if thinking_budget_tokens > 0:
-            payload["thinking"] = {"type": "enabled", "budget_tokens": thinking_budget_tokens}
-            betas.append("interleaved-thinking-2025-05-14")
+        self._apply_thinking(payload, thinking_budget_tokens, profile, betas)
         if self.cache_ttl == "1h":
             betas.append("extended-cache-ttl-2025-04-11")
+        if "task_budget" in payload.get("output_config", {}):
+            betas.append("task-budgets-2026-03-13")
+        # The mid-conversation system beta is only required when we actually
+        # emitted a system message into messages[] (see _to_anthropic_messages).
+        if any(m.get("role") == "system" for m in converted_messages):
+            betas.append("mid-conversation-system-2026-04-07")
 
         headers: dict[str, str] = {
             "Content-Type": "application/json",
@@ -399,7 +547,12 @@ class AnthropicMessagesProvider(LLMProvider):
         """
         self._ensure_api_key()
 
-        system_blocks, converted = self._to_anthropic_messages(messages, cache_ttl=self.cache_ttl)
+        profile = request_profile(self.model)
+        system_blocks, converted = self._to_anthropic_messages(
+            messages,
+            cache_ttl=self.cache_ttl,
+            midconv_supported=profile.supports_midconversation_system,
+        )
         resolved_tools = self._to_tools(tools, cache_ttl=self.cache_ttl)
 
         effective_max_tokens = int(kwargs.get("max_tokens", self.max_tokens))
@@ -409,13 +562,13 @@ class AnthropicMessagesProvider(LLMProvider):
             "messages": converted,
             "stream": True,
         }
-        for opt_key, payload_key in (
-            ("temperature", "temperature"),
-            ("top_p", "top_p"),
-            ("top_k", "top_k"),
-        ):
-            if opt_key in kwargs and kwargs[opt_key] is not None:
-                payload[payload_key] = kwargs[opt_key]
+        # Same model-gating as generate(). Streaming does not request thinking
+        # here (the SSE loop below has no thinking_delta handling, so enabling
+        # it would silently bill+drop reasoning tokens) — only sampling/effort
+        # are shaped to keep the request valid on Opus 4.7/4.8.
+        self._apply_sampling_params(payload, kwargs, profile)
+        self._apply_effort(payload, kwargs, profile)
+        self._apply_task_budget(payload, kwargs, profile)
         stop = kwargs.get("stop")
         if stop is not None:
             payload["stop_sequences"] = list(stop) if not isinstance(stop, str) else [stop]
@@ -428,6 +581,10 @@ class AnthropicMessagesProvider(LLMProvider):
         stream_betas = ["prompt-caching-2024-07-31"]
         if self.cache_ttl == "1h":
             stream_betas.append("extended-cache-ttl-2025-04-11")
+        if "task_budget" in payload.get("output_config", {}):
+            stream_betas.append("task-budgets-2026-03-13")
+        if any(m.get("role") == "system" for m in converted):
+            stream_betas.append("mid-conversation-system-2026-04-07")
 
         req = urllib.request.Request(
             f"{self.api_base}/v1/messages",

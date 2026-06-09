@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
@@ -72,10 +73,117 @@ def resolve_model(alias_or_id: str) -> str:
 
     Example::
 
-        resolve_model("opus")  # -> "claude-opus-4-7"
+        resolve_model("opus")  # -> "claude-opus-4-8"
         resolve_model("claude-sonnet-4-6")  # -> "claude-sonnet-4-6" (unchanged)
     """
     return MODEL_ALIASES.get(alias_or_id.lower().strip(), alias_or_id)
+
+
+# ---------------------------------------------------------------------------
+# Anthropic request shaping
+# ---------------------------------------------------------------------------
+#
+# Anthropic changed the Messages API request surface across the Claude 4.x
+# line, and some changes are *breaking* (the request 400s) rather than
+# advisory:
+#
+#   * Opus 4.7/4.8 removed ``temperature``/``top_p``/``top_k`` and
+#     ``thinking={"type": "enabled", "budget_tokens": N}`` — both now 400.
+#     Adaptive thinking (``{"type": "adaptive"}``) is the only thinking mode,
+#     and it omits reasoning text by default (set ``display: "summarized"``
+#     to restore visible reasoning).
+#   * Opus 4.6 / Sonnet 4.6 accept sampling params but adaptive thinking is
+#     recommended (``budget_tokens`` deprecated, still functional).
+#   * ``output_config.effort`` (low|medium|high|xhigh|max) is supported on
+#     Opus 4.5+ and Sonnet 4.6; ``max`` is Opus-tier only.
+#
+# This profile is the single deterministic seam the Anthropic provider
+# consults so the request shape stays correct per model. Classification is
+# explicit version comparison (not fuzzy substring) per the repo rule that
+# safety-relevant decisions live in deterministic, testable code.
+
+_CLAUDE_RE = re.compile(r"claude[-.](opus|sonnet|haiku)[-.](\d+)[-.](\d+)")
+
+
+@dataclass(frozen=True)
+class AnthropicRequestProfile:
+    """How to shape a Messages API request for a given Claude model.
+
+    Defaults describe the *safe legacy* shape (pre-4.6 behaviour: enabled
+    thinking with a budget, sampling params accepted, no effort/display), so
+    an unrecognised id degrades to the historical request and never the
+    breaking one.
+    """
+
+    model_id: str
+    is_claude: bool = False
+    family: str | None = None
+    version: tuple[int, int] | None = None
+    supports_thinking: bool = False
+    thinking_mode: str = "enabled"  # "adaptive" | "enabled"
+    thinking_display_default_omitted: bool = False
+    accepts_sampling_params: bool = True
+    supports_effort: bool = False
+    supports_effort_max: bool = False
+    supports_midconversation_system: bool = False
+    supports_task_budget: bool = False
+
+
+def request_profile(model_id: str) -> AnthropicRequestProfile:
+    """Classify a Claude model id into an :class:`AnthropicRequestProfile`.
+
+    Handles bare ids (``claude-opus-4-8``), the Bedrock ``anthropic.``
+    prefix, ``[1m]`` context markers, and dated suffixes
+    (``claude-haiku-4-5-20251001``). Non-Claude ids return a permissive
+    legacy profile (this helper is only consulted by the Anthropic
+    provider, so that path is defensive rather than load-bearing).
+    """
+    raw = (model_id or "").strip().lower()
+    match = _CLAUDE_RE.search(raw)
+    if not match:
+        return AnthropicRequestProfile(model_id=model_id)
+
+    family = match.group(1)
+    version = (int(match.group(2)), int(match.group(3)))
+
+    # Thinking: opus/sonnet think; haiku 4.5 has no thinking capability.
+    supports_thinking = family in ("opus", "sonnet")
+    # Adaptive is the recommended/required mode from the 4.6 line onward.
+    adaptive = supports_thinking and version >= (4, 6)
+    thinking_mode = "adaptive" if adaptive else "enabled"
+    # Opus 4.7/4.8 omit reasoning text by default and 400 on legacy params.
+    omit_display = family == "opus" and version >= (4, 7)
+    rejects_sampling = family == "opus" and version >= (4, 7)
+    # effort: Opus 4.5+ and Sonnet 4.6; ``max`` is Opus-tier only (4.6+).
+    supports_effort = (family == "opus" and version >= (4, 5)) or (
+        family == "sonnet" and version >= (4, 6)
+    )
+    supports_effort_max = family == "opus" and version >= (4, 6)
+    # Mid-conversation ``role:"system"`` messages (beta
+    # ``mid-conversation-system-2026-04-07``): Opus 4.7+ and Sonnet 4.6+.
+    # Unsupported models 400 on a system message inside ``messages[]``.
+    supports_midconv_system = (family == "opus" and version >= (4, 7)) or (
+        family == "sonnet" and version >= (4, 6)
+    )
+    # Task budgets (beta ``task-budgets-2026-03-13``): a token countdown the
+    # model sees and self-moderates against over a full agentic loop. Opus
+    # 4.7+ only.
+    supports_task_budget = family == "opus" and version >= (4, 7)
+
+    return AnthropicRequestProfile(
+        model_id=model_id,
+        is_claude=True,
+        family=family,
+        version=version,
+        supports_thinking=supports_thinking,
+        thinking_mode=thinking_mode,
+        thinking_display_default_omitted=omit_display,
+        accepts_sampling_params=not rejects_sampling,
+        supports_effort=supports_effort,
+        supports_effort_max=supports_effort_max,
+        supports_midconversation_system=supports_midconv_system,
+        supports_task_budget=supports_task_budget,
+    )
 
 
 @dataclass

@@ -188,14 +188,17 @@ def function_tools_to_provider_schema(tools: list[FunctionTool]) -> list[dict[st
     """
     out: list[dict[str, Any]] = []
     for tool in tools:
-        out.append(
-            {
-                "type": "function",
-                "name": tool.name,
-                "description": tool.description or "",
-                "parameters": tool.params_json_schema,
-            }
-        )
+        entry: dict[str, Any] = {
+            "type": "function",
+            "name": tool.name,
+            "description": tool.description or "",
+            "parameters": tool.params_json_schema,
+        }
+        # Opt-in Anthropic constrained decoding. Only emit the flag when set,
+        # so non-strict tools keep the exact prior wire shape.
+        if getattr(tool, "strict_tool_use", False):
+            entry["strict"] = True
+        out.append(entry)
     return out
 
 

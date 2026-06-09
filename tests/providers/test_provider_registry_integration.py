@@ -23,9 +23,9 @@ pytestmark = [pytest.mark.slow]
 def test_provider_registry_defaults_to_current_high_capability_models():
     expected = {
         "openai": "gpt-5.5",
-        "anthropic": "claude-opus-4-7",
+        "anthropic": "claude-opus-4-8",
         "gemini": "gemini-3.1-pro-preview",
-        "bedrock": "anthropic.claude-opus-4-7",
+        "bedrock": "anthropic.claude-opus-4-8",
         "cerebras": "gpt-oss-120b",
         "cohere": "command-a-03-2025",
         "fireworks": "accounts/fireworks/models/gpt-oss-120b",
@@ -61,7 +61,7 @@ def test_provider_diagnostics_report_current_default_context_limits(monkeypatch)
 
     expected = {
         "openai": ("gpt-5.5", 1_050_000),
-        "anthropic": ("claude-opus-4-7", 1_000_000),
+        "anthropic": ("claude-opus-4-8", 1_000_000),
         "gemini": ("gemini-3.1-pro-preview", 1_048_576),
         "groq": ("openai/gpt-oss-120b", 131_072),
         "perplexity": ("sonar-pro", 200_000),

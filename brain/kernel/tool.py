@@ -86,6 +86,13 @@ class FunctionTool:
     # First-class field — *not* in ``metadata`` — so policy layers and the
     # MCP adapter can rely on the typed shape without dict lookups.
     capabilities: ToolCapabilities = field(default_factory=ToolCapabilities)
+    # Opt into Anthropic constrained-decoding (``strict: true`` on the wire),
+    # which guarantees tool-call inputs conform exactly to the schema. Off by
+    # default because strict mode rejects recursive schemas and length/numeric
+    # constraints — set it only when the tool's schema is strict-safe. The
+    # params schema is already ``additionalProperties: false`` via
+    # :func:`~brain.kernel.strict_schema.ensure_strict_json_schema`.
+    strict_tool_use: bool = False
 
     @property
     def params_json_schema(self) -> dict[str, Any]:
@@ -197,6 +204,7 @@ def tool(
     input_guardrails: list[ToolInputGuardrailFn] | None = None,
     output_guardrails: list[ToolOutputGuardrailFn] | None = None,
     strict_json_schema: bool = True,
+    strict_tool_use: bool = False,
     metadata: dict[str, Any] | None = None,
     capabilities: ToolCapabilities | None = None,
 ) -> Callable[[Callable[..., Any]], FunctionTool]: ...
@@ -212,6 +220,7 @@ def tool(
     input_guardrails: list[ToolInputGuardrailFn] | None = None,
     output_guardrails: list[ToolOutputGuardrailFn] | None = None,
     strict_json_schema: bool = True,
+    strict_tool_use: bool = False,
     metadata: dict[str, Any] | None = None,
     capabilities: ToolCapabilities | None = None,
 ) -> FunctionTool | Callable[[Callable[..., Any]], FunctionTool]:
@@ -254,6 +263,7 @@ def tool(
             output_guardrails=list(output_guardrails or []),
             metadata=dict(metadata or {}),
             capabilities=resolved_caps,
+            strict_tool_use=strict_tool_use,
         )
 
     if func is not None:
