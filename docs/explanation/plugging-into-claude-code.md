@@ -29,8 +29,8 @@ Quality numbers: [`docs/QUALITY.md`](../reference/quality.md).
 The fastest path is Docker:
 
 ```bash
-git clone https://github.com/contextosai/SecondBrain.git
-cd SecondBrain
+git clone https://github.com/contextosai/SecondBrain-collab.git
+cd SecondBrain-collab
 SB_SERVE_TOKEN=$(openssl rand -hex 24) make quickstart-docker
 ```
 

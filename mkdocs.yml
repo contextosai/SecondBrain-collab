@@ -49,7 +49,7 @@ theme:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/contextosai/SecondBrain
+      link: https://github.com/contextosai/SecondBrain-collab
   generator: false
 
 plugins:

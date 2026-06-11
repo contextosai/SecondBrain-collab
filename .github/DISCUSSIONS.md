@@ -42,4 +42,4 @@ Maintainer announcements (releases, roadmap updates, breaking changes).
 - [CONTRIBUTING.md](../CONTRIBUTING.md) — local setup, test workflow, PR process
 - [brain/patterns/README.md](../brain/patterns/README.md) — patterns library overview
 - [docs/components/patterns/overview.md](../docs/components/patterns/overview.md) — full patterns documentation
-- [Good first issues](https://github.com/contextosai/SecondBrain/labels/good%20first%20issue)
+- [Good first issues](https://github.com/contextosai/SecondBrain-collab/labels/good%20first%20issue)

@@ -61,8 +61,8 @@ demos, and `LocalEchoProvider` fallback flows work without live provider access.
 The fastest first run is the repo-local quickstart:
 
 ```bash
-git clone https://github.com/contextosai/SecondBrain.git
-cd SecondBrain
+git clone https://github.com/contextosai/SecondBrain-collab.git
+cd SecondBrain-collab
 make quickstart
 ```
 
@@ -465,7 +465,7 @@ See [SECURITY.md](SECURITY.md) for the full security and data-handling policy.
 
 ## Questions
 
-Open a [GitHub issue](https://github.com/contextosai/SecondBrain/issues) for
+Open a [GitHub issue](https://github.com/contextosai/SecondBrain-collab/issues) for
 bugs or feature requests. For architecture context, start with
 [docs/components/architecture.md](docs/components/architecture.md) and
 [docs/architecture/runtime-map.md](docs/architecture/runtime-map.md).

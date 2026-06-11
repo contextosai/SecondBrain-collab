@@ -28,8 +28,8 @@ runs the project quality gate.
 ```bash
 mkdir -p ~/Code
 cd ~/Code
-git clone https://github.com/contextosai/SecondBrain.git
-cd SecondBrain
+git clone https://github.com/contextosai/SecondBrain-collab.git
+cd SecondBrain-collab
 
 python3 -m venv .venv
 source .venv/bin/activate

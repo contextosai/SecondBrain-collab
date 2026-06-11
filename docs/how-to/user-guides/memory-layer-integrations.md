@@ -66,8 +66,8 @@ and ChatGPT Actions.
 From source:
 
 ```bash
-git clone https://github.com/contextosai/SecondBrain.git
-cd SecondBrain
+git clone https://github.com/contextosai/SecondBrain-collab.git
+cd SecondBrain-collab
 make setup
 source .venv/bin/activate
 ```
@@ -75,8 +75,8 @@ source .venv/bin/activate
 For the fastest HTTP-only path, use Docker:
 
 ```bash
-git clone https://github.com/contextosai/SecondBrain.git
-cd SecondBrain
+git clone https://github.com/contextosai/SecondBrain-collab.git
+cd SecondBrain-collab
 make quickstart-docker
 ```
 
@@ -637,7 +637,7 @@ to review write actions carefully.
 
 - [SecondBrain Memory API reference](../../reference/memory-api.md)
 - [Claude-focused adoption guide](../../explanation/plugging-into-claude-code.md)
-- [Memory API OpenAPI contract](https://github.com/contextosai/SecondBrain/blob/main/contracts/memory_api_v1.yaml)
+- [Memory API OpenAPI contract](https://github.com/contextosai/SecondBrain-collab/blob/main/contracts/memory_api_v1.yaml)
 - [Published quality scorecard](../../reference/quality.md)
 - [Knowledge assimilation lifecycle](knowledge-assimilation.md)
 - [Claude Code MCP documentation](https://docs.claude.com/en/docs/claude-code/mcp)

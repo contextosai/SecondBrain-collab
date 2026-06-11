@@ -32,8 +32,8 @@ later if you want LLM-synthesized answers — see
 ## 1. Run the quickstart
 
 ```bash
-git clone https://github.com/contextosai/SecondBrain.git
-cd SecondBrain
+git clone https://github.com/contextosai/SecondBrain-collab.git
+cd SecondBrain-collab
 make quickstart
 ```
 
