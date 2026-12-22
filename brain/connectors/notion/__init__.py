@@ -109,7 +109,7 @@ class NotionConnector:
             except ImportError as exc:
                 raise ImportError(
                     "Notion connector requires notion-client. "
-                    "Install with: pip install 'secondbrain[connectors]'"
+                    "Install with: pip install 'secondbrain-os[connectors]'"
                 ) from exc
             self._client = Client(auth=self.token)
         return self._client

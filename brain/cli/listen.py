@@ -10,7 +10,7 @@ Usage::
 Prerequisites::
 
     brew install blackhole-2ch
-    uv pip install secondbrain[capture]
+    uv pip install secondbrain-os[capture]
 
 Then route your Zoom / Meet / Teams speaker output through a Multi-Output Device (BlackHole
 + your speakers) in macOS Audio MIDI Setup.  See scripts/setup-audio.md.
@@ -44,7 +44,7 @@ def register(app: typer.Typer) -> None:
             from brain.capture.audio import list_devices as _list
         except ImportError:
             console.print(
-                "[red]sounddevice not installed.[/red] Run: uv pip install secondbrain[capture]"
+                "[red]sounddevice not installed.[/red] Run: uv pip install secondbrain-os[capture]"
             )
             raise typer.Exit(1)
 
@@ -108,7 +108,7 @@ def register(app: typer.Typer) -> None:
             from brain.capture import CaptureConfig, CaptureSession, write_vault_note
         except ImportError:
             console.print(
-                "[red]capture dependencies missing.[/red] Run: uv pip install secondbrain[capture]"
+                "[red]capture dependencies missing.[/red] Run: uv pip install secondbrain-os[capture]"
             )
             raise typer.Exit(1)
 
@@ -139,7 +139,7 @@ def register(app: typer.Typer) -> None:
         except ImportError:
             console.print(
                 "[red]capture audio helpers unavailable.[/red] "
-                "Run: uv pip install secondbrain[capture]"
+                "Run: uv pip install secondbrain-os[capture]"
             )
             raise typer.Exit(1)
 

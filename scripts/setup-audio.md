@@ -68,7 +68,7 @@ model = "mlx-community/whisper-base-mlx"  # or whisper-small-mlx for better accu
 ## Step 6 — Install Python Dependencies
 
 ```bash
-uv pip install secondbrain[capture]
+uv pip install secondbrain-os[capture]
 ```
 
 This installs `sounddevice` and `mlx-whisper`.  The mlx-whisper model weights
