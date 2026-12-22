@@ -23,18 +23,28 @@ _PERSON_PATTERN = re.compile(r"\b([A-Z][a-z]{1,20}(?:\s+[A-Z][a-z]{1,20}){0,2})\
 _SPEAKER_PATTERN = re.compile(r"^([A-Z][a-z]+(?:\s[A-Z][a-z]+)?):", re.MULTILINE)
 _MENTION_PATTERN = re.compile(r"@(\w+)")
 
+# A full stop inside "$1.5M", "v0.1" or "node.js" does not end the sentence.
+SENTENCE_END = r"(?:\.(?=\s|$)|\n)"
+
 _DECISION_PATTERN = re.compile(
-    r"(?:^|\.\s+|\n)(.*?\b(?:decided|agreed|approved|resolution|resolved)\b.*?[.\n])",
+    r"(?:^|\.\s+|\n)(.*?\b(?:decided|agreed|approved|resolution|resolved)\b.*?"
+    + SENTENCE_END
+    + ")",
     re.I | re.MULTILINE,
 )
 _ACTION_PATTERN = re.compile(
     r"(?:^|\.\s+|\n)"
     r"(.*?\b(?:TODO|action.?item|will\s+(?:do|fix|send|update|review|create|prepare|write|share|schedule)"
-    r"|by\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|EOD|end\s+of))\b.*?[.\n])",
+    r"|by\s+(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|EOD|end\s+of))\b.*?"
+    + SENTENCE_END
+    + ")",
     re.I | re.MULTILINE,
 )
 _QUESTION_PATTERN = re.compile(
-    r"(?:^|\n)(.*?\?)\s*$|(?:^|\.\s+|\n)(.*?\b(?:TBD|open question|need to (?:decide|discuss|figure))\b.*?[.\n])",  # noqa: E501
+    r"(?:^|\n)(.*?\?)\s*$|"
+    r"(?:^|\.\s+|\n)(.*?\b(?:TBD|open question|need to (?:decide|discuss|figure))\b.*?"
+    + SENTENCE_END
+    + ")",
     re.I | re.MULTILINE,
 )
 _URL_PATTERN = re.compile(r"https?://\S+")

@@ -240,9 +240,9 @@ def _short_title(prefix: str, text: str) -> str:
 
 def _extract_preferences(text: str) -> list[str]:
     patterns = (
-        r"\bI\s+prefer\s+(.+?)(?:[.!?]|$)",
-        r"\bprefer\s+(.+?)(?:[.!?]|$)",
-        r"\bshould\s+always\s+(.+?)(?:[.!?]|$)",
+        r"\bI\s+prefer\s+(.+?)(?:[.!?](?=\s|$)|$)",
+        r"\bprefer\s+(.+?)(?:[.!?](?=\s|$)|$)",
+        r"\bshould\s+always\s+(.+?)(?:[.!?](?=\s|$)|$)",
     )
     seen: list[str] = []
     for pattern in patterns:
@@ -270,8 +270,11 @@ def _extract_facts(text: str) -> list[str]:
 
 def _extract_decision_sentences(text: str) -> list[str]:
     decisions: list[str] = []
+    # A full stop inside "$1.5M" or "v0.1" belongs to the sentence. Stopping there
+    # stored a budget of $1.5M as "$1".
+    in_sentence = r"(?:[^\n.]|\.(?=\S))*"
     pattern = re.compile(
-        r"([^\n.]*\b(?:decided|agreed|approved|resolved)\b[^\n.]*[.\n])",
+        rf"({in_sentence}\b(?:decided|agreed|approved|resolved)\b{in_sentence}(?:\.|\n|$))",
         re.IGNORECASE,
     )
     for match in pattern.finditer(text):
