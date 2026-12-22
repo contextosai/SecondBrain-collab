@@ -6,6 +6,7 @@ import hashlib
 from pathlib import Path
 
 from brain.ingest.models import RawCapture, SourceType, UserIntent
+from brain.utils.hidden_paths import is_hidden_path
 
 
 def _file_checksum(path: Path) -> str:
@@ -97,8 +98,14 @@ def collect_files(
     *,
     recursive: bool = True,
     supported_extensions: tuple[str, ...] | None = None,
+    skip_hidden: bool = True,
 ) -> list[Path]:
-    """Collect files from a path (file or directory)."""
+    """Collect files from a path (file or directory).
+
+    A file named directly is always returned. ``skip_hidden`` applies to a
+    directory walk, where it leaves out dot-files and dot-folders such as
+    Obsidian's ``.trash``.
+    """
     resolved = Path(path).resolve()
     if resolved.is_file():
         return [resolved]
@@ -117,4 +124,6 @@ def collect_files(
         else:
             files.extend(resolved.glob(pattern))
 
+    if skip_hidden:
+        files = [f for f in files if not is_hidden_path(f, resolved)]
     return sorted(set(files))

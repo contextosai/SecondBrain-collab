@@ -16,6 +16,7 @@ from brain.agent.toolsets._output_policy import (
     window_file,
 )
 from brain.policies import PermissionMode
+from brain.utils.hidden_paths import is_hidden_path
 
 if TYPE_CHECKING:
     from brain.agent.tools import AgentToolRegistry
@@ -929,11 +930,7 @@ def _grep_codebase(
     if glob_filter:
         files = sorted(root.rglob(glob_filter))
     else:
-        files = sorted(
-            p
-            for p in root.rglob("*")
-            if p.is_file() and not any(part.startswith(".") for part in p.parts)
-        )
+        files = sorted(p for p in root.rglob("*") if p.is_file() and not is_hidden_path(p, root))
 
     matches: list[dict[str, Any]] = []
     files_with_matches: set[str] = set()
@@ -997,7 +994,7 @@ def _find_references(
 
     py_files = sorted(root.rglob("*.py"))
     for fp in py_files:
-        if any(part.startswith(".") for part in fp.parts):
+        if is_hidden_path(fp, root):
             continue
         try:
             source = fp.read_text(encoding="utf-8")
@@ -1065,7 +1062,7 @@ def _find_definition(
     definitions: list[dict[str, Any]] = []
 
     for fp in py_files:
-        if any(part.startswith(".") for part in fp.parts):
+        if is_hidden_path(fp, root):
             continue
         try:
             source = fp.read_text(encoding="utf-8")
@@ -1160,7 +1157,7 @@ def _analyze_dependencies(
 
     py_files = sorted(root.rglob("*.py"))
     for fp in py_files:
-        if any(part.startswith(".") for part in fp.parts):
+        if is_hidden_path(fp, root):
             continue
         try:
             source = fp.read_text(encoding="utf-8")

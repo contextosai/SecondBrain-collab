@@ -27,6 +27,7 @@ from brain.ingest import (
     IngestSummary,
     clone_and_ingest,
 )
+from brain.utils.hidden_paths import is_hidden_path
 
 
 def _make_progress_cb(cons: Console) -> Callable[[int, int, str], None]:
@@ -49,6 +50,7 @@ def _run_ingest(path: Path, recursive: bool, force: bool) -> IngestSummary:
         supported_extensions=tuple(settings.ingest.supported_extensions),
         recursive=recursive,
         skip_hidden=settings.ingest.skip_hidden,
+        trusted_root=path if path.is_dir() else path.parent,
         incremental=settings.ingest.incremental,
         force=force,
         max_chunk_size=settings.chunking.max_chunk_size,
@@ -137,8 +139,14 @@ def _run_capture_ingest(
         path,
         recursive=recursive,
         supported_extensions=tuple(settings.ingest.supported_extensions),
+        skip_hidden=False,  # filtered below so the count can be reported
     )
     summary = IngestSummary()
+    if settings.ingest.skip_hidden and path.is_dir():
+        visible = [fp for fp in files if not is_hidden_path(fp, path.resolve())]
+        summary.skipped_hidden = len(files) - len(visible)
+        summary.skipped_count += summary.skipped_hidden
+        files = visible
     intent = UserIntent.MEETING if meeting else UserIntent.UNKNOWN
 
     for fp in files:
@@ -280,7 +288,7 @@ def _run_repo_capture_ingest(
         collector = LegacyIngestService(vector_store, file_hash_store, event_log)
         files = collector.collect_files(clone_dir, ingest_options)
         if ingest_options.skip_hidden:
-            files = [f for f in files if not any(p.startswith(".") for p in f.parts)]
+            files = [f for f in files if not is_hidden_path(f, clone_dir)]
         if git_options.include_globs:
             files = _filter_by_globs(files, clone_dir, git_options.include_globs)
 
@@ -518,6 +526,11 @@ def register(app: typer.Typer) -> None:
         if summary.skipped_unchanged > 0:
             console.print(
                 f"[dim]Skipped {summary.skipped_unchanged} unchanged files (use --force to re-ingest)[/dim]"  # noqa: E501
+            )
+        if summary.skipped_hidden > 0:
+            console.print(
+                f"[dim]Skipped {summary.skipped_hidden} hidden files "
+                "(set ingest.skip_hidden to false to include them)[/dim]"
             )
 
         # Auto-register as a source for future refresh

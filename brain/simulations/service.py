@@ -617,6 +617,7 @@ class SimulationService:
             supported_extensions=tuple(settings.ingest.supported_extensions),
             recursive=True,
             skip_hidden=settings.ingest.skip_hidden,
+            trusted_root=vault_dir,
             incremental=False,
             force=True,
             max_chunk_size=settings.chunking.max_chunk_size,

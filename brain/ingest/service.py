@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
+from brain.utils.hidden_paths import is_hidden_path
+
 from .chunker import chunk_document
 from .classifier import classify_capture
 from .cleaners import clean_capture_text
@@ -26,6 +28,10 @@ class IngestOptions:
     supported_extensions: tuple[str, ...]
     recursive: bool = True
     skip_hidden: bool = True
+    # Directory a person chose to ingest, by typing or configuring it. Its own
+    # location never makes its contents hidden. Leave unset for paths supplied by
+    # agents or network callers: only the configured vault is trusted for those.
+    trusted_root: Path | None = None
     incremental: bool = True
     force: bool = False
     max_chunk_size: int = 1100
@@ -103,7 +109,7 @@ class IngestService:
             file_path = file_path.resolve()
             if options.on_progress and idx % options.progress_interval == 0:
                 options.on_progress(summary.indexed_count, total, str(file_path))
-            if options.skip_hidden and any(part.startswith(".") for part in file_path.parts):
+            if self.is_hidden(file_path, options):
                 summary.skipped_count += 1
                 summary.skipped_hidden += 1
                 continue
@@ -255,6 +261,18 @@ class IngestService:
                 agg.routing_counts[decision] = agg.routing_counts.get(decision, 0) + count
             agg.files.extend(summary.files)
         return report
+
+    @staticmethod
+    def is_hidden(file_path: Path, options: IngestOptions) -> bool:
+        """Whether *options* exclude *file_path* for being hidden."""
+        if not options.skip_hidden or not is_hidden_path(file_path):
+            return False
+        root = options.trusted_root
+        if root is None:
+            from brain.config import get_settings
+
+            root = get_settings().paths.vault
+        return is_hidden_path(file_path.resolve(), Path(root).resolve())
 
     def collect_files(self, path: Path, options: IngestOptions) -> list[Path]:
         """Resolve the concrete file list for this ingest run."""

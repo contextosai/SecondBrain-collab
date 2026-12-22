@@ -49,6 +49,7 @@ class ReindexIntegrityService:
         current_files = {
             str(path.resolve()): path.resolve()
             for path in self.ingest_service.collect_files(target_path, options)
+            if not self.ingest_service.is_hidden(path, options)
         }
         tracked_paths = {
             str(Path(path).resolve()): Path(path).resolve()
@@ -118,6 +119,7 @@ class ReindexIntegrityService:
                         supported_extensions=options.supported_extensions,
                         recursive=False,
                         skip_hidden=options.skip_hidden,
+                        trusted_root=options.trusted_root,
                         incremental=False,
                         force=True,
                         max_chunk_size=options.max_chunk_size,
