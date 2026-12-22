@@ -8,7 +8,9 @@ module owns the retrieval choreography.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
+from itertools import chain, zip_longest
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +24,7 @@ from brain.context.models import (
 from brain.context.retriever import ContextRetriever
 from brain.data_agent.intent import ClassifiedIntent
 from brain.data_agent.semantic import SemanticAnalysisPlan
+from brain.retrieve.passages import query_terms
 from brain.state import EventLog, VectorStore
 
 
@@ -61,6 +64,17 @@ def build_hybrid_retriever(settings: Settings, vector_store: VectorStore, top_k:
         )
     except Exception:
         return None
+
+
+def _take_turns(*groups: list[ContextItem]) -> Iterator[ContextItem]:
+    """Yield the best of each group, then the second best of each, and so on.
+
+    Only a handful of items fit in the prompt. Listing one kind after another
+    gave every place to memories as soon as there were enough of them, however
+    irrelevant, and what the vault search had found never reached the model.
+    """
+    for round_ in zip_longest(*groups):
+        yield from (item for item in round_ if item is not None)
 
 
 @dataclass
@@ -142,13 +156,14 @@ class ContextPipeline:
                 vault_path=self.settings.paths.vault,
                 retriever=self.hybrid_retriever,
                 event_log=self.event_log,
+                token_budget=self.token_budget,
             ).build(intent=intent, top_k=self.top_k, persist=False, include_plan=False)
         except Exception:
             return None
 
-        items: list[ContextItem] = []
+        memories: list[ContextItem] = []
         for item in pack.durable_facts:
-            items.append(
+            memories.append(
                 ContextItem(
                     id=f"memory:{item.memory_id}",
                     type=item.category or "memory",
@@ -166,8 +181,9 @@ class ContextPipeline:
                     updated_at="",
                 )
             )
+        decisions: list[ContextItem] = []
         for item in pack.prior_decisions:
-            items.append(
+            decisions.append(
                 ContextItem(
                     id=f"decision:{item.decision_id}",
                     type="decision",
@@ -181,9 +197,10 @@ class ContextPipeline:
                     updated_at="",
                 )
             )
+        open_loops: list[ContextItem] = []
         for index, item in enumerate(pack.open_loops):
             loop_key = f"open_loop:{index}:{hash(item)}"
-            items.append(
+            open_loops.append(
                 ContextItem(
                     id=loop_key,
                     type="open_loop",
@@ -197,10 +214,15 @@ class ContextPipeline:
                     updated_at="",
                 )
             )
+        # ``relevant_facts`` repeats the memories above, and may hold passages that
+        # the pack's own budget has trimmed from ``evidence``.
+        passages: list[ContextItem] = []
         for item in [*pack.relevant_facts, *pack.evidence]:
+            if item.provenance == "memory_record":
+                continue
             anchor = item.anchor or item.path
             key = f"{item.path}::{anchor}::{hash(item.text)}"
-            items.append(
+            passages.append(
                 ContextItem(
                     id=f"evidence:{key}",
                     type="raw_evidence",
@@ -222,7 +244,14 @@ class ContextPipeline:
         seen: set[str] = set()
         deduped: list[ContextItem] = []
         used_tokens = 0
-        for item in items:
+        # The pack lists every open loop, whatever was asked. Those that share a word
+        # with the question take their turn, and the others fill what is left.
+        terms = query_terms(intent)
+        on_topic = [
+            loop for loop in open_loops if any(term.is_in(loop.body.lower()) for term in terms)
+        ]
+        off_topic = [loop for loop in open_loops if loop not in on_topic]
+        for item in chain(_take_turns(memories, passages, decisions, on_topic), off_topic):
             key = f"{item.type}::{item.source_uri or item.id}::{item.body}"
             if key in seen:
                 continue
