@@ -27,6 +27,20 @@ aspirational.
 No code changed in this entry — it documents that the promise has caught
 up with the implementation.
 
+### Fixed
+- `sb ask` with a model uses what the vault search finds. Once a vault had about ten memories, they filled the whole prompt and the model never saw a note
+- `sb ask` without a model shows the section that answers the question, in full. It used to show a fixed window around the first matching word, then cut that at 240 or 300 characters (#10)
+- Offline search gives the same results with and without ripgrep. Notes in gitignored folders are found, and one unreadable note no longer empties the results
+- The reranker sees each passage under its document title and heading, so the right one of many similar notes is no longer pushed out of the top five. Scores are in [0, 1], as the Memory API contract says
+- Recurring notes that open with the same lines are no longer merged into one search result
+- `sb reindex`, MCP resource snapshots, prompt overrides and the agent's code tools work when the vault or project sits below a dot-folder, as `make setup` arranges
+- `sb ingest` honours `ingest.skip_hidden`, so notes deleted into `.trash/` do not come back as memories
+- `sb ingest` no longer files a copy of its own copies on every run
+- `sb reindex verify` no longer reports skipped hidden files as drift that `repair` can never clear
+- Facts taken from notes keep their numbers: "$1.5M" was stored as "$1"
+- Questions containing "update" or "candidate" are no longer answered with a list of dates
+- A default install prints one line about the missing reranker instead of a traceback, and install hints name `secondbrain-os`
+
 ---
 
 ## [0.5.0] — 2026-05-31

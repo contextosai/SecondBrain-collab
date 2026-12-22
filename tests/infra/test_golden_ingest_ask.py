@@ -73,7 +73,7 @@ class TestGoldenIngestAsk:
         # Verify file hashes are recorded
         fhs = FileHashStore(settings.paths.db_path)
         stats = fhs.get_stats()
-        assert stats["file_count"] == 2, "Should have 2 files tracked"
+        assert stats["file_count"] == 4, "Each note and the copy ingest filed of it"
 
     def test_incremental_ingest_skips_unchanged(self, test_env):
         """Test that incremental ingest skips unchanged files."""

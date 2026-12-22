@@ -89,6 +89,21 @@ def _chunk_count_for_paths(vault_root: Path, paths: list[str]) -> int:
     return total
 
 
+def _mark_filed_notes_as_ingested(file_hash_store, vault_root: Path, paths: list[str]) -> None:
+    """Record the notes ingest just wrote, so the next run does not ingest them.
+
+    They were new files as far as change detection knew. Each run captured the
+    notes the previous one had filed and filed a copy of every one, so a vault
+    kept growing without anybody editing it.
+    """
+    for raw_path in paths:
+        path = _vault_output_path(vault_root, raw_path)
+        if path is not None and path.is_file():
+            path = path.resolve()  # the next run compares resolved paths
+            chunk_count = _chunk_count_for_paths(vault_root, [str(path)])
+            file_hash_store.record_ingest(path, file_hash_store.compute_hash(path), chunk_count)
+
+
 def _repo_effective_path(repo: str, *, vault_path: Path) -> Path:
     local_repo = Path(repo)
     if local_repo.exists():
@@ -213,7 +228,10 @@ def _run_capture_ingest(
             summary.indexed_count += 1
             summary.total_chunks += chunk_count
             if content_hash is not None:
-                file_hash_store.record_ingest(fp, content_hash, chunk_count)
+                # The chunks are indexed under the filed notes, so they are counted there.
+                file_hash_store.record_ingest(fp, content_hash, 0 if written_paths else chunk_count)
+            if not defer:
+                _mark_filed_notes_as_ingested(file_hash_store, settings.paths.vault, written_paths)
             if event_log is not None:
                 event_log.log_ingest(
                     path=str(fp),
