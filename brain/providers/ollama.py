@@ -4,8 +4,11 @@ Supports any model available in the local Ollama instance, defaulting to
 qwen3.5:9b as the local reasoning engine.
 
 Configuration:
-  SB_OLLAMA_MODEL   model tag (default: qwen3.5:9b)
-  SB_OLLAMA_HOST    daemon URL (default: http://localhost:11434)
+  SB_OLLAMA_MODEL      model tag (default: qwen3.5:9b)
+  SB_OLLAMA_HOST       daemon URL (default: http://localhost:11434)
+  SB_OLLAMA_TIMEOUT    per-chunk read timeout in seconds (default: 120)
+  SB_OLLAMA_THINK      "1" to let thinking models emit reasoning (default: off)
+  SB_OLLAMA_MAX_SECONDS total wall-clock budget per call (default: 300, 0 = unbounded)
 
 Install dependency:
   .venv/bin/pip install ollama
@@ -15,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import uuid
 from typing import Any, Iterator
 
@@ -24,6 +28,23 @@ from .cost import estimate_cost_usd
 DEFAULT_OLLAMA_MODEL = "qwen3.5:9b"
 DEFAULT_OLLAMA_HOST = "http://localhost:11434"
 DEFAULT_OLLAMA_TIMEOUT = 120  # seconds; override with SB_OLLAMA_TIMEOUT
+DEFAULT_OLLAMA_MAX_SECONDS = 300  # total per call; override with SB_OLLAMA_MAX_SECONDS
+
+
+def _env_flag(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+class OllamaCallTimeout(RuntimeError):
+    """A single Ollama call exceeded its total wall-clock budget.
+
+    Raised instead of streaming indefinitely. The per-chunk read timeout cannot
+    catch a model that keeps emitting tokens, so without a total budget a slow
+    or verbose generation is indistinguishable from a hang.
+    """
 
 
 class OllamaProvider(LLMProvider):
@@ -45,6 +66,15 @@ class OllamaProvider(LLMProvider):
         self.model_id = (os.environ.get("SB_OLLAMA_MODEL") or model or DEFAULT_OLLAMA_MODEL).strip()
         self.host = (host or os.environ.get("SB_OLLAMA_HOST") or DEFAULT_OLLAMA_HOST).strip()
         self.timeout_s: int = int(os.environ.get("SB_OLLAMA_TIMEOUT") or DEFAULT_OLLAMA_TIMEOUT)
+        # Thinking models (qwen3.5, deepseek-r1, ...) emit a long reasoning
+        # stream before their answer. Measured on qwen3.5:4b, one structured
+        # JSON classification took 54.7s with thinking and 2.3s without, for the
+        # same answer -- and the runtime issues several such calls per turn
+        # before any output reaches the user. Thinking is therefore opt-in.
+        self.think: bool = _env_flag("SB_OLLAMA_THINK", False)
+        self.max_seconds: int = int(
+            os.environ.get("SB_OLLAMA_MAX_SECONDS") or DEFAULT_OLLAMA_MAX_SECONDS
+        )
         self._client: Any = None
         self._client_timeout: int = -1  # timeout used when _client was created
 
@@ -77,6 +107,38 @@ class OllamaProvider(LLMProvider):
         self._client = Client(host=self.host, timeout=float(effective))
         self._client_timeout = effective
         return self._client
+
+    def _chat_stream(self, client: Any, kwargs: dict[str, Any]) -> Iterator[Any]:
+        """Stream chat chunks, bounded by a total wall-clock budget.
+
+        ``timeout_s`` is httpx's per-read timeout, so it only fires when the
+        daemon goes quiet. A model that keeps emitting tokens -- a thinking
+        model especially -- streams past it indefinitely, which is why a slow
+        generation looks exactly like a hang. The budget below turns that into
+        a visible error.
+        """
+        call_kwargs = dict(kwargs)
+        if not self.think:
+            call_kwargs["think"] = False
+
+        try:
+            stream = client.chat(**call_kwargs)
+        except TypeError:
+            # Older ollama clients predate the `think` parameter.
+            call_kwargs.pop("think", None)
+            stream = client.chat(**call_kwargs)
+
+        budget = self.max_seconds
+        started = time.monotonic()
+        for chunk in stream:
+            yield chunk
+            if budget > 0 and time.monotonic() - started > budget:
+                raise OllamaCallTimeout(
+                    f"Ollama call to {self.model_id!r} exceeded "
+                    f"{budget}s (SB_OLLAMA_MAX_SECONDS). The model was still "
+                    "producing output. Raise the budget, choose a smaller "
+                    "model, or turn off SB_OLLAMA_THINK if you enabled it."
+                )
 
     # ------------------------------------------------------------------
     # LLMProvider interface
@@ -111,7 +173,7 @@ class OllamaProvider(LLMProvider):
 
         text_parts: list[str] = []
         last_chunk: Any = None
-        for chunk in client.chat(**kwargs):
+        for chunk in self._chat_stream(client, kwargs):
             if chunk.message and chunk.message.content:
                 text_parts.append(chunk.message.content)
             last_chunk = chunk
@@ -151,7 +213,7 @@ class OllamaProvider(LLMProvider):
             kwargs["tools"] = [_to_ollama_tool(t) for t in tools]
 
         last_chunk: Any = None
-        for chunk in client.chat(**kwargs):
+        for chunk in self._chat_stream(client, kwargs):
             if chunk.message:
                 if chunk.message.content:
                     yield StreamEvent(type="text_delta", text=chunk.message.content)
