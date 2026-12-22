@@ -53,6 +53,10 @@ Reranking is **enabled by default** (`RetrievalSettings.reranker_enabled = True`
 and runs after hybrid fusion. Two-stage retrieval: dense top-50 → rerank →
 top-k. API rerankers add 200–500ms; cross-encoder adds 100–300ms on CPU.
 
+Each passage is judged under its document title and section heading, because a
+section such as "Action Items" rarely repeats which meeting it belongs to. Scores
+are in [0, 1] for every reranker.
+
 ## Query expansion + adaptive top-k
 
 ```python

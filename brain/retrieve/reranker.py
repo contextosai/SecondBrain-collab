@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import os
 import threading
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -28,6 +29,33 @@ logger = logging.getLogger(__name__)
 
 class RerankerUnavailable(RuntimeError):
     """Raised when a reranker can't initialise (missing key or SDK)."""
+
+
+def _passage_in_context(result: SearchResult) -> str:
+    """Return the passage headed by the document and section it came from.
+
+    Notes are indexed one section at a time, so a chunk that reads "## Action
+    Items ..." does not say which meeting it belongs to. Judged on its own it
+    loses to any passage that merely repeats the meeting's name. Notes without a
+    title are identified by file name, which is how Obsidian titles them.
+    """
+    title = result.doc_title or Path(result.source_path).stem
+    labels = [label for label in dict.fromkeys((title, result.heading)) if label]
+    return "\n".join([" > ".join(labels), result.content]) if labels else result.content
+
+
+def _unit_interval_activation() -> Any | None:
+    """Return the activation that maps cross-encoder logits onto [0, 1].
+
+    The default model emits raw logits, roughly -11 to 11. Every other score in
+    the pipeline, including the published ``Citation.score`` contract, is in
+    [0, 1]; logits were printed as "-276.1%" and sorted against confidences.
+    """
+    try:
+        from torch.nn import Sigmoid
+    except ImportError:  # a real encoder needs torch, so only test doubles get here
+        return None
+    return Sigmoid()
 
 
 _CROSS_ENCODER_CACHE: dict[str, object] = {}
@@ -61,7 +89,7 @@ def _get_cross_encoder(model_name: str, device: str | None = None):
         except ImportError as exc:
             raise ImportError(
                 "Cross-encoder reranking requires sentence-transformers with cross-encoder support. "  # noqa: E501
-                "Install with: pip install 'secondbrain[reranker]'"
+                "Install with: pip install 'secondbrain-os[reranker]'"
             ) from exc
         logger.info("Loading cross-encoder model: %s", model_name)
         # Local-first: never fetch the reranker over the network unless the
@@ -81,8 +109,9 @@ def _get_cross_encoder(model_name: str, device: str | None = None):
 class CrossEncoderReranker:
     """Rerank candidate search results using a cross-encoder model.
 
-    Scores each (query, chunk.content) pair and returns the top-k
-    by descending cross-encoder score, replacing the original fusion scores.
+    Scores each passage against the query, with the passage headed by its
+    document title and section, and returns the top-k by descending score.
+    Scores are in [0, 1] and replace the original fusion scores.
     """
 
     def __init__(
@@ -101,16 +130,19 @@ class CrossEncoderReranker:
         if self._encoder is None and not self._load_failed:
             try:
                 self._encoder = _get_cross_encoder(self.model_name, self.device)
+            except ImportError as exc:
+                # An optional extra that a default install does not have.
+                logger.warning("Reranking is off. %s", exc)
+                self._load_failed = True
             except Exception:
-                # Model unavailable locally (and downloads disabled), or the SDK
-                # is missing. Disable reranking for this instance instead of
-                # propagating — callers fall back to the original ranking.
+                # The model is not cached and downloads are disabled. Callers fall
+                # back to the original ranking.
                 logger.warning(
-                    "Cross-encoder model %r could not be loaded; reranking disabled "
+                    "Reranking is off: model %r could not be loaded "
                     "(set SB_ALLOW_EMBEDDING_DOWNLOAD=1 to fetch it).",
                     self.model_name,
-                    exc_info=True,
                 )
+                logger.debug("Cross-encoder load failure", exc_info=True)
                 self._load_failed = True
         return self._encoder
 
@@ -137,10 +169,14 @@ class CrossEncoderReranker:
         if encoder is None:
             # Reranker model could not be loaded — preserve fusion ranking.
             return candidates[:top_k]
-        pairs = [(query, c.content) for c in candidates]
+        pairs = [(query, _passage_in_context(c)) for c in candidates]
+        predict_kwargs: dict[str, Any] = {"batch_size": self.batch_size}
+        activation = _unit_interval_activation()
+        if activation is not None:
+            predict_kwargs["activation_fn"] = activation
 
         try:
-            scores = encoder.predict(pairs, batch_size=self.batch_size)
+            scores = encoder.predict(pairs, **predict_kwargs)
         except Exception:
             logger.warning(
                 "Cross-encoder scoring failed; returning original ranking", exc_info=True
@@ -190,7 +226,7 @@ class CohereReranker:
     ) -> list["SearchResult"]:
         if not candidates:
             return []
-        docs = [c.content for c in candidates]
+        docs = [_passage_in_context(c) for c in candidates]
         try:
             resp = self._client.rerank(
                 query=query,
@@ -242,7 +278,7 @@ class VoyageReranker:
     ) -> list["SearchResult"]:
         if not candidates:
             return []
-        docs = [c.content for c in candidates]
+        docs = [_passage_in_context(c) for c in candidates]
         try:
             resp = self._client.rerank(
                 query=query,
