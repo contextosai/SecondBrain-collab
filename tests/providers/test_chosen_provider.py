@@ -110,6 +110,22 @@ def test_model_named_on_the_command_line_plans_too(load):
     assert planned == (["ollama"], "qwen3.5:4b")
 
 
+def test_naming_the_default_provider_keeps_its_model(load):
+    """`--provider ollama` asked for Ollama's built-in model, which may not be installed."""
+    settings = load({"chat": {"default_provider": "ollama", "default_model": "qwen3.5:4b"}})
+
+    assert _asked(settings, provider_name="ollama") == ("ollama", "qwen3.5:4b")
+    assert _planned(settings, override_provider="ollama") == (["ollama"], "qwen3.5:4b")
+    assert _asked(settings, provider_name="ollama", model="other") == ("ollama", "other")
+
+
+def test_another_provider_is_not_given_the_default_providers_model(load):
+    settings = load({"chat": {"default_provider": "openai", "default_model": "gpt-test"}})
+
+    assert _asked(settings, provider_name="ollama") == ("ollama", None)
+    assert _planned(settings, override_provider="ollama") == (["ollama"], None)
+
+
 def _onboard(tmp_path, existing: dict, provider: str, *, force: bool = False):
     path = tmp_path / "config.yaml"
     path.write_text(yaml.safe_dump(existing), encoding="utf-8")

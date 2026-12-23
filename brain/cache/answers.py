@@ -38,8 +38,9 @@ def answer_cache_key(
 
     The date is part of it because questions say "today" and "this week".
     """
-    if not provider:
-        provider, model = settings.chat.default_provider, model or settings.chat.default_model
+    provider = provider or settings.chat.default_provider
+    if provider == settings.chat.default_provider:
+        model = model or settings.chat.default_model
     drawn_from = {
         "day": date.today().isoformat(),
         "knowledge": knowledge_stamp(settings),

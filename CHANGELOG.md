@@ -43,6 +43,7 @@ up with the implementation.
 - `sb ask` no longer repeats yesterday's answer after a note, the model or the date has changed. It also stored failures, so "model is not running" outlived the restart, and gave one provider's answer to another. `sb cache` now shows and clears the cache that `sb ask` uses
 - Ingesting an edited note withdraws what its earlier version said. The old copy moves to `.trash`, unless you edited it, and facts no note states any more are marked forgotten
 - The provider picked in `sb onboard` is the one that answers in `sb ask` and `sb chat`. `chat.default_provider` and `resilience.providers` fill each other in when only one is set
+- `sb ask --provider ollama` uses the model set in `chat.default_model` when Ollama is the default provider. It asked for Ollama's built-in default, which may not be installed
 - Planning and checking use the provider and model you chose
 - `sb open-loops` keeps the bullet, indentation and line endings when it marks an item done, and no longer lists items from deleted notes
 - A `#` comment in a code block no longer starts a new section

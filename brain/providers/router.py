@@ -256,10 +256,11 @@ class ModelRouter:
             provider_names: list[str] = [self._override_provider]
             # Local providers manage their own model selection via env vars /
             # built-in defaults.  Passing a cloud tier model name to them
-            # (e.g. "claude-sonnet-4-6" → Ollama) causes a 404.  Pass None
-            # and let the provider resolve its own default.
+            # (e.g. "claude-sonnet-4-6" → Ollama) causes a 404.  Pass the model
+            # the user set for that provider, or None for its own default.
             if self._override_provider in _SELF_MODEL_PROVIDERS:
-                model: str | None = None
+                same = chosen is not None and chosen[0] == self._override_provider
+                model: str | None = chosen[1] if same else None
             else:
                 model = cfg.get(f"{tier_key}_model", defaults["model"])
         elif chosen is not None and f"{tier_key}_providers" not in cfg:
