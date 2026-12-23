@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 import yaml
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from brain import config_defaults as _config_defaults
 from brain.config_types_core import (
@@ -349,6 +349,25 @@ class Settings(BaseModel):
     heartbeat: HeartbeatSettings = Field(default_factory=HeartbeatSettings)
     proactivity: ProactivitySettings = Field(default_factory=ProactivitySettings)
     drafts: DraftSettings = Field(default_factory=DraftSettings)
+
+    @model_validator(mode="after")
+    def _agree_on_default_provider(self) -> "Settings":
+        """Let whichever provider setting the user wrote fill in the other.
+
+        `chat.default_provider` and `resilience.providers` both name the default
+        provider, and about half the callers read each. Onboarding writes only the
+        second, so `sb ask` and `sb chat` kept using the built-in default of the
+        first. When both are written, both are left alone.
+        """
+        chosen = "default_provider" in self.chat.model_fields_set
+        listed = "providers" in self.resilience.model_fields_set
+        if listed and not chosen:
+            first = next((name for name in self.resilience.providers if str(name).strip()), None)
+            if first:
+                self.chat.default_provider = first
+        elif chosen and not listed:
+            self.resilience.providers = [self.chat.default_provider]
+        return self
 
     @classmethod
     def load(cls, config_path: Optional[Path] = None) -> "Settings":

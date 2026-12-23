@@ -958,7 +958,7 @@ class DataAgent:
         _register("synthesize", synthesize, "Package the final answer.")
 
         available_tool_ids = registry.list_ids()
-        router = ModelRouter(override_provider=self._provider_name)
+        router = ModelRouter(override_provider=self._provider_name, override_model=self._model)
         planner = LLMPlanner(router=router)
         fallback = self._shared_deterministic_plan(classified, semantic_plan)
         goal = (

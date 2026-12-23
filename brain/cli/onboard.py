@@ -166,6 +166,16 @@ def _persist_choices(
             changed_keys.append(dotted_key)
         merged = _set_nested_value(merged, dotted_key, new_value)
 
+    if choices.provider and "resilience.providers" not in preserved_keys:
+        # `make setup` writes a chat provider and model, and those would win.
+        chat_provider = _nested_value(existing, "chat.default_provider")
+        if chat_provider and chat_provider != choices.provider:
+            merged = _set_nested_value(merged, "chat.default_provider", choices.provider)
+            changed_keys.append("chat.default_provider")
+            if _nested_value(existing, "chat.default_model"):
+                merged = _set_nested_value(merged, "chat.default_model", None)
+                changed_keys.append("chat.default_model")
+
     merged = deep_merge_dict(existing, merged)
     _write_config_document(config_path, merged)
     return ConfigWriteResult(changed_keys=changed_keys, preserved_keys=preserved_keys)
