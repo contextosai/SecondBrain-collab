@@ -12,12 +12,10 @@ def register(app: typer.Typer) -> None:
 
 
 def _get_cache() -> "ResponseCache":  # noqa: F821
-    from brain.cache import ResponseCache
+    from brain.cache import open_answer_cache
     from brain.config import get_settings
 
-    settings = get_settings()
-    db_path = getattr(getattr(settings, "paths", None), "response_cache_db_path", None)
-    return ResponseCache(db_path=db_path)
+    return open_answer_cache(get_settings())
 
 
 @cache_app.command("status")

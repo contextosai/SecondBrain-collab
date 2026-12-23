@@ -315,17 +315,13 @@ def register(app: typer.Typer) -> None:
                     )
                 return
 
-            from brain.cache import ResponseCache
+            from brain.cache import answer_cache_key, is_reusable, open_answer_cache
             from brain.data_agent import DataAgent
 
-            _cache = ResponseCache(db_path=settings.paths.state_dir / "response_cache.db")
-            _cache_model = model or (
-                settings.resilience.providers[0]
-                if getattr(settings, "resilience", None)
-                and getattr(settings.resilience, "providers", None)
-                else "unknown"
+            _cache = open_answer_cache(settings)
+            _cache_model, _cache_messages = answer_cache_key(
+                settings, question, provider=provider, model=model, top_k=top_k
             )
-            _cache_messages = [{"role": "user", "content": question}]
             _cache_hit = _cache.get(_cache_model, _cache_messages, tools=[])
             if _cache_hit:
                 console.print(
@@ -372,7 +368,7 @@ def register(app: typer.Typer) -> None:
                 for src in result.sources[:6]:
                     console.print(f"  [dim]• {src}[/dim]")
 
-            if result.answer:
+            if is_reusable(result):
                 _cache.put(
                     _cache_model,
                     _cache_messages,
