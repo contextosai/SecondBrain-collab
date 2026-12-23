@@ -180,9 +180,9 @@ def secondbrain_ingest(path: str) -> str:
         summary = service.ingest_path(target, opts)
         return (
             f"Ingested {path}: "
-            f"{summary.files_processed} files processed, "
-            f"{summary.chunks_added} chunks added, "
-            f"{summary.files_skipped} skipped"
+            f"{summary.indexed_count} files processed, "
+            f"{summary.total_chunks} chunks added, "
+            f"{summary.skipped_count} skipped"
         )
     except Exception as exc:
         return f"[secondbrain_ingest error] {exc}"
@@ -667,7 +667,7 @@ def secondbrain_meeting_extract(transcript: str, title: str = "") -> str:
                 owner = getattr(item, "owner", "?")
                 due = getattr(item, "due_date", "")
                 due_str = f" (due: {due})" if due else ""
-                lines.append(f"- [{owner}]{due_str} {item.text}")
+                lines.append(f"- [{owner}]{due_str} {item.description}")
             lines.append("")
         if output.risks:
             lines.append(f"### Risks ({len(output.risks)})")
