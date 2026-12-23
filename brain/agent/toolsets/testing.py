@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import ast
+import importlib.util
 import json
 import re
+import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -190,16 +193,27 @@ def register_testing_tools(registry: "AgentToolRegistry") -> None:
     )
 
 
+def _python_for(project_root: Path) -> str:
+    """Return the interpreter most likely to have the project's test dependencies.
+
+    The first python3 on PATH is usually the system's, which has no pytest.
+    """
+    for folder in (".venv", "venv"):
+        for name in ("bin/python", "Scripts/python.exe"):
+            candidate = project_root / folder / name
+            if candidate.exists():
+                return str(candidate)
+    if importlib.util.find_spec("pytest") is not None:
+        return sys.executable
+    return shutil.which("python3") or shutil.which("python") or "python3"
+
+
 def _detect_framework(project_root: Path) -> tuple[str, str] | None:
     """Detect test framework from project markers. Returns (framework, base_command) or None."""
-    import shutil
-
     for marker, framework, command in _FRAMEWORK_MARKERS:
         if (project_root / marker).exists():
-            # For pytest, prefer python3 or fall back to python
             if framework == "pytest":
-                python = shutil.which("python3") or shutil.which("python") or "python3"
-                command = f"{python} -m pytest"
+                command = f"{shlex.quote(_python_for(project_root))} -m pytest"
             return framework, command
     return None
 
@@ -459,7 +473,7 @@ def _diagnose_failure(arguments: dict[str, Any]) -> dict[str, Any]:
 
     # If no error_output provided, try running the single test
     if not error_output:
-        python = shutil.which("python3") or shutil.which("python") or "python3"
+        python = _python_for(project_root)
         try:
             proc = subprocess.run(
                 [python, "-m", "pytest", test_id, "-v", "--tb=long", "--no-header", "-x"],
@@ -626,7 +640,7 @@ def _list_tests(arguments: dict[str, Any]) -> dict[str, Any]:
     if framework != "pytest":
         return {"error": f"Test listing only supported for pytest (detected: {framework})"}
 
-    python = shutil.which("python3") or shutil.which("python") or "python3"
+    python = _python_for(project_root)
     cmd = [python, "-m", "pytest", "--collect-only", "-q"]
 
     test_filter = arguments.get("filter")
