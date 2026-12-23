@@ -21,6 +21,7 @@ from brain.runtime.readiness import (
     default_synthesis_provider_available,
     runtime_context_status,
 )
+from brain.utils.hidden_paths import is_hidden_path
 
 _FALLBACK_STOPWORDS = {
     "from",
@@ -167,7 +168,7 @@ def _scan_vault_for_facts(question: str, vault_path: Path, top_k: int) -> list[d
         if len(token) >= 4 and token not in _FALLBACK_STOPWORDS
     ]
     facts: list[dict[str, object]] = []
-    files = list(vault_path.rglob("*.md"))
+    files = [p for p in vault_path.rglob("*.md") if not is_hidden_path(p, vault_path)]
     for path in files:
         try:
             content = path.read_text(encoding="utf-8")

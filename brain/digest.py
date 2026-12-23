@@ -23,6 +23,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Sequence
 
+from brain.utils.hidden_paths import is_hidden_path
+
 
 @dataclass
 class StaleCommitment:
@@ -176,6 +178,8 @@ def _capture_pulse(vault_path: Path, *, now: float, window_days: int) -> list[Ca
     cutoff = now - window_days * 86400
     counts: Counter[str] = Counter()
     for md_file in vault_path.rglob("*.md"):
+        if is_hidden_path(md_file, vault_path):
+            continue
         try:
             if md_file.stat().st_mtime < cutoff:
                 continue
