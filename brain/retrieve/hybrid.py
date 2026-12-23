@@ -101,6 +101,7 @@ class HybridRetriever:
         query_expansion_llm: object | None = None,
         adaptive_top_k: bool = False,
         enable_reranker_by_default: bool = True,
+        reranker_top_k_multiplier: int = 4,
         entity_boost_enabled: bool | None = None,
         entity_boost_factor: float = 1.3,
         entity_expansion_enabled: bool | None = None,
@@ -114,6 +115,7 @@ class HybridRetriever:
         self.default_top_k = default_top_k
         self.default_vector_weight = default_vector_weight
         self.reranker = reranker
+        self.reranker_top_k_multiplier = reranker_top_k_multiplier
 
         if self.reranker is None and enable_reranker_by_default:
             if not _env_disabled("SB_RERANKER_DEFAULT"):
@@ -336,7 +338,7 @@ class HybridRetriever:
             except Exception:
                 pass
 
-        candidate_pool = effective_top_k * (4 if self.reranker else 2)
+        candidate_pool = effective_top_k * (self.reranker_top_k_multiplier if self.reranker else 2)
 
         # Optional paraphrase expansion: search each variant separately, then
         # max-merge per content-key to keep best score across phrasings.

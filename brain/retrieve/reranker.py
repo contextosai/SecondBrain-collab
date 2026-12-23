@@ -302,6 +302,19 @@ class VoyageReranker:
         return out[:top_k]
 
 
+def configured_reranker(retrieval: Any) -> tuple[str, str | None]:
+    """Return the reranker kind and model to use. ``SB_RERANKER`` beats the settings.
+
+    ``reranker_model`` belongs to ``reranker_kind`` and defaults to a local model. It is
+    passed on only if the user set it, and only to the kind they set it for. Otherwise
+    Cohere was asked for a model it has never heard of.
+    """
+    configured = retrieval.reranker_kind.strip().lower()
+    kind = os.environ.get("SB_RERANKER", "").strip().lower() or configured
+    chosen = kind == configured and "reranker_model" in retrieval.model_fields_set
+    return kind, retrieval.reranker_model if chosen else None
+
+
 def build_reranker(
     kind: str | None = None,
     model: str | None = None,
@@ -310,14 +323,15 @@ def build_reranker(
 ) -> Any:
     """Return a reranker instance per kind ∈ {cross-encoder, cohere, voyage, auto}.
 
-    ``auto`` picks Cohere if its key is set, then Voyage, then cross-encoder.
+    ``auto`` picks Cohere if its key is set, then Voyage, then cross-encoder, each
+    with its own default model.
     Raises :class:`RerankerUnavailable` if the chosen kind cannot initialise.
     """
     kind = (kind or os.environ.get("SB_RERANKER", "cross-encoder")).strip().lower()
     if kind == "auto":
         for candidate in ("cohere", "voyage", "cross-encoder"):
             try:
-                return build_reranker(candidate, model, device=device)
+                return build_reranker(candidate, device=device)
             except RerankerUnavailable:
                 continue
         raise RerankerUnavailable("No reranker could be initialised")

@@ -105,13 +105,10 @@ def get_retriever() -> HybridRetriever:
     reranker = None
     if settings.retrieval.reranker_enabled:
         try:
-            from brain.retrieve.reranker import build_reranker
+            from brain.retrieve.reranker import build_reranker, configured_reranker
 
-            reranker = build_reranker(
-                kind=settings.retrieval.reranker_kind,
-                model=settings.retrieval.reranker_model,
-                device=settings.retrieval.reranker_device,
-            )
+            kind, model = configured_reranker(settings.retrieval)
+            reranker = build_reranker(kind, model, device=settings.retrieval.reranker_device)
         except Exception as exc:
             logger.warning("Reranker disabled (failed to load): %s", exc)
     return HybridRetriever(
@@ -120,6 +117,8 @@ def get_retriever() -> HybridRetriever:
         default_top_k=profile.top_k,
         default_vector_weight=profile.vector_weight,
         reranker=reranker,
+        enable_reranker_by_default=False,  # decided above, or "off" would not be off
+        reranker_top_k_multiplier=settings.retrieval.reranker_top_k_multiplier,
         query_expansion_enabled=settings.retrieval.query_expansion_enabled,
         query_expansion_max_variants=settings.retrieval.query_expansion_max_variants,
         adaptive_top_k=settings.retrieval.adaptive_top_k,
