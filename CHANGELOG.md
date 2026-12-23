@@ -40,6 +40,18 @@ up with the implementation.
 - Facts taken from notes keep their numbers: "$1.5M" was stored as "$1"
 - Questions containing "update" or "candidate" are no longer answered with a list of dates
 - A default install prints one line about the missing reranker instead of a traceback, and install hints name `secondbrain-os`
+- `sb ask` no longer repeats yesterday's answer after a note, the model or the date has changed. It also stored failures, so "model is not running" outlived the restart, and gave one provider's answer to another. `sb cache` now shows and clears the cache that `sb ask` uses
+- Ingesting an edited note withdraws what its earlier version said. The old copy moves to `.trash`, unless you edited it, and facts no note states any more are marked forgotten
+- The provider picked in `sb onboard` is the one that answers in `sb ask` and `sb chat`. `chat.default_provider` and `resilience.providers` fill each other in when only one is set
+- Planning and checking use the provider and model you chose
+- `sb open-loops` keeps the bullet, indentation and line endings when it marks an item done, and no longer lists items from deleted notes
+- A `#` comment in a code block no longer starts a new section
+- `reranker_enabled: false`, `reranker_top_k_multiplier` and `SB_RERANKER` take effect, and Cohere and Voyage are no longer asked for the local model
+- `/health` reports a plain install as healthy. It answered 503 without the optional vector search, and the Mac app took that for a stopped service
+- In Claude Code, `secondbrain_ingest`, `secondbrain_meeting_extract` and `secondbrain_grounded_answer` return results instead of an internal error
+- Meeting extraction reads "2026-01-05" and "9 March" as due dates, and does not split a sentence at "$1.5M"
+- `sb ui-schema` works with Typer 0.26 and later
+- The agent runs a project's tests with that project's own Python
 
 ---
 
