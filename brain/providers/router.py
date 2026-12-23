@@ -6,7 +6,8 @@ Tiers:
   FALLBACK  → offline / dev                           (LocalEchoProvider)
 
 Config via ``~/.config/secondbrain/config.toml`` ``[model_router]`` section.
-Falls back to sensible defaults if config is absent.
+Without it, the provider the user set as their default serves both tiers. The
+tiers above apply when the user has set neither.
 """
 
 from __future__ import annotations
@@ -92,8 +93,11 @@ class ModelRouter:
         provider = router.for_critique()   # FAST model, OpenAI backend
     """
 
-    def __init__(self, override_provider: str | None = None) -> None:
+    def __init__(
+        self, override_provider: str | None = None, override_model: str | None = None
+    ) -> None:
         self._cfg: dict[str, Any] | None = None
+        self._override_model = override_model
         if override_provider is not None and override_provider not in _KNOWN_PROVIDERS:
             raise ValueError(
                 f"Unknown provider {override_provider!r}. Valid options: {sorted(_KNOWN_PROVIDERS)}"
@@ -247,19 +251,28 @@ class ModelRouter:
         cfg = self._get_config()
         tier_key = tier.value
         defaults = _DEFAULTS[tier_key]
+        chosen = self._chosen_provider()
         if self._override_provider is not None:
             provider_names: list[str] = [self._override_provider]
             # Local providers manage their own model selection via env vars /
             # built-in defaults.  Passing a cloud tier model name to them
-            # (e.g. "claude-sonnet-4-6" → Ollama) causes a 404.  Pass None
-            # and let the provider resolve its own default.
+            # (e.g. "claude-sonnet-4-6" → Ollama) causes a 404.  Pass the model
+            # the user set for that provider, or None for its own default.
             if self._override_provider in _SELF_MODEL_PROVIDERS:
-                model: str | None = None
+                same = chosen is not None and chosen[0] == self._override_provider
+                model: str | None = chosen[1] if same else None
             else:
                 model = cfg.get(f"{tier_key}_model", defaults["model"])
+        elif chosen is not None and f"{tier_key}_providers" not in cfg:
+            provider_names = [chosen[0]]
+            # The tier models are Claude models, which only Anthropic serves.
+            tier_model = defaults["model"] if chosen[0] == "anthropic" else chosen[1]
+            model = cfg.get(f"{tier_key}_model", tier_model)
         else:
             provider_names = cfg.get(f"{tier_key}_providers", defaults["providers"])
             model = cfg.get(f"{tier_key}_model", defaults["model"])
+        if self._override_model:
+            model = self._override_model
         try:
             return make_provider_chain(provider_names, model=model)
         except Exception as exc:  # noqa: BLE001
@@ -267,6 +280,15 @@ class ModelRouter:
                 "ModelRouter: failed to build %s chain (%s) — falling back to local", tier_key, exc
             )
             return LocalEchoProvider()
+
+    @staticmethod
+    def _chosen_provider() -> tuple[str, str | None] | None:
+        """Return the user's default provider and model, or None if they set none."""
+        chat = get_settings().chat
+        if "default_provider" not in chat.model_fields_set:
+            return None
+        name = str(chat.default_provider or "").strip().lower()
+        return (name, chat.default_model) if name in _KNOWN_PROVIDERS else None
 
     def _get_config(self) -> dict[str, Any]:
         if self._cfg is None:

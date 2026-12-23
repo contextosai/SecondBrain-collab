@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import typer
 
 from brain.cli._factory import console, get_settings
@@ -101,6 +103,7 @@ def register(app: typer.Typer) -> None:
                 force=incremental,
                 max_chunk_size=settings.chunking.max_chunk_size,
                 overlap=settings.chunking.overlap,
+                trusted_root=Path(settings.connectors.obsidian.vault_path).expanduser(),
             )
 
             with console.status(
@@ -162,6 +165,7 @@ def register(app: typer.Typer) -> None:
             force=True,
             max_chunk_size=settings.chunking.max_chunk_size,
             overlap=settings.chunking.overlap,
+            trusted_root=Path(settings.connectors.obsidian.vault_path).expanduser(),
         )
 
         try:

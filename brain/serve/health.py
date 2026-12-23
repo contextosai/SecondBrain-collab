@@ -13,7 +13,7 @@ This module returns a structured envelope::
       "checks": [
         {"name": "knowledge_db", "status": "ok", "critical": true,  "latency_ms": 4},
         {"name": "vault_dir",    "status": "ok", "critical": true,  "latency_ms": 1},
-        {"name": "vector_backend_lancedb", "status": "ok", "critical": true, ...},
+        {"name": "vector_backend_lancedb", "status": "ok", "critical": false, ...},
         {"name": "vector_backend_chroma",  "status": "ok", "critical": false, ...},
         {"name": "embedder",     "status": "ok", "critical": false, "latency_ms": 12, "detail": "bge-m3 reachable"},
       ]
@@ -110,10 +110,11 @@ def _check_vault_dir(settings: Any) -> HealthCheck:
 
 
 def _check_lancedb(settings: Any) -> HealthCheck:
-    """Probe the configured default vector backend (LanceDB by default).
+    """Probe the configured vector backend (LanceDB by default).
 
-    Critical because the Memory API v1 ``/v1/memory/recall`` route depends
-    on the active vector backend being reachable.
+    Its package is optional. Without it recall searches by keyword, so the service
+    still answers, and a plain install is not unhealthy. If the user named a backend
+    in the settings, its absence is reported as a failure that degrades the service.
     """
     t0 = time.monotonic()
     backend_name = (
@@ -125,10 +126,11 @@ def _check_lancedb(settings: Any) -> HealthCheck:
         from brain.memory.indexes.factory import is_backend_available
 
         available = bool(is_backend_available(backend_name))
+        chosen = "vector_backend" in getattr(settings.retrieval, "model_fields_set", ())
         return HealthCheck(
             name=f"vector_backend_{backend_name}",
-            status="ok" if available else "fail",
-            critical=True,
+            status="ok" if available else "fail" if chosen else "skip",
+            critical=False,
             latency_ms=int((time.monotonic() - t0) * 1000),
             detail=f"backend={backend_name} available={available}",
         )

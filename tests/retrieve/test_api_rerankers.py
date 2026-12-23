@@ -84,3 +84,28 @@ def test_build_reranker_picks_cross_encoder_when_no_keys(monkeypatch):
     rr = build_reranker(kind="cross-encoder", model="some-model")
     assert isinstance(rr, CrossEncoderReranker)
     assert rr.model_name == "some-model"
+
+
+@pytest.mark.parametrize("vendor", ["cohere", "voyage"])
+def test_api_rerankers_also_judge_the_passage_in_context(monkeypatch, vendor):
+    from brain.retrieve import reranker
+
+    sent: dict[str, list[str]] = {}
+
+    class _Client:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def rerank(self, *, documents, **_kwargs):
+            sent["documents"] = documents
+            return types.SimpleNamespace(results=[])
+
+    module = types.ModuleType("cohere" if vendor == "cohere" else "voyageai")
+    module.Client = _Client
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    cls = reranker.CohereReranker if vendor == "cohere" else reranker.VoyageReranker
+
+    candidate = _make_search_result("- Alice to rewrite the quickstart")
+    candidate.doc_title, candidate.heading = "Product Sync", "Action Items"
+    cls(api_key="k").rerank("q", [candidate])
+    assert sent["documents"] == ["Product Sync > Action Items\n- Alice to rewrite the quickstart"]

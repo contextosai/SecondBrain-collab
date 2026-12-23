@@ -28,6 +28,7 @@ from typing import Any
 
 from brain.outcomes import scorer
 from brain.outcomes.schemas import Artifact, Evidence, Outcome, ScoreComponents
+from brain.utils.hidden_paths import is_hidden_path
 
 # Directories that hold generated state, archives, or reference corpora rather
 # than authored deliverables — never mine these for "things to ship".
@@ -139,7 +140,7 @@ def _load_note(path: Path) -> tuple[dict[str, Any], str]:
 def _iter_notes(vault_dir: Path):
     for md in Path(vault_dir).rglob("*.md"):
         parts = set(md.relative_to(vault_dir).parts[:-1])
-        if parts & _SKIP_DIRS or any(p.startswith(".") for p in md.parts):
+        if parts & _SKIP_DIRS or is_hidden_path(md, Path(vault_dir)):
             continue
         yield md
 

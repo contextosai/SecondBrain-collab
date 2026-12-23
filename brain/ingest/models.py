@@ -57,6 +57,7 @@ class CaptureStatus(str, Enum):
     INDEXED = "indexed"
     FAILED = "failed"
     DUPLICATE = "duplicate"
+    REPLACED = "replaced"  # the source file has a newer version
 
 
 class RoutingDecision(str, Enum):

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from brain.config import get_config_path, get_settings
 from brain.db.topology import StateDatabase, resolve_db_path
+from brain.providers.provider_registry import get_provider_spec
 from brain.providers.setup_hints import (
     SYNTH_PROVIDER_ENV,
     provider_requirement_status,
@@ -146,13 +147,59 @@ def runtime_context_status(db_path: Path) -> tuple[bool, int]:
     return promoted_ready or context_ready, total
 
 
+def _usable_without_api_key(provider_name: str) -> bool:
+    """Whether *provider_name* can synthesize with no API key in the environment.
+
+    Local runtimes (Ollama) and providers that authenticate through ambient
+    cloud credentials (Bedrock, Vertex) declare no ``api_key_env`` *and* mark
+    credentials optional. Gating them on an environment variable that cannot
+    exist makes them permanently unavailable -- the defect behind a local-only
+    install never reaching its model.
+
+    Both conditions are required. ``local`` also has no ``api_key_env``, but it
+    does not mark credentials optional: it is the offline echo placeholder, not
+    a synthesis backend, and must stay unavailable so callers fall back to
+    citation-only output.
+    """
+    spec = get_provider_spec(provider_name)
+    if spec is None:
+        return False
+    return spec.api_key_env is None and bool(getattr(spec, "api_key_optional", False))
+
+
+def _synthesis_provider_candidates(settings) -> list[str]:
+    """Providers in the order the runtime will actually try them.
+
+    Mirrors ``DataAgent._get_provider``: an explicit override wins, then
+    ``chat.default_provider``, then the ``resilience.providers`` failover list.
+    Readiness that consults a different order than the runtime answers a
+    different question than the caller is asking -- which is how a configured
+    local model ended up reported as unavailable while the runtime would have
+    used it.
+    """
+    candidates: list[str] = []
+    chat_cfg = getattr(settings, "chat", None)
+    chat_default = getattr(chat_cfg, "default_provider", None) if chat_cfg else None
+    if chat_default:
+        candidates.append(str(chat_default).strip().lower())
+    for raw_name in getattr(settings.resilience, "providers", None) or []:
+        provider_name = str(raw_name or "").strip().lower()
+        if provider_name and provider_name not in candidates:
+            candidates.append(provider_name)
+    return candidates
+
+
 def default_synthesis_provider_available(settings=None) -> bool:
+    """Whether any configured provider can be used for synthesis.
+
+    Scans every candidate, unlike :func:`default_synthesis_provider_status`,
+    which reports only the primary one for display.
+    """
     if settings is None:
         settings = get_settings()
-    for raw_name in settings.resilience.providers:
-        provider_name = str(raw_name or "").strip().lower()
-        if not provider_name:
-            continue
+    for provider_name in _synthesis_provider_candidates(settings):
+        if _usable_without_api_key(provider_name):
+            return True
         env_var = SYNTH_PROVIDER_ENV.get(provider_name)
         if env_var and os.environ.get(env_var):
             return True
@@ -160,12 +207,10 @@ def default_synthesis_provider_available(settings=None) -> bool:
 
 
 def default_synthesis_provider_status(settings=None) -> tuple[str | None, bool, str]:
+    """Report the provider the runtime will actually reach for, and its state."""
     if settings is None:
         settings = get_settings()
-    for raw_name in settings.resilience.providers:
-        provider_name = str(raw_name or "").strip().lower()
-        if not provider_name:
-            continue
+    for provider_name in _synthesis_provider_candidates(settings):
         env_var = SYNTH_PROVIDER_ENV.get(provider_name)
         if env_var is None:
             return provider_name, True, provider_name

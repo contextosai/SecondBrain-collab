@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
@@ -18,6 +19,43 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from brain.kernel.sandbox import SandboxablePreference
+
+# Tool execution budget.
+#
+# The previous default was 5s with a 60s ceiling, chosen for cheap local tools.
+# That is below the floor of model inference: SecondBrain runs model-backed
+# tools, and one local generation on a small model measures several seconds,
+# with larger models and loaded hardware well past that. With a 5s budget
+# `sb ask --provider ollama` could not complete a synthesis at all -- it
+# reported "[LLM unavailable: Tool execution exceeded timeout of 5000ms.]" and
+# fell back to listing context, with no answer.
+#
+# The budget must accommodate the slowest sanctioned backend, and a local model
+# is a first-class backend here. Raising it does not make cheap tools slower; it
+# only delays how quickly a genuinely stuck one is cut off. Operators who want
+# the tighter bound back can set SB_TOOL_TIMEOUT_MS.
+DEFAULT_TOOL_TIMEOUT_MS = 120_000
+MIN_TOOL_TIMEOUT_MS = 100
+MAX_TOOL_TIMEOUT_MS = 600_000
+
+
+def default_tool_timeout_ms() -> int:
+    """Default per-tool wall-clock budget, overridable via SB_TOOL_TIMEOUT_MS.
+
+    An unparseable or out-of-range override falls back to the default rather
+    than raising, so a stray environment value cannot break tool registration.
+    """
+    raw = os.environ.get("SB_TOOL_TIMEOUT_MS")
+    if raw is None or not raw.strip():
+        return DEFAULT_TOOL_TIMEOUT_MS
+    try:
+        value = int(raw.strip())
+    except ValueError:
+        return DEFAULT_TOOL_TIMEOUT_MS
+    if value < MIN_TOOL_TIMEOUT_MS or value > MAX_TOOL_TIMEOUT_MS:
+        return DEFAULT_TOOL_TIMEOUT_MS
+    return value
+
 
 # Wave 4C — :class:`SandboxablePreference` is defined in
 # :mod:`brain.kernel.sandbox` (the consumer) and re-exported here so
@@ -535,7 +573,9 @@ class ToolSpec(BaseModel):
 
     # Governance
     max_retries: int = Field(ge=0, le=5, default=2)
-    timeout_ms: int = Field(ge=100, le=60_000, default=5_000)
+    timeout_ms: int = Field(
+        ge=MIN_TOOL_TIMEOUT_MS, le=MAX_TOOL_TIMEOUT_MS, default_factory=default_tool_timeout_ms
+    )
 
     def is_allowed_for_agent(self, agent_name: str) -> bool:
         if not self.allowlisted_agents:

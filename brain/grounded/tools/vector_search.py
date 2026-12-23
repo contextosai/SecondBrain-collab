@@ -34,11 +34,12 @@ class GroundedVectorSearch:
         persist_dir: Path | None = None,
         model_name: str = "all-MiniLM-L6-v2",
         collection_name: str = "secondbrain",
+        vector_store: Any = None,
     ):
         self._persist_dir = persist_dir
         self._model_name = model_name
         self._collection_name = collection_name
-        self._store: Any = None
+        self._store: Any = vector_store
 
     def _get_store(self) -> Any:
         if self._store is None:

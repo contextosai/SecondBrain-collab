@@ -27,6 +27,7 @@ from brain.ingest import (
     IngestSummary,
     clone_and_ingest,
 )
+from brain.utils.hidden_paths import is_hidden_path
 
 
 def _make_progress_cb(cons: Console) -> Callable[[int, int, str], None]:
@@ -49,6 +50,7 @@ def _run_ingest(path: Path, recursive: bool, force: bool) -> IngestSummary:
         supported_extensions=tuple(settings.ingest.supported_extensions),
         recursive=recursive,
         skip_hidden=settings.ingest.skip_hidden,
+        trusted_root=path if path.is_dir() else path.parent,
         incremental=settings.ingest.incremental,
         force=force,
         max_chunk_size=settings.chunking.max_chunk_size,
@@ -85,6 +87,21 @@ def _chunk_count_for_paths(vault_root: Path, paths: list[str]) -> int:
             )
         )
     return total
+
+
+def _mark_filed_notes_as_ingested(file_hash_store, vault_root: Path, paths: list[str]) -> None:
+    """Record the notes ingest just wrote, so the next run does not ingest them.
+
+    They were new files as far as change detection knew. Each run captured the
+    notes the previous one had filed and filed a copy of every one, so a vault
+    kept growing without anybody editing it.
+    """
+    for raw_path in paths:
+        path = _vault_output_path(vault_root, raw_path)
+        if path is not None and path.is_file():
+            path = path.resolve()  # the next run compares resolved paths
+            chunk_count = _chunk_count_for_paths(vault_root, [str(path)])
+            file_hash_store.record_ingest(path, file_hash_store.compute_hash(path), chunk_count)
 
 
 def _repo_effective_path(repo: str, *, vault_path: Path) -> Path:
@@ -126,6 +143,7 @@ def _run_capture_ingest(
     from brain.ingest.adapters.file_import import capture_from_file, collect_files
     from brain.ingest.models import CaptureStatus, UserIntent
     from brain.ingest.pipeline import persist_capture, process_capture
+    from brain.ingest.replaced import withdraw_earlier_versions
 
     settings = get_settings()
     capture_store = get_capture_store()
@@ -137,8 +155,14 @@ def _run_capture_ingest(
         path,
         recursive=recursive,
         supported_extensions=tuple(settings.ingest.supported_extensions),
+        skip_hidden=False,  # filtered below so the count can be reported
     )
     summary = IngestSummary()
+    if settings.ingest.skip_hidden and path.is_dir():
+        visible = [fp for fp in files if not is_hidden_path(fp, path.resolve())]
+        summary.skipped_hidden = len(files) - len(visible)
+        summary.skipped_count += summary.skipped_hidden
+        files = visible
     intent = UserIntent.MEETING if meeting else UserIntent.UNKNOWN
 
     for fp in files:
@@ -173,6 +197,19 @@ def _run_capture_ingest(
             routing = result.routing_decision.value
             summary.routing_counts[routing] = summary.routing_counts.get(routing, 0) + 1
 
+            if not defer and result.status != CaptureStatus.FAILED:
+                withdrawn = withdraw_earlier_versions(
+                    fp,
+                    current_capture_id=result.duplicate_of or result.capture_id,
+                    capture_store=capture_store,
+                    event_log=event_log,
+                    file_hash_store=file_hash_store,
+                    vector_store=vector_store,
+                    vault_root=settings.paths.vault,
+                )
+                summary.replaced_copies += withdrawn.trashed
+                summary.kept_edited_copies += withdrawn.kept_edited
+
             if result.status == CaptureStatus.DUPLICATE:
                 summary.skipped_count += 1
                 if content_hash is not None:
@@ -205,7 +242,10 @@ def _run_capture_ingest(
             summary.indexed_count += 1
             summary.total_chunks += chunk_count
             if content_hash is not None:
-                file_hash_store.record_ingest(fp, content_hash, chunk_count)
+                # The chunks are indexed under the filed notes, so they are counted there.
+                file_hash_store.record_ingest(fp, content_hash, 0 if written_paths else chunk_count)
+            if not defer:
+                _mark_filed_notes_as_ingested(file_hash_store, settings.paths.vault, written_paths)
             if event_log is not None:
                 event_log.log_ingest(
                     path=str(fp),
@@ -251,6 +291,7 @@ def _run_repo_capture_ingest(
     from brain.ingest.git_ingest import _clone_repo, _filter_by_globs, _validate_repo
     from brain.ingest.models import CaptureStatus, UserIntent
     from brain.ingest.pipeline import process_capture
+    from brain.ingest.replaced import withdraw_earlier_versions
     from brain.ingest.service import IngestFileResult
     from brain.ingest.service import IngestOptions as LegacyIngestOptions
     from brain.ingest.service import IngestService as LegacyIngestService
@@ -280,7 +321,7 @@ def _run_repo_capture_ingest(
         collector = LegacyIngestService(vector_store, file_hash_store, event_log)
         files = collector.collect_files(clone_dir, ingest_options)
         if ingest_options.skip_hidden:
-            files = [f for f in files if not any(p.startswith(".") for p in f.parts)]
+            files = [f for f in files if not is_hidden_path(f, clone_dir)]
         if git_options.include_globs:
             files = _filter_by_globs(files, clone_dir, git_options.include_globs)
 
@@ -335,6 +376,19 @@ def _run_repo_capture_ingest(
                 routing = result.routing_decision.value
                 summary.routing_counts[routing] = summary.routing_counts.get(routing, 0) + 1
 
+                if result.status != CaptureStatus.FAILED:
+                    withdrawn = withdraw_earlier_versions(
+                        target_path,
+                        current_capture_id=result.duplicate_of or result.capture_id,
+                        capture_store=capture_store,
+                        event_log=event_log,
+                        file_hash_store=file_hash_store,
+                        vector_store=vector_store,
+                        vault_root=settings.paths.vault,
+                    )
+                    summary.replaced_copies += withdrawn.trashed
+                    summary.kept_edited_copies += withdrawn.kept_edited
+
                 if result.status == CaptureStatus.DUPLICATE:
                     summary.skipped_count += 1
                     if target_path.exists():
@@ -363,7 +417,10 @@ def _run_repo_capture_ingest(
                 written_paths = [p for p in [result.vault_path, *result.related_vault_paths] if p]
                 chunk_count = _chunk_count_for_paths(settings.paths.vault, written_paths)
                 if target_path.exists():
-                    file_hash_store.record_ingest(target_path, content_hash, chunk_count)
+                    file_hash_store.record_ingest(
+                        target_path, content_hash, 0 if written_paths else chunk_count
+                    )
+                _mark_filed_notes_as_ingested(file_hash_store, settings.paths.vault, written_paths)
                 if event_log is not None:
                     event_log.log_ingest(
                         path=str(target_path),
@@ -518,6 +575,21 @@ def register(app: typer.Typer) -> None:
         if summary.skipped_unchanged > 0:
             console.print(
                 f"[dim]Skipped {summary.skipped_unchanged} unchanged files (use --force to re-ingest)[/dim]"  # noqa: E501
+            )
+        if summary.skipped_hidden > 0:
+            console.print(
+                f"[dim]Skipped {summary.skipped_hidden} hidden files "
+                "(set ingest.skip_hidden to false to include them)[/dim]"
+            )
+        if summary.replaced_copies > 0:
+            console.print(
+                f"[dim]Moved {summary.replaced_copies} outdated copies of edited notes "
+                "to .trash in the vault[/dim]"
+            )
+        if summary.kept_edited_copies > 0:
+            console.print(
+                f"[yellow]Kept {summary.kept_edited_copies} outdated copies because they may "
+                "hold your own edits. Search still finds them.[/yellow]"
             )
 
         # Auto-register as a source for future refresh

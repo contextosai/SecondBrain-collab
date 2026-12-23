@@ -75,7 +75,7 @@ class ObsidianConnector:
             if not path.is_file():
                 continue
             # Skip hidden/system directories
-            if any(part in self._skip_dirs for part in path.parts):
+            if any(part in self._skip_dirs for part in path.relative_to(self._vault_path).parts):
                 continue
             if path.suffix.lower() not in self._supported_exts:
                 continue

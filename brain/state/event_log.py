@@ -186,6 +186,15 @@ class EventLog:
             ).fetchall()
             return [dict(row) for row in rows]
 
+    def get_ingests_of(self, path: str) -> list[dict]:
+        """Get every recorded ingest of one file, oldest first."""
+        with self._get_read_connection() as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT * FROM ingests WHERE path = ? ORDER BY id", (path,)
+            ).fetchall()
+            return [dict(row) for row in rows]
+
     def get_recent_actions(self, limit: int = 10) -> list[dict]:
         """Get recent action events."""
         with self._get_read_connection() as conn:

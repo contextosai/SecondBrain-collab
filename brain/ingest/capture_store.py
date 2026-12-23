@@ -184,8 +184,8 @@ class CaptureStore:
         *,
         exclude_capture_id: str | None = None,
     ) -> RawCapture | None:
-        """Find a non-failed capture with the same content checksum."""
-        params: list[str] = [checksum, CaptureStatus.FAILED.value]
+        """Find a capture in use with the same content checksum."""
+        params: list[str] = [checksum, CaptureStatus.FAILED.value, CaptureStatus.REPLACED.value]
         extra_predicate = ""
         if exclude_capture_id is not None:
             extra_predicate = " AND capture_id != ?"
@@ -193,7 +193,7 @@ class CaptureStore:
         with self._conn() as conn:
             conn.row_factory = _dict_factory
             row = conn.execute(
-                f"SELECT * FROM captures WHERE checksum = ? AND status != ?{extra_predicate} ORDER BY captured_at DESC LIMIT 1",  # noqa: E501
+                f"SELECT * FROM captures WHERE checksum = ? AND status NOT IN (?, ?){extra_predicate} ORDER BY captured_at DESC LIMIT 1",  # noqa: E501
                 tuple(params),
             ).fetchone()
         return self._row_to_capture(row) if row else None

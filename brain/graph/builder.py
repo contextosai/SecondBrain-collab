@@ -9,6 +9,8 @@ from pathlib import Path
 
 import frontmatter
 
+from brain.utils.hidden_paths import is_hidden_path
+
 from .models import GraphEdge, GraphNode
 from .store import ContextGraphStore
 
@@ -54,7 +56,11 @@ class ContextGraphBuilder:
         if not self.vault_path.exists():
             return {"files": 0, "nodes": 0, "edges": 0}
 
-        files = list(self.vault_path.rglob("*.md"))
+        files = [
+            path
+            for path in self.vault_path.rglob("*.md")
+            if not is_hidden_path(path, self.vault_path)
+        ]
         for md_file in files:
             self._process_markdown(md_file)
 

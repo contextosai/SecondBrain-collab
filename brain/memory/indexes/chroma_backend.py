@@ -26,7 +26,7 @@ class ChromaVectorBackend:
     def __init__(self, persist_dir: Path, collection_name: str):
         if chromadb is None:
             raise BackendUnavailableError(
-                "chromadb is not installed. Install with: pip install 'secondbrain[chroma]'"
+                "chromadb is not installed. Install with: pip install 'secondbrain-os[chroma]'"
             )
         self.persist_dir = Path(persist_dir)
         self.persist_dir.mkdir(parents=True, exist_ok=True)

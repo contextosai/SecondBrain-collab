@@ -21,6 +21,7 @@ from brain.runtime.readiness import (
     default_synthesis_provider_available,
     runtime_context_status,
 )
+from brain.utils.hidden_paths import is_hidden_path
 
 _FALLBACK_STOPWORDS = {
     "from",
@@ -50,12 +51,20 @@ _FALLBACK_STOPWORDS = {
     "deadlines",
 }
 
-_EVIDENCE_FIRST_TOKENS = ("deadline", "deadlines", "due", "date", "dates", "explicit")
+# Enough for a typical section. Sections are indexed at up to 1100 characters.
+_PASSAGE_DISPLAY_CHARS = 700
+
+_DATE_WORDS = ("deadline", "deadlines", "due", "date", "dates")
+_EVIDENCE_FIRST_TOKENS = (*_DATE_WORDS, "explicit")
+
+
+def _mentions(question: str, words: tuple[str, ...]) -> bool:
+    """Whether *question* uses one of *words*. An "update" is not a "date"."""
+    return re.search(rf"\b(?:{'|'.join(words)})\b", question, re.IGNORECASE) is not None
 
 
 def _question_requires_evidence_first_fallback(question: str) -> bool:
-    lowered = question.lower()
-    return any(token in lowered for token in _EVIDENCE_FIRST_TOKENS)
+    return _mentions(question, _EVIDENCE_FIRST_TOKENS)
 
 
 def _fact_text(fact) -> str:
@@ -81,6 +90,28 @@ def _extract_dates(facts: list[object]) -> list[str]:
     return ordered
 
 
+def _passage_lines(text: str, limit: int = _PASSAGE_DISPLAY_CHARS) -> list[str]:
+    """Return the lines of a passage to show, leaving out whole lines past *limit*.
+
+    A list of owners cut off halfway reads as if it were complete, so the cut is
+    marked and never falls inside a line unless a single line is over the limit.
+    """
+    shown: list[str] = []
+    used = 0
+    for line in text.splitlines():
+        line = line.rstrip()
+        if not line or line.lstrip().startswith("```"):
+            continue
+        if shown and used + len(line) > limit:
+            shown.append("…")
+            break
+        if len(line) > limit:
+            line = line[:limit].rstrip() + "…"
+        shown.append(line)
+        used += len(line)
+    return shown
+
+
 def _context_pack_payload(context_pack) -> dict:
     if hasattr(context_pack, "model_dump"):
         return context_pack.model_dump()
@@ -93,7 +124,7 @@ def _heuristic_answer(
     question: str, facts: list[object], *, open_loops: list[str] | None = None
 ) -> str:
     q = question.lower()
-    if any(token in q for token in ("deadline", "deadlines", "due", "date", "dates")):
+    if _mentions(question, _DATE_WORDS):
         dates = _extract_dates(facts)
         if dates:
             label = "Explicit dates found" if "explicit" in q else "Dates found"
@@ -119,10 +150,12 @@ def _heuristic_answer(
 
     snippets: list[str] = []
     for fact in facts[:3]:
-        snippet = " ".join(_fact_text(fact).split())
-        if len(snippet) > 240:
-            snippet = snippet[:237] + "..."
-        snippets.append(f"- {snippet}")
+        lines = [
+            re.sub(r"^#{1,6}\s+(.+)$", r"**\1**", line) for line in _passage_lines(_fact_text(fact))
+        ]
+        if lines:
+            # Indented lines stay inside this bullet when rendered as Markdown.
+            snippets.append("- " + "\n  ".join(lines))
     if snippets:
         return "Relevant vault evidence:\n" + "\n".join(snippets)
     return "No relevant content found in the vault."
@@ -135,7 +168,7 @@ def _scan_vault_for_facts(question: str, vault_path: Path, top_k: int) -> list[d
         if len(token) >= 4 and token not in _FALLBACK_STOPWORDS
     ]
     facts: list[dict[str, object]] = []
-    files = list(vault_path.rglob("*.md"))
+    files = [p for p in vault_path.rglob("*.md") if not is_hidden_path(p, vault_path)]
     for path in files:
         try:
             content = path.read_text(encoding="utf-8")
@@ -163,9 +196,7 @@ def _render_local_fallback(question: str, top_k: int, event_log, vault_path: Pat
     facts = pack.relevant_facts or _scan_vault_for_facts(
         question, vault_path=vault_path, top_k=top_k
     )
-    if any(
-        token in question.lower() for token in ("deadline", "deadlines", "due", "date", "dates")
-    ):
+    if _mentions(question, _DATE_WORDS):
         evidence_facts = _scan_vault_for_facts(question, vault_path=vault_path, top_k=top_k)
         if evidence_facts:
             facts = [*facts, *evidence_facts]
@@ -284,17 +315,13 @@ def register(app: typer.Typer) -> None:
                     )
                 return
 
-            from brain.cache import ResponseCache
+            from brain.cache import answer_cache_key, is_reusable, open_answer_cache
             from brain.data_agent import DataAgent
 
-            _cache = ResponseCache(db_path=settings.paths.state_dir / "response_cache.db")
-            _cache_model = model or (
-                settings.resilience.providers[0]
-                if getattr(settings, "resilience", None)
-                and getattr(settings.resilience, "providers", None)
-                else "unknown"
+            _cache = open_answer_cache(settings)
+            _cache_model, _cache_messages = answer_cache_key(
+                settings, question, provider=provider, model=model, top_k=top_k
             )
-            _cache_messages = [{"role": "user", "content": question}]
             _cache_hit = _cache.get(_cache_model, _cache_messages, tools=[])
             if _cache_hit:
                 console.print(
@@ -341,7 +368,7 @@ def register(app: typer.Typer) -> None:
                 for src in result.sources[:6]:
                     console.print(f"  [dim]• {src}[/dim]")
 
-            if result.answer:
+            if is_reusable(result):
                 _cache.put(
                     _cache_model,
                     _cache_messages,
@@ -399,10 +426,9 @@ def register(app: typer.Typer) -> None:
             score_pct = fact.score * 100
             anchor = rich_escape(f"{fact.path}::{fact.anchor}")
             console.print(f"[cyan]{i}.[/cyan] {anchor} (score: {score_pct:.1f}%)")
-            snippet = fact.text[:300].replace("\n", " ")
-            if len(fact.text) > 300:
-                snippet += "..."
-            console.print(f"   {snippet}\n", markup=False)
+            for line in _passage_lines(fact.text):
+                console.print(f"   {line}", markup=False)
+            console.print()
 
         if context_pack.open_loops:
             console.print("\n[bold yellow]Related Open Loops:[/bold yellow]")

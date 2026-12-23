@@ -63,6 +63,7 @@ class ContextRefineryService:
             path,
             recursive=recursive,
             supported_extensions=tuple(self.ingest_settings.supported_extensions),
+            skip_hidden=self.ingest_settings.skip_hidden,
         )
         added: list[RawArtifact] = []
         deduped: list[RawArtifact] = []
@@ -122,6 +123,7 @@ class ContextRefineryService:
             path,
             recursive=recursive,
             supported_extensions=tuple(self.ingest_settings.supported_extensions),
+            skip_hidden=self.ingest_settings.skip_hidden,
         )
         added: list[RawArtifact] = []
         deduped: list[RawArtifact] = []

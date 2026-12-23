@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import subprocess
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
@@ -14,7 +15,9 @@ from typing import TYPE_CHECKING, Optional
 from brain.context_budget_hints import load_context_budget_rank_hints, rank_hint_for_source
 from brain.contracts.envelopes import compute_chunk_hash
 from brain.ingest.entities import extract_entities
+from brain.retrieve.passages import QueryTerm, query_terms, rank_passages
 from brain.state import VectorStore
+from brain.utils.hidden_paths import is_hidden_path
 
 if TYPE_CHECKING:
     from brain.ontology.service import OntologyService
@@ -36,6 +39,16 @@ class SearchResult:
     chunk_hash: Optional[str] = None
     quality_score: Optional[float] = None
     entities: Optional[list[str]] = None  # parsed from entities_json metadata
+    doc_title: Optional[str] = None
+
+    @property
+    def identity(self) -> tuple[str, str]:
+        """What makes two results the same passage.
+
+        Comparing only the opening characters is not enough. Recurring notes
+        share their first lines, so distinct weeks collapsed into one result.
+        """
+        return (self.source_path, self.content)
 
 
 def _env_disabled(name: str, default: str = "1") -> bool:
@@ -88,6 +101,7 @@ class HybridRetriever:
         query_expansion_llm: object | None = None,
         adaptive_top_k: bool = False,
         enable_reranker_by_default: bool = True,
+        reranker_top_k_multiplier: int = 4,
         entity_boost_enabled: bool | None = None,
         entity_boost_factor: float = 1.3,
         entity_expansion_enabled: bool | None = None,
@@ -101,6 +115,7 @@ class HybridRetriever:
         self.default_top_k = default_top_k
         self.default_vector_weight = default_vector_weight
         self.reranker = reranker
+        self.reranker_top_k_multiplier = reranker_top_k_multiplier
 
         if self.reranker is None and enable_reranker_by_default:
             if not _env_disabled("SB_RERANKER_DEFAULT"):
@@ -157,105 +172,69 @@ class HybridRetriever:
     def keyword_search(
         self, query: str, top_k: int = 5, file_pattern: str = "*.md"
     ) -> list[SearchResult]:
-        """Search using ripgrep for keyword matches."""
-        results = []
+        """Return the passages whose words, title and heading best match *query*.
 
+        ripgrep only narrows down which files are worth reading. The ranking is
+        the same with and without it, so results do not depend on what happens
+        to be installed.
+        """
         if not self.vault_path.exists():
-            return results
+            return []
+        terms = query_terms(query)
+        if not terms:
+            return []
+        files = self._files_mentioning(terms, file_pattern)
+        if files is None:
+            return self._fallback_search(query, top_k, file_pattern=file_pattern)
+        return self._ranked_results(terms, files, top_k)
 
-        # Use ripgrep for fast keyword search
+    def _files_mentioning(self, terms: list[QueryTerm], file_pattern: str) -> set[Path] | None:
+        """Ask ripgrep which files contain any of *terms*; None if it cannot say."""
+        cmd = [
+            "rg",
+            "--ignore-case",
+            "--files-with-matches",
+            "--null",
+            "--no-ignore",  # people gitignore private notes; they still want to find them
+            "-g",
+            file_pattern,
+            "-e",
+            "|".join(re.escape(term.stem) for term in terms),
+            "--",
+            str(self.vault_path),
+        ]
         try:
-            # Split query into words for better matching
-            words = query.lower().split()
-            # Create pattern that matches any word
-            pattern = "|".join(re.escape(w) for w in words if len(w) > 2)
-
-            if not pattern:
-                return results
-
-            cmd = [
-                "rg",
-                "--ignore-case",
-                "--max-count=3",  # Max matches per file
-                "--context=2",  # Lines of context
-                "--json",
-                "-g",
-                file_pattern,
-                pattern,
-                str(self.vault_path),
-            ]
-
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
-
-            if result.returncode == 0:
-                results = self._parse_rg_json(result.stdout, top_k)
-
-        except (subprocess.TimeoutExpired, FileNotFoundError):
-            # Fallback to simple grep if rg not available
-            results = self._fallback_search(query, top_k, file_pattern=file_pattern)
-
-        return results
-
-    def _parse_rg_json(self, output: str, top_k: int) -> list[SearchResult]:
-        """Parse ripgrep JSON output."""
-        import json
-
-        results = []
-        current_file = None
-        context_buffer = []
-
-        for line in output.strip().split("\n"):
-            if not line:
-                continue
-            try:
-                data = json.loads(line)
-                msg_type = data.get("type")
-
-                if msg_type == "begin":
-                    if context_buffer and current_file:
-                        # Flush previous result
-                        content = "\n".join(context_buffer)
-                        results.append(
-                            SearchResult(
-                                content=content,
-                                source_path=current_file,
-                                anchor=current_file,
-                                heading=None,
-                                score=0.5,  # Default score for keyword matches
-                                source_type="keyword",
-                                chunk_hash=compute_chunk_hash(current_file, content),
-                            )
-                        )
-                    current_file = data["data"]["path"]["text"]
-                    context_buffer = []
-
-                elif msg_type == "match":
-                    line_text = data["data"]["lines"]["text"].strip()
-                    context_buffer.append(line_text)
-
-                elif msg_type == "context":
-                    line_text = data["data"]["lines"]["text"].strip()
-                    context_buffer.append(line_text)
-
-            except json.JSONDecodeError:
-                continue
-
-        # Flush last result
-        if context_buffer and current_file:
-            content = "\n".join(context_buffer)
-            results.append(
-                SearchResult(
-                    content=content,
-                    source_path=current_file,
-                    anchor=current_file,
-                    heading=None,
-                    score=0.5,
-                    source_type="keyword",
-                    chunk_hash=compute_chunk_hash(current_file, content),
-                )
+            result = subprocess.run(cmd, capture_output=True, timeout=10)
+        except FileNotFoundError:
+            return None  # not installed, which is normal
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            logger.warning("ripgrep could not run, reading the vault directly: %s", exc)
+            return None
+        if result.returncode not in (0, 1):  # 1 means it searched and found nothing
+            logger.warning(
+                "ripgrep failed with exit code %s, reading the vault directly: %s",
+                result.returncode,
+                result.stderr,
             )
+            return None
+        matched = (
+            {Path(os.fsdecode(name)) for name in result.stdout.split(b"\0") if name}
+            if (result.returncode == 0)
+            else set()
+        )
+        # ripgrep looks inside files only. A note can also be identified by its name.
+        named = {
+            path
+            for path in self._visible_files(file_pattern)
+            if any(term.is_in(path.stem.lower()) for term in terms)
+        }
+        return matched | named
 
-        return results[:top_k]
+    def _visible_files(self, file_pattern: str) -> Iterator[Path]:
+        """Yield vault files, leaving out dot-folders such as ``.trash``."""
+        for path in self.vault_path.rglob(file_pattern or "*"):
+            if path.is_file() and not is_hidden_path(path, self.vault_path):
+                yield path
 
     def _fallback_search(
         self,
@@ -264,47 +243,28 @@ class HybridRetriever:
         *,
         file_pattern: str = "*.md",
     ) -> list[SearchResult]:
-        """Simple fallback search without ripgrep."""
-        results = []
-        words = query.lower().split()
+        """Search by reading every note. Used when ripgrep is not available."""
+        return self._ranked_results(query_terms(query), self._visible_files(file_pattern), top_k)
 
-        for md_file in self.vault_path.rglob(file_pattern or "*"):
-            if not md_file.is_file():
-                continue
-            try:
-                content = md_file.read_text(encoding="utf-8")
-                content_lower = content.lower()
-
-                # Check if any query word is in the file
-                matches = sum(1 for w in words if w in content_lower and len(w) > 2)
-                if matches > 0:
-                    # Extract a snippet around the first match
-                    for word in words:
-                        if len(word) > 2:
-                            idx = content_lower.find(word)
-                            if idx >= 0:
-                                start = max(0, idx - 100)
-                                end = min(len(content), idx + 200)
-                                snippet = content[start:end]
-                                results.append(
-                                    SearchResult(
-                                        content=snippet,
-                                        source_path=str(md_file),
-                                        anchor=str(md_file),
-                                        heading=None,
-                                        score=matches / len(words),
-                                        source_type="keyword",
-                                        chunk_hash=compute_chunk_hash(str(md_file), snippet),
-                                    )
-                                )
-                                break
-
-            except Exception:
-                continue
-
-        # Sort by score and limit
-        results.sort(key=lambda x: x.score, reverse=True)
-        return results[:top_k]
+    @staticmethod
+    def _ranked_results(
+        terms: list[QueryTerm], files: Iterable[Path], top_k: int
+    ) -> list[SearchResult]:
+        return [
+            SearchResult(
+                content=passage.chunk.content,
+                source_path=str(passage.chunk.source_path),
+                anchor=passage.chunk.anchor,
+                heading=passage.chunk.heading,
+                score=passage.score,
+                source_type="keyword",
+                chunk_hash=compute_chunk_hash(
+                    str(passage.chunk.source_path), passage.chunk.content
+                ),
+                doc_title=passage.title,
+            )
+            for passage in rank_passages(terms, files, top_k=top_k)
+        ]
 
     def vector_search(self, query: str, top_k: int = 5) -> list[SearchResult]:
         """Search using vector embeddings."""
@@ -339,6 +299,7 @@ class HybridRetriever:
                 chunk_hash=r["metadata"].get("chunk_hash"),
                 quality_score=r["metadata"].get("quality_score"),
                 entities=_parse_entities_field(r["metadata"].get("entities_json")),
+                doc_title=r["metadata"].get("doc_title") or None,
             )
             for r in results
         ]
@@ -377,7 +338,7 @@ class HybridRetriever:
             except Exception:
                 pass
 
-        candidate_pool = effective_top_k * (4 if self.reranker else 2)
+        candidate_pool = effective_top_k * (self.reranker_top_k_multiplier if self.reranker else 2)
 
         # Optional paraphrase expansion: search each variant separately, then
         # max-merge per content-key to keep best score across phrasings.
@@ -396,37 +357,34 @@ class HybridRetriever:
             )
 
         vector_results: list[SearchResult] = []
-        seen_vec: set[str] = set()
+        seen_vec: set[tuple[str, str]] = set()
         for v in variants:
             try:
                 for r in self.vector_search(v, top_k=candidate_pool):
-                    key = r.content[:100]
-                    if key in seen_vec:
+                    if r.identity in seen_vec:
                         continue
-                    seen_vec.add(key)
+                    seen_vec.add(r.identity)
                     vector_results.append(r)
             except Exception:
                 continue
         keyword_results = self.keyword_search(effective_query, top_k=candidate_pool)
 
         # Merge and deduplicate
-        seen_content: set[str] = set()
+        seen: set[tuple[str, str]] = set()
         merged: list[SearchResult] = []
 
         for result in vector_results:
-            content_key = result.content[:100]
-            if content_key not in seen_content:
+            if result.identity not in seen:
                 result.score *= effective_vector_weight
                 merged.append(result)
-                seen_content.add(content_key)
+                seen.add(result.identity)
 
         keyword_weight = 1 - effective_vector_weight
         for result in keyword_results:
-            content_key = result.content[:100]
-            if content_key not in seen_content:
+            if result.identity not in seen:
                 result.score *= keyword_weight
                 merged.append(result)
-                seen_content.add(content_key)
+                seen.add(result.identity)
 
         # Apply query filter DSL predicates
         if parsed.has_filters:
@@ -466,14 +424,36 @@ class HybridRetriever:
         if self.reranker and merged:
             try:
                 search_text = parsed.text or query
-                merged = self.reranker.rerank(search_text, merged, top_k=effective_top_k)
+                merged = self.reranker.rerank(search_text, merged, top_k=len(merged))
             except Exception:
                 logger.warning("Reranker failed; using fusion scores", exc_info=True)
-                merged = merged[:effective_top_k]
-        else:
-            merged = merged[:effective_top_k]
 
-        return merged
+        return self._without_repeats(merged)[:effective_top_k]
+
+    @staticmethod
+    def _without_repeats(results: list[SearchResult]) -> list[SearchResult]:
+        """Keep only the best-placed copy of each text.
+
+        ``sb ingest`` files a copy of every note it processes, so a section is
+        often in the vault twice. This has to wait until after ranking: before
+        that, two sections that read the same may belong to different meetings,
+        and only the ranking knows which one was asked about.
+        """
+        position: dict[str, int] = {}
+        unique: list[SearchResult] = []
+        for result in results:
+            text = " ".join(result.content.split())
+            if text not in position:
+                position[text] = len(unique)
+                unique.append(result)
+                continue
+            kept = unique[position[text]]
+            # A filed copy is named after the note it came from. Cite the original.
+            original, copy = Path(result.source_path).stem, Path(kept.source_path).stem
+            if original != copy and original in copy:
+                result.score = kept.score
+                unique[position[text]] = result
+        return unique
 
     def _apply_entity_boost(self, query: str, results: list[SearchResult]) -> list[SearchResult]:
         """Multiply scores of results whose entities overlap with query entities.
@@ -536,7 +516,7 @@ class HybridRetriever:
             return results
 
         # Build the existing-content guard once.
-        existing_keys: set[str] = {r.content[:100] for r in results}
+        existing: set[tuple[str, str]] = {r.identity for r in results}
 
         # Use the entity union as a vector query — this surfaces additional
         # chunks that mention overlapping entities even if the original
@@ -550,8 +530,7 @@ class HybridRetriever:
 
         added: list[SearchResult] = []
         for cand in candidates:
-            content_key = cand.content[:100]
-            if content_key in existing_keys:
+            if cand.identity in existing:
                 continue
             cand_set = {e.lower() for e in (cand.entities or []) if e}
             if not cand_set:
@@ -569,7 +548,7 @@ class HybridRetriever:
             cand.score = best_seed_score * self.entity_expansion_discount
             cand.source_type = "entity_expansion"
             added.append(cand)
-            existing_keys.add(content_key)
+            existing.add(cand.identity)
 
         if added:
             results = results + added

@@ -18,11 +18,13 @@ import re
 import time
 from pathlib import Path
 
+from brain.utils.hidden_paths import is_hidden_path
+
 # Anchor legacy markers to line-start (with optional list/comment prefix) and
 # require word boundaries on TODO/OPENLOOP so prose words like "leptodon" or
 # "openloopless" no longer match.
 _LEGACY_MARKER_RE = re.compile(
-    r"^\s*(?:[-*#]\s+)?(?P<kind>TODO|OPENLOOP)\b:?\s*(?P<body>.+)$",
+    r"^(?P<lead>\s*(?:[-*#]\s+)?)(?P<kind>TODO|OPENLOOP)\b:?\s*(?P<body>.+)$",
     re.IGNORECASE,
 )
 # GFM checkboxes: capture the inner state char + the body text.
@@ -65,6 +67,8 @@ def scan_open_loops(vault_path: Path, limit: int = 100) -> list[dict]:
     items: list[dict] = []
     seen: set[tuple[str, str]] = set()  # (path, normalized text) dedup key
     for md_file in Path(vault_path).rglob("*.md"):
+        if is_hidden_path(md_file, Path(vault_path)):  # .trash holds deleted notes
+            continue
         try:
             rel = str(md_file.relative_to(vault_path))
             try:
@@ -189,7 +193,8 @@ def resolve_open_loops(
     resolved: list[dict] = []
     for file_path, file_items in by_file.items():
         try:
-            lines = file_path.read_text(encoding="utf-8").splitlines()
+            with file_path.open(encoding="utf-8", newline="") as handle:  # keep line endings
+                lines = handle.read().splitlines(keepends=True)
         except Exception:
             continue
 
@@ -199,9 +204,9 @@ def resolve_open_loops(
             idx = line_no - 1
             if idx < 0 or idx >= len(lines):
                 continue
-            original = lines[idx]
+            original = lines[idx].splitlines()[0]
             # Try legacy form first.
-            new_line = _LEGACY_MARKER_RE.sub(r"DONE: \2", original)
+            new_line = _LEGACY_MARKER_RE.sub(r"\g<lead>DONE: \g<body>", original)
             if new_line == original:
                 # GFM / Obsidian checkbox: `- [ ]` / `- [/]` / `- [!]` → `- [x]`
                 new_line = _GFM_TASK_RE.sub(
@@ -209,11 +214,12 @@ def resolve_open_loops(
                     original,
                 )
             if new_line != original:
-                lines[idx] = new_line
+                lines[idx] = new_line + lines[idx][len(original) :]
                 changed = True
 
         if changed:
-            file_path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+            with file_path.open("w", encoding="utf-8", newline="") as handle:
+                handle.write("".join(lines))
             resolved.extend(file_items)
 
     return resolved

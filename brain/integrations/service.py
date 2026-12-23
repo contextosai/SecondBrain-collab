@@ -1443,8 +1443,7 @@ class IntegrationService:
 
         assert ingest_service is not None or dry_run
         files = IngestService._collect_files(path, options)
-        if options.skip_hidden:
-            files = [f for f in files if not any(part.startswith(".") for part in f.parts)]
+        files = [f for f in files if not IngestService.is_hidden(f, options)]
 
         candidate_files = len(files)
         if options.incremental and not options.force:
@@ -1676,6 +1675,7 @@ class IntegrationService:
                 max_chunk_size=self.settings.chunking.max_chunk_size,
                 overlap=self.settings.chunking.overlap,
                 continue_on_error=True,
+                trusted_root=target_dir,
             )
             summary = ingest_service.ingest_path(target_dir, options)
 
@@ -1889,6 +1889,7 @@ class IntegrationService:
                 max_chunk_size=self.settings.chunking.max_chunk_size,
                 overlap=self.settings.chunking.overlap,
                 continue_on_error=True,
+                trusted_root=target_dir,
             )
             summary = ingest_service.ingest_path(target_dir, options)
 
@@ -1963,6 +1964,7 @@ class IntegrationService:
             supported_extensions=tuple(self.settings.ingest.supported_extensions),
             recursive=bool(config.get("recursive", True)),
             skip_hidden=self.settings.ingest.skip_hidden,
+            trusted_root=self._resolve_inbox_path(config.get("path")),
             incremental=self.settings.ingest.incremental,
             force=force,
             max_chunk_size=self.settings.chunking.max_chunk_size,
@@ -2101,6 +2103,7 @@ class IntegrationService:
                 max_chunk_size=self.settings.chunking.max_chunk_size,
                 overlap=self.settings.chunking.overlap,
                 continue_on_error=True,
+                trusted_root=repo_dir,
             )
             summary = ingest_service.ingest_path(repo_dir, options)
 

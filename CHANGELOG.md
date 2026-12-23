@@ -27,6 +27,33 @@ aspirational.
 No code changed in this entry — it documents that the promise has caught
 up with the implementation.
 
+### Fixed
+- `sb ask` with a model uses what the vault search finds. Once a vault had about ten memories, they filled the whole prompt and the model never saw a note
+- `sb ask` without a model shows the section that answers the question, in full. It used to show a fixed window around the first matching word, then cut that at 240 or 300 characters (#10)
+- Offline search gives the same results with and without ripgrep. Notes in gitignored folders are found, and one unreadable note no longer empties the results
+- The reranker sees each passage under its document title and heading, so the right one of many similar notes is no longer pushed out of the top five. Scores are in [0, 1], as the Memory API contract says
+- Recurring notes that open with the same lines are no longer merged into one search result
+- `sb reindex`, MCP resource snapshots, prompt overrides and the agent's code tools work when the vault or project sits below a dot-folder, as `make setup` arranges
+- `sb ingest` honours `ingest.skip_hidden`, so notes deleted into `.trash/` do not come back as memories
+- `sb ingest` no longer files a copy of its own copies on every run
+- `sb reindex verify` no longer reports skipped hidden files as drift that `repair` can never clear
+- Facts taken from notes keep their numbers: "$1.5M" was stored as "$1"
+- Questions containing "update" or "candidate" are no longer answered with a list of dates
+- A default install prints one line about the missing reranker instead of a traceback, and install hints name `secondbrain-os`
+- `sb ask` no longer repeats yesterday's answer after a note, the model or the date has changed. It also stored failures, so "model is not running" outlived the restart, and gave one provider's answer to another. `sb cache` now shows and clears the cache that `sb ask` uses
+- Ingesting an edited note withdraws what its earlier version said. The old copy moves to `.trash`, unless you edited it, and facts no note states any more are marked forgotten
+- The provider picked in `sb onboard` is the one that answers in `sb ask` and `sb chat`. `chat.default_provider` and `resilience.providers` fill each other in when only one is set
+- `sb ask --provider ollama` uses the model set in `chat.default_model` when Ollama is the default provider. It asked for Ollama's built-in default, which may not be installed
+- Planning and checking use the provider and model you chose
+- `sb open-loops` keeps the bullet, indentation and line endings when it marks an item done, and no longer lists items from deleted notes
+- A `#` comment in a code block no longer starts a new section
+- `reranker_enabled: false`, `reranker_top_k_multiplier` and `SB_RERANKER` take effect, and Cohere and Voyage are no longer asked for the local model
+- `/health` reports a plain install as healthy. It answered 503 without the optional vector search, and the Mac app took that for a stopped service
+- In Claude Code, `secondbrain_ingest`, `secondbrain_meeting_extract` and `secondbrain_grounded_answer` return results instead of an internal error
+- Meeting extraction reads "2026-01-05" and "9 March" as due dates, and does not split a sentence at "$1.5M"
+- `sb ui-schema` works with Typer 0.26 and later
+- The agent runs a project's tests with that project's own Python
+
 ---
 
 ## [0.5.0] — 2026-05-31

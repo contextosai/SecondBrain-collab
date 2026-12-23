@@ -468,14 +468,13 @@ class DataAgent:
             provider_name = self._provider_name
             model = self._model
 
-            # Honour the user's chat default_provider / default_model when
-            # no explicit override was given.
-            if not provider_name:
-                chat_cfg = getattr(self.settings, "chat", None)
-                if chat_cfg and getattr(chat_cfg, "default_provider", None):
-                    provider_name = chat_cfg.default_provider
-                    if not model and getattr(chat_cfg, "default_model", None):
-                        model = chat_cfg.default_model
+            # Honour the user's chat default_provider when no explicit override was
+            # given. default_model belongs to that provider, however it was picked.
+            chat_cfg = getattr(self.settings, "chat", None)
+            if chat_cfg and getattr(chat_cfg, "default_provider", None):
+                provider_name = provider_name or chat_cfg.default_provider
+                if not model and provider_name == chat_cfg.default_provider:
+                    model = getattr(chat_cfg, "default_model", None)
 
             if not provider_name:
                 provider_name = (
@@ -958,7 +957,7 @@ class DataAgent:
         _register("synthesize", synthesize, "Package the final answer.")
 
         available_tool_ids = registry.list_ids()
-        router = ModelRouter(override_provider=self._provider_name)
+        router = ModelRouter(override_provider=self._provider_name, override_model=self._model)
         planner = LLMPlanner(router=router)
         fallback = self._shared_deterministic_plan(classified, semantic_plan)
         goal = (

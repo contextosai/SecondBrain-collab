@@ -6,7 +6,7 @@ Primary public API::
 
 Requirements (install the optional extras group)::
 
-    uv pip install secondbrain[capture]   # sounddevice + mlx-whisper
+    uv pip install secondbrain-os[capture]   # sounddevice + mlx-whisper
     brew install blackhole-2ch            # macOS virtual audio driver
 
 See ``scripts/setup-audio.md`` for the one-time macOS Audio MIDI Setup guide.

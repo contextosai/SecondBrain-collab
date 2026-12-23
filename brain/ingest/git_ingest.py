@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from brain.utils.hidden_paths import is_hidden_path
+
 from .chunker import chunk_document
 from .parser import parse_file
 from .service import IngestOptions, IngestService, IngestSummary
@@ -159,7 +161,7 @@ def clone_and_ingest(
         # Collect files respecting ingest options, then apply include globs
         files = svc.collect_files(clone_dir, ingest_options)
         if ingest_options.skip_hidden:
-            files = [f for f in files if not any(p.startswith(".") for p in f.parts)]
+            files = [f for f in files if not is_hidden_path(f, clone_dir)]
         if git_opts.include_globs:
             files = _filter_by_globs(files, clone_dir, git_opts.include_globs)
 

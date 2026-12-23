@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+from enum import Enum
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, Literal, get_args, get_origin
 
-import click
 from typer.main import get_command
+
+if TYPE_CHECKING:
+    import click
 
 CLI_SCHEMA_PATH = Path(__file__).resolve().parent / "cli_schema.json"
 _SCHEMA_VERSION = 2
@@ -98,20 +101,46 @@ def _json_safe(value: Any) -> Any:
     return str(value)
 
 
-def _param_type_name(param: click.Parameter) -> str:
-    if hasattr(param, "type") and getattr(param, "type") is not None:
-        type_name = getattr(param.type, "name", None)
-        if isinstance(type_name, str) and type_name:
-            return type_name
-        return param.type.__class__.__name__.lower()
-    return "unknown"
+# Typer 0.26 and later bundle their own copy of Click. Their commands are not instances
+# of the installed Click's classes, so objects are told apart by what they carry.
+
+
+def _is_group(command: click.Command) -> bool:
+    return hasattr(command, "commands")
+
+
+def _is_option(param: click.Parameter) -> bool:
+    return param.param_type_name == "option"
+
+
+def _type_and_choices(param: click.Parameter) -> tuple[str, list[str]]:
+    """Name the parameter's type as Click does, and list its choices if it has any."""
+    if (click_type := getattr(param, "type", None)) is not None:
+        choices = [str(choice) for choice in getattr(click_type, "choices", None) or []]
+        return getattr(click_type, "name", "") or type(click_type).__name__.lower(), choices
+    if (descriptor := getattr(param, "type_descriptor", None)) is None:
+        return "unknown", []
+
+    # Typer 0.29 and later keep the Python annotation instead of a Click type.
+    kind = descriptor.annotation
+    if get_origin(kind) is list:
+        kind = get_args(kind)[0]
+    if get_origin(kind) is Literal:
+        return "choice", [str(value) for value in get_args(kind)]
+    if issubclass(kind, Enum):
+        return "choice", [str(member.value) for member in kind]
+    if issubclass(kind, Path):
+        info = descriptor.parameter_info
+        if info.file_okay != info.dir_okay:
+            return "file" if info.file_okay else "directory", []
+        return "path", []
+    name = {str: "text", bool: "boolean", int: "integer"}.get(kind, kind.__name__.lower())
+    has_range = getattr(param, "min", None) is not None or getattr(param, "max", None) is not None
+    return f"{name} range" if has_range else name, []
 
 
 def _option_payload(param: click.Option) -> dict[str, Any]:
-    choices: list[str] = []
-    option_type = getattr(param, "type", None)
-    if isinstance(option_type, click.Choice):
-        choices = [str(choice) for choice in option_type.choices]
+    type_name, choices = _type_and_choices(param)
 
     # Always-present core fields
     payload: dict[str, Any] = {
@@ -120,7 +149,7 @@ def _option_payload(param: click.Option) -> dict[str, Any]:
         "required": bool(param.required),
         "help": str(param.help or ""),
         "default": _json_safe(param.default),
-        "type": _param_type_name(param),
+        "type": type_name,
     }
 
     # Conditionally emit non-default fields to keep the schema compact
@@ -149,7 +178,7 @@ def _argument_payload(param: click.Argument) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "name": str(param.name or ""),
         "required": bool(param.required),
-        "type": _param_type_name(param),
+        "type": _type_and_choices(param)[0],
     }
     default = _json_safe(param.default)
     if default is not None:
@@ -173,12 +202,12 @@ def _classify_effect(path_tokens: list[str], command: click.Command) -> str:
         return "read_only"
 
     for param in command.params:
-        if isinstance(param, click.Option):
+        if _is_option(param):
             names = {flag.lower() for flag in [*param.opts, *param.secondary_opts]}
             if {"--yes", "--force", "--write", "--apply", "--delete", "--redact"} & names:
                 return "side_effecting"
 
-    if isinstance(command, click.Group):
+    if _is_group(command):
         return "read_only"
     return "side_effecting"
 
@@ -188,22 +217,19 @@ def generate_cli_schema() -> dict[str, Any]:
     from brain.cli import app as cli_app
 
     root = get_command(cli_app)
-    if not isinstance(root, click.Command):  # pragma: no cover - defensive typing
-        raise RuntimeError("Unable to resolve root Click command for sb CLI.")
-
     commands: list[dict[str, Any]] = []
 
     def walk(path_tokens: list[str], command: click.Command) -> None:
         options = []
         arguments = []
         for param in command.params:
-            if isinstance(param, click.Option):
+            if _is_option(param):
                 options.append(_option_payload(param))
-            elif isinstance(param, click.Argument):
+            else:
                 arguments.append(_argument_payload(param))
 
         subcommands: list[str] = []
-        if isinstance(command, click.Group):
+        if _is_group(command):
             subcommands = sorted(command.commands.keys())
 
         path = ["sb", *path_tokens]
@@ -211,7 +237,7 @@ def generate_cli_schema() -> dict[str, Any]:
             {
                 "path": path,
                 "path_str": " ".join(path),
-                "kind": "group" if isinstance(command, click.Group) else "command",
+                "kind": "group" if _is_group(command) else "command",
                 "description": str(command.help or command.short_help or ""),
                 "arguments": arguments,
                 "flags": options,
@@ -221,7 +247,7 @@ def generate_cli_schema() -> dict[str, Any]:
             }
         )
 
-        if isinstance(command, click.Group):
+        if _is_group(command):
             for child_name in subcommands:
                 walk([*path_tokens, child_name], command.commands[child_name])
 

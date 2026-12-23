@@ -104,6 +104,7 @@ class MCPContextIngestor:
             supported_extensions=tuple(self.settings.ingest.supported_extensions),
             recursive=False,
             skip_hidden=self.settings.ingest.skip_hidden,
+            trusted_root=self.settings.paths.state_dir / "mcp_resources",
             incremental=self.settings.ingest.incremental,
             max_chunk_size=self.settings.chunking.max_chunk_size,
             overlap=self.settings.chunking.overlap,

@@ -9,6 +9,8 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any
 
+from brain.utils.hidden_paths import is_hidden_path
+
 from .backends.minimal import variables_used_in_text
 from .compatibility import legacy_prompt_template
 from .defaults import DEFAULT_PROMPTS, PromptDefinition
@@ -239,7 +241,7 @@ class PromptStore:
             "'role': 'system'",
         )
         for path in sorted(root.rglob("*.py")):
-            if any(part.startswith(".") for part in path.parts):
+            if is_hidden_path(path, root):
                 continue
             if "brain/prompts" in str(path):
                 continue
@@ -504,7 +506,7 @@ def _iter_override_spec_paths(root: Path) -> list[Path]:
     for path in sorted(root.rglob("*")):
         if not path.is_file():
             continue
-        if any(part.startswith(".") for part in path.parts):
+        if is_hidden_path(path, root):
             continue
         if path.name.lower() in {"readme.md", "prompts.yaml", "prompts.yml"}:
             continue

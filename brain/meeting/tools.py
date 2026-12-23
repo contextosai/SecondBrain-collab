@@ -78,13 +78,17 @@ _FOLLOW_UP_PATTERNS = [
     ),
 ]
 
+_MONTH = (
+    r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+)
+_ORDINAL = r"(?:st|nd|rd|th)?"
 _DATE_PATTERNS = [
+    re.compile(r"\b\d{4}-\d{2}-\d{2}\b"),
     re.compile(r"\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b", re.I),
-    re.compile(
-        r"\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2}\b",
-        re.I,
-    ),
-    re.compile(r"\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?"),
+    re.compile(rf"\b{_MONTH}\s+\d{{1,2}}{_ORDINAL}\b", re.I),
+    re.compile(rf"\b\d{{1,2}}{_ORDINAL}\s+(?:of\s+)?{_MONTH}\b", re.I),
+    # Not from the middle of a longer number, such as "26-01-05" out of "2026-01-05".
+    re.compile(r"(?<![\d./-])\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?(?![\d/-])"),
     re.compile(r"\b(end of week|EOW|EOM|end of month|next week|this week|tomorrow|today)\b", re.I),
     re.compile(r"\bby\s+\w+day\b", re.I),
     re.compile(r"\b\d{1,2}(?:st|nd|rd|th)\b", re.I),
@@ -104,7 +108,8 @@ _PRIORITY_KEYWORDS = {
 
 
 def _extract_sentences(text: str) -> list[str]:
-    return [s.strip() for s in re.split(r"[.!?;]|\n", text) if len(s.strip()) > 15]
+    # A full stop inside "$1.5M" or "v2.1" does not end the sentence.
+    return [s.strip() for s in re.split(r"[!?;\n]|\.(?=\s|$)", text) if len(s.strip()) > 15]
 
 
 def _detect_priority(sentence: str) -> str:

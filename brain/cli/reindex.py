@@ -170,6 +170,7 @@ def _build_reindex_services(path: Optional[Path], include: Optional[str]):
         supported_extensions=tuple(settings.ingest.supported_extensions),
         recursive=True,
         skip_hidden=settings.ingest.skip_hidden,
+        trusted_root=target_path if target_path.is_dir() else target_path.parent,
         incremental=False,
         force=True,
         max_chunk_size=settings.chunking.max_chunk_size,
