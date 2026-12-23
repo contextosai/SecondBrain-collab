@@ -26,6 +26,7 @@ from brain.knowledge import FactRepository, KnowledgeAssimilationStore, Workflow
 from brain.memory import MemoryStore
 from brain.state import VectorStore
 from brain.state.db import get_connection
+from brain.utils.markdown import find_headings
 
 _MAX_ITEM_BODY_CHARS = 12000
 _MAX_USAGE_TOOL_ITEMS = 40
@@ -43,7 +44,6 @@ _MAX_ASSIMILATION_ITEMS = 80
 _MAX_OPEN_LOOP_ITEMS = 80
 _MAX_DECISION_ITEMS = 80
 _TOKEN_RE = re.compile(r"[A-Za-z][A-Za-z0-9_]{2,}")
-_MARKDOWN_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 _INTERESTING_CODE_PATTERNS = (
     "BaseModel",
     "Field(",
@@ -176,32 +176,18 @@ def _pattern_excerpt_blocks(text: str, patterns: list[str], *, max_blocks: int =
 
 
 def _markdown_title(path: Path, text: str) -> str:
-    for line in text.splitlines():
-        match = _MARKDOWN_HEADING_RE.match(line.strip())
-        if match:
-            return match.group(2).strip()
-    return path.stem
+    headings = find_headings([line.strip() for line in text.splitlines()])
+    return headings[0].title if headings else path.stem
 
 
 def _markdown_sections(text: str) -> list[tuple[str, str]]:
-    sections: list[tuple[str, str]] = []
-    heading = "Overview"
-    buffer: list[str] = []
-    for raw_line in text.splitlines():
-        line = raw_line.rstrip()
-        match = _MARKDOWN_HEADING_RE.match(line.strip())
-        if match:
-            body = "\n".join(buffer).strip()
-            if body:
-                sections.append((heading, body))
-            heading = match.group(2).strip()
-            buffer = []
-            continue
-        buffer.append(line)
-    body = "\n".join(buffer).strip()
-    if body:
-        sections.append((heading, body))
-    return sections
+    lines = [line.rstrip() for line in text.splitlines()]
+    headings = find_headings([line.strip() for line in lines])
+    titles = ["Overview", *(heading.title for heading in headings)]
+    starts = [0, *(heading.line + 1 for heading in headings)]
+    ends = [*(heading.line for heading in headings), len(lines)]
+    bodies = ["\n".join(lines[start:end]).strip() for start, end in zip(starts, ends)]
+    return [(title, body) for title, body in zip(titles, bodies) if body]
 
 
 def _ast_name(node: ast.AST) -> str:

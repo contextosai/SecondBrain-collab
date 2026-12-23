@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
+from brain.utils.markdown import find_headings
+
 from .cleaners import clean_for_embedding
 from .entities import extract_entities, extract_relations
 from .parser import ParsedDocument
@@ -279,22 +281,14 @@ def chunk_markdown(
     if not content:
         return []
 
-    heading_pattern = re.compile(r"^(#{1,6})\s+(.+)$")
+    lines = content.split("\n")
+    headings = find_headings(lines)
+    starts = [heading.line for heading in headings]
     sections: list[tuple[Optional[str], str]] = []
-    current_heading: Optional[str] = None
-    current_lines: list[str] = []
-
-    for line in content.split("\n"):
-        match = heading_pattern.match(line)
-        if match:
-            if current_lines:
-                sections.append((current_heading, "\n".join(current_lines).strip()))
-            current_heading = match.group(2).strip()
-            current_lines = [line]
-        else:
-            current_lines.append(line)
-    if current_lines:
-        sections.append((current_heading, "\n".join(current_lines).strip()))
+    if preamble := (lines[: starts[0]] if starts else lines):
+        sections.append((None, "\n".join(preamble).strip()))
+    for heading, end in zip(headings, [*starts[1:], len(lines)]):
+        sections.append((heading.title, "\n".join(lines[heading.line : end]).strip()))
 
     chunks: list[Chunk] = []
     chunk_index = 0

@@ -25,6 +25,7 @@ from brain.capabilities import (
     QualityDeclaration,
 )
 from brain.contracts.envelopes import Citation, compute_chunk_hash, now_iso
+from brain.utils.markdown import find_headings
 
 from .models import (
     CompanyBrainDiffChange,
@@ -38,7 +39,6 @@ from .models import (
     CompanyBrainSummary,
 )
 
-_HEADING_RE = re.compile(r"^(?P<marks>#{1,6})\s+(?P<title>.+?)\s*#*\s*$")
 _OWNER_RE = re.compile(r"\bowner\s*:\s*(?P<owner>[^;\n]+)", re.IGNORECASE)
 _TAG_RE = re.compile(r"(?:^|\s)#(?P<tag>[A-Za-z][A-Za-z0-9_/-]{1,48})")
 _LEGACY_LOOP_RE = re.compile(
@@ -627,11 +627,10 @@ def _read_text(path: Path) -> str:
 
 def _sections_for_file(path: Path, text: str) -> list[_Section]:
     lines = text.splitlines()
-    headings: list[tuple[int, int, str]] = []
-    for line_no, line in enumerate(lines, 1):
-        match = _HEADING_RE.match(line)
-        if match:
-            headings.append((line_no, len(match.group("marks")), _clean_text(match.group("title"))))
+    headings = [
+        (heading.line + 1, heading.level, _clean_text(heading.title.rstrip("# ")))
+        for heading in find_headings(lines)
+    ]
     if not headings:
         return [_Section(title=path.stem, body=text, source_path=path, start_line=1, level=1)]
 
@@ -714,13 +713,15 @@ def _open_loop_entries(path: Path, text: str, *, generated_at: str) -> list[Comp
 
 
 def _heading_by_line(lines: list[str]) -> dict[int, str]:
-    current: str | None = None
+    titles = {
+        heading.line + 1: _clean_text(heading.title.rstrip("# "))
+        for heading in find_headings(lines)
+    }
+    current = ""
     by_line: dict[int, str] = {}
-    for line_no, line in enumerate(lines, 1):
-        match = _HEADING_RE.match(line)
-        if match:
-            current = _clean_text(match.group("title"))
-        by_line[line_no] = current or ""
+    for line_no in range(1, len(lines) + 1):
+        current = titles.get(line_no, current)
+        by_line[line_no] = current
     return by_line
 
 

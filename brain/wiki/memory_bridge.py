@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING
 
 from brain.ingest.memory_writer import MemoryTier, MemoryWriter, MemoryWriteRequest
 from brain.memory import content_hash
+from brain.utils.markdown import find_headings
 
 from .models import WikiPage
 
@@ -178,8 +179,6 @@ class WikiMemoryBridge:
 # Chunking
 # ---------------------------------------------------------------------------
 
-_HEADING_RE = re.compile(r"^(#{1,6})\s+", re.MULTILINE)
-
 
 def _chunk_body(body: str, target_chars: int) -> list[str]:
     """Split a markdown body into roughly ``target_chars``-sized chunks.
@@ -209,18 +208,11 @@ def _chunk_body(body: str, target_chars: int) -> list[str]:
 
 
 def _split_on_headings(text: str) -> list[str]:
-    matches = list(_HEADING_RE.finditer(text))
-    if not matches:
-        return [text]
-    sections: list[str] = []
-    # Preamble before the first heading, if any.
-    first_start = matches[0].start()
-    if first_start > 0:
-        sections.append(text[:first_start])
-    for idx, m in enumerate(matches):
-        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
-        sections.append(text[m.start() : end])
-    return sections
+    lines = text.split("\n")
+    starts = [heading.line for heading in find_headings(lines)]
+    # The first section is whatever comes before the first heading, if anything does.
+    bounds = [*sorted({0, *starts}), len(lines)]
+    return ["\n".join(lines[start:end]) + "\n" for start, end in zip(bounds, bounds[1:])]
 
 
 def _split_on_paragraphs(text: str, target_chars: int) -> list[str]:
