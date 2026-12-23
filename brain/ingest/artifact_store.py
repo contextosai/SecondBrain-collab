@@ -151,6 +151,27 @@ class ArtifactStore:
             conn.commit()
         return item
 
+    def delete_capture(self, capture_id: str) -> None:
+        """Drop what was distilled from a capture. The capture itself keeps the text.
+
+        Open loops the user has already dealt with stay as a record.
+        """
+        with self._conn() as conn:
+            conn.execute(
+                "DELETE FROM open_loop_items WHERE capture_id = ? AND status = ?",
+                (capture_id, OpenLoopStatus.OPEN.value),
+            )
+            conn.execute("DELETE FROM distilled_artifacts WHERE capture_id = ?", (capture_id,))
+            conn.commit()
+
+    def states(self, body: str) -> bool:
+        """Whether something distilled from a capture in use says exactly *body*."""
+        with self._conn() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM distilled_artifacts WHERE body = ? LIMIT 1", (body,)
+            ).fetchone()
+        return row is not None
+
     def list_open_loops(
         self,
         *,

@@ -64,6 +64,8 @@ class IngestSummary:
     skipped_count: int = 0
     skipped_unchanged: int = 0
     skipped_hidden: int = 0
+    replaced_copies: int = 0
+    kept_edited_copies: int = 0
     error_count: int = 0
     total_chunks: int = 0
     routing_counts: dict[str, int] = field(default_factory=dict)

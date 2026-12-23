@@ -143,6 +143,7 @@ def _run_capture_ingest(
     from brain.ingest.adapters.file_import import capture_from_file, collect_files
     from brain.ingest.models import CaptureStatus, UserIntent
     from brain.ingest.pipeline import persist_capture, process_capture
+    from brain.ingest.replaced import withdraw_earlier_versions
 
     settings = get_settings()
     capture_store = get_capture_store()
@@ -195,6 +196,19 @@ def _run_capture_ingest(
 
             routing = result.routing_decision.value
             summary.routing_counts[routing] = summary.routing_counts.get(routing, 0) + 1
+
+            if not defer and result.status != CaptureStatus.FAILED:
+                withdrawn = withdraw_earlier_versions(
+                    fp,
+                    current_capture_id=result.duplicate_of or result.capture_id,
+                    capture_store=capture_store,
+                    event_log=event_log,
+                    file_hash_store=file_hash_store,
+                    vector_store=vector_store,
+                    vault_root=settings.paths.vault,
+                )
+                summary.replaced_copies += withdrawn.trashed
+                summary.kept_edited_copies += withdrawn.kept_edited
 
             if result.status == CaptureStatus.DUPLICATE:
                 summary.skipped_count += 1
@@ -277,6 +291,7 @@ def _run_repo_capture_ingest(
     from brain.ingest.git_ingest import _clone_repo, _filter_by_globs, _validate_repo
     from brain.ingest.models import CaptureStatus, UserIntent
     from brain.ingest.pipeline import process_capture
+    from brain.ingest.replaced import withdraw_earlier_versions
     from brain.ingest.service import IngestFileResult
     from brain.ingest.service import IngestOptions as LegacyIngestOptions
     from brain.ingest.service import IngestService as LegacyIngestService
@@ -361,6 +376,19 @@ def _run_repo_capture_ingest(
                 routing = result.routing_decision.value
                 summary.routing_counts[routing] = summary.routing_counts.get(routing, 0) + 1
 
+                if result.status != CaptureStatus.FAILED:
+                    withdrawn = withdraw_earlier_versions(
+                        target_path,
+                        current_capture_id=result.duplicate_of or result.capture_id,
+                        capture_store=capture_store,
+                        event_log=event_log,
+                        file_hash_store=file_hash_store,
+                        vector_store=vector_store,
+                        vault_root=settings.paths.vault,
+                    )
+                    summary.replaced_copies += withdrawn.trashed
+                    summary.kept_edited_copies += withdrawn.kept_edited
+
                 if result.status == CaptureStatus.DUPLICATE:
                     summary.skipped_count += 1
                     if target_path.exists():
@@ -389,7 +417,10 @@ def _run_repo_capture_ingest(
                 written_paths = [p for p in [result.vault_path, *result.related_vault_paths] if p]
                 chunk_count = _chunk_count_for_paths(settings.paths.vault, written_paths)
                 if target_path.exists():
-                    file_hash_store.record_ingest(target_path, content_hash, chunk_count)
+                    file_hash_store.record_ingest(
+                        target_path, content_hash, 0 if written_paths else chunk_count
+                    )
+                _mark_filed_notes_as_ingested(file_hash_store, settings.paths.vault, written_paths)
                 if event_log is not None:
                     event_log.log_ingest(
                         path=str(target_path),
@@ -549,6 +580,16 @@ def register(app: typer.Typer) -> None:
             console.print(
                 f"[dim]Skipped {summary.skipped_hidden} hidden files "
                 "(set ingest.skip_hidden to false to include them)[/dim]"
+            )
+        if summary.replaced_copies > 0:
+            console.print(
+                f"[dim]Moved {summary.replaced_copies} outdated copies of edited notes "
+                "to .trash in the vault[/dim]"
+            )
+        if summary.kept_edited_copies > 0:
+            console.print(
+                f"[yellow]Kept {summary.kept_edited_copies} outdated copies because they may "
+                "hold your own edits. Search still finds them.[/yellow]"
             )
 
         # Auto-register as a source for future refresh

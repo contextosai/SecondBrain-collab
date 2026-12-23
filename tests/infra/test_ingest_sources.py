@@ -248,6 +248,8 @@ class TestIngestCLI:
         mock_summary.total_chunks = 8
         mock_summary.skipped_unchanged = 0
         mock_summary.skipped_hidden = 0
+        mock_summary.replaced_copies = 0
+        mock_summary.kept_edited_copies = 0
         mock_summary.error_count = 0
         mock_summary.files = []
         mock_summary.routing_counts = {}
@@ -264,6 +266,8 @@ class TestIngestCLI:
         mock_summary.total_chunks = 4
         mock_summary.skipped_unchanged = 0
         mock_summary.skipped_hidden = 0
+        mock_summary.replaced_copies = 0
+        mock_summary.kept_edited_copies = 0
         mock_summary.error_count = 0
         mock_summary.files = []
         mock_summary.routing_counts = {}
@@ -288,6 +292,8 @@ class TestIngestCLI:
         mock_summary.total_chunks = 3
         mock_summary.skipped_unchanged = 0
         mock_summary.skipped_hidden = 0
+        mock_summary.replaced_copies = 0
+        mock_summary.kept_edited_copies = 0
         mock_summary.error_count = 0
         mock_summary.files = []
         mock_summary.routing_counts = {}
@@ -426,6 +432,8 @@ class TestIngestCLI:
         mock_summary.total_chunks = 4
         mock_summary.skipped_unchanged = 0
         mock_summary.skipped_hidden = 0
+        mock_summary.replaced_copies = 0
+        mock_summary.kept_edited_copies = 0
         mock_summary.error_count = 0
         mock_summary.files = []
         mock_summary.routing_counts = {}
@@ -451,6 +459,8 @@ class TestIngestCLI:
         mock_summary.total_chunks = 20
         mock_summary.skipped_unchanged = 0
         mock_summary.skipped_hidden = 0
+        mock_summary.replaced_copies = 0
+        mock_summary.kept_edited_copies = 0
         mock_summary.error_count = 0
         mock_summary.files = []
         mock_summary.routing_counts = {"promote": 5}
@@ -489,6 +499,8 @@ class TestIngestCLI:
         mock_summary.total_chunks = 6
         mock_summary.skipped_unchanged = 0
         mock_summary.skipped_hidden = 0
+        mock_summary.replaced_copies = 0
+        mock_summary.kept_edited_copies = 0
         mock_summary.error_count = 0
         mock_summary.files = []
         mock_summary.routing_counts = {"distill": 2}
@@ -518,6 +530,8 @@ class TestIngestCLI:
         mock_summary.total_chunks = 3
         mock_summary.skipped_unchanged = 0
         mock_summary.skipped_hidden = 0
+        mock_summary.replaced_copies = 0
+        mock_summary.kept_edited_copies = 0
         mock_summary.error_count = 0
         mock_summary.files = []
         mock_summary.routing_counts = {}
@@ -558,6 +572,8 @@ class TestIngestCLI:
         mock_summary.total_chunks = 3
         mock_summary.skipped_unchanged = 0
         mock_summary.skipped_hidden = 0
+        mock_summary.replaced_copies = 0
+        mock_summary.kept_edited_copies = 0
         mock_summary.error_count = 0
         mock_summary.files = []
         mock_summary.routing_counts = {}

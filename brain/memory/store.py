@@ -285,6 +285,10 @@ def _evidence_from_row(row: sqlite3.Row) -> SourceEvidenceUnit:
     )
 
 
+# Unlike a memory the user forgot, one withdrawn for this reason may come back.
+FORGET_SOURCE_CHANGED = "source file changed"
+
+
 class MemoryStore:
     """Read/write memory records stored in SQLite."""
 
@@ -724,6 +728,9 @@ class MemoryStore:
         if dedup:
             existing = self._ltm_get_by_hash(normalized_hash)
             if existing is not None:
+                if existing.is_forgotten and existing.forget_reason == FORGET_SOURCE_CHANGED:
+                    # It was withdrawn because no note said it any more. Now one does.
+                    return self.ltm_edit(existing.memory_id, is_forgotten=False, forget_reason=None)
                 return existing
 
         # Populate a deterministic baseline situation_index when the caller did
@@ -1201,6 +1208,17 @@ class MemoryStore:
             patch["is_latest"] = False
         return self.ltm_edit(memory_id, _action="forget", **patch)
 
+    def ltm_from_capture(self, capture_id: str) -> list[LongTermMemory]:
+        """Return the memories first learned from a capture, forgotten ones included."""
+        with get_connection(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                f"SELECT {_LTM_SELECT_COLS} FROM long_term_memories "
+                "WHERE json_extract(metadata_json, '$.capture_id') = ?",
+                (capture_id,),
+            ).fetchall()
+        return [_ltm_from_row(row) for row in rows]
+
     def ltm_forget_by_content(
         self,
         content: str,
@@ -1282,6 +1300,9 @@ class MemoryStore:
         Lets ingest pipelines skip the expensive embedding call for chunks
         that have not changed since the last index pass. SQLite has a hard
         limit on bound parameters per query, so we batch in 500s.
+
+        Memories withdrawn with an edited note are left out, so that ``ltm_add``
+        gets to bring them back when a note says the same again.
         """
         if not hashes:
             return set()
@@ -1295,8 +1316,9 @@ class MemoryStore:
                 placeholders = ",".join(["?"] * len(batch))
                 rows = conn.execute(
                     f"SELECT content_hash FROM long_term_memories "
-                    f"WHERE content_hash IN ({placeholders})",
-                    tuple(batch),
+                    f"WHERE content_hash IN ({placeholders}) "
+                    "AND NOT (is_forgotten = 1 AND forget_reason IS ?)",
+                    (*batch, FORGET_SOURCE_CHANGED),
                 ).fetchall()
                 found.update(str(row[0]) for row in rows if row[0])
         return found
@@ -1515,6 +1537,17 @@ class MemoryStore:
             raise RuntimeError("Failed to upsert source evidence")
         self._source_evidence_semantic_upsert(stored)
         return stored
+
+    def source_evidence_delete_capture(self, capture_id: str) -> None:
+        """Delete the excerpts kept from a capture. The capture itself keeps the text."""
+        with get_connection(self.db_path) as conn:
+            rows = conn.execute(
+                "SELECT evidence_id FROM source_evidence_units WHERE capture_id = ?", (capture_id,)
+            ).fetchall()
+            conn.execute("DELETE FROM source_evidence_units WHERE capture_id = ?", (capture_id,))
+        if self.source_evidence_index is not None:
+            for row in rows:
+                self.source_evidence_index.delete(row[0])
 
     def _source_evidence_get_by_source_hash(
         self,
